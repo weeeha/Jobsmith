@@ -64,6 +64,13 @@
       "when": 1795369054928,
       "tag": "0008_dear_echo",
       "breakpoints": true
+    },
+    {
+      "idx": 9,
+      "version": "7",
+      "when": 1795386022753,
+      "tag": "0009_wet_rockslide",
+      "breakpoints": true
     }
   ]
 }

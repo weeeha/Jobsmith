@@ -9,6 +9,20 @@ type Case = {
 
 const cases: Case[] = [
   {
+    name: "profile.acceptTerms and touchLastSeen change only the caller's row",
+    run: async (a, b) => {
+      await b.profile.upsert({ headline: "B" });
+      await a.profile.acceptTerms("2026-12-01", new Date("2026-12-01T10:00:00Z"));
+      expect(await a.profile.touchLastSeen("2026-12-01")).toBe(true);
+      const rowA = await a.profile.get();
+      const rowB = await b.profile.get();
+      expect(rowA?.termsVersion).toBe("2026-12-01");
+      expect(rowA?.lastSeenOn).toBe("2026-12-01");
+      expect(rowB?.termsVersion).toBeNull();
+      expect(rowB?.lastSeenOn).toBeNull();
+    },
+  },
+  {
     name: "profile.setPack by B leaves A's pack alone",
     run: async (a, b) => {
       await a.profile.setPack("sales", 2);

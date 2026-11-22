@@ -121,3 +121,75 @@ describe("profile store", () => {
     }
   });
 });
+
+describe("profile hosted columns", () => {
+  it("acceptTerms stores the version and a time", async () => {
+    const { db, close } = await makeTestDb();
+    try {
+      const user = await createTestUser(db, "terms@example.com");
+      const s = scoped(db, user.id);
+      await s.profile.upsert({ headline: "Designer" });
+      const now = new Date("2026-12-01T09:30:00Z");
+      await s.profile.acceptTerms("2026-12-01", now);
+      const row = await s.profile.get();
+      expect(row?.termsVersion).toBe("2026-12-01");
+      expect(row?.termsAcceptedAt?.toISOString()).toBe(now.toISOString());
+      expect(row?.headline).toBe("Designer");
+    } finally {
+      await close();
+    }
+  });
+
+  it("touchLastSeen writes once per day", async () => {
+    const { db, close } = await makeTestDb();
+    try {
+      const user = await createTestUser(db, "seen@example.com");
+      const s = scoped(db, user.id);
+      await s.profile.upsert({});
+      expect(await s.profile.touchLastSeen("2026-12-01")).toBe(true);
+      expect(await s.profile.touchLastSeen("2026-12-01")).toBe(false);
+      expect(await s.profile.touchLastSeen("2026-12-02")).toBe(true);
+      expect((await s.profile.get())?.lastSeenOn).toBe("2026-12-02");
+    } finally {
+      await close();
+    }
+  });
+
+  it("touchLastSeen creates the row when the account has no profile yet", async () => {
+    const { db, close } = await makeTestDb();
+    try {
+      const user = await createTestUser(db, "seen-new@example.com");
+      const s = scoped(db, user.id);
+      expect(await s.profile.touchLastSeen("2026-12-01")).toBe(true);
+      expect((await s.profile.get())?.lastSeenOn).toBe("2026-12-01");
+    } finally {
+      await close();
+    }
+  });
+
+  it("two profiles cannot share an email_key", async () => {
+    const { db, close } = await makeTestDb();
+    try {
+      const one = await createTestUser(db, "one@example.com");
+      const two = await createTestUser(db, "two@example.com");
+      await scoped(db, one.id).profile.setEmailKey("ab@gmail.com");
+      await expect(scoped(db, two.id).profile.setEmailKey("ab@gmail.com")).rejects.toThrow();
+    } finally {
+      await close();
+    }
+  });
+
+  it("upsert drops a smuggled hosted column", async () => {
+    const { db, close } = await makeTestDb();
+    try {
+      const user = await createTestUser(db, "smuggle@example.com");
+      const s = scoped(db, user.id);
+      await s.profile.upsert({ termsVersion: "x", emailKey: "y" } as never);
+      const row = await s.profile.get();
+      expect(row?.termsVersion).toBeNull();
+      expect(row?.emailKey).toBeNull();
+    } finally {
+      await close();
+    }
+  });
+});

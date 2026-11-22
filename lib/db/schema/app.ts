@@ -1,5 +1,5 @@
 import { sql } from "drizzle-orm";
-import { pgTable, text, timestamp, jsonb, date, integer, check } from "drizzle-orm/pg-core";
+import { pgTable, text, timestamp, jsonb, date, integer, check, unique } from "drizzle-orm/pg-core";
 import { user } from "./auth";
 
 export const profile = pgTable("profile", {
@@ -15,6 +15,12 @@ export const profile = pgTable("profile", {
   packId: text("pack_id").notNull().default("product-design"),
   packVersion: integer("pack_version").notNull().default(1),
   searchStartedOn: date("search_started_on", { mode: "string" }),
+  // Hosted: the normalized sign-up address (lib/auth/address.ts), unique so one
+  // person holds one live account. Null for accounts made before hosted mode.
+  emailKey: text("email_key"),
+  termsVersion: text("terms_version"),
+  termsAcceptedAt: timestamp("terms_accepted_at", { withTimezone: true }),
+  lastSeenOn: date("last_seen_on", { mode: "string" }),
   createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
   updatedAt: timestamp("updated_at", { withTimezone: true }).defaultNow().notNull(),
 },
@@ -24,4 +30,5 @@ export const profile = pgTable("profile", {
     sql`${t.packId} ~ '^[a-z0-9]+(-[a-z0-9]+)*$' and char_length(${t.packId}) between 3 and 40`,
   ),
   check("profile_pack_version_min", sql`${t.packVersion} >= 1`),
+  unique("profile_email_key_unique").on(t.emailKey),
 ]);

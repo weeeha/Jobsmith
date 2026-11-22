@@ -98,4 +98,34 @@ describe("migrations", () => {
       await expect(insertWith({ packVersion: 0 })).rejects.toThrow();
     });
   });
+
+  describe("hosted accounts migration", () => {
+    it("adds the profile columns, the unique email_key and deletion_job", async () => {
+      const { db, client, close } = await makeTestDb();
+      try {
+        const { rows } = await client.query<{ column_name: string; data_type: string; is_nullable: string }>(
+          `SELECT column_name, data_type, is_nullable FROM information_schema.columns
+           WHERE table_schema = 'public' AND table_name = 'profile'
+             AND column_name IN ('email_key', 'terms_version', 'terms_accepted_at', 'last_seen_on')
+           ORDER BY column_name`,
+        );
+        expect(rows).toEqual([
+          { column_name: "email_key", data_type: "text", is_nullable: "YES" },
+          { column_name: "last_seen_on", data_type: "date", is_nullable: "YES" },
+          { column_name: "terms_accepted_at", data_type: "timestamp with time zone", is_nullable: "YES" },
+          { column_name: "terms_version", data_type: "text", is_nullable: "YES" },
+        ]);
+        const unique = await client.query<{ conname: string }>(
+          `SELECT conname FROM pg_constraint WHERE conname = 'profile_email_key_unique'`,
+        );
+        expect(unique.rows).toHaveLength(1);
+        await expect(
+          db.insert(schema.deletionJob).values({ userHash: "a".repeat(16), status: "bogus" }),
+        ).rejects.toThrow();
+        await db.insert(schema.deletionJob).values({ userHash: "a".repeat(16), status: "pending" });
+      } finally {
+        await close();
+      }
+    });
+  });
 });

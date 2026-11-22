@@ -48,6 +48,8 @@ Base is `build/core-plus-compare` (`51a8e64`), then `build/selfhost-m35`, then `
 - Task 1: `Env.BILLING` holds only the provider name (`stripe`, `fake`, null), parsed in `lib/hosted/config.ts` as `parseBillingProvider`, because `lib/billing/config.ts` belongs to M15; M15 can move it. Reason: `features().billing` needs it now.
 - Task 1: `Env.EMAIL` is a stub `{ provider }` until Task 3 replaces it with the parsed config. `CRON_SECRET` and `EMAIL_PROVIDER` are read in `lib/env.ts` so `ENV_NAMES` there lists them (inventory test).
 - Task 1: `STORAGE_REQUIRED_WHEN_HOSTED = true` because `lib/storage` exists in this tree. `JOBSMITH_ALLOW_FAKE_DRIVERS` added to the inventory fixture's NOT_OPERATOR list (test-only switch).
+- Task 2: migration is `0009_wet_rockslide.sql`. `deletion_job` also has `last_attempt_at`, because Task 14's retry rule needs the time of the last attempt. `deletion_job.user_id` has no foreign key, so the row outlives the user.
+- Task 2: no scoped `getByEmailKey`. The one-live-account check reads across users, so it lives in `lib/auth/hosted-signup.ts` (Task 6) against the table, not in a scoped helper. `profile.upsert` now drops the four hosted columns; `setEmailKey`, `acceptTerms` and `touchLastSeen` are their only writers.
 
 ## Postponed
 
