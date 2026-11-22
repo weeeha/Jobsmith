@@ -4,6 +4,10 @@
 // or roll back together.
 import type { Scoped } from "@/lib/db/scoped";
 import type { CreditAccountRow } from "@/lib/db/scoped/credit-account";
+import type { CreditLedgerFields } from "@/lib/db/scoped/credit-ledger";
+import { activeProvider } from "@/lib/billing/provider-name";
+import { freePeriod } from "./period";
+import type { MeteredTask } from "./costs";
 
 export type GrantInput = {
   bucket: "allowance" | "bonus";
@@ -47,4 +51,118 @@ export async function grantCredits(s: Scoped, input: GrantInput): Promise<boolea
     },
   ]);
   return true;
+}
+
+export type DebitInput = {
+  task: MeteredTask;
+  units?: number;
+  generationId: string | null;
+  reservationId: string;
+  amount: number;
+  now: Date;
+};
+
+/**
+ * Takes `amount` credits, allowance first and then bonus: one ledger row per
+ * bucket touched, the same reservation id on each, `units` on the first row only
+ * so a debit that touches two buckets is not counted twice. Throws when the
+ * balance cannot cover it; the meter checks first and this is the last guard.
+ */
+export async function debitCredits(s: Scoped, input: DebitInput): Promise<{ rows: number }> {
+  if (!Number.isInteger(input.amount) || input.amount <= 0) throw new Error("debit amount must be a positive integer");
+  const account = await requireAccount(s);
+  if (account.allowance + account.bonus < input.amount) throw new Error("debit exceeds the balance");
+  const fromAllowance = Math.min(account.allowance, input.amount);
+  const fromBonus = input.amount - fromAllowance;
+  const next = { allowance: account.allowance - fromAllowance, bonus: account.bonus - fromBonus };
+  await s.creditAccount.update(next);
+  const rows: CreditLedgerFields[] = [];
+  let running = account.allowance + account.bonus;
+  const base = {
+    kind: "debit",
+    task: input.task,
+    generationId: input.generationId,
+    reservationId: input.reservationId,
+    periodId: account.periodId,
+    actor: "system",
+    createdAt: input.now,
+  } as const;
+  if (fromAllowance > 0) {
+    running -= fromAllowance;
+    rows.push({ ...base, bucket: "allowance", delta: -fromAllowance, balanceAfter: running });
+  }
+  if (fromBonus > 0) {
+    running -= fromBonus;
+    rows.push({ ...base, bucket: "bonus", delta: -fromBonus, balanceAfter: running });
+  }
+  if (input.units !== undefined) rows[0].units = input.units;
+  await s.creditLedger.insertMany(rows);
+  return { rows: rows.length };
+}
+
+/**
+ * Writes one `expire` row for whatever is left of the allowance and zeroes it.
+ * Returns the amount; nothing is written for 0 or when `ref` was already used.
+ */
+export async function expireAllowance(
+  s: Scoped,
+  input: { ref: string | null; now: Date },
+): Promise<number> {
+  const account = await requireAccount(s);
+  if (account.allowance === 0) return 0;
+  if (input.ref !== null && (await s.creditLedger.hasRef(input.ref))) return 0;
+  const left = account.allowance;
+  await s.creditAccount.update({ allowance: 0 });
+  await s.creditLedger.insertMany([
+    {
+      kind: "expire",
+      bucket: "allowance",
+      delta: -left,
+      periodId: account.periodId,
+      ref: input.ref,
+      balanceAfter: account.bonus,
+      actor: "system",
+      createdAt: input.now,
+    },
+  ]);
+  return left;
+}
+
+/**
+ * Starts a new period: new id, dates and the allowance the period is sized to.
+ * It moves no credits; a renewal grants them next, so those rows carry the new id.
+ */
+export async function setPeriod(
+  s: Scoped,
+  input: { start: Date; end: Date; allowance: number },
+): Promise<string> {
+  const periodId = crypto.randomUUID();
+  await s.creditAccount.update({
+    periodId,
+    periodStart: input.start,
+    periodEnd: input.end,
+    periodAllowance: input.allowance,
+  });
+  return periodId;
+}
+
+/**
+ * A Free account with no credits, for an account the trial hook missed (the
+ * owner's account from before this cycle). It meets the paywall until the owner
+ * comps credits. Creates only what is missing, so a second call changes nothing.
+ */
+export async function ensureFreeAccount(s: Scoped, now: Date): Promise<CreditAccountRow> {
+  const existing = await s.creditAccount.get();
+  if (existing) return existing;
+  const period = freePeriod(now);
+  if (!(await s.subscription.get())) {
+    await s.subscription.insert({ provider: activeProvider(), plan: "free", status: "none" });
+  }
+  return s.creditAccount.insert({
+    allowance: 0,
+    bonus: 0,
+    periodAllowance: 0,
+    periodStart: period.start,
+    periodEnd: period.end,
+  });
 }

@@ -103,6 +103,7 @@ Base is `build/core-plus-compare` (`51a8e64`), then `build/selfhost-m35`, then `
 ### Hosted M14 (Credits)
 - Task 36: migration is `0012_colorful_rogue.sql` (four new tables only). Ledger rows may carry a `created_at` from the caller's clock (the meter passes its `now`), and ties on one millisecond are ordered by heap position (`ctid`), so "newest row" means the last one written. `credit_ledger` also has indexes on `reservation_id` and `generation_id`, and `credit_account` has `created_at` and `updated_at`. `creditLedger` gained `hasRef(ref)` and `creditAccount.update` stamps `updated_at`. The helper checks that no ledger rows exist for a user with no account.
 - Task 37: `effectivePlan` lives in `lib/billing/plans.ts` with the table (the plan names no file for it). Plan names and prices are the plan's placeholders, marked as such in the file header. `FREE_PERIOD_DAYS` (30) and `PLAN_LABELS` sit beside `TRIAL_DAYS`. `startTrial` takes an optional `provider` and otherwise reads `env().BILLING` (`stripe`, else `fake`). A paid plan with status `none` reads free.
+- Task 38: `grantCredits` also writes through `lib/credits/ledger.ts` for `startTrial`; `ledger.ts` imports `activeProvider` from the new `lib/billing/provider-name.ts` (shared with `state.ts`). `setPeriod` returns the new period id and moves no credits; a renewal calls it and then `grantCredits`, so the grant row carries the new period. `ensureFreeAccount` creates only what is missing (a trial's subscription is kept when only the account is absent). `expireAllowance` writes nothing when the `ref` was already used.
 
 ## Postponed
 
@@ -144,3 +145,4 @@ Base is `build/core-plus-compare` (`51a8e64`), then `build/selfhost-m35`, then `
 ### Hosted M14 (Credits)
 - Task 36: none.
 - Task 37: none.
+- Task 38: none.

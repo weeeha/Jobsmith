@@ -1,20 +1,10 @@
 // The only writer of the subscription row. Credits move through lib/credits/ledger.ts.
-import { env } from "@/lib/env";
+import { activeProvider } from "./provider-name";
 import { scoped } from "@/lib/db/scoped";
 import type { Db } from "@/lib/db/client";
 import { grantCredits } from "@/lib/credits/ledger";
 import { trialPeriod } from "@/lib/credits/period";
 import { PLANS, TRIAL_DAYS } from "./plans";
-
-function activeProvider(): "stripe" | "fake" {
-  // A trial row has no payment provider yet, but the column is not null: it holds
-  // the provider billing runs on, and "fake" when billing is off.
-  try {
-    return env().BILLING === "stripe" ? "stripe" : "fake";
-  } catch {
-    return "fake";
-  }
-}
 
 /**
  * Starts the 14-day trial: the subscription, the credit account and one grant
