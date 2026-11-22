@@ -78,7 +78,7 @@ test("Export my data downloads one JSON file with every table and no secrets", a
 
   const body = await response.json();
   expect(body.format).toBe("jobsmith-export");
-  expect(body.version).toBe(1);
+  expect(body.version).toBe(2);
   for (const key of ["companies", "opportunities", "stages", "people", "artifacts", "events", "apiTokens"]) {
     expect(Array.isArray(body[key]), `export has a ${key} list`).toBe(true);
   }

@@ -406,6 +406,27 @@ default speech URL is `http://127.0.0.1:8890/v1`, where a local Qwen3-TTS server
 another OpenAI-compatible server. Text goes only to that address. If the server wants a key, set
 `JOBSMITH_TTS_API_KEY` in the environment of the command. Run it again to retry any clip that failed.
 
+## Role packs
+
+A role pack names the stages, the seniority levels and the guidance the model gets for one kind of job
+search. Jobsmith ships one, product design, and an account that never chooses another keeps it.
+
+- **Choosing**: the first-run page has a "Roles you're looking for" select. Settings, under Profile, has a
+  "Role pack" list. Picking another pack opens a dialog that shows the new stage names; Switch changes the
+  board columns, the seniority levels on Preferences and the guidance used for new extractions and fit scores.
+- **Switching rewrites nothing**: jobs keep their stages, scores, documents and saved preferences. A stage whose
+  saved label differs from the new pack's label shows its old label as a chip on the card. A saved seniority
+  choice the new list does not have stays checked until you remove it.
+- **Adding a pack**: put a `*.json` file that follows `packs/schema.json` in a folder, set `PACKS_DIR` to that
+  folder and restart. The pack then shows up in Settings and on the first-run page. A file that fails the
+  schema, or reuses an id, stops the start with `PackError: <file>: <reason>`, so a typo never drops you
+  quietly back to product design.
+- **Updates and missing packs**: when a pack file is edited and its version goes up, Settings shows a notice
+  once, with the new stage names; Dismiss records the version. If the pack your account uses is no longer
+  installed, Jobsmith uses product design and says so in Settings, and changes nothing stored.
+- **Export and context**: the data export names the stored pack under `profile.pack`, and the context a
+  command-line tool reads carries a `pack: <id>@<version>` line.
+
 ## Funnel
 
 `/funnel` shows how the search is going. A job is in the window when it started inside it.

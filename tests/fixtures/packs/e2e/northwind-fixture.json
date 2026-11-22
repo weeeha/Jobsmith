@@ -1,0 +1,106 @@
+{
+  "schema": "jobsmith-pack/v1",
+  "id": "fixture-pack",
+  "version": 1,
+  "name": "Fixture pack",
+  "description": "A fictional pack for the end to end suite, with renamed middle stages.",
+  "stages": {
+    "saved": {
+      "label": "Saved",
+      "column": "Saved",
+      "hidden": false
+    },
+    "applied": {
+      "label": "Applied",
+      "column": "Applied",
+      "hidden": false
+    },
+    "recruiter_screen": {
+      "label": "Recruiter screen",
+      "column": "Recruiter",
+      "hidden": false
+    },
+    "hiring_manager": {
+      "label": "Hiring manager",
+      "column": "Hiring manager",
+      "hidden": false
+    },
+    "portfolio_case": {
+      "label": "Craft review",
+      "column": "Craft",
+      "hidden": false
+    },
+    "panel_final": {
+      "label": "Final loop",
+      "column": "Final",
+      "hidden": false
+    },
+    "offer": {
+      "label": "Offer",
+      "column": "Offer",
+      "hidden": false
+    }
+  },
+  "seniority": [
+    {
+      "value": "mid",
+      "label": "Mid-level"
+    },
+    {
+      "value": "senior",
+      "label": "Senior IC"
+    },
+    {
+      "value": "staff",
+      "label": "Staff IC"
+    },
+    {
+      "value": "principal",
+      "label": "Principal IC"
+    },
+    {
+      "value": "manager",
+      "label": "People manager"
+    }
+  ],
+  "titleSuggestions": [],
+  "titleExcludeSuggestions": [],
+  "prompts": {
+    "extractPosting": "",
+    "scoreFit": "",
+    "generate": {
+      "fitBrief": "",
+      "tailoredCv": "",
+      "coverLetter": "",
+      "questionBank": ""
+    },
+    "callCard": "",
+    "research": ""
+  },
+  "prep": {
+    "questionCounts": {
+      "recruiter_screen": 10,
+      "hiring_manager": 12,
+      "portfolio_case": 8,
+      "panel_final": 12
+    },
+    "sections": {
+      "recruiter_screen": [],
+      "hiring_manager": [],
+      "portfolio_case": [],
+      "panel_final": []
+    }
+  },
+  "seed": {
+    "headline": "Fictional candidate",
+    "jobs": [
+      {
+        "company": "Northwind Traders",
+        "roleTitle": "Product Designer",
+        "location": "Rotterdam, Netherlands",
+        "workMode": "hybrid",
+        "stage": "saved"
+      }
+    ]
+  }
+}

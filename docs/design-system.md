@@ -241,3 +241,8 @@ Other dependencies: `@dnd-kit/core` `6.3.1` (not a registry item; the board's dr
   would add a client bundle, its own color handling outside the token layer and an SVG that needs a text twin
   anyway. Every chart already has a table twin, so the table is the accessible form and the bars are the
   glance.
+- Milestone 33 role packs: the first-run "Roles you're looking for" field uses the installed `select`
+  (`app/(auth)/setup/setup-form.tsx`). The Settings Role pack list (`components/settings/pack-section.tsx`) is the
+  installed `radio-group` with a label and a description per row, and the switch confirmation
+  (`components/settings/pack-switch-dialog.tsx`) is the installed `dialog` with the same Cancel and action footer as the
+  other confirm dialogs. No new primitive was added. The dialog's template is a plain ordered list of stage labels.

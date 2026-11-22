@@ -161,6 +161,29 @@ export default defineConfig({
         viewport: { width: 390, height: 844 },
       },
     },
+    // The pack specs switch the shared account's role pack and put it back, so they
+    // run once the carry specs have finished, one engine at a time.
+    {
+      name: "packs-chromium",
+      testMatch: /packs\.spec\.ts$/,
+      dependencies: ["carry-phone"],
+      use: { ...devices["Desktop Chrome"] },
+    },
+    {
+      name: "packs-webkit",
+      testMatch: /packs\.spec\.ts$/,
+      dependencies: ["packs-chromium"],
+      use: { ...devices["Desktop Safari"] },
+    },
+    {
+      name: "packs-phone",
+      testMatch: /packs\.spec\.ts$/,
+      dependencies: ["packs-webkit"],
+      use: {
+        ...devices["iPhone 13"],
+        viewport: { width: 390, height: 844 },
+      },
+    },
   ],
   webServer: process.env.PERF_RUN ? undefined : {
     // All browsers log in from the same address, so the suite raises the
@@ -172,7 +195,7 @@ export default defineConfig({
     // deterministic fake driver: no network call, no real AI key needed to
     // run this suite at all.
     command:
-      "pnpm build && SETUP_TOKEN=e2e-setup-token-0123456789 AUTH_SIGNIN_MAX_PER_MINUTE=1000 AI_PROVIDER=fake TTS_PROVIDER=fake STORAGE_PROVIDER=local STORAGE_LOCAL_DIR=.data/e2e-storage pnpm start",
+      "pnpm build && PACKS_DIR=tests/fixtures/packs/e2e SETUP_TOKEN=e2e-setup-token-0123456789 AUTH_SIGNIN_MAX_PER_MINUTE=1000 AI_PROVIDER=fake TTS_PROVIDER=fake STORAGE_PROVIDER=local STORAGE_LOCAL_DIR=.data/e2e-storage pnpm start",
     url: baseURL,
     // Never reuse a server already listening on baseURL: it would be
     // whatever `pnpm dev` or a stale `pnpm start` happens to have running,

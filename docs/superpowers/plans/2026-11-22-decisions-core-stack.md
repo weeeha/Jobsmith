@@ -246,6 +246,9 @@
 - M33 Task 14: `ProfileSection` takes an optional `pack` prop and renders `PackSection` below the form, so the older profile tests stay valid; the Dismiss of an update notice calls `choosePackAction` with the active id, which restamps the version.
 - M33 Task 14: `PackSection` keeps the radio group controlled by the stored active id, so choosing another radio only opens the dialog and the selection moves after the server revalidates.
 - M33 Task 15: `EXPORT_VERSION` went from 1 to 2; the CLI parser needed no change (it reads any `key: value` line), so only a test case was added in `tests/unit/cli-frontmatter.test.ts`.
+- M33 Task 16: the pack specs run in their own projects `packs-chromium`, `packs-webkit` and `packs-phone` after `carry-phone` (as the fit, prep, funnel and carry specs do) instead of joining the chromium, webkit and phone `testMatch`, because they change the shared account's pack and would race the other specs.
+- M33 Task 16: the e2e fixture pack keeps product design's seniority values but renames their labels, so the Preferences test can tell the pack's list from product design's.
+- M33 Task 16: the settings-profile export spec now expects `version` 2 (Task 15 raised `EXPORT_VERSION`).
 
 ### Postponed
 
@@ -261,3 +264,7 @@
 - M33 Task 5: `DEFAULT_PACK_ID` and the `PACK_ENV_NAMES` alias are exported from `lib/packs/registry.ts`, `PackError` is defined in `files.ts` and re-exported from the registry.
 - M33 Task 5: a duplicate id across files reads `b.json: id: already used by a.json` (the first file's name; a built-in is named by its id).
 - M33 Task 6: `PackNotice` and `ActivePack` live in `lib/packs/active.ts`; `pnpm build` was run with the new `instrumentation.ts` and passed.
+
+- M33 Task 16: preview deploy and the Chrome and Safari preview check (Step 4) are skipped as Postponed; the broken-file boot failure and the `PACKS_DIR` fixture appearing in Settings are covered locally by the registry tests and the e2e run.
+- M33 Task 16: left out as the plan says and to be named in the pull request: Hosted `ROLE_PACK` lines, `work_request.pack_id`, Feed's scoring addendum call through the two lines Task 12 added to `lib/fit/score-opportunity.ts`, and the product design title suggestion lists.
+- M33 Task 16: in the subset Chromium run, `nav.spec.ts` desktop failed in chromium and webkit because earlier specs in the same run (bridge, documents, axe-routes, keyboard-dialogs) leave a library story and nav expects an empty library; it passes alone on a fresh database. Not caused by packs; the full chain was not run.
