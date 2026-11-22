@@ -57,3 +57,12 @@
 
 ### Decisions (task 27)
 - M22 Task 27: `saveEditInScope` starts at the `listVersions` call, so every move is code that was already in `saveArtifactEdit`; the only changed lines are the `opportunityId` and `companyId` of the inserted row, now read from `scopeRef`. `EditOutcome` and `EditError` are exported from `lib/artifacts/edit.ts`.
+
+### Decisions (task 28)
+- M22 Task 28: `carryEditsForward` has no request id in its signature, so it makes one with `crypto.randomUUID()` for the `[carry]` line; the action in Task 29 may pass its own later by adding an optional argument.
+- M22 Task 28: a missing version for either side returns `artifact_not_found`; a company scope whose company row is gone returns `not_found`. Another user's document reads as `not_found` (job scope) or `artifact_not_found` (company scope), since the scoped queries cannot see it.
+- M22 Task 28: the hash check runs before `canCarry`, so a moved hash or a newer version reads `stale` and `not_offered` is reserved for "a has no edit" or "b came from the editor".
+- M22 Task 28: `lib/artifacts/carry-log.ts` imports the `CarryOutcome` type from `carry.ts`; `carry.ts` imports `logCarry`. The cycle is type-only.
+
+### Postponed (task 28)
+- M22 Task 28: `carryEditsForward` merges through the line-only stand-in `lib/compare/carry-units.ts`, so it carries at line grain until Milestone 21's units replace it (same leftover as Tasks 25 and 26).
