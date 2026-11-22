@@ -74,6 +74,7 @@ Base is `build/core-plus-compare` (`51a8e64`), then `build/selfhost-m35`, then `
 
 ### Hosted M12 (Onboarding)
 - Task 16: migration is `0010_uneven_quicksilver.sql`, with the `UPDATE "profile" SET "onboarded_at" = now()` backfill appended by hand after the ADD COLUMN. `generation` foreign keys are plain single-column references (opportunity cascade; stage, artifact and retry_of set null), because a composite key with `set null` would also null `user_id`. The scoped helpers filter by `user_id` and `startGeneration` (M13) checks the opportunity belongs to the caller.
+- Task 17: `unpdf` 2.2.1 and `mammoth` 1.13.0 are installed here (needed by the PDF fixture check), pinned without a caret. A zip with 0xffff entries in its end record (zip64) is refused as too large. Refusal messages are the plain defaults inside `sniff.ts`; Task 20 owns the user-facing `UPLOAD_MESSAGES`.
 
 ## Postponed
 
@@ -88,3 +89,4 @@ Base is `build/core-plus-compare` (`51a8e64`), then `build/selfhost-m35`, then `
 
 ### Hosted M12 (Onboarding)
 - Task 16: none.
+- Task 17: none.
