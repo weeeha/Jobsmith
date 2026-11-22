@@ -6,7 +6,7 @@ import { scopedFor } from "@/lib/db/scoped";
 import { carryEditsForward, type CarryInput } from "@/lib/artifacts/carry";
 import { KEY_PATTERN } from "@/lib/bridge/wire";
 import { kindInfo } from "@/lib/artifacts/kinds";
-import { jobDocumentHref } from "@/lib/compare/carry-href";
+import { documentHrefForCompany, documentHrefForJob } from "@/lib/compare/links";
 import { carryInputSchema } from "@/lib/compare/carry-input";
 import { messageFor } from "@/lib/pipeline/messages";
 import type { CarryActionResult } from "@/components/compare/carry-types";
@@ -48,6 +48,9 @@ export async function carryJobEditsAction(
     ok: true,
     status: result.data.status,
     version: result.data.version,
-    href: jobDocumentHref(opportunity.slug, { scope, key: docKey }, tab),
+    href:
+      scope === "company"
+        ? await documentHrefForCompany(s, opportunity.companyId, docKey)
+        : documentHrefForJob(opportunity.slug, { scope, key: docKey }, tab),
   };
 }

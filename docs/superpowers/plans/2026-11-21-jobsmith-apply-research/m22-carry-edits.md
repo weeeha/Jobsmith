@@ -274,7 +274,7 @@ git commit -m "feat(artifacts): carry edits forward onto a newer version"
 ### Task 29: Carry panel and its actions
 
 **Files:**
-- Create: `components/compare/carry-panel.tsx`, `components/compare/conflict-card.tsx`, `components/compare/carry-types.ts`, `lib/compare/carry-preview.ts`, `lib/compare/carry-input.ts`, `lib/compare/carry-href.ts` (stand-in until Milestone 21 Task 22), `app/(app)/jobs/[slug]/carry-actions.ts`, `app/(app)/companies/[id]/carry-actions.ts`
+- Create: `components/compare/carry-panel.tsx`, `components/compare/conflict-card.tsx`, `components/compare/carry-types.ts`, `lib/compare/carry-preview.ts`, `lib/compare/carry-input.ts`, `app/(app)/jobs/[slug]/carry-actions.ts`, `app/(app)/companies/[id]/carry-actions.ts`
 - Test: `tests/unit/carry-panel.test.tsx`, `tests/integration/carry-actions.test.ts`
 
 **Interfaces:**

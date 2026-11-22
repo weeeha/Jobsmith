@@ -114,7 +114,7 @@ describe("carry actions", () => {
       const secondSlug = (await s.opportunity.getById(second.id))!.slug;
       await editedThenPushed(s, opportunityId, "recon", "research", "company");
       const result = await carryJobEditsAction(slug, "recon", "company", await input(s, { companyId }, "recon"));
-      expect(result).toEqual({ ok: true, status: "edited", version: 2, href: `/jobs/${slug}?tab=research&doc=company:recon` });
+      expect(result).toEqual({ ok: true, status: "edited", version: 2, href: `/jobs/${secondSlug}?tab=research&doc=company:recon` }); // the company's newest job, as documentHrefForCompany says
       expect(new Set(harness.revalidated)).toEqual(new Set([`/jobs/${slug}`, `/jobs/${secondSlug}`]));
     } finally {
       await close();
