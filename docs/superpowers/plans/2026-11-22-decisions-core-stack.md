@@ -268,3 +268,7 @@
 - M33 Task 16: preview deploy and the Chrome and Safari preview check (Step 4) are skipped as Postponed; the broken-file boot failure and the `PACKS_DIR` fixture appearing in Settings are covered locally by the registry tests and the e2e run.
 - M33 Task 16: left out as the plan says and to be named in the pull request: Hosted `ROLE_PACK` lines, `work_request.pack_id`, Feed's scoring addendum call through the two lines Task 12 added to `lib/fit/score-opportunity.ts`, and the product design title suggestion lists.
 - M33 Task 16: in the subset Chromium run, `nav.spec.ts` desktop failed in chromium and webkit because earlier specs in the same run (bridge, documents, axe-routes, keyboard-dialogs) leave a library story and nav expects an empty library; it passes alone on a fresh database. Not caused by packs; the full chain was not run.
+
+## Cross-branch fix found at the end of the stack
+
+- `tests/e2e/nav.spec.ts` asserted an empty Library, but the `axe-routes` spec (M36 task 49, in the same chromium project) saves a library item first and sorts earlier. The assertion now accepts either the empty text or an item link. The cause sits in `build/open-repo-m36`; the fix is committed on `build/packs-m33` because the stack cannot be rewritten, so it reaches `main` with the packs merge.
