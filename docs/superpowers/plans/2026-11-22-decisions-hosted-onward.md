@@ -85,6 +85,9 @@ Base is `build/core-plus-compare` (`51a8e64`), then `build/selfhost-m35`, then `
 - Task 22: `/board?add=1` opens Add job through `useOpenAddFromLink` (`components/board/use-open-add.ts`). The desktop and phone boards are both mounted, so only the one whose Add job button has a layout box opens, and the query is replaced by `/board` after. The browser time zone goes to `saveOnboardingAction` at submit and is applied only while the account still has the default `UTC`. `/welcome` is in `tests/e2e/routes.ts` with no flag, since a self-hosted copy reaches it from Settings. "Skip for now" is a button styled as a link, because it runs an action and then navigates.
 - Task 23: the owner made at `/setup` has `onboarded_at` null like any new hosted account, so after signing in it is also sent to `/welcome`; the existing hosted specs that expected `/board` after sign-in or verification now accept `/board` or `/welcome`. `signUpAndVerify` lands on `/welcome`; `completeOnboarding` skips it for specs that are not about onboarding. The phone project runs only `onboarding-phone.spec.ts` (paste path), as the plan says.
 
+### Hosted M13 (Generation)
+- Task 24: `lib/credits/costs.ts` holds the owner's proposed prices and caps unchanged from the plan table (placeholders until the owner confirms). `getMeter()` returns `freeMeter` for now; M14 switches it. `Scoped.db` is the handle the scope runs on, the transaction handle inside `transaction`.
+
 ## Postponed
 
 ### Hosted M11 (Accounts)
@@ -106,3 +109,6 @@ Base is `build/core-plus-compare` (`51a8e64`), then `build/selfhost-m35`, then `
 - Task 22: the keyboard-only pass and the axe scan of `/welcome` are written into the Task 23 specs, which were not run (no Playwright); the page is checked by component tests only.
 - Task 23: `pnpm test:e2e:hosted` (all onboarding specs on Chromium, WebKit and the phone project, axe in light and dark on `/welcome` steps 1 and 3, the keyboard-only pass) is written but was not run (the dispatch says no Playwright). The Core suite with `HOSTED` unset was not run either; its `/welcome` axe row is in `tests/e2e/routes.ts`.
 - Task 23: the Vercel preview check (each fixture format and a scanned PDF on a preview, one real-model run, Chrome and Safari at desktop and phone width) needs a preview environment and an AI key.
+
+### Hosted M13 (Generation)
+- Task 24: none.

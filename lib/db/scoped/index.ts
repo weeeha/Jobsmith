@@ -50,6 +50,10 @@ export * from "./generation";
 // type, not a self-referential inference.
 export type Scoped = {
   userId: string;
+  // The handle this scope runs on: the pool, or the transaction handle inside
+  // `transaction`. A credit reservation must run on the same handle as the row it
+  // pays for, so lib/ code passes it on. app/ and components/ never import the client.
+  readonly db: Db;
   transaction<T>(fn: (tx: Scoped) => Promise<T>): Promise<T>;
   profile: ReturnType<typeof profileQueries>;
   company: ReturnType<typeof companyQueries>;
@@ -72,6 +76,7 @@ export type Scoped = {
 export function scoped(db: Db, userId: string): Scoped {
   return {
     userId,
+    db,
     async transaction<T>(fn: (tx: Scoped) => Promise<T>): Promise<T> {
       return db.transaction((tx) => fn(scoped(tx, userId)));
     },
