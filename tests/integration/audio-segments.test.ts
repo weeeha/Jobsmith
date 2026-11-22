@@ -311,6 +311,8 @@ describe("generateMissing", () => {
         },
         get: async () => null,
         delete: async () => {},
+        list: async () => [],
+        deletePrefix: async () => 0,
       };
       const plan = await needsFor(s, [source("Q", "A.")]);
       const result = await generateMissing(s, makeDeps({ storage: broken }), { needs: plan.missing, limit: 20, identity, voices });

@@ -22,6 +22,10 @@ function fakeBlob(opts: { get?: () => unknown; fail?: Error } = {}): { client: B
     async del(pathname, options) {
       calls.push({ op: "del", pathname, options });
     },
+    async list() {
+      return { blobs: [], hasMore: false };
+    },
+    async delMany() {},
   };
   return { client, calls };
 }

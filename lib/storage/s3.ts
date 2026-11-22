@@ -1,7 +1,10 @@
-import { StorageError, type Storage } from "./driver";
+import { checkedPrefix, StorageError, type Storage } from "./driver";
 import type { StorageConfig } from "./config";
 
 type S3Config = Extract<StorageConfig, { provider: "s3" }>;
+
+// DeleteObjects takes at most 1000 keys.
+const S3_DELETE_BATCH = 1000;
 
 // The one method the driver calls, so tests inject a fake.
 export type S3Like = { send(command: unknown): Promise<unknown> };
@@ -63,6 +66,42 @@ export function createS3Storage(config: S3Config, injected?: S3Like): Storage {
         if (isMissing(error)) return;
         throw new StorageError(`s3 delete failed: ${errorName(error)}`);
       }
+    },
+    async list(prefix) {
+      const folder = checkedPrefix(prefix);
+      try {
+        const { ListObjectsV2Command } = await import("@aws-sdk/client-s3");
+        const keys: string[] = [];
+        let token: string | undefined;
+        do {
+          const page = (await (await client()).send(
+            new ListObjectsV2Command({ Bucket: config.bucket, Prefix: folder, ContinuationToken: token }),
+          )) as { Contents?: { Key?: string }[]; IsTruncated?: boolean; NextContinuationToken?: string };
+          for (const item of page.Contents ?? []) if (item.Key) keys.push(item.Key);
+          token = page.IsTruncated ? page.NextContinuationToken : undefined;
+        } while (token);
+        return keys;
+      } catch (error) {
+        throw new StorageError(`s3 list failed: ${errorName(error)}`);
+      }
+    },
+    async deletePrefix(prefix) {
+      const keys = await this.list(prefix);
+      try {
+        const { DeleteObjectsCommand } = await import("@aws-sdk/client-s3");
+        for (let start = 0; start < keys.length; start += S3_DELETE_BATCH) {
+          const batch = keys.slice(start, start + S3_DELETE_BATCH);
+          await (await client()).send(
+            new DeleteObjectsCommand({
+              Bucket: config.bucket,
+              Delete: { Objects: batch.map((Key) => ({ Key })), Quiet: true },
+            }),
+          );
+        }
+      } catch (error) {
+        throw new StorageError(`s3 delete failed: ${errorName(error)}`);
+      }
+      return keys.length;
     },
   };
 }
