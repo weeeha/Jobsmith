@@ -535,4 +535,5 @@ Read `CONTRIBUTING.md` first. Every contributor signs the license-grant CLA in `
 - `docs/accessibility.md`: the accessibility statement and the check behind each line.
 - `docs/performance.md`: the performance budgets and how they are measured.
 - `docs/releasing.md`: how a version is cut.
+- `docs/ship-1-0.md`: what the owner does before the first public release.
 - `docs/self-hosting.md` (arrives with the self-hosting milestone): running Jobsmith on your own server.

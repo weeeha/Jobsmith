@@ -23,3 +23,7 @@ Nothing in this repository tags or merges for the owner.
 Pushing a `vX.Y.Z` tag starts `release.yml`. It checks that the tag, the three version files and the changelog heading agree, runs the verify steps, builds the image for amd64 and arm64, pushes it to GHCR with the tags `X.Y.Z`, `X.Y`, `X` and `latest`, and creates a GitHub Release holding the changelog section and the `jobsmith.mjs` command line file. A tag with a suffix such as `v1.0.0-rc.1` is a pre-release: it publishes the image under its own tag only, never moves `X.Y`, `X` or `latest`, and marks the GitHub Release as a pre-release.
 
 `release.yml` arrives with the image and release milestone. Until it is in the repository the steps above end at the tag.
+
+## The first release
+
+`docs/ship-1-0.md` lists what the owner does before `v1.0.0`: the placeholders to fill, the GitHub settings, the one-time checks and the release itself.

@@ -209,3 +209,12 @@
 
 ### Postponed (task 51)
 - M36 Task 51: the `firefox-smoke` run was not done (Firefox is not installed for Playwright on this Mac, and installing it downloads a browser); the project was only listed (`--list`: 9 tests in 3 files). Any Firefox-only failure is still unknown.
+
+### Decisions (task 52)
+- M36 Task 52: the local part is a ship checklist, `docs/ship-1-0.md`, plus `scripts/pending-markers.mjs` (lists `*_NOT_SET` placeholders in tracked files, outside plans, tests and the two scripts that define them). A unit test fails when a placeholder exists that the checklist does not name, so a new placeholder cannot be forgotten. `docs/releasing.md` and the README point at it.
+- M36 Task 52: nothing was tagged, published, pushed or changed on GitHub. Version stays 0.1.0; `bump-version.mjs 1.0.0` is the owner's step.
+- M36 Task 52 whole-suite verification on this branch: typecheck clean, lint clean, `pnpm test` 2604 passed, 1 skipped (297 files, 2 skipped files). `check:licenses` still refuses `argparse` and `caniuse-lite` (owner ruling). `test:perf` fails the board JS budget (see task 50). Chromium e2e of the Task 49 specs passed (11 passed, 1 skipped named); webkit, phone and firefox-smoke e2e were not run.
+
+### Postponed (task 52)
+- M36 Task 52: everything under owner and outside items: README items 4 to 9 and 14 to 16 (project address, licensee name, lawyer review, signatures repo and token, GitHub settings, name check, Super AI licence, banned word list), the second-account CLA flow, the private security report, VoiceOver, perf and accessibility jobs on `main`, the clean-machine install, the tag and the registry checks.
+- M36 Task 52: `release.yml` verify step (`check:copy --require-words`, `check:licenses`, `packs:check --repo`) and the `docs/self-hosting.md` pinned version wait for milestones 33 to 35; `release.yml` does not exist on this branch. `actionlint` was not run on any workflow (not installed).

@@ -617,7 +617,8 @@ git commit -m "docs(readme): contribution, security, trademark and statement lin
 ### Task 52: End to end, docs and ship
 
 **Files:**
-- Modify: `README.md`, `docs/self-hosting.md` (the pinned version in the clone command), `CHANGELOG.md` (via `scripts/bump-version.mjs` at release), `.github/workflows/release.yml` (verify step adds `pnpm check:copy --require-words` and `pnpm check:licenses` and `pnpm packs:check --repo`)
+- Create (stand-alone build): `docs/ship-1-0.md` (the owner checklist and the recorded one-time checks), `scripts/pending-markers.mjs` (lists the `*_NOT_SET` placeholders), `tests/unit/ship-checklist.test.ts`
+- Modify: `README.md`, `docs/self-hosting.md` (the pinned version in the clone command; the file arrives with milestone 35), `CHANGELOG.md` (via `scripts/bump-version.mjs` at release), `.github/workflows/release.yml` (verify step adds `pnpm check:copy --require-words` and `pnpm check:licenses` and `pnpm packs:check --repo`)
 - Test: the full suite and the recorded one-time checks
 
 **Blocked on:** every owner or outside item (README items 4 to 9, 14 to 16), as listed under each step.
