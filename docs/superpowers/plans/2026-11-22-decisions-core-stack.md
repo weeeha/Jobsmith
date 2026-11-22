@@ -239,3 +239,5 @@
 - M33 Task 3: `scripts/packs-schema-json.ts` writes `packs/schema.json` on run; the drift test recomputes the JSON Schema itself instead of importing the script.
 - M33 Task 4: the hash and check logic lives in `lib/packs/hash.ts` so the guard test can call it without running the script; the plan file list was fixed.
 - M33 Task 4: the seed pay check matches `compMin|compMax|compCurrency|salary`, because a bare `comp` matches the key `company`.
+- M33 Task 5: `DEFAULT_PACK_ID` and the `PACK_ENV_NAMES` alias are exported from `lib/packs/registry.ts`, `PackError` is defined in `files.ts` and re-exported from the registry.
+- M33 Task 5: a duplicate id across files reads `b.json: id: already used by a.json` (the first file's name; a built-in is named by its id).
