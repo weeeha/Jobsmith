@@ -231,3 +231,9 @@
 ### Postponed
 
 - M33 Task 2: the migration was run on PGlite only; applying it to the Postgres in the `jobsmith-core-stack` container is left to the first `pnpm db:migrate` there.
+
+- M33 Task 3: `lib/pipeline/kinds.ts` gained `STAGE_KIND_LIST`, `FIXED_KINDS`, `MIDDLE_KINDS` and `MiddleKind` beside `STAGE_KINDS` (Task 7 removes `STAGE_KINDS`).
+- M33 Task 3: `lib/preferences/schema.ts` exports the nine-value `SENIORITY_VALUES` and `SeniorityValue`; the old private five-value list was renamed `SENIORITY_VALUES_TODAY` so Preferences and its `Seniority` type are unchanged until Task 11.
+- M33 Task 3: messages the plan table leaves open were chosen as `1 to N characters` for empty or overlong required text, `required` for a missing key, and Zod's own text (minus "Invalid input: ") for other type errors.
+- M33 Task 3: `prep.questionCounts` is required, `prep.sections` per kind defaults to `[]`, a seed needs at least one job, `description` defaults to an empty string.
+- M33 Task 3: `scripts/packs-schema-json.ts` writes `packs/schema.json` on run; the drift test recomputes the JSON Schema itself instead of importing the script.

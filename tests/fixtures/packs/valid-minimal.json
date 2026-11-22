@@ -1,0 +1,106 @@
+{
+  "schema": "jobsmith-pack/v1",
+  "id": "valid-minimal",
+  "version": 1,
+  "name": "Valid minimal",
+  "description": "A fixture pack with every field at product design values.",
+  "stages": {
+    "saved": {
+      "label": "Saved",
+      "column": "Saved",
+      "hidden": false
+    },
+    "applied": {
+      "label": "Applied",
+      "column": "Applied",
+      "hidden": false
+    },
+    "recruiter_screen": {
+      "label": "Recruiter screen",
+      "column": "Recruiter",
+      "hidden": false
+    },
+    "hiring_manager": {
+      "label": "Hiring manager",
+      "column": "Hiring manager",
+      "hidden": false
+    },
+    "portfolio_case": {
+      "label": "Portfolio review",
+      "column": "Portfolio / case",
+      "hidden": false
+    },
+    "panel_final": {
+      "label": "Panel",
+      "column": "Panel / final",
+      "hidden": false
+    },
+    "offer": {
+      "label": "Offer",
+      "column": "Offer",
+      "hidden": false
+    }
+  },
+  "seniority": [
+    {
+      "value": "mid",
+      "label": "Mid"
+    },
+    {
+      "value": "senior",
+      "label": "Senior"
+    },
+    {
+      "value": "staff",
+      "label": "Staff"
+    },
+    {
+      "value": "principal",
+      "label": "Principal"
+    },
+    {
+      "value": "manager",
+      "label": "Manager"
+    }
+  ],
+  "titleSuggestions": [],
+  "titleExcludeSuggestions": [],
+  "prompts": {
+    "extractPosting": "",
+    "scoreFit": "",
+    "generate": {
+      "fitBrief": "",
+      "tailoredCv": "",
+      "coverLetter": "",
+      "questionBank": ""
+    },
+    "callCard": "",
+    "research": ""
+  },
+  "prep": {
+    "questionCounts": {
+      "recruiter_screen": 10,
+      "hiring_manager": 12,
+      "portfolio_case": 8,
+      "panel_final": 12
+    },
+    "sections": {
+      "recruiter_screen": [],
+      "hiring_manager": [],
+      "portfolio_case": [],
+      "panel_final": []
+    }
+  },
+  "seed": {
+    "headline": "Fictional candidate",
+    "jobs": [
+      {
+        "company": "Northwind Traders",
+        "roleTitle": "Product Designer",
+        "location": "Rotterdam, Netherlands",
+        "workMode": "hybrid",
+        "stage": "saved"
+      }
+    ]
+  }
+}
