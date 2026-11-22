@@ -8,6 +8,8 @@ import { RefreshOnFocus } from "@/components/refresh-on-focus";
 import { ScoringRefresh } from "@/components/fit/use-scoring-refresh";
 import { cardFit, type CardFit } from "@/lib/fit/board";
 import { getPreferences } from "@/lib/preferences/save";
+import { getActivePack } from "@/lib/packs/active";
+import { vocabularyOf, visibleKinds } from "@/lib/packs/vocabulary";
 
 // Sets the timeout of this page's own server actions (the Next 16
 // docs on page-level maxDuration). addJob's worst path - an ATS or page
@@ -20,6 +22,7 @@ export default async function BoardPage(props: PageProps<"/board">) {
   const searchParams = await props.searchParams;
   const view = searchParams.view === "closed" ? "closed" : "active";
   const s = scopedFor(user.id);
+  const vocabulary = vocabularyOf((await getActivePack(s)).pack);
   const nowIso = new Date().toISOString();
   const companyNames = (await s.company.list()).map((c) => c.name);
   const activeCards = view === "active" ? sortCards(await s.opportunity.listBoard()) : [];
@@ -33,7 +36,7 @@ export default async function BoardPage(props: PageProps<"/board">) {
   return (
     <div className="p-6">
       <h1 className="text-lg font-semibold">Board</h1>
-      <p className="mt-2 hidden text-muted-foreground md:block">Keys 1 to 7 move the focused job. C closes it.</p>
+      <p className="mt-2 hidden text-muted-foreground md:block">Keys 1 to {visibleKinds(vocabulary).length} move the focused job. C closes it.</p>
       <div className="mt-4">
         <BoardViewSwitch view={view} />
       </div>
@@ -41,8 +44,8 @@ export default async function BoardPage(props: PageProps<"/board">) {
         <ClosedList cards={await s.opportunity.listClosed()} />
       ) : (
         <>
-          <Board cards={activeCards} fits={fits} nowIso={nowIso} companyNames={companyNames} />
-          <PhoneBoard cards={activeCards} fits={fits} nowIso={nowIso} companyNames={companyNames} />
+          <Board cards={activeCards} fits={fits} nowIso={nowIso} companyNames={companyNames} vocabulary={vocabulary} />
+          <PhoneBoard cards={activeCards} fits={fits} nowIso={nowIso} companyNames={companyNames} vocabulary={vocabulary} />
           <ScoringRefresh active={Object.values(fits).some((fit) => fit.scoring)} />
         </>
       )}

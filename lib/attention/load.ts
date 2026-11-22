@@ -1,5 +1,7 @@
 import type { RecentPush, Scoped } from "@/lib/db/scoped";
-import { STAGE_KINDS, type StageKind } from "@/lib/pipeline/kinds";
+import type { StageKind } from "@/lib/pipeline/kinds";
+import { getActivePack } from "@/lib/packs/active";
+import { boardColumns, columnFor, vocabularyOf } from "@/lib/packs/vocabulary";
 import { summarize } from "@/lib/prep/summary";
 import type { MarkLevel } from "@/lib/prep/values";
 import { parsePreferences } from "@/lib/preferences/schema";
@@ -53,11 +55,15 @@ export async function loadHome(s: Scoped, now: Date): Promise<HomeData> {
     scheduled,
   });
 
-  // All seven columns, zeros included, under the board's own column titles.
-  const columns = STAGE_KINDS.map((k) => ({
-    kind: k.kind,
-    title: k.columnTitle,
-    count: board.filter((card) => card.stage.kind === k.kind).length,
+  // The board's columns, zeros included, under the active pack's column titles.
+  const vocab = vocabularyOf((await getActivePack(s)).pack);
+  const columns = boardColumns(
+    vocab,
+    board.map((card) => card.stage.kind),
+  ).map((kind) => ({
+    kind,
+    title: columnFor(vocab, kind),
+    count: board.filter((card) => card.stage.kind === kind).length,
   }));
 
   return { items, columns, pushes, timeZone };

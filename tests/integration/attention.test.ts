@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it } from "vitest";
 import { makeTestDb, createTestUser } from "../helpers/db";
 import { scoped } from "@/lib/db/scoped";
 import { seedOpportunity, stageIdsByKind } from "../helpers/opportunity-fixture";
@@ -10,10 +10,39 @@ import { loadHome } from "@/lib/attention/load";
 import { INTERVIEW_RESEARCH_KINDS } from "@/lib/attention/items";
 import { snoozeItem } from "@/lib/attention/snooze";
 import { expectOk, expectFail } from "../helpers/result";
+import { resetRegistry, withRegistry } from "../helpers/packs";
+import { parsePack } from "@/lib/packs/schema";
+import hiddenKind from "../fixtures/packs/hidden-kind.json";
+
+afterEach(() => resetRegistry());
 
 const NOW = new Date("2026-10-15T15:00:00.000Z");
 const DAY = 86_400_000;
 const ago = (days: number) => new Date(NOW.getTime() - days * DAY);
+
+describe("loadHome columns under a pack", () => {
+  it("returns the visible columns with the pack's titles, plus a hidden kind that holds a card", async () => {
+    const { db, close } = await makeTestDb();
+    try {
+      const user = await createTestUser(db, "home-hidden@example.com");
+      const s = scoped(db, user.id);
+      const parsed = parsePack(hiddenKind);
+      if (!parsed.ok) throw new Error("fixture invalid");
+      withRegistry([parsed.pack]);
+      await s.profile.setPack("hidden-kind", 1);
+      const job = await seedOpportunity(s, { companyName: "Acme Robotics", roleTitle: "Designer" }, ago(5));
+      const before = await loadHome(s, NOW);
+      expect(before.columns.map((c) => c.kind)).not.toContain("portfolio_case");
+      expect(before.columns).toHaveLength(6);
+      expectOk(await moveOpportunity(s, job.id, { kind: "portfolio_case" }, ago(1)));
+      const after = await loadHome(s, NOW);
+      expect(after.columns).toHaveLength(7);
+      expect(after.columns.find((c) => c.kind === "portfolio_case")).toMatchObject({ title: "Portfolio / case", count: 1 });
+    } finally {
+      await close();
+    }
+  });
+});
 
 describe("loadHome", () => {
   it("builds the attention list, column counts and recent pushes from the database", async () => {

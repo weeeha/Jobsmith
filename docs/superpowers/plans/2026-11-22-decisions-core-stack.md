@@ -231,6 +231,8 @@
 - M33 Task 7: `STAGE_KINDS` and `columnTitle` stay as transitional exports until Task 10, because `edit-stages-dialog.tsx`, `stage-detail-sheet.tsx`, `lib/funnel/*`, `scripts/perf-seed.ts` and a few fixtures still read them and the contract asks for a green typecheck after every task; Task 10 deletes them. `lib/funnel` keeps product design labels (wiring the active pack into the funnel is outside M33).
 - M33 Task 7: `productDesignPack()` in `lib/packs/builtin.ts` and `productDesignVocab()` in `tests/helpers/packs.ts` give code and tests the built-in vocabulary; the Task 1 baseline test now reads it, with the same snapshot values.
 
+- M33 Task 8: `Board`, `PhoneBoard` and `JobCard` gained their required `vocabulary` prop here, not in Task 9, because `keyToAction` and `applyMove` now need it and the typecheck must stay green; Task 9 uses the same prop for titles, chips and menus.
+
 ### Postponed
 
 - M33 Task 2: the migration was run on PGlite only; applying it to the Postgres in the `jobsmith-core-stack` container is left to the first `pnpm db:migrate` there.

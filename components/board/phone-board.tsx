@@ -20,6 +20,7 @@ import { columnTitle } from "@/lib/pipeline/labels";
 import { focusCardButton, focusGroupCardOrFallback } from "@/lib/dom/board-focus";
 import { correctFocusOnceLost } from "@/lib/dom/focus";
 import { STAGE_KINDS, type StageKind } from "@/lib/pipeline/kinds";
+import type { StageVocabulary } from "@/lib/packs/vocabulary";
 import type { BoardCard } from "@/lib/db/scoped";
 import type { CardFit } from "@/lib/fit/board";
 import { CardFitChips, hasCardFitChips } from "@/components/fit/fit-chips";
@@ -76,12 +77,14 @@ export function PhoneBoard({
   fits,
   nowIso,
   companyNames,
+  vocabulary,
 }: {
   cards: BoardCard[];
   /** Each card's fit chips, by card id, worked out on the server. */
   fits: Record<string, CardFit>;
   nowIso: string;
   companyNames: string[];
+  vocabulary: StageVocabulary;
 }) {
   const now = new Date(nowIso);
   const announce = useAnnounce();
@@ -89,7 +92,7 @@ export function PhoneBoard({
   const [optimisticCards, dispatchOptimistic] = React.useOptimistic(
     cards,
     (state: BoardCard[], action: OptimisticAction) =>
-      action.type === "move" ? applyMove(state, { id: action.id, toKind: action.toKind }) : removeCard(state, action.id),
+      action.type === "move" ? applyMove(state, { id: action.id, toKind: action.toKind }, vocabulary) : removeCard(state, action.id),
   );
   const [moveSheetCardId, setMoveSheetCardId] = React.useState<string | null>(null);
   const [pendingCloseId, setPendingCloseId] = React.useState<string | null>(null);

@@ -12,6 +12,7 @@ import { daysInStage } from "@/lib/board/days";
 import { keyToAction } from "@/lib/board/keys";
 import { STAGE_KINDS, type StageKind } from "@/lib/pipeline/kinds";
 import { cn } from "@/lib/utils";
+import type { StageVocabulary } from "@/lib/packs/vocabulary";
 import type { BoardCard } from "@/lib/db/scoped";
 import type { CardFit } from "@/lib/fit/board";
 import type { MoveTarget } from "@/lib/pipeline/rules";
@@ -21,6 +22,7 @@ interface JobCardProps {
   /** Missing only for a card the server did not see yet; it then shows no fit chips. */
   fit: CardFit | undefined;
   now: Date;
+  vocabulary: StageVocabulary;
   onMove: (target: MoveTarget) => void;
   onRequestClose: () => void;
   overlay?: boolean;
@@ -38,7 +40,7 @@ function daysLabel(days: number): string {
   return `${days} days`;
 }
 
-export function JobCard({ card, fit, now, onMove, onRequestClose, overlay }: JobCardProps) {
+export function JobCard({ card, fit, now, vocabulary, onMove, onRequestClose, overlay }: JobCardProps) {
   const { setNodeRef, listeners, isDragging } = useDraggable({ id: card.id, disabled: overlay });
 
   function handleKeyDown(event: KeyboardEvent<HTMLDivElement>) {
@@ -56,7 +58,7 @@ export function JobCard({ card, fit, now, onMove, onRequestClose, overlay }: Job
     // Lets a future field inside the card (none exist yet) receive its own
     // keystrokes instead of the board's.
     if (target.tagName === "INPUT" || target.tagName === "TEXTAREA" || target.isContentEditable) return;
-    const action = keyToAction(event.key);
+    const action = keyToAction(event.key, vocabulary);
     if (!action) return;
     event.preventDefault();
     if (action.type === "close") onRequestClose();
