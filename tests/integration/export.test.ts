@@ -19,13 +19,14 @@ describe("collectExport", () => {
         opportunityId: ids.opportunityId, companyId: null, stageId: null, key: "cv", version: 2, kind: "cv",
         title: "CV", bodyMd: "# CV v2", contentHash: "seed-hash-2", sourceHash: "seed-hash-2", origin: "pushed",
       });
-      await s.profile.upsert({ headline: "Designer", resumeMd: "# Resume", timezone: "Europe/Berlin" });
+      await s.profile.upsert({ headline: "Designer", resumeMd: "# Resume", timezone: "Europe/Berlin", searchStartedOn: "2026-09-01" });
 
       const doc = await collectExport(s, ACCOUNT, NOW);
       expect(doc.format).toBe("jobsmith-export");
       expect(doc.exportedAt).toBe("2026-10-16T09:00:00.000Z");
       expect(doc.account.email).toBe(ACCOUNT.email);
       expect(doc.profile?.headline).toBe("Designer");
+      expect(doc.profile?.searchStartedOn).toBe("2026-09-01");
       expect(doc.profile?.preferences.scoreThreshold).toBe(70);
       expect(doc.companies.map((c) => c.id)).toEqual([ids.companyId]);
       expect(doc.opportunities.map((o) => o.id)).toEqual([ids.opportunityId]);

@@ -1,10 +1,10 @@
 import { describe, expect, it } from "vitest";
 import { makeTestDb, createTestUser } from "../helpers/db";
 import { scoped } from "@/lib/db/scoped";
-import { getProfile, profileInputSchema, saveProfile } from "@/lib/profile";
+import { getProfile, getSearchStartedOn, profileInputSchema, saveProfile, saveSearchStartedOn } from "@/lib/profile";
 import { preferencesInputSchema } from "@/lib/preferences/schema";
 import { getPreferences, savePreferences } from "@/lib/preferences/save";
-import { expectOk } from "../helpers/result";
+import { expectFail, expectOk } from "../helpers/result";
 
 describe("profile store", () => {
   it("reads UTC and empty fields before anything is saved", async () => {
@@ -50,6 +50,43 @@ describe("profile store", () => {
       const bob = await createTestUser(db, "profile-bob@example.com");
       expectOk(await saveProfile(scoped(db, alice.id), profileInputSchema.parse({ headline: "Alice", timezone: "UTC", resumeMd: "" })));
       expect((await getProfile(scoped(db, bob.id))).headline).toBeNull();
+    } finally {
+      await close();
+    }
+  });
+
+  it("saveSearchStartedOn accepts a past date, clears with null and rejects bad or future dates", async () => {
+    const { db, close } = await makeTestDb();
+    try {
+      const user = await createTestUser(db, "profile-start@example.com");
+      const s = scoped(db, user.id);
+      const now = new Date("2026-11-20T12:00:00Z");
+      expect(await getSearchStartedOn(s)).toBeNull();
+      expect(expectOk(await saveSearchStartedOn(s, "2026-09-01", now))).toBe("2026-09-01");
+      expect(await getSearchStartedOn(s)).toBe("2026-09-01");
+      expect(expectOk(await saveSearchStartedOn(s, "2026-11-20", now))).toBe("2026-11-20");
+      for (const bad of ["2026-02-30", "yesterday", "2026-11-21", "2026-9-1"]) {
+        const result = await saveSearchStartedOn(s, bad, now);
+        expectFail(result, "invalid");
+        if (!result.ok) expect(result.message).toBe("Enter a date that is not in the future.");
+      }
+      expect(await getSearchStartedOn(s)).toBe("2026-11-20");
+      expect(expectOk(await saveSearchStartedOn(s, null, now))).toBeNull();
+      expect(await getSearchStartedOn(s)).toBeNull();
+    } finally {
+      await close();
+    }
+  });
+
+  it("saveSearchStartedOn compares days in the profile zone", async () => {
+    const { db, close } = await makeTestDb();
+    try {
+      const user = await createTestUser(db, "profile-start-zone@example.com");
+      const s = scoped(db, user.id);
+      await saveProfile(s, profileInputSchema.parse({ headline: "", timezone: "Pacific/Auckland", resumeMd: "" }));
+      const now = new Date("2026-11-20T12:00:00Z"); // already 2026-11-21 in Auckland
+      expect(expectOk(await saveSearchStartedOn(s, "2026-11-21", now))).toBe("2026-11-21");
+      expectFail(await saveSearchStartedOn(s, "2026-11-22", now), "invalid");
     } finally {
       await close();
     }

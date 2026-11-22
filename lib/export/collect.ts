@@ -64,6 +64,7 @@ export async function collectExport(s: Scoped, account: ExportAccount, now: Date
           headline: profile.headline,
           timezone: profile.timezone,
           resumeMd: profile.resumeMd,
+          searchStartedOn: profile.searchStartedOn,
           preferences: parsePreferences(profile.preferences),
           updatedAt: profile.updatedAt.toISOString(),
         }

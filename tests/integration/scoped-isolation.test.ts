@@ -555,6 +555,22 @@ const cases: Case[] = [
       expect(await b.ttsSegment.statusCounts()).toEqual({ pending: 0, done: 0, failed: 0 });
     },
   },
+  {
+    name: "funnel loaders hide A's jobs, stages and sent documents from B",
+    run: async (a, b, ids) => {
+      await a.event.insert({
+        opportunityId: ids.opportunityId,
+        kind: "document_sent",
+        meta: { key: "cv", version: 1, title: "CV" },
+      });
+      expect((await a.opportunity.listForFunnel()).map((r) => r.id)).toEqual([ids.opportunityId]);
+      expect((await a.stage.listForFunnel()).map((r) => r.id)).toEqual([ids.stageId]);
+      expect(await a.event.listSentDocumentKinds()).toEqual([{ opportunityId: ids.opportunityId, kind: "cv" }]);
+      expect(await b.opportunity.listForFunnel()).toEqual([]);
+      expect(await b.stage.listForFunnel()).toEqual([]);
+      expect(await b.event.listSentDocumentKinds()).toEqual([]);
+    },
+  },
 ];
 
 describe("scoped tenant isolation", () => {

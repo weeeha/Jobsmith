@@ -3,7 +3,7 @@ import * as schema from "../schema";
 import type { Db } from "../client";
 import { stripScopedKeys } from "./strip";
 import type { StageKind } from "@/lib/pipeline/kinds";
-import type { StageFormat } from "@/lib/pipeline/values";
+import type { StageFormat, StageStatus } from "@/lib/pipeline/values";
 
 export type StageRow = typeof schema.stage.$inferSelect;
 export type ScheduledStage = {
@@ -13,6 +13,15 @@ export type ScheduledStage = {
   label: string;
   scheduledAt: Date;
   format: StageFormat | null;
+};
+export type FunnelStageRow = {
+  id: string;
+  opportunityId: string;
+  kind: StageKind;
+  position: number;
+  status: StageStatus;
+  enteredAt: Date | null;
+  completedAt: Date | null;
 };
 export type StageFields = Omit<
   typeof schema.stage.$inferInsert,
@@ -32,6 +41,22 @@ export function stageQueries(db: Db, userId: string) {
     // "interviews in the next 72 hours" and "a scheduled stage whose time has
     // passed". Closed jobs are left out here, not in the caller, so a closed
     // job's leftover scheduled stage can never surface on Home.
+    // Kinds, positions and dates only, for the Funnel page.
+    async listForFunnel(): Promise<FunnelStageRow[]> {
+      return db
+        .select({
+          id: schema.stage.id,
+          opportunityId: schema.stage.opportunityId,
+          kind: schema.stage.kind,
+          position: schema.stage.position,
+          status: schema.stage.status,
+          enteredAt: schema.stage.enteredAt,
+          completedAt: schema.stage.completedAt,
+        })
+        .from(schema.stage)
+        .where(eq(schema.stage.userId, userId))
+        .orderBy(schema.stage.opportunityId, schema.stage.position);
+    },
     async listScheduledForActive(): Promise<ScheduledStage[]> {
       const rows = await db
         .select({

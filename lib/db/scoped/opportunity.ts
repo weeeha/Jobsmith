@@ -3,7 +3,7 @@ import * as schema from "../schema";
 import type { Db } from "../client";
 import { stripScopedKeys } from "./strip";
 import type { StageKind } from "@/lib/pipeline/kinds";
-import type { ClosedReason, OpportunityStatus } from "@/lib/pipeline/values";
+import type { ClosedReason, OpportunitySource, OpportunityStatus } from "@/lib/pipeline/values";
 
 export type OpportunityRow = typeof schema.opportunity.$inferSelect;
 export type OpportunityFields = Omit<
@@ -47,6 +47,20 @@ export type OpportunitySummary = {
   stage: { kind: StageKind; label: string };
 };
 
+// Ids, dates, reasons and the source only: nothing a person wrote.
+export type FunnelJobRow = {
+  id: string;
+  companyId: string;
+  companyName: string;
+  source: OpportunitySource;
+  createdAt: Date;
+  status: OpportunityStatus;
+  closedReason: ClosedReason | null;
+  closedAt: Date | null;
+  closedStageId: string | null;
+  currentStageId: string | null;
+};
+
 export function opportunityQueries(db: Db, userId: string) {
   return {
     async getById(id: string): Promise<OpportunityRow | null> {
@@ -82,6 +96,29 @@ export function opportunityQueries(db: Db, userId: string) {
         .from(schema.opportunity)
         .where(eq(schema.opportunity.userId, userId))
         .orderBy(asc(schema.opportunity.createdAt));
+    },
+    // Every job this user owns, active and closed, for the Funnel page.
+    async listForFunnel(): Promise<FunnelJobRow[]> {
+      return db
+        .select({
+          id: schema.opportunity.id,
+          companyId: schema.opportunity.companyId,
+          companyName: schema.company.name,
+          source: schema.opportunity.source,
+          createdAt: schema.opportunity.createdAt,
+          status: schema.opportunity.status,
+          closedReason: schema.opportunity.closedReason,
+          closedAt: schema.opportunity.closedAt,
+          closedStageId: schema.opportunity.closedStageId,
+          currentStageId: schema.opportunity.currentStageId,
+        })
+        .from(schema.opportunity)
+        .innerJoin(
+          schema.company,
+          and(eq(schema.company.userId, userId), eq(schema.company.id, schema.opportunity.companyId)),
+        )
+        .where(eq(schema.opportunity.userId, userId))
+        .orderBy(asc(schema.opportunity.createdAt), asc(schema.opportunity.id));
     },
     async listBoard(): Promise<BoardCard[]> {
       const rows = await db

@@ -1,7 +1,7 @@
 import { z } from "zod";
 import type { Scoped } from "@/lib/db/scoped";
-import { ok, type Result } from "@/lib/result";
-import { isTimeZone } from "@/lib/time/zone";
+import { fail, ok, type Result } from "@/lib/result";
+import { isTimeZone, zonedAt, zonedDayStart } from "@/lib/time/zone";
 
 export const HEADLINE_MAX = 200;
 export const RESUME_MAX = 100_000;
@@ -55,4 +55,41 @@ export async function getProfile(s: Scoped): Promise<ProfileView> {
 export async function saveProfile(s: Scoped, input: ProfileInput): Promise<Result<ProfileView, never>> {
   const row = await s.profile.upsert({ headline: input.headline, timezone: input.timezone, resumeMd: input.resumeMd });
   return ok({ headline: row.headline, timezone: row.timezone, resumeMd: row.resumeMd });
+}
+
+const SEARCH_START_PATTERN = /^(\d{4})-(\d{2})-(\d{2})$/;
+export const SEARCH_START_MESSAGE = "Enter a date that is not in the future.";
+
+/** The day the search began, as 'YYYY-MM-DD', or null when none is set. */
+export async function getSearchStartedOn(s: Scoped): Promise<string | null> {
+  const row = await s.profile.get();
+  return row?.searchStartedOn ?? null;
+}
+
+/**
+ * Saves or clears (null) the search start date. It must be a real calendar
+ * date and not later than today in the profile's time zone.
+ */
+export async function saveSearchStartedOn(
+  s: Scoped,
+  value: string | null,
+  now: Date = new Date(),
+): Promise<Result<string | null, "invalid">> {
+  if (value === null) {
+    const row = await s.profile.upsert({ searchStartedOn: null });
+    return ok(row.searchStartedOn ?? null);
+  }
+  const match = SEARCH_START_PATTERN.exec(value);
+  if (!match) return fail("invalid", SEARCH_START_MESSAGE);
+  const [year, month, day] = [Number(match[1]), Number(match[2]), Number(match[3])];
+  const check = new Date(Date.UTC(year, month - 1, day));
+  if (check.getUTCFullYear() !== year || check.getUTCMonth() !== month - 1 || check.getUTCDate() !== day) {
+    return fail("invalid", SEARCH_START_MESSAGE);
+  }
+  const { timezone } = await getProfile(s);
+  if (zonedAt(year, month, day, 0, 0, timezone).getTime() > zonedDayStart(now, timezone).getTime()) {
+    return fail("invalid", SEARCH_START_MESSAGE);
+  }
+  const row = await s.profile.upsert({ searchStartedOn: value });
+  return ok(row.searchStartedOn ?? null);
 }

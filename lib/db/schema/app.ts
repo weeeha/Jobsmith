@@ -1,4 +1,4 @@
-import { pgTable, text, timestamp, jsonb } from "drizzle-orm/pg-core";
+import { pgTable, text, timestamp, jsonb, date } from "drizzle-orm/pg-core";
 import { user } from "./auth";
 
 export const profile = pgTable("profile", {
@@ -10,6 +10,7 @@ export const profile = pgTable("profile", {
   preferences: jsonb("preferences").notNull().default({}),
   prep: jsonb("prep").notNull().default({}),
   timezone: text("timezone").notNull().default("UTC"),
+  searchStartedOn: date("search_started_on", { mode: "string" }),
   createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
   updatedAt: timestamp("updated_at", { withTimezone: true }).defaultNow().notNull(),
 });
