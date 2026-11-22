@@ -55,6 +55,7 @@ describe("createOpportunity", () => {
       const events = await s.event.listForOpportunity(created.id);
       expect(events).toHaveLength(1);
       expect(events[0].kind).toBe("created");
+      expect(events[0].meta).toEqual({ pack: "product-design@1" });
     } finally {
       await close();
     }

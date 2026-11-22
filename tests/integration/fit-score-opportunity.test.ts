@@ -9,6 +9,9 @@ import type { FitDeps } from "@/lib/fit/deps";
 import { createOpportunity } from "@/lib/pipeline/create";
 import { parsePreferences } from "@/lib/preferences/schema";
 import { createTestUser, makeTestDb } from "../helpers/db";
+import { resetRegistry, withRegistry } from "../helpers/packs";
+import { parsePack } from "@/lib/packs/schema";
+import validMinimal from "../fixtures/packs/valid-minimal.json";
 import { readResumeFixture, seedProfile } from "../helpers/profile";
 
 const NOW = new Date("2026-10-11T20:30:00.000Z");
@@ -40,6 +43,7 @@ async function stored(s: Scoped, id: string) {
 }
 
 afterEach(() => {
+  resetRegistry();
   vi.restoreAllMocks();
 });
 
@@ -119,6 +123,7 @@ describe("scoreOpportunity", () => {
         cons: ["The posting does not state pay."],
         modelId: "fake-extractor",
         scoredAt: "2026-10-11T20:30:00.000Z",
+        pack: "product-design@1",
       });
     } finally {
       await close();
@@ -506,6 +511,35 @@ describe("opportunity.listBoard and fit", () => {
       await s.opportunity.update(id, { fitStatus: "done", fitScore: 72 });
       expect(await s.opportunity.settleFitStatusIfPending(id, "failed")).toBe(false);
       expect((await stored(s, id)).fitStatus).toBe("done");
+    } finally {
+      await close();
+    }
+  });
+});
+
+describe("scoreOpportunity and packs", () => {
+  function addendumPack() {
+    const raw = structuredClone(validMinimal) as typeof validMinimal;
+    raw.prompts.scoreFit = "Weigh X.";
+    const parsed = parsePack(raw);
+    if (!parsed.ok) throw new Error("fixture invalid");
+    return parsed.pack;
+  }
+
+  it("scoring after a switch uses the new addendum and stores fit.pack, and a retry records the new pack", async () => {
+    const { s, id, close } = await setup();
+    try {
+      withRegistry([addendumPack()]);
+      const driver = createFakeDriver();
+      await scoreOpportunity(s, id, depsWith(driver));
+      expect(driver.calls[0].instructions).not.toContain("Weigh X.");
+      expect(parseStoredFit((await stored(s, id)).fit)?.pack).toBe("product-design@1");
+
+      await s.profile.setPack("valid-minimal", 1);
+      const second = createFakeDriver();
+      await scoreOpportunity(s, id, depsWith(second));
+      expect(second.calls[0].instructions.endsWith("\n\nWeigh X.")).toBe(true);
+      expect(parseStoredFit((await stored(s, id)).fit)?.pack).toBe("valid-minimal@1");
     } finally {
       await close();
     }

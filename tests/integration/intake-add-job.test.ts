@@ -9,6 +9,9 @@ import { createFakeDriver } from "@/lib/ai/fake";
 import { matchAtsUrl, atsApiRequest } from "@/lib/intake/ats/match";
 import type { AddJobDeps } from "@/lib/intake/deps";
 import { MAX_POSTING_CHARS } from "@/lib/intake/values";
+import { resetRegistry, withRegistry } from "../helpers/packs";
+import { parsePack } from "@/lib/packs/schema";
+import validMinimal from "../fixtures/packs/valid-minimal.json";
 import type { ResolvedPosting } from "@/lib/intake/resolve";
 
 // readablePage is wrapped in a real vi.fn() (default behavior: the actual
@@ -306,6 +309,34 @@ describe("addJob", () => {
       expect(result).toEqual({ kind: "invalid", fieldErrors: {}, message: "Enter a location." });
       expect(await s.opportunity.listBoard()).toEqual([]);
     } finally {
+      await close();
+    }
+  });
+});
+
+describe("addJob and packs", () => {
+  it("extracts with the active pack's extractPosting addendum", async () => {
+    const { db, close } = await makeTestDb();
+    try {
+      const raw = structuredClone(validMinimal) as typeof validMinimal;
+      raw.prompts.extractPosting = "Prefer remote.";
+      const parsed = parsePack(raw);
+      if (!parsed.ok) throw new Error("fixture invalid");
+      withRegistry([parsed.pack]);
+      const user = await createTestUser(db, "addendum@example.com");
+      const s = scoped(db, user.id);
+      await s.profile.setPack("valid-minimal", 1);
+      const driver = createFakeDriver();
+      const result = await addJob(
+        s,
+        user.id,
+        { postingText: "Company: Northwind Traders\nRole: Designer" },
+        deps({ ai: driver }),
+      );
+      expect(result.kind).toBe("added");
+      expect(driver.calls[0].instructions.endsWith("\n\nPrefer remote.")).toBe(true);
+    } finally {
+      resetRegistry();
       await close();
     }
   });

@@ -50,12 +50,12 @@ export const testPostingFormSchema = z.object({
  */
 export async function testPosting(
   input: { url: string; text?: string },
-  context: { userId: string; profile: FitProfile },
+  context: { userId: string; profile: FitProfile; addenda?: { extractPosting: string; scoreFit: string } },
   deps: AddJobDeps,
 ): Promise<TestPostingOutcome> {
   const startedAt = deps.now().getTime();
   const elapsed = () => deps.now().getTime() - startedAt;
-  const resolved = await resolvePosting({ url: input.url, text: input.text, userId: context.userId }, deps);
+  const resolved = await resolvePosting({ url: input.url, text: input.text, userId: context.userId, addendum: context.addenda?.extractPosting }, deps);
   if (resolved.kind === "needs_text") return { kind: "needs_text", reason: resolved.reason };
 
   const { fields, bodyMd } = resolved.posting;
@@ -89,7 +89,7 @@ export async function testPosting(
       resumeMd: profile.resumeMd,
       preferences: profile.preferences,
     },
-    { userId: context.userId },
+    { userId: context.userId, addendum: context.addenda?.scoreFit },
   );
 
   logFit({

@@ -5,6 +5,7 @@ import { companyNameKey } from "@/lib/companies/name-key";
 import { baseSlug, uniqueSlug } from "@/lib/pipeline/slug";
 import { defaultStages } from "@/lib/pipeline/rules";
 import { getActivePack } from "@/lib/packs/active";
+import { packRef } from "@/lib/packs/schema";
 import { vocabularyOf } from "@/lib/packs/vocabulary";
 import { createOpportunitySchema } from "@/lib/pipeline/create-schema";
 import { dedupeHash } from "@/lib/intake/dedupe";
@@ -132,7 +133,7 @@ export async function createOpportunity(
       opportunityId: opportunity.id,
       kind: "created",
       occurredAt: resolvedNow,
-      meta: {},
+      meta: { pack: packRef(active.pack) },
     });
 
     return ok({ id: opportunity.id, slug: opportunity.slug });

@@ -1,4 +1,5 @@
 import type { Scoped } from "@/lib/db/scoped";
+import { getActivePack } from "@/lib/packs/active";
 import { createOpportunity } from "@/lib/pipeline/create";
 import { findActiveDuplicate } from "@/lib/pipeline/duplicates";
 import { EMPTY_FIELDS, type PostingFields, type NeedsTextReason } from "./values";
@@ -82,7 +83,10 @@ export async function addJob(s: Scoped, userId: string, form: AddJobForm, deps: 
   let linkOnly = false;
 
   if (!resolved && (form.sourceUrl || form.postingText)) {
-    const outcome = await resolvePosting({ url: form.sourceUrl, text: form.postingText, userId }, deps);
+    const outcome = await resolvePosting(
+      { url: form.sourceUrl, text: form.postingText, userId, addendum: (await getActivePack(s)).pack.prompts.extractPosting },
+      deps,
+    );
     if (outcome.kind === "needs_text") {
       fetchFailure = outcome.fetchFailure;
       if (typed.companyName && typed.roleTitle) {

@@ -1,3 +1,5 @@
+import { getActivePack } from "@/lib/packs/active";
+import { packRef } from "@/lib/packs/schema";
 import { scoreFit } from "@/lib/ai/score-fit";
 import type { Scoped } from "@/lib/db/scoped";
 import { messageFor } from "@/lib/pipeline/messages";
@@ -54,6 +56,7 @@ export async function scoreOpportunity(
     return ok({ status: "none", score: null });
   }
 
+  const active = await getActivePack(s);
   const outcome = await scoreFit(
     deps.ai,
     {
@@ -71,7 +74,7 @@ export async function scoreOpportunity(
       resumeMd: profile.resumeMd,
       preferences: profile.preferences,
     },
-    { userId: s.userId },
+    { userId: s.userId, addendum: active.pack.prompts.scoreFit },
   );
 
   const tokens = { inputTokens: outcome.usage?.inputTokens ?? null, outputTokens: outcome.usage?.outputTokens ?? null };
@@ -81,7 +84,7 @@ export async function scoreOpportunity(
     await s.opportunity.update(opportunityId, {
       fitStatus: "done",
       fitScore: outcome.fit.score,
-      fit: toStoredFit(outcome.fit, modelId, deps.now()),
+      fit: toStoredFit(outcome.fit, modelId, deps.now(), packRef(active.pack)),
     });
     logFit({ opportunityId, outcome: "done", reason: null, modelId, ms: elapsed(), ...tokens });
     return ok({ status: "done", score: outcome.fit.score });

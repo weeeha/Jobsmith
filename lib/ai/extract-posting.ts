@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { withAddendum } from "@/lib/packs/prompts";
 import { textToMarkdown } from "@/lib/intake/text";
 import { EMPTY_FIELDS, MAX_POSTING_CHARS, type PostingFields } from "@/lib/intake/values";
 import type { AiDriver, AiErrorCode } from "./driver";
@@ -73,7 +74,7 @@ export async function extractPosting(
   driver: AiDriver | null,
   text: string,
   format: "plain" | "markdown",
-  context: { userId: string },
+  context: { userId: string; addendum?: string },
 ): Promise<ExtractOutcome> {
   const bodyMd = format === "plain" ? textToMarkdown(text) : text.slice(0, MAX_POSTING_CHARS);
 
@@ -85,7 +86,7 @@ export async function extractPosting(
   const result = await driver.generate({
     task: "extract_posting",
     schema: extractionSchema,
-    instructions: EXTRACT_INSTRUCTIONS,
+    instructions: withAddendum(EXTRACT_INSTRUCTIONS, context.addendum ?? ""),
     prompt,
     maxOutputTokens: EXTRACT_MAX_OUTPUT_TOKENS,
     timeoutMs: EXTRACT_TIMEOUT_MS,

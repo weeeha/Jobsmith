@@ -13,6 +13,8 @@ export const storedFitSchema = z.object({
   cons: z.array(z.string().min(1).max(200)).max(3),
   modelId: z.string().min(1).max(100),
   scoredAt: z.iso.datetime(),
+  // The pack that scored it, as id@version. A malformed value reads as absent.
+  pack: z.string().regex(/^[a-z0-9]+(-[a-z0-9]+)*@[1-9][0-9]{0,3}$/).optional().catch(undefined),
 });
 export type StoredFit = z.infer<typeof storedFitSchema>;
 
@@ -23,7 +25,7 @@ export function parseStoredFit(raw: unknown): StoredFit | null {
   return parsed.success ? parsed.data : null;
 }
 
-export function toStoredFit(result: FitResult, modelId: string, scoredAt: Date): StoredFit {
+export function toStoredFit(result: FitResult, modelId: string, scoredAt: Date, pack?: string): StoredFit {
   return {
     v: FIT_VERSION,
     score: result.score,
@@ -32,5 +34,6 @@ export function toStoredFit(result: FitResult, modelId: string, scoredAt: Date):
     cons: result.cons,
     modelId,
     scoredAt: scoredAt.toISOString(),
+    ...(pack ? { pack } : {}),
   };
 }

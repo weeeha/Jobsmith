@@ -25,6 +25,25 @@ describe("toStoredFit", () => {
   });
 });
 
+describe("fit.pack", () => {
+  const base = toStoredFit(RESULT, "fake-extractor", SCORED_AT);
+
+  it("is stored when given and omitted otherwise", () => {
+    expect(base).not.toHaveProperty("pack");
+    expect(toStoredFit(RESULT, "fake-extractor", SCORED_AT, "valid-minimal@1").pack).toBe("valid-minimal@1");
+  });
+
+  it("a stored fit without a pack parses", () => {
+    expect(parseStoredFit(base)?.pack).toBeUndefined();
+  });
+
+  it("a malformed pack string parses with the pack undefined", () => {
+    const parsed = parseStoredFit({ ...base, pack: "Not A Pack" });
+    expect(parsed).not.toBeNull();
+    expect(parsed?.pack).toBeUndefined();
+  });
+});
+
 describe("parseStoredFit", () => {
   const valid = toStoredFit(RESULT, "fake-extractor", SCORED_AT);
 

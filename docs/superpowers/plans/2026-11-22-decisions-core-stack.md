@@ -240,6 +240,8 @@
 - M33 Task 10: `vocabulary` is a required prop on `StageStepper`, `EditStagesDialog` and `StageDetailSheet`; the plan's `rg STAGE_KINDS` check also matches `ADDABLE_STAGE_KINDS` in `lib/pipeline/stage-forms.ts`, which stays as the server Zod enum.
 - M33 Task 11: `SENIORITY_LEVELS` is removed; `Seniority` is now `SeniorityValue`. The Task 1 baseline test snapshots `productDesignPack().seniority` (same five entries, snapshot unchanged) instead of the deleted constant.
 - M33 Task 11: `PreferencesForm` shows the pack's levels in order, then stored values outside the list (generic labels, pressed), so unchecking one drops it on save.
+- M33 Task 12: `testPosting` gets its addenda through a new optional `context.addenda` (`{ extractPosting, scoreFit }`) that `testPostingAction` fills from the active pack, because `testPosting` has no scoped handle; it stores nothing.
+- M33 Task 12: the `created` event reads the pack already loaded for the default stages, so `createOpportunity` makes no extra read.
 
 ### Postponed
 

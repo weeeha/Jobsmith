@@ -8,6 +8,7 @@ import { preferencesInputSchema } from "@/lib/preferences/schema";
 import { savePreferences } from "@/lib/preferences/save";
 import { messageFor } from "@/lib/pipeline/messages";
 import { fieldErrorsFromZod, type FormState } from "@/lib/forms/state";
+import { getActivePack } from "@/lib/packs/active";
 import { loadFitProfile } from "@/lib/fit/profile";
 import { logFitError } from "@/lib/fit/log";
 import { testPosting, testPostingFormSchema, type TestPostingState } from "@/lib/fit/test-posting";
@@ -48,7 +49,7 @@ export async function testPostingAction(_prev: TestPostingState, formData: FormD
     const profile = await loadFitProfile(s);
     const outcome = await testPosting(
       { url: parsed.data.sourceUrl, text: parsed.data.postingText },
-      { userId: user.id, profile },
+      { userId: user.id, profile, addenda: (await getActivePack(s)).pack.prompts },
       intakeDeps(),
     );
     if (outcome.kind === "needs_text") {
