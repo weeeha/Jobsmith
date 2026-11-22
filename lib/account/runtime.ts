@@ -2,20 +2,8 @@ import { after } from "next/server";
 import { auth } from "@/lib/auth";
 import { getDb } from "@/lib/db/client";
 import { appLink, getEmailDriver } from "@/lib/email";
-import { getStorage } from "@/lib/storage";
 import { confirmDelete, startDelete } from "./delete-flow";
-import type { DeletionDeps } from "./ports";
-
-// The deletion dependencies of this running copy. Billing joins when the
-// billing milestone wires its driver in.
-export function deletionDeps(): DeletionDeps {
-  return {
-    storage: getStorage(),
-    billing: null,
-    email: getEmailDriver(),
-    now: () => new Date(),
-  };
-}
+import { deletionDeps } from "./deps";
 
 export async function startDeleteForUser(user: { id: string; email: string }, password: string, headers: Headers) {
   return startDelete(

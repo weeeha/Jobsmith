@@ -40,4 +40,17 @@ describe("proxy matcher", () => {
     expect(matches("/offline-notes")).toBe(true);
     expect(matches("/icons-list")).toBe(true);
   });
+
+  it("does not run the proxy for /api/jobs/tick, but still does for a near-miss and for pages", async () => {
+    (globalThis as { AsyncLocalStorage?: unknown }).AsyncLocalStorage ??= AsyncLocalStorage;
+    const { unstable_doesMiddlewareMatch } = await import("next/experimental/testing/server");
+    const { config } = await import("@/proxy");
+    const matches = (url: string) => unstable_doesMiddlewareMatch({ config, url });
+
+    expect(matches("/api/jobs/tick")).toBe(false);
+    expect(matches("/api/jobs/tick/")).toBe(false);
+    expect(matches("/api/jobs/ticker")).toBe(true);
+    expect(matches("/api/jobs")).toBe(true);
+    expect(matches("/board")).toBe(true);
+  });
 });
