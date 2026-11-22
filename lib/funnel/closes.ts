@@ -1,10 +1,11 @@
-import { STAGE_KINDS, type StageKind } from "@/lib/pipeline/kinds";
+import { STAGE_KIND_LIST, type StageKind } from "@/lib/pipeline/kinds";
+import { funnelStages } from "@/lib/funnel/labels";
 import { CLOSED_REASONS, type ClosedReason } from "@/lib/pipeline/values";
 import type { JobFacts } from "./types";
 
 export type CloseRow = { kind: StageKind; label: string; total: number; reasons: Partial<Record<ClosedReason, number>>; line: string };
 
-const KIND_ORDER = STAGE_KINDS.map((k) => k.kind) as StageKind[];
+const KIND_ORDER = [...STAGE_KIND_LIST] as StageKind[];
 
 /** The stage kind a closed job closed at; a job whose stage is gone falls back to how far it got. */
 function closedKind(f: JobFacts): StageKind {
@@ -24,7 +25,7 @@ export function closeRows(facts: JobFacts[]): CloseRow[] {
     byKind.set(kind, reasons);
   }
   const rows: CloseRow[] = [];
-  for (const { kind, defaultLabel } of STAGE_KINDS) {
+  for (const { kind, label: defaultLabel } of funnelStages()) {
     const reasons = byKind.get(kind);
     if (!reasons) continue;
     const label = kind === "saved" ? "Dropped before applying" : defaultLabel;

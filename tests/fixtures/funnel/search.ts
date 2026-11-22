@@ -1,4 +1,4 @@
-import { STAGE_KINDS, type StageKind } from "@/lib/pipeline/kinds";
+import { STAGE_KIND_LIST, type StageKind } from "@/lib/pipeline/kinds";
 import type { ClosedReason, OpportunitySource } from "@/lib/pipeline/values";
 import type { Scoped } from "@/lib/db/scoped";
 import { createOpportunity } from "@/lib/pipeline/create";
@@ -59,7 +59,7 @@ export const FUNNEL_SPECS: JobSpec[] = [
     end: { reason: "rejected", on: "11-05" }, reopen: { on: "11-06", backTo: "recruiter_screen" } },
 ];
 
-const KIND_ORDER = STAGE_KINDS.map((k) => k.kind) as StageKind[];
+const KIND_ORDER = [...STAGE_KIND_LIST] as StageKind[];
 const jobId = (n: number) => `j${n}`;
 const stageId = (n: number, kind: StageKind) => `j${n}-${kind}`;
 

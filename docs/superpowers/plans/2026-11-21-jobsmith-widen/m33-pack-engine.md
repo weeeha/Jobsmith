@@ -628,7 +628,7 @@ Expected: FAIL.
 
 - [ ] **Step 4: Run the tests and watch them pass**
 
-Run: `pnpm vitest run tests/unit tests/integration/preferences.test.ts tests/unit/product-design-baseline.test.ts --ci && pnpm typecheck`
+Run: `pnpm vitest run tests/unit tests/integration/preferences.test.ts tests/unit/product-design-baseline.test.ts  && pnpm typecheck`
 Expected: PASS.
 
 - [ ] **Step 5: Commit**
@@ -683,7 +683,7 @@ Expected: FAIL.
 
 - [ ] **Step 4: Run the tests and watch them pass**
 
-Run: `pnpm vitest run --ci && pnpm typecheck`
+Run: `pnpm vitest run  && pnpm typecheck`
 Expected: PASS, Task 1 snapshots unchanged.
 
 - [ ] **Step 5: Commit**

@@ -236,6 +236,9 @@
 - M33 Task 9: the Move to menu and phone sheet list visible kinds only, so a card sitting in a hidden column has no disabled entry for its own column; the plan's "visible kinds only" was followed.
 - M33 Task 9: the board's keyboard help text (`screenReaderInstructions`) now counts the visible kinds instead of saying 1 through 7.
 
+- M33 Task 10: `STAGE_KINDS` and `columnTitle` are deleted; `kinds.ts` is now the plain `STAGE_KIND_LIST` tuple. The funnel keeps product design labels through the new `lib/funnel/labels.ts` (`funnelStages()`), and fixtures and scripts read `STAGE_KIND_LIST` or `funnelStages()`.
+- M33 Task 10: `vocabulary` is a required prop on `StageStepper`, `EditStagesDialog` and `StageDetailSheet`; the plan's `rg STAGE_KINDS` check also matches `ADDABLE_STAGE_KINDS` in `lib/pipeline/stage-forms.ts`, which stays as the server Zod enum.
+
 ### Postponed
 
 - M33 Task 2: the migration was run on PGlite only; applying it to the Postgres in the `jobsmith-core-stack` container is left to the first `pnpm db:migrate` there.

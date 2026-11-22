@@ -15,6 +15,8 @@ import { TabPeople } from "@/components/job/tab-people";
 import { TabDocuments } from "@/components/job/tab-documents";
 import { TabTimeline } from "@/components/job/tab-timeline";
 import { TabPrep } from "@/components/job/tab-prep";
+import { getActivePack } from "@/lib/packs/active";
+import { vocabularyOf } from "@/lib/packs/vocabulary";
 import { getAiDriver } from "@/lib/ai";
 import { fitCardModel } from "@/lib/fit/card";
 import { loadFitProfile } from "@/lib/fit/profile";
@@ -46,6 +48,7 @@ export default async function JobPage(props: PageProps<"/jobs/[slug]">) {
     notFound();
   }
 
+  const vocabulary = vocabularyOf((await getActivePack(s)).pack);
   const state = toOpportunityState(view);
   const controls = stageControlsFor(state, new Date());
   const tab = resolveTab(searchParams.tab);
@@ -63,6 +66,7 @@ export default async function JobPage(props: PageProps<"/jobs/[slug]">) {
         stages={view.stages}
         currentStageId={view.opportunity.currentStageId!}
         controls={controls}
+        vocabulary={vocabulary}
       />
       <NextActionBar opportunity={view.opportunity} />
       <div>

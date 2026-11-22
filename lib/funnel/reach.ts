@@ -1,7 +1,7 @@
-import { STAGE_KINDS, type StageKind } from "@/lib/pipeline/kinds";
+import { STAGE_KIND_LIST, type StageKind } from "@/lib/pipeline/kinds";
 import { makeConversion, type Conversion, type FunnelJobRow, type FunnelStageRow, type JobFacts } from "./types";
 
-export const REACH_KINDS: readonly (StageKind | "accepted")[] = [...STAGE_KINDS.map((k) => k.kind), "accepted"];
+export const REACH_KINDS: readonly (StageKind | "accepted")[] = [...STAGE_KIND_LIST, "accepted"];
 
 export const REACH_LABELS: Record<StageKind | "accepted", string> = {
   saved: "Saved",

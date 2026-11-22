@@ -1,4 +1,5 @@
-import { STAGE_KINDS, type StageKind } from "@/lib/pipeline/kinds";
+import type { StageKind } from "@/lib/pipeline/kinds";
+import { funnelStages } from "@/lib/funnel/labels";
 import { medianOrFew, wholeDays } from "./median";
 import type { JobFacts } from "./types";
 
@@ -19,8 +20,8 @@ export type StageDaysRow = {
  * is "still here" and adds no value; any other stage with no end adds nothing.
  */
 export function stageDays(facts: JobFacts[]): StageDaysRow[] {
-  const values = new Map<StageKind, number[]>(STAGE_KINDS.map((k) => [k.kind, []]));
-  const stillHere = new Map<StageKind, number>(STAGE_KINDS.map((k) => [k.kind, 0]));
+  const values = new Map<StageKind, number[]>(funnelStages().map((k) => [k.kind, []]));
+  const stillHere = new Map<StageKind, number>(funnelStages().map((k) => [k.kind, 0]));
 
   for (const { job, stages } of facts) {
     for (const st of stages) {
@@ -35,7 +36,7 @@ export function stageDays(facts: JobFacts[]): StageDaysRow[] {
     }
   }
 
-  return STAGE_KINDS.map(({ kind, defaultLabel }) => {
+  return funnelStages().map(({ kind, label: defaultLabel }) => {
     const list = values.get(kind)!;
     const { median: m, text } = medianOrFew(list);
     return { kind, label: defaultLabel, median: m, count: list.length, stillHere: stillHere.get(kind)!, text };

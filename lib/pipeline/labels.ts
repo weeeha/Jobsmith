@@ -1,5 +1,4 @@
 import type { ClosedReason, WorkMode, StageFormat, PersonRole, StageStatus } from "@/lib/pipeline/values";
-import { STAGE_KINDS, type StageKind } from "@/lib/pipeline/kinds";
 
 export const CLOSED_REASON_LABELS: Record<ClosedReason, string> = {
   rejected: "Rejected",
@@ -36,11 +35,3 @@ export const STAGE_STATUS_WORDS: Record<StageStatus, string> = {
   done: "done",
   skipped: "skipped",
 };
-
-export function columnTitle(kind: StageKind): string {
-  const entry = STAGE_KINDS.find((s) => s.kind === kind);
-  if (!entry) {
-    throw new Error(`Unknown stage kind: ${kind}`);
-  }
-  return entry.columnTitle;
-}

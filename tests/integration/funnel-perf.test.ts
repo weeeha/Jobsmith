@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { makeTestDb, createTestUser } from "../helpers/db";
 import { scoped } from "@/lib/db/scoped";
 import type { StageFields } from "@/lib/db/scoped/stage";
-import { STAGE_KINDS } from "@/lib/pipeline/kinds";
+import { funnelStages } from "@/lib/funnel/labels";
 import { loadFunnel } from "@/lib/funnel/load";
 
 const JOBS = 1000;
@@ -31,11 +31,11 @@ describe("funnel performance", () => {
           dedupeHash: `perf-${n}`,
           currentStageId: null,
         });
-        const reached = n % STAGE_KINDS.length;
+        const reached = n % funnelStages().length;
         const start = NOW.getTime() - (10 + (n % 300)) * DAY;
-        STAGE_KINDS.forEach((k, i) =>
+        funnelStages().forEach((k, i) =>
           stageRows.push({
-            opportunityId: job.id, kind: k.kind, label: k.defaultLabel, position: i,
+            opportunityId: job.id, kind: k.kind, label: k.label, position: i,
             status: i < reached ? ("done" as const) : ("upcoming" as const),
             enteredAt: i <= reached ? new Date(start + i * 3 * DAY) : null,
             completedAt: i < reached ? new Date(start + (i + 1) * 3 * DAY) : null,

@@ -3,7 +3,7 @@ import { getDb } from "@/lib/db/client";
 import { scoped } from "@/lib/db/scoped";
 import { createOpportunity } from "@/lib/pipeline/create";
 import { placeOpportunity } from "@/lib/pipeline/place";
-import { STAGE_KINDS } from "@/lib/pipeline/kinds";
+import { STAGE_KIND_LIST } from "@/lib/pipeline/kinds";
 
 // One account with 60 active jobs spread over the seven board columns, so the
 // perf project measures a board of a realistic size. Every name is fictional.
@@ -32,7 +32,7 @@ async function main() {
       workMode: "remote",
     });
     if (!created.ok) throw new Error(`perf-seed: create ${i} failed: ${created.code}`);
-    const kind = STAGE_KINDS[i % STAGE_KINDS.length].kind;
+    const kind = STAGE_KIND_LIST[i % STAGE_KIND_LIST.length];
     const placed = await placeOpportunity(s, created.data.id, kind);
     if (!placed.ok) throw new Error(`perf-seed: place ${i} in ${kind} failed: ${placed.code}`);
   }

@@ -10,6 +10,7 @@ import { STAGE_STATUS_WORDS } from "@/lib/pipeline/labels";
 import { cn } from "@/lib/utils";
 import type { StageControls } from "@/lib/pipeline/stage-controls";
 import type { StageKind } from "@/lib/pipeline/kinds";
+import type { StageVocabulary } from "@/lib/packs/vocabulary";
 import type { OpportunityStatus, StageStatus, StageFormat } from "@/lib/pipeline/values";
 
 type StepperStage = {
@@ -29,6 +30,7 @@ interface StageStepperProps {
   stages: StepperStage[];
   currentStageId: string;
   controls: Record<string, StageControls>;
+  vocabulary: StageVocabulary;
 }
 
 // A status-colored dot is a rough visual hint only - the accessible name
@@ -41,7 +43,7 @@ const DOT_CLASS_BY_STATUS: Record<StageStatus, string> = {
   skipped: "border border-muted-foreground bg-muted-foreground",
 };
 
-export function StageStepper({ opportunity, companyName, stages, currentStageId, controls }: StageStepperProps) {
+export function StageStepper({ opportunity, companyName, stages, currentStageId, controls, vocabulary }: StageStepperProps) {
   const [openStageId, setOpenStageId] = React.useState<string | null>(null);
   const [editStagesOpen, setEditStagesOpen] = React.useState(false);
   const isClosed = opportunity.status === "closed";
@@ -129,6 +131,7 @@ export function StageStepper({ opportunity, companyName, stages, currentStageId,
           }
         }
         isCurrent={openStage !== null && openStage.id === currentStageId}
+        vocabulary={vocabulary}
       />
       <EditStagesDialog
         open={editStagesOpen}
@@ -136,6 +139,7 @@ export function StageStepper({ opportunity, companyName, stages, currentStageId,
         opportunity={opportunity}
         stages={stages}
         controls={controls}
+        vocabulary={vocabulary}
       />
     </div>
   );
