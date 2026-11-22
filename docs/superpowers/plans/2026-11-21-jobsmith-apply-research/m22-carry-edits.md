@@ -372,7 +372,7 @@ git add components app lib tests
 git commit -m "feat(compare): offer to carry edits on the Documents tab and compare page"
 ```
 
-**Postponed until Milestone 21 merges (core-stack branch, 2026-11-22):** built and tested: `components/compare/carry-banner.tsx`, `lib/compare/carry-banner.ts` (`carryBannerFor`, same rule as `editedBaseOf`), `tests/unit/carry-offer.test.tsx`. Waiting for M21: wiring the banner into `components/job/tab-documents.tsx` (its link needs the compare route and `carryHref`), `carryHref` in `lib/compare/links.ts`, rendering `CarryPanel` in `compare-page.tsx` and both `/compare` pages, `tests/integration/carry-offer-model.test.ts`, swapping `carryBannerFor` for `editedBaseOf`.
+**Wired on the integration branch `build/core-plus-compare` (2026-11-22):** `lib/compare/carry-offer.ts` (`carryOfferFor`) builds the panel's props from the loaded comparison; `compare-page.tsx` takes an optional `carry` prop and the job compare page passes it; `carryHref` is in `lib/compare/links.ts`; the banner uses `editedBaseOf` in `tab-documents.tsx`; `tests/integration/carry-offer-model.test.ts` runs the offer over real stored versions. The company compare page and the company-scope wiring wait for the company page.
 
 **Acceptance:**
 - Spec 5.4 second paragraph (when the offer appears, the exact Documents tab sentence), 5.3 (the notice becomes a link; Milestone 21 already linked it).
@@ -423,7 +423,7 @@ git add tests playwright.config.ts README.md docs
 git commit -m "test(carry): carry edits forward end to end, docs"
 ```
 
-**Postponed until Milestone 21 merges (core-stack branch, 2026-11-22):** done: the four fixtures, `tests/e2e/carry.spec.ts` (all four specs gated behind `CARRY_E2E_COMPARE=1`), the `carry-chromium`, `carry-webkit` and `carry-phone` projects (this branch has no `apply-*` projects, so they chain after `debrief-phone`; rename or re-chain to match), the README section and the design-system entry. Waiting for M21: running the specs (every one starts on the compare page, which also needs Task 30's wiring), the Step 4 full e2e run, and Step 5's preview check.
+**Run on the integration branch (2026-11-22):** the gate is gone and all four specs pass in Chromium, WebKit and the phone project. The compare page URL is `/jobs/<slug>/compare?doc=job:<key>&a=<n>&b=<n>#carry`; the editor field is found with `getByLabel("Markdown", { exact: true })` and Save with `{ exact: true }`. Still open: Step 5's preview check, which needs a push.
 
 **Acceptance:**
 - Spec 9 Done-when sentence for Milestone 22, in Chromium and WebKit.

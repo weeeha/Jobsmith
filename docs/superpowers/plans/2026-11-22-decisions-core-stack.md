@@ -272,3 +272,37 @@
 ## Cross-branch fix found at the end of the stack
 
 - `tests/e2e/nav.spec.ts` asserted an empty Library, but the `axe-routes` spec (M36 task 49, in the same chromium project) saves a library item first and sorts earlier. The assertion now accepts either the empty text or an item link. The cause sits in `build/open-repo-m36`; the fix is committed on `build/packs-m33` because the stack cannot be rewritten, so it reaches `main` with the packs merge.
+
+## Integration branch build/core-plus-compare
+
+This is a local integration branch for the wiring only. It was never pushed, and it merges `build/compare-m21` into the core stack at `3c99c95` so Milestone 22's carry parts could be wired to Milestone 21's real exports.
+
+### What was wired (checklist of M22 Tasks 29 to 31)
+- Step 1: `carry-model.ts` and `choices.ts` import `unitsForDiff` and `bodyFromUnits` from `lib/compare/units.ts`; `lib/compare/carry-units.ts` is deleted. `two-way.ts`, `merge.ts` and `lib/artifacts/carry.ts` never imported the stand-in directly (they take units or go through `carry-model.ts`), so they needed no edit.
+- Step 2: both carry actions return `documentHrefForJob` and `documentHrefForCompany`; `lib/compare/carry-href.ts` is deleted. A company document now lands on the company's newest job (the Milestone 21 helper), so the job action's company-scope test expects the newest job's slug.
+- Step 3: `CompareVersion` gained `sourceBodyMd` and `contentHash`.
+- Step 4: `carryHref` in `lib/compare/links.ts`, with a unit test.
+- Step 5: `lib/compare/carry-offer.ts` (`carryOfferFor`) builds the panel props on the server; `CompareScreen` takes an optional `carry` prop and renders `CarryPanel` under the header; the job compare page passes it with `carryJobEditsAction` bound to the slug, key and scope.
+- Step 6: `tab-documents.tsx` shows `CarryBanner` above the latest version when `editedBaseOf` is not null; `lib/compare/carry-banner.ts` is deleted and `tests/unit/carry-offer.test.tsx` tests `editedBaseOf`.
+- Step 7: `tests/integration/carry-offer-model.test.ts` (4 tests, real stored versions).
+- Step 8: `compare-units.test.ts` passes; `compare-merge.test.ts` now builds units with the real `unitsForDiff` and has a sentence-unit case.
+- Step 9: the `CARRY_E2E_COMPARE` gate is removed. The URL shape and selectors in the spec were right except the editor field and Save button, which needed `exact: true` (the Documents tab's "Paste markdown" button also matches "Markdown"). The four carry specs pass in `carry-chromium`, `carry-webkit` and `carry-phone`; `compare.spec.ts` passes in `apply-chromium`. No project re-chaining was needed.
+- Routes: the two compare pages are in `tests/e2e/routes.ts` (flags `needsJobDocVersions`, `needsCompanyDocVersions`); the axe route spec seeds two versions of a cover letter and of the recon through the CLI, reads the company id from the database (no link shows it), and passes.
+
+### Decisions
+- Only the job compare page renders the panel. `/companies/[id]/compare` stays unwired: the company page does not exist, and `carryCompanyEditsAction` has no caller. A company-scope document is still carried from the job route (`doc=company:<key>`).
+- Both content hashes are read at render time from the loaded versions, as the plan says.
+- The e2e axe sweep seeds with the CLI instead of the paste dialog because a company document can only arrive through a push.
+
+### Postponed
+- Company compare page carry panel and the company-page wiring of `carryCompanyEditsAction`; wait for the company page.
+- Task 31 Step 5 (preview check in Chrome and Safari); needs a push and a deploy.
+- Full `pnpm test:e2e` was not run; the chromium subsets above were.
+
+### Merge conflicts in 3c99c95 and their resolutions
+- `README.md`: both sides kept.
+- `docs/design-system.md`: both sides kept.
+- `playwright.config.ts`: both sides kept; the tail of the `packs-phone` project had to be restored after the merge.
+- Migrations: none in `build/compare-m21`.
+- `package.json` and `pnpm-lock.yaml`: auto-merged, adding `diff` 9.0.0.
+- `components/job/tab-prep.tsx`: auto-merged.
