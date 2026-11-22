@@ -351,11 +351,11 @@ git commit -m "feat(funnel): report assembly and loader, checked against the see
 **Files:**
 - Create: `components/funnel/tiles.tsx`, `components/funnel/bar-list.tsx`, `components/funnel/chart-with-table.tsx`, `components/funnel/window-toggle.tsx`, `components/funnel/search-start.tsx`, `components/funnel/tables.tsx`
 - Modify: `docs/design-system.md` ("New application code": bar list, table twin toggle; a "Decision" line: no chart library, with the reason from the spec)
-- Test: `tests/unit/funnel-tiles.test.tsx`, `tests/unit/funnel-bar-list.test.tsx`, `tests/unit/funnel-chart-with-table.test.tsx`, `tests/unit/funnel-window-toggle.test.tsx`, `tests/unit/funnel-search-start.test.tsx`
+- Test: `tests/unit/funnel-tiles.test.tsx`, `tests/unit/funnel-bar-list.test.tsx`, `tests/unit/funnel-chart-with-table.test.tsx`, `tests/unit/funnel-window-toggle.test.tsx`, `tests/unit/funnel-search-start.test.tsx`, `tests/unit/funnel-tables.test.tsx`
 
 **Interfaces:**
 - Consumes: `FunnelReport` (Task 49), registry `table-view`, `section-header`, `empty-state`, `base-nova` `toggle-group`, `dialog`, `input`; `formatIsoDate`
-- Produces: `<FunnelTiles>`, `<BarList rows>`, `<ChartWithTable title columns rows>`, `<WindowToggle current basePath>`, `<SearchStart value>`, and the table sections
+- Produces: `<FunnelTiles>`, `<BarList rows>`, `<ChartWithTable title columns rows>`, `<WindowToggle current basePath searchEnabled>`, `<SearchStart value action>` (the page passes `saveSearchStartedAction`), and the table sections
 
 Rules: a bar is a plain element in one hue, `bg-chart-1` on a `bg-chart-grid` track, sized by `w-[var(--share)]` with the variable set from a `style` prop (`"--share": "43%"`), the number printed on every bar, no legend. Each chart is `aria-hidden` beside its table twin, a `table-view` holding the same numbers, visually hidden (`sr-only`) by default and shown by a `Table` toggle button with `aria-pressed` (when shown, the chart hides). Tiles: `Jobs`, `Applied`, `Interviews`, `Offers`, `Response rate`; the rate tile reads `7 of 9` or `83%` from its `Conversion`, with its count beside any percentage (`83% (10 of 12)`). `SearchStart` reads `This search started on 1 Sep 2026` with an `Edit` button opening a dialog with a date input, or `Set when this search started` when unset.
 

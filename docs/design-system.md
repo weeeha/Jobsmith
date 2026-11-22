@@ -215,3 +215,18 @@ Other dependencies: `@dnd-kit/core` `6.3.1` (not a registry item; the board's dr
   Quick-fire and Library drill are scanned with axe in light and dark (`scanForViolations` for the two server
   pages, `scanInPlace` for the two that keep their state in the page), and checked for sideways scroll at 390 px.
   The context document's two new sections are text, so they need no component or token.
+- `components/funnel/` (the Funnel page): hand-written, built from `TableView`, `SectionHeader`,
+  `Button`, `buttonVariants`, `Dialog`, `Input` and `FieldRow`. `bar-list.tsx` is the bar list: a bar is a
+  plain element in one hue (`bg-chart-1`) on a `bg-chart-grid` track, sized by `w-[var(--share)]` with the
+  variable set from a `style` prop so `pnpm check:tokens` sees no arbitrary value, the number printed beside
+  every bar in foreground text (so contrast never rests on the bar hue), no legend. `chart-with-table.tsx` is
+  the table twin toggle: the chart is `aria-hidden`, a `TableView` holding the same numbers is `sr-only` until
+  the `Table` button (`aria-pressed`) shows it and hides the chart. `tables.tsx` holds the sections; each table
+  is a `TableView` from `md` up and two-line list rows below it, so nothing scrolls sideways at 390 px.
+  `window-toggle.tsx` is three links to `?window=` with `aria-current`; `search-start.tsx` is the search start
+  line with an Edit dialog. `tiles.tsx` is the five headline numbers on the Home side cards' shell. The registry
+  has no bar list, chart toggle or stat tile.
+- Decision: no chart library. The page draws a handful of horizontal bars, which are plain elements; a library
+  would add a client bundle, its own color handling outside the token layer and an SVG that needs a text twin
+  anyway. Every chart already has a table twin, so the table is the accessible form and the bars are the
+  glance.

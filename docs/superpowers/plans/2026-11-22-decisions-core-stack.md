@@ -16,5 +16,10 @@
 - M29 Task 49: `loadFunnel` takes the raw `?window=` value and resolves it itself, as the task text says (the README contract shows a `FunnelWindow`, which a resolved value also satisfies).
 - M29 Task 49: `FunnelReport.debriefs` is typed `null` until Task 52 widens it to `DebriefStats | null`.
 - M29 Task 49: the seed check lives in `funnel-report-seed.test.ts`, because `funnel-seed.test.ts` already holds Task 46's fixture check.
+- M29 Task 50: the bar's number is printed beside the bar in foreground text on the track, not inside the bar, because white on `chart-1` is under 4.5:1.
+- M29 Task 50: `WindowToggle` is three plain links (not a `ToggleGroup`), since each choice is a URL; it takes `searchEnabled` to disable "This search".
+- M29 Task 50: `SearchStart` takes the action as a prop, so the component does not import a file Task 51 creates; the page passes `saveSearchStartedAction`.
+- M29 Task 50: the table twin of a chart is a plain `TableView`; the phone two-line rows are used by the stand-alone tables (CV, closes, companies).
+- M29 Task 50: added `tests/unit/funnel-tables.test.tsx` for the stage-days text, phone rows and the token check, and `conversionText` in `lib/funnel/format.ts`.
 
 ## Postponed
