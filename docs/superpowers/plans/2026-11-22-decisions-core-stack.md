@@ -115,3 +115,11 @@
 - M36 Task 42: owner ruling on `argparse` (Python-2.0, permissive PSF terms) and `caniuse-lite` (CC-BY-4.0 data); then drop `continue-on-error` in `ci.yml`.
 - M36 Task 42: Super AI Components row stays omitted. Placeholders when the owner licenses it: `SUPER_AI_REPO_NOT_SET` (source URL), `LICENSE_NOT_SET` (identifier) in `render-notices.mjs`, `scripts/notices/super-ai.txt` (does not exist yet), and `superAiComponentsLicensed: true` in `notices.config.json`.
 - M36 Task 42: `THIRD_PARTY_LICENSES.txt` for the image is milestone 33 Task 33's.
+
+### Decisions (task 43)
+- M36 Task 43: the three selectors are built from one list in `eslint.config.mjs` and share a message constant; the repo has no inline actions, so no conversion was needed.
+- M36 Task 43: the test uses ESLint's `lintText` with the real config and a 9 second first-run cost for loading it.
+
+### Postponed (open repo, Tasks 41 to 43 stand-alone)
+- M36 Tasks 41 to 43 need nothing from milestones 33 to 35 except: `release.yml` verify calling `check:copy --require-words` and Task 52's call (wait for M35 and the owner's word list), and the `Before starting` probes in the plan (they fail on this branch by design; a note was added to the plan header).
+- M36 owner placeholders written by Tasks 41 to 43: `scripts/check-copy.words.json` (empty list, README item 14), `SUPER_AI_REPO_NOT_SET` and `LICENSE_NOT_SET` in `scripts/render-notices.mjs` (README item 15). No legal names, emails or accounts were needed yet.

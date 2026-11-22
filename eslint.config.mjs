@@ -2,6 +2,9 @@ import { defineConfig, globalIgnores } from "eslint/config";
 import nextVitals from "eslint-config-next/core-web-vitals";
 import nextTs from "eslint-config-next/typescript";
 
+const INLINE_ACTION_MESSAGE =
+  'Inline "use server" actions are not allowed here. Export a module-level action that takes ids and re-checks the user.';
+
 const eslintConfig = defineConfig([
   ...nextVitals,
   ...nextTs,
@@ -19,6 +22,15 @@ const eslintConfig = defineConfig([
             },
           ],
         },
+      ],
+      // A "use server" directive inside a function body makes an inline Server
+      // Action that closes over request data. Module-level actions only.
+      "no-restricted-syntax": [
+        "error",
+        ...["FunctionDeclaration", "FunctionExpression", "ArrowFunctionExpression"].map((fn) => ({
+          selector: `${fn} > BlockStatement > ExpressionStatement[directive="use server"]`,
+          message: INLINE_ACTION_MESSAGE,
+        })),
       ],
     },
   },
