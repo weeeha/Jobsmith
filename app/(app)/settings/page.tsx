@@ -6,6 +6,8 @@ import { ApiTokensSection } from "@/components/settings/api-tokens-section";
 import { ExportSection } from "@/components/settings/export-section";
 import { ProfileSection } from "@/components/settings/profile-section";
 import { VoiceSection } from "@/components/settings/voice-section";
+import { SourceLink } from "@/components/source-link";
+import { appVersion } from "@/lib/source-url";
 import { env } from "@/lib/env";
 import { getPrepSettings } from "@/lib/prep/settings";
 
@@ -25,6 +27,10 @@ export default async function SettingsPage() {
         <ApiTokensSection tokens={tokens} />
         <ExportSection />
       </div>
+      <footer className="flex flex-wrap gap-x-4 gap-y-1 text-sm text-muted-foreground">
+        <span>Version {appVersion(process.env)}</span>
+        <SourceLink />
+      </footer>
     </div>
   );
 }

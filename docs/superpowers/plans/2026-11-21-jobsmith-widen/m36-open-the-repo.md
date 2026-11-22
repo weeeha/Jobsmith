@@ -182,12 +182,12 @@ git commit -m "feat(lint): refuse inline use server actions in app and component
 
 **Files:**
 - Create: `lib/source-url.ts`, `components/source-link.tsx`, `tests/unit/source-url.test.ts`, `tests/unit/source-link.test.tsx`
-- Modify: `lib/env.ts` (`SOURCE_URL` parsed, in `ENV_NAMES` and `Env`), `app/(auth)/login/page.tsx` (footer), `app/(app)/settings/page.tsx` (footer with the version), `.env.example`, `tests/unit/env-inventory.test.ts` (nothing: `lib/env.ts` is already a parser module), `tests/e2e/settings-profile.spec.ts` and `tests/e2e/shell.spec.ts` (link assertions)
+- Modify: `lib/env.ts` (`SOURCE_URL` parsed and in `Env`; on branches that have `ENV_NAMES` also add it there), `app/(auth)/login/page.tsx` (footer), `app/(app)/settings/page.tsx` (footer with the version), `.env.example`, `tests/e2e/settings-profile.spec.ts` and `tests/e2e/shell.spec.ts` (link assertions)
 - Test: the new unit tests and the two e2e specs
 
 **Interfaces:**
 - Consumes: `env()`, `JOBSMITH_VERSION`, `JOBSMITH_COMMIT`, `VERCEL_GIT_COMMIT_SHA`, `VERCEL`.
-- Produces: `Env.SOURCE_URL: string | undefined` (`z.url()` with protocol http or https, optional; invalid gives `EnvError` naming `SOURCE_URL`); `sourceUrl(source: Record<string, string | undefined>): string` with precedence: `SOURCE_URL`; on Vercel (`VERCEL` set) `https://github.com/weeeha/jobsmith/tree/<VERCEL_GIT_COMMIT_SHA>`; a release image (`JOBSMITH_VERSION` matching `^[0-9]+\.[0-9]+\.[0-9]+(-[A-Za-z0-9.]+)?$`) `https://github.com/weeeha/jobsmith/tree/v<version>`; an image with `JOBSMITH_COMMIT` the commit URL; else `https://github.com/weeeha/jobsmith`. `appVersion(source): string` (`JOBSMITH_VERSION`, else the `package.json` version). `SourceLink` (server component) renders `<a href rel="noopener noreferrer">Source code</a>`. Settings footer reads `Version <appVersion>` (the bug template asks for it) beside the link.
+- Produces: `Env.SOURCE_URL: string | undefined` (`z.url()` with protocol http or https, optional; invalid gives `EnvError` naming `SOURCE_URL`); `sourceUrl(source: Record<string, string | undefined>): string` with precedence: `SOURCE_URL`; on Vercel (`VERCEL` and `VERCEL_GIT_COMMIT_SHA` set) `https://github.com/weeeha/jobsmith/tree/<VERCEL_GIT_COMMIT_SHA>`; a release image (`JOBSMITH_VERSION` matching `^[0-9]+\.[0-9]+\.[0-9]+(-[A-Za-z0-9.]+)?$`, except `0.0.0-dev`) `https://github.com/weeeha/jobsmith/tree/v<version>`; an image with `JOBSMITH_COMMIT` the commit URL; else `https://github.com/weeeha/jobsmith`. `appVersion(source): string` (`JOBSMITH_VERSION`, else the `package.json` version). `SourceLink` (server component, reads `env().SOURCE_URL` and `process.env`) renders `<a href rel="noopener noreferrer">Source code</a>`. Settings footer reads `Version <appVersion>` (the bug template asks for it) beside the link.
 
 - [ ] **Step 1: Write the failing tests**
 
@@ -212,7 +212,7 @@ The login page is signed out, so `SourceLink` takes no session. `.env.example` g
 
 - [ ] **Step 4: Run the tests**
 
-Run: `pnpm vitest run tests/unit && pnpm typecheck && pnpm test:e2e --grep "Source code"`
+Run: `pnpm vitest run tests/unit && pnpm typecheck && APP_URL=http://localhost:<port> PORT=<port> pnpm test:e2e --grep "Source code|shell: login|Settings shows"` (the Playwright config reads `APP_URL` from the shell, not from `.env`)
 Expected: PASS.
 
 - [ ] **Step 5: Commit**

@@ -21,6 +21,13 @@ const rawEnvSchema = z.object({
   // lib/auth/setup-token.ts). Optional, but at least 16 characters when set,
   // so a trivially short value can't be brute-forced.
   SETUP_TOKEN: z.string().min(16).optional(),
+  // Where this running copy's source can be read (AGPL-3.0 section 13, shown as
+  // "Source code" on the sign-in page and in Settings). An operator who changes
+  // the code points it at their own source; see lib/source-url.ts for the default.
+  SOURCE_URL: z
+    .string()
+    .optional()
+    .refine((value) => value === undefined || (/^https?:\/\//.test(value) && z.url().safeParse(value).success)),
 });
 
 export type Env = {
@@ -30,6 +37,7 @@ export type Env = {
   ALLOW_SIGNUP: boolean;
   DEMO_MODE: boolean;
   SETUP_TOKEN: string | undefined;
+  SOURCE_URL: string | undefined;
   TRUSTED_ORIGINS: string[];
   AI: AiConfig | null;
   STORAGE: StorageConfig;
@@ -101,6 +109,7 @@ export function parseEnv(source: Record<string, string | undefined>): Env {
     ALLOW_SIGNUP: result.data.ALLOW_SIGNUP,
     DEMO_MODE: result.data.DEMO_MODE,
     SETUP_TOKEN: result.data.SETUP_TOKEN,
+    SOURCE_URL: result.data.SOURCE_URL,
     TRUSTED_ORIGINS: resolveTrustedOrigins(source, urlResult.data),
     AI: aiResult.config,
     STORAGE: storageResult.config,

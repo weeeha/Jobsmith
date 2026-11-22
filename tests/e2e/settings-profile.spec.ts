@@ -1,5 +1,6 @@
 import { test, expect } from "@playwright/test";
 import { scanOpenOverlay } from "./scan-open";
+import { scanForViolations } from "./axe";
 import { login } from "./session";
 
 test("the time zone field suggests zones as you type and refuses one it does not know", async ({ page }, testInfo) => {
@@ -111,4 +112,15 @@ test("Export my data downloads one JSON file with every table and no secrets", a
   } finally {
     await forged.close();
   }
+});
+
+test("Settings shows the version and a link to the source code", async ({ page }, testInfo) => {
+  await login(page);
+  await page.goto("/settings");
+  await expect(page.getByText(/^Version \S+/)).toBeVisible();
+  const link = page.getByRole("link", { name: "Source code" });
+  await expect(link).toBeVisible();
+  await expect(link).toHaveAttribute("href", /^https:\/\/\S+/);
+  await expect(link).toHaveAttribute("rel", "noopener noreferrer");
+  await scanForViolations(page, "/settings", testInfo);
 });

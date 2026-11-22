@@ -4,6 +4,7 @@ import { getUser } from "@/lib/auth/session";
 import { Card, CardContent, CardHeader } from "@/components/ui/card";
 import { Separator } from "@/components/ui/separator";
 import { env } from "@/lib/env";
+import { SourceLink } from "@/components/source-link";
 import { LoginForm } from "./login-form";
 import { DemoButton } from "./demo-button";
 
@@ -25,7 +26,7 @@ export default async function LoginPage(props: PageProps<"/login">) {
   const from = typeof searchParams.from === "string" ? searchParams.from : undefined;
 
   return (
-    <main className="flex min-h-dvh items-center justify-center p-6">
+    <main className="relative flex min-h-dvh items-center justify-center p-6">
       <Card className="w-full max-w-sm">
         <CardHeader>
           {/* A real <h1>, not <CardTitle>: CardTitle is a plain div with no
@@ -44,6 +45,9 @@ export default async function LoginPage(props: PageProps<"/login">) {
           <LoginForm from={from} />
         </CardContent>
       </Card>
+      <footer className="absolute inset-x-0 bottom-0 p-4 text-center text-xs text-muted-foreground">
+        <SourceLink />
+      </footer>
     </main>
   );
 }

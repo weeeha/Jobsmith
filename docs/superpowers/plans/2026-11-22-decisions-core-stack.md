@@ -123,3 +123,12 @@
 ### Postponed (open repo, Tasks 41 to 43 stand-alone)
 - M36 Tasks 41 to 43 need nothing from milestones 33 to 35 except: `release.yml` verify calling `check:copy --require-words` and Task 52's call (wait for M35 and the owner's word list), and the `Before starting` probes in the plan (they fail on this branch by design; a note was added to the plan header).
 - M36 owner placeholders written by Tasks 41 to 43: `scripts/check-copy.words.json` (empty list, README item 14), `SUPER_AI_REPO_NOT_SET` and `LICENSE_NOT_SET` in `scripts/render-notices.mjs` (README item 15). No legal names, emails or accounts were needed yet.
+
+### Decisions (task 44)
+- M36 Task 44: `0.0.0-dev` matches the release pattern but is treated as not a release, so it falls to `JOBSMITH_COMMIT`, then the repository root (the plan names it as a non-release value).
+- M36 Task 44: on Vercel the commit link needs `VERCEL_GIT_COMMIT_SHA` as well as `VERCEL`; without the sha the rules continue.
+- M36 Task 44: this branch has no `ENV_NAMES` or `tests/fixtures/env-inventory.ts` (milestone 33 to 35 files), so `SOURCE_URL` is in `Env` and `.env.example` only; the `ENV_NAMES` entry and the guide table row wait for those milestones.
+- M36 Task 44: the sign-in footer is absolutely positioned at the page bottom so the centred card does not move; the Settings footer shows `Version <v>` and the link.
+
+### Postponed (task 44)
+- M36 Task 44: `SOURCE_URL` in `ENV_NAMES` and in the self-hosting guide table (Task 27 of milestone 34).
