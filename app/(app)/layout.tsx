@@ -5,6 +5,7 @@ import { OfflineProvider } from "@/components/offline/offline-provider";
 import { Toaster } from "@/components/ui/sonner";
 import { scopedFor } from "@/lib/db/scoped";
 import { features } from "@/lib/hosted/features";
+import { WelcomeRedirect } from "@/components/onboarding/welcome-redirect";
 import { TermsGate } from "@/components/legal/terms-gate";
 import { needsTerms, utcDay } from "@/lib/legal/gate";
 import { userHash } from "@/lib/storage/keys";
@@ -18,12 +19,16 @@ export default async function AppLayout({ children }: LayoutProps<"/">) {
   // both come from it. Neither runs on a self-hosted copy.
   const on = features();
   let termsPending = false;
-  if (on.legal) {
+  let onboardedAt: string | null = null;
+  if (on.legal || on.hosted) {
     const s = scopedFor(user.id);
     const profile = await s.profile.get();
-    termsPending = needsTerms(profile?.termsVersion ?? null, on.legal);
-    const today = utcDay(new Date());
-    if (profile?.lastSeenOn !== today) await s.profile.touchLastSeen(today);
+    onboardedAt = profile?.onboardedAt?.toISOString() ?? null;
+    if (on.legal) {
+      termsPending = needsTerms(profile?.termsVersion ?? null, on.legal);
+      const today = utcDay(new Date());
+      if (profile?.lastSeenOn !== today) await s.profile.touchLastSeen(today);
+    }
   }
   return (
     <LiveAnnouncerProvider>
@@ -32,6 +37,7 @@ export default async function AppLayout({ children }: LayoutProps<"/">) {
           {children}
         </AppShell>
         <Toaster />
+        <WelcomeRedirect hosted={on.hosted} onboardedAt={onboardedAt} />
         {on.legal && <TermsGate pending={termsPending} onAccept={acceptTermsAction} onSignOut={logout} />}
       </OfflineProvider>
     </LiveAnnouncerProvider>

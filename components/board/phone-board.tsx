@@ -12,6 +12,7 @@ import { useAnnounce } from "@/components/live-announcer";
 import { MoveSheet } from "@/components/board/move-sheet";
 import { CloseDialog } from "@/components/board/close-dialog";
 import { AddJobDialog } from "@/components/board/add-job-dialog";
+import { useOpenAddFromLink } from "@/components/board/use-open-add";
 import { moveAction, closeAction } from "@/app/(app)/board/actions";
 import { applyMove, removeCard } from "@/lib/board/optimistic";
 import { actionFailureMessage } from "@/lib/board/messages";
@@ -71,7 +72,9 @@ export function PhoneBoard({
   nowIso,
   companyNames,
   vocabulary,
+  initialAddOpen = false,
 }: {
+  initialAddOpen?: boolean;
   cards: BoardCard[];
   /** Each card's fit chips, by card id, worked out on the server. */
   fits: Record<string, CardFit>;
@@ -97,6 +100,7 @@ export function PhoneBoard({
   // (that group's own heading disappears along with it, unlike the desktop
   // board's column rail, which stays in the DOM to be focused instead).
   const addJobButtonRef = React.useRef<HTMLButtonElement>(null);
+  useOpenAddFromLink(initialAddOpen, addJobButtonRef, setAddOpen);
 
   function runMove(cardId: string, target: MoveTarget) {
     const card = optimisticCards.find((c) => c.id === cardId);

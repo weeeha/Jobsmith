@@ -24,6 +24,7 @@ import { BoardColumn } from "@/components/board/board-column";
 import { JobCard } from "@/components/board/job-card";
 import { CloseDialog } from "@/components/board/close-dialog";
 import { AddJobDialog } from "@/components/board/add-job-dialog";
+import { useOpenAddFromLink } from "@/components/board/use-open-add";
 import { moveAction, closeAction } from "@/app/(app)/board/actions";
 import { applyMove, removeCard } from "@/lib/board/optimistic";
 import { actionFailureMessage } from "@/lib/board/messages";
@@ -94,7 +95,9 @@ export function Board({
   nowIso,
   companyNames,
   vocabulary,
+  initialAddOpen = false,
 }: {
+  initialAddOpen?: boolean;
   cards: BoardCard[];
   /** Each card's fit chips, by card id, worked out on the server. */
   fits: Record<string, CardFit>;
@@ -127,6 +130,7 @@ export function Board({
   // one, by a single-card board losing focus to <body> with nothing left
   // for that column lookup to find at all.
   const addJobButtonRef = React.useRef<HTMLButtonElement>(null);
+  useOpenAddFromLink(initialAddOpen, addJobButtonRef, setAddOpen);
 
   const sensors = useSensors(
     useSensor(PointerSensor, { activationConstraint: { distance: 5 } }),

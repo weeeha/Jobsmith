@@ -68,6 +68,10 @@ Other dependencies: `@dnd-kit/core` `6.3.1` (not a registry item; the board's dr
   or similar inline notice pattern to copy from; it reuses the exact
   `rounded-lg border border-border bg-muted p-3 text-sm` shell `job-header.tsx`'s own closed-job
   banner already uses, rather than inventing a second one.
+- `components/onboarding/upload-zone.tsx`: hand-written, not vendored. Neither the registry nor
+  `base-nova` has a file drop target. It is a dashed `border-input` box around a registry `Button`
+  ("Choose a file"), so the keyboard path never depends on dragging; the drop handler is extra. The
+  file input inside it is hidden from assistive tech because the button is its label and trigger.
 - `components/chip-field.tsx`: hand-written, not vendored. Neither the registry nor `base-nova` has
   a free-text multi-value field (the `combobox` multiple mode picks from a fixed list), and the
   Preferences lists (titles, locations, keywords) take any text. Chips are plain `bg-muted` spans

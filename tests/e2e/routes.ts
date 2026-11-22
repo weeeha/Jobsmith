@@ -46,6 +46,7 @@ export const ROUTES: Route[] = [
   { path: "/funnel", file: "app/(app)/funnel/page.tsx" },
   { path: "/preferences", file: "app/(app)/preferences/page.tsx" },
   { path: "/settings", file: "app/(app)/settings/page.tsx" },
+  { path: "/welcome", file: "app/(app)/welcome/page.tsx" },
   { path: "/library", file: "app/(app)/library/page.tsx" },
   { path: "/library/[id]", file: "app/(app)/library/[id]/page.tsx", needsLibraryItem: true },
   { path: "/library/drill", file: "app/(app)/library/drill/page.tsx" },

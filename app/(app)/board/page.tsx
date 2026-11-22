@@ -20,6 +20,7 @@ export const maxDuration = 60;
 export default async function BoardPage(props: PageProps<"/board">) {
   const user = await requireUser();
   const searchParams = await props.searchParams;
+  const addFromLink = searchParams.add === "1";
   const view = searchParams.view === "closed" ? "closed" : "active";
   const s = scopedFor(user.id);
   const vocabulary = vocabularyOf((await getActivePack(s)).pack);
@@ -44,8 +45,8 @@ export default async function BoardPage(props: PageProps<"/board">) {
         <ClosedList cards={await s.opportunity.listClosed()} />
       ) : (
         <>
-          <Board cards={activeCards} fits={fits} nowIso={nowIso} companyNames={companyNames} vocabulary={vocabulary} />
-          <PhoneBoard cards={activeCards} fits={fits} nowIso={nowIso} companyNames={companyNames} vocabulary={vocabulary} />
+          <Board cards={activeCards} fits={fits} nowIso={nowIso} companyNames={companyNames} vocabulary={vocabulary} initialAddOpen={addFromLink} />
+          <PhoneBoard cards={activeCards} fits={fits} nowIso={nowIso} companyNames={companyNames} vocabulary={vocabulary} initialAddOpen={addFromLink} />
           <ScoringRefresh active={Object.values(fits).some((fit) => fit.scoring)} />
         </>
       )}

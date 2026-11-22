@@ -81,6 +81,8 @@ Base is `build/core-plus-compare` (`51a8e64`), then `build/selfhost-m35`, then `
 - Task 20: a multipart body may be 16 KB over 5 MB (boundary and headers) before the stream cap trips; `sniffResume` then enforces 5 MB on the file itself. Over-cap streams answer 413 and are cancelled; pasted text over 60,000 characters answers 422, both `upload_too_large`, as the plan lists them.
 - Task 20: `generation.output` holds the draft for a day. `getDraft` refuses an older one, `createDraft` clears this account's expired drafts on the way in, and a new tick step `clearExpiredResumeDrafts` (in `lib/jobs/steps.ts`) clears every account's, so resume text does not sit in the table for people who never return. `Scoped.generation` gained `clearOutputsBefore(task, before)` for it.
 - Task 21: `saveOnboarding` writes the whole parsed preferences document back (stored form with defaults), changing only the empty lists. A blank headline is stored as null. `skipOnboarding` works on an account with no profile row yet (an upsert).
+- Task 22: the forced redirect is a client component (`WelcomeRedirect`, in the app layout beside the terms gate) that reads `usePathname`, not a server redirect, because a layout does not re-run on client navigation and has no pathname. It calls `needsWelcome` (hosted, `onboarded_at` null, path not `/welcome` or under `/settings`). The layout now reads the profile whenever hosted is on (it already did for the terms gate), so no second query runs.
+- Task 22: `/board?add=1` opens Add job through `useOpenAddFromLink` (`components/board/use-open-add.ts`). The desktop and phone boards are both mounted, so only the one whose Add job button has a layout box opens, and the query is replaced by `/board` after. The browser time zone goes to `saveOnboardingAction` at submit and is applied only while the account still has the default `UTC`. `/welcome` is in `tests/e2e/routes.ts` with no flag, since a self-hosted copy reaches it from Settings. "Skip for now" is a button styled as a link, because it runs an action and then navigates.
 
 ## Postponed
 
@@ -100,3 +102,4 @@ Base is `build/core-plus-compare` (`51a8e64`), then `build/selfhost-m35`, then `
 - Task 19: the opt-in live check (one real run on the fictional resume with an AI key) is not run: it needs a gateway or provider key.
 - Task 20: none. The signed-out 401 JSON path of the route is covered by the handler test; with no cookie at all the proxy redirects first.
 - Task 21: none.
+- Task 22: the keyboard-only pass and the axe scan of `/welcome` are written into the Task 23 specs, which were not run (no Playwright); the page is checked by component tests only.

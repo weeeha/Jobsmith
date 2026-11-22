@@ -1,6 +1,7 @@
 "use client";
 
 import * as React from "react";
+import Link from "next/link";
 import { toast } from "sonner";
 
 import { saveProfileAction } from "@/app/(app)/settings/actions";
@@ -124,6 +125,9 @@ export function ProfileSection({ profile, timeZones, pack }: ProfileSectionProps
           <Button ref={submitRef} type="submit" disabled={pending}>
             Save profile
           </Button>
+          <Link href="/welcome" className="text-sm underline underline-offset-4">
+            Fill my profile from a resume
+          </Link>
           {fieldErrors ? (
             <p role="alert" className="text-sm text-destructive">
               Check the highlighted fields.
