@@ -151,3 +151,23 @@
 
 ### Postponed (task 46)
 - M36 Task 46: owner placeholders: `CLA_LICENSEE_NOT_SET` in `CLA.md` (legal name of the licensee, README item 4), `CLA_SIGNATURES_ORG_NOT_SET` and `CLA_SIGNATURES_REPO_NOT_SET` in `.github/workflows/cla.yml` (private signatures repo, item 6), the `CLA_SIGNATURES_TOKEN` secret (item 6), `PROJECT_EMAIL_NOT_SET` in the corporate form. Lawyer review of `CLA.md` and the second-account live test (item 7) are not done; Task 52 records them.
+
+### Decisions (task 47)
+- M36 Task 47: the Covenant text is the upstream 2.1 file with its front matter removed, the contact line set to `PROJECT_EMAIL_NOT_SET` plus the 7-day sentence, and a CC BY 4.0 attribution paragraph naming the source and fetch date (2026-11-22). Upstream's "not just for us as individuals, but for the overall community" matches the not-but pattern; it keeps its wording and carries a `check-copy-ignore-next-line` comment with the reason.
+- M36 Task 47: pins: `actions/checkout` v7.0.1 `3d3c42e5aac5ba805825da76410c181273ba90b1`, `github/codeql-action` v4.39.4 `e0462179768953fd6790193e15caaef674ff709e`. `changelog.yml` uses `pull_request` (not `pull_request_target`), no install step, and passes the changed-file list and labels through env, not interpolated into the script.
+- M36 Task 47: `CHANGELOG.md` Unreleased holds only this milestone's lines on this branch; lines for milestones 33 to 35 are added when they merge.
+- M36 Task 47: `CLA.md` was added to `set-project-email.mjs`'s file list because its corporate form names the project address.
+- M36 Task 47: existing workflows `ci.yml` still use floating `@v4` tags; Task 37's pin-by-SHA test (`workflows.test.ts`) and its repin are milestone 35's, not done here.
+
+### Postponed (task 47)
+- M36 Task 47: `actionlint` is not installed; workflows were parsed as YAML and covered by the unit tests. Dependabot's `/deploy` directory exists only after milestone 35. Owner: `PROJECT_EMAIL_NOT_SET` in `CODE_OF_CONDUCT.md` and `SECURITY.md` (README item 5), private vulnerability reporting and Dependabot alerts in GitHub settings (item 6), not touched.
+
+### Owner placeholder list (M36 Tasks 44 to 47, all unfilled)
+| Marker | Files | Fill with | README item |
+|---|---|---|---|
+| `PROJECT_EMAIL_NOT_SET` | `CONTRIBUTING.md`, `MAINTAINERS.md`, `CODE_OF_CONDUCT.md`, `CLA.md`, `SECURITY.md`, `.github/ISSUE_TEMPLATE/config.yml` | `node scripts/set-project-email.mjs <address>` | 5 |
+| `CLA_LICENSEE_NOT_SET` | `CLA.md` | the licensee's legal name, after lawyer review | 4 |
+| `CLA_SIGNATURES_ORG_NOT_SET`, `CLA_SIGNATURES_REPO_NOT_SET` | `.github/workflows/cla.yml` | the private signatures repository | 6 |
+| secret `CLA_SIGNATURES_TOKEN` | repository settings | a token scoped to that repository | 6 |
+| `scripts/check-copy.words.json` | empty list | the banned word list | 14 |
+| `SUPER_AI_REPO_NOT_SET`, `LICENSE_NOT_SET` | `scripts/render-notices.mjs` | when Super AI Components is licensed | 15 |

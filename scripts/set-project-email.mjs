@@ -9,6 +9,7 @@ export const FILES = [
   "CONTRIBUTING.md",
   "MAINTAINERS.md",
   "CODE_OF_CONDUCT.md",
+  "CLA.md",
   "SECURITY.md",
   ".github/ISSUE_TEMPLATE/config.yml",
 ];
