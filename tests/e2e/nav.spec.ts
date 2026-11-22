@@ -3,7 +3,7 @@ import { scanForViolations } from "./axe";
 import { scanOpenOverlay } from "./scan-open";
 import { login, uniqueName, addJobAndOpen } from "./session";
 
-test("desktop: the sidebar lists six sections, Companies shows a job under its company, and the holding pages render", async ({
+test("desktop: the sidebar lists seven sections, Companies shows a job under its company, and the holding pages render", async ({
   page,
 }, testInfo) => {
   test.skip(testInfo.project.name === "phone", "desktop nav only; the phone project has its own test below");
@@ -11,7 +11,7 @@ test("desktop: the sidebar lists six sections, Companies shows a job under its c
   await login(page);
 
   const sidebar = page.getByRole("navigation", { name: "Sidebar" });
-  await expect(sidebar.getByRole("link")).toHaveText(["Home", "Board", "Companies", "Library", "Preferences", "Settings"]);
+  await expect(sidebar.getByRole("link")).toHaveText(["Home", "Board", "Funnel", "Companies", "Library", "Preferences", "Settings"]);
 
   const company = uniqueName(testInfo, "Beacon Robotics");
   const role = "Staff Product Designer";

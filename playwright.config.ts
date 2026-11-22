@@ -89,6 +89,30 @@ export default defineConfig({
         viewport: { width: 390, height: 844 },
       },
     },
+    // The funnel specs change the shared account's search start date, so they
+    // run after the prep specs, one engine at a time. Milestone 25 widens
+    // the regex for the debrief specs.
+    {
+      name: "debrief-chromium",
+      testMatch: /funnel\.spec\.ts$/,
+      dependencies: ["prep-phone"],
+      use: { ...devices["Desktop Chrome"] },
+    },
+    {
+      name: "debrief-webkit",
+      testMatch: /funnel\.spec\.ts$/,
+      dependencies: ["debrief-chromium"],
+      use: { ...devices["Desktop Safari"] },
+    },
+    {
+      name: "debrief-phone",
+      testMatch: /funnel\.spec\.ts$/,
+      dependencies: ["debrief-webkit"],
+      use: {
+        ...devices["iPhone 13"],
+        viewport: { width: 390, height: 844 },
+      },
+    },
   ],
   webServer: {
     // All browsers log in from the same address, so the suite raises the

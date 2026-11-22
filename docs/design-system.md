@@ -226,6 +226,11 @@ Other dependencies: `@dnd-kit/core` `6.3.1` (not a registry item; the board's dr
   `window-toggle.tsx` is three links to `?window=` with `aria-current`; `search-start.tsx` is the search start
   line with an Edit dialog. `tiles.tsx` is the five headline numbers on the Home side cards' shell. The registry
   has no bar list, chart toggle or stat tile.
+- Milestone 29 end to end (`tests/e2e/funnel.spec.ts`): `/funnel` is scanned with axe in light and dark and checked
+  for sideways scroll at 390 px. The scan found one defect, fixed in `chart-with-table.tsx`: the hidden table twin
+  keeps `TableView`'s `overflow-auto` inside its 1px clip, which axe reads as a scroll container with no keyboard
+  focus, so the twin gets `overflow-visible` until the `Table` button shows it. `tables.tsx` is a client module
+  because its column definitions hold functions, which a server page cannot pass to a client component.
 - Decision: no chart library. The page draws a handful of horizontal bars, which are plain elements; a library
   would add a client bundle, its own color handling outside the token layer and an SVG that needs a text twin
   anyway. Every chart already has a table twin, so the table is the accessible form and the bars are the

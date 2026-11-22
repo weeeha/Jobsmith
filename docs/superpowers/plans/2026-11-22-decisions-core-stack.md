@@ -24,6 +24,12 @@
 - M29 Task 51: `NAV_ITEMS` and `PHONE_TAB_IDS` are exported from `app-shell.tsx` so the nav test reads them directly.
 - M29 Task 51: the action reports a bad date both as `message` and as `fieldErrors.searchStartedOn`, which the dialog shows in an alert.
 - M29 Task 51: the Debriefs section is left out of the page with a comment until Task 52.
+- M29 Task 53: the debrief-chromium, debrief-webkit and debrief-phone projects are added here (none existed), chained after prep-phone, with `testMatch` `/funnel\.spec\.ts$/`.
+- M29 Task 53: the spec sets the search start to yesterday, not today, because a date ahead of the profile's time zone is refused.
+- M29 Task 53: the 390 px spec makes its jobs at the engine's own size and then sets the viewport, since the board's digit and close shortcuts belong to the desktop columns.
+- M29 Task 53: `components/funnel/tables.tsx` became a client module (column definitions hold functions; the page failed to render with "Functions cannot be passed directly to Client Components"), and the hidden table twin gets `overflow-visible` (axe scrollable-region-focusable). Both found by the e2e run.
+- M29 Task 53: `tests/e2e/nav.spec.ts` now expects seven sidebar entries with Funnel after Board.
 
 ## Postponed
-- M29 Task 51: the rendered page was not opened in a browser (no signed-in session on port 3480 in this run); axe in light and dark and the 390 px sideways-scroll check belong to Task 53 end to end.
+- M29 Task 51: the rendered page check is now done by `tests/e2e/funnel.spec.ts` (axe light and dark, 390 px) in Chromium.
+- M29 Task 53: Step 4's preview deploy and the hand check in Chrome and Safari (not deployable here); the WebKit and iPhone projects of the funnel spec (Chromium only was run); the full `pnpm test:e2e`.

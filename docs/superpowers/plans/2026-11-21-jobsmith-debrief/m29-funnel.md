@@ -498,7 +498,7 @@ git commit -m "feat(funnel): debrief ratings, most asked questions and the sugge
 
 **Files:**
 - Create: `tests/e2e/funnel.spec.ts`
-- Modify: `playwright.config.ts` (`funnel` joins the `debrief-*` chain's `testMatch`: the spec changes the shared account's search start date), `README.md` (a Funnel section: the windows, what "reached" means, the 10 and 30 rules), `docs/design-system.md`
+- Modify: `components/funnel/tables.tsx` (client module), `components/funnel/chart-with-table.tsx` (hidden twin `overflow-visible`), `tests/e2e/nav.spec.ts` (seven entries), `playwright.config.ts` (`funnel` joins the `debrief-*` chain's `testMatch`: the spec changes the shared account's search start date), `README.md` (a Funnel section: the windows, what "reached" means, the 10 and 30 rules), `docs/design-system.md`
 - Test: the spec
 
 **Interfaces:**

@@ -44,7 +44,8 @@ export function ChartWithTable<T extends ViewItem>({
         {children}
       </div>
       <div id={tableId} data-slot="table-twin" role="region" aria-label={`${title}, as a table`} className={cn(!showTable && "sr-only")}>
-        <TableView items={rows} columns={columns} />
+        {/* Hidden, the twin sits in a 1px clip: a scroll container there is a keyboard trap axe rightly flags, so it only scrolls once shown. */}
+        <TableView items={rows} columns={columns} className={showTable ? undefined : "overflow-visible"} />
       </div>
     </div>
   );

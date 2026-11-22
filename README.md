@@ -395,6 +395,24 @@ default speech URL is `http://127.0.0.1:8890/v1`, where a local Qwen3-TTS server
 another OpenAI-compatible server. Text goes only to that address. If the server wants a key, set
 `JOBSMITH_TTS_API_KEY` in the environment of the command. Run it again to retry any clip that failed.
 
+## Funnel
+
+`/funnel` shows how the search is going. A job is in the window when it started inside it.
+
+- **Windows**: `This search` (since the search start date you set with Edit, off until one is set), `Last 90 days`
+  and `All time`. The page opens on `This search` when a start date exists and on `Last 90 days` otherwise; an
+  unknown `?window=` value falls back to that default.
+- **Reached**: a job has reached a stage when it was ever in that stage or in a later one, so a job that skipped
+  a round still counts for the round it skipped. Each stage also shows the share that got there from the stage
+  before.
+- **Percentages need 10**: a percentage is printed only when its denominator is at least 10; below that the page
+  shows the counts as "7 of 9".
+- **No response**: an open application with no sign of a response counts as unanswered only once 30 days have
+  passed since its last event; until then it is waiting.
+
+Every chart has a `Table` button that swaps it for the same numbers as a table. On a phone the tables become
+two-line rows, so nothing scrolls sideways.
+
 ## Phone
 
 Jobsmith installs as an app. On an iPhone open it in Safari, then Share, then Add to Home Screen. On Android

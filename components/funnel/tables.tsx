@@ -1,3 +1,5 @@
+"use client";
+
 import type { ReactNode } from "react";
 
 import { BarList, type BarRow } from "@/components/funnel/bar-list";
