@@ -54,6 +54,9 @@ Base is `build/core-plus-compare` (`51a8e64`), then `build/selfhost-m35`, then `
 - Task 4: versions pinned exactly: nodemailer 10.6.1, resend 6.39.0, @types/nodemailer 8.0.2. The installed `resend` types have no per-message tracking option (open_tracking and click_tracking exist only on the Domain type), so tracking is a domain setting: templates carry plain links only.
 - Task 5: `lib/auth/disposable-domains.txt` is a marked placeholder of 7 well-known throwaway domains, not the upstream list. `scripts/refresh-disposable.ts` refuses to overwrite with fewer than 1000 domains.
 - Task 5: `takeToken` increments on every call, including refused ones, and answers `count <= max`; the window start does not move on a refusal, so a client that keeps hammering cannot extend its own block.
+- Task 6: `lib/auth/index.ts` now only calls `buildAuth(deps)` from the new `lib/auth/build.ts`, so a test can build an auth object on PGlite with a fake email driver. `lib/email/links.ts` gained `linkOn(base, path, query)`; the auth build uses it with its own `appUrl`.
+- Task 6: the reset mail links straight to `APP_URL/reset-password?token=...` (not the library's callback url), and a failed reset send is swallowed so an error cannot show that an address has an account. A failed verification send throws, so the sign-up action can say the email did not go out.
+- Task 6: an address whose normalized key is taken gets the same body a new sign-up gets (a before hook returns a synthetic user with a fresh id) and a `signup_existing` mail, instead of an `address_taken` error, so direct HTTP calls cannot enumerate accounts. `checkHostedSignUp` still returns `address_taken` for callers that want the code.
 
 ## Postponed
 

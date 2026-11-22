@@ -15,4 +15,12 @@ describe("signUpAllowed", () => {
     expect(signUpAllowed(1, true)).toBe(true);
     expect(signUpAllowed(5, true)).toBe(true);
   });
+
+  it("allows public sign-up on a hosted copy whatever the flag says", () => {
+    expect(signUpAllowed(0, false, false)).toBe(true);
+    expect(signUpAllowed(3, false, false)).toBe(false);
+    expect(signUpAllowed(3, true, false)).toBe(true);
+    expect(signUpAllowed(3, false, true)).toBe(true);
+    expect(signUpAllowed(3, true, true)).toBe(true);
+  });
 });
