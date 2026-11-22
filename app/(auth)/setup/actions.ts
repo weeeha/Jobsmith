@@ -7,6 +7,7 @@ import { scopedFor } from "@/lib/db/scoped";
 import { checkSetupToken } from "@/lib/auth/setup-token";
 import { env } from "@/lib/env";
 import { features } from "@/lib/hosted/features";
+import { TERMS_VERSION } from "@/lib/legal/version";
 import { choosePack } from "@/lib/packs/choose";
 import { DEFAULT_PACK_ID, getRegistry } from "@/lib/packs/registry";
 
@@ -70,6 +71,8 @@ export async function setupAction(
 
   const s = scopedFor(userId);
   await s.profile.upsert({});
+  // The operator wrote the terms; the account made at setup accepts them.
+  if (features().legal) await s.profile.acceptTerms(TERMS_VERSION, new Date());
   await choosePack(s, packId);
 
   redirect("/board");

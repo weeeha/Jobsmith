@@ -1,0 +1,59 @@
+import path from "node:path";
+import { expect, type Page, type TestInfo } from "@playwright/test";
+import { Pool } from "pg";
+
+export const OWNER_EMAIL = "e2e-owner@example.com";
+export const OWNER_PASSWORD = "correct horse battery staple";
+export const SETUP_TOKEN = "e2e-setup-token-0123456789";
+export const INVITE = "e2e-invite-code-0123456789";
+export const CRON_SECRET = "c".repeat(40);
+export const STRANGER_PASSWORD = "an equally long passphrase";
+export const OUTBOX = path.resolve(".jobsmith/e2e-outbox");
+
+// One stranger per project, so the three browsers never share an account.
+export function strangerEmail(testInfo: TestInfo, tag = ""): string {
+  return `riley-${testInfo.project.name}${tag}@example.com`;
+}
+
+export function pool(): Pool {
+  const connectionString = process.env.HOSTED_E2E_DATABASE_URL;
+  if (!connectionString) throw new Error("HOSTED_E2E_DATABASE_URL is not set.");
+  return new Pool({ connectionString });
+}
+
+export async function query<T extends Record<string, unknown>>(sql: string, params: unknown[] = []): Promise<T[]> {
+  const p = pool();
+  try {
+    return (await p.query(sql, params)).rows as T[];
+  } finally {
+    await p.end();
+  }
+}
+
+export async function signUpStranger(
+  page: Page,
+  email: string,
+  options: { password?: string; invite?: string; accept?: boolean } = {},
+): Promise<void> {
+  await page.goto("/signup");
+  await page.getByLabel("Name").fill("Riley Example");
+  await page.getByLabel("Email").fill(email);
+  await page.getByLabel("Password").fill(options.password ?? STRANGER_PASSWORD);
+  await page.getByLabel("Invite code").fill(options.invite ?? INVITE);
+  if (options.accept !== false) await page.getByRole("checkbox").check();
+  await page.getByRole("button", { name: "Create account" }).click();
+}
+
+export async function signOut(page: Page): Promise<void> {
+  await page.goto("/board");
+  await page.getByRole("button", { name: /Account menu/i }).click();
+  await page.getByRole("menuitem", { name: "Sign out" }).click();
+  await expect(page).toHaveURL(/\/login$/);
+}
+
+export async function signIn(page: Page, email: string, password: string): Promise<void> {
+  await page.goto("/login");
+  await page.getByLabel("Email").fill(email);
+  await page.getByLabel("Password").fill(password);
+  await page.getByRole("button", { name: "Log in" }).click();
+}

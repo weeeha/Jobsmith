@@ -428,6 +428,19 @@ unpooled connection string in `DATABASE_URL_UNPOOLED` for migrations,
 which need a session-scoped advisory lock a pooled connection cannot hold
 (see `scripts/migrate.ts`).
 
+## Hosted mode
+
+Setting `HOSTED=true` turns one copy of Jobsmith into a public service: sign-up for anyone (optionally behind one shared invite code), email verification before sign-in, password reset, public `/privacy` and `/terms` pages, a terms dialog, account deletion with a verifier, and a maintenance tick. With `HOSTED` unset nothing changes: the copy behaves as the sections above describe.
+
+- **The switch and its variables.** `HOSTED`, `EMAIL_PROVIDER` (`smtp` or `resend`) with `EMAIL_FROM`, `BILLING_PROVIDER`, `STORAGE_PROVIDER` (`s3` or `vercel_blob`), `AI_PROVIDER` (`gateway` or `anthropic`), `ADMIN_EMAILS`, `CRON_SECRET` (32 or more characters), `LEGAL_OPERATOR`, `LEGAL_CONTACT_EMAIL`, `LEGAL_HOSTING` and `SIGNUP_INVITE_CODE`. `.env.example` lists each with a comment. A production hosted boot names every missing one in a single error.
+- **Fake drivers are refused in production.** The fake email and billing drivers load only when `JOBSMITH_ALLOW_FAKE_DRIVERS=true` is set (the hosted end-to-end suite does this) and never on a Vercel production deployment.
+- **The demo and hosted sign-up are exclusive.** `HOSTED=true` with `DEMO_MODE=true` fails the boot, because demo accounts skip email verification. A public demo stays on its own, unhosted deployment, and the login page shows "Try the demo" or "Create an account", never both.
+- **Self-hosted copies keep their last account.** Deleting the only account of an unhosted instance is refused, so an instance is never left with no owner. A self-hosted copy that sets an email driver also gets password reset.
+- **The maintenance tick.** `POST /api/jobs/tick` (and `GET`, which Vercel's scheduler uses) takes `Authorization: Bearer <CRON_SECRET>` and answers 404 when the secret is unset. `vercel.ts` schedules it every 15 minutes; `pnpm jobs:tick` calls it by hand.
+- **Tests.** `pnpm test:e2e:hosted` starts its own server (port 3100, database `jobsmith_hosted`, both overridable with `HOSTED_E2E_PORT` and `HOSTED_E2E_DATABASE`) and runs on fake drivers.
+
+The legal pages are templates. The operator fills in the name and contact address through the `LEGAL_*` variables and has the text reviewed before opening to the public.
+
 ## Public demo
 
 `DEMO_MODE=true` puts a "Try the demo" button on the login page, for an

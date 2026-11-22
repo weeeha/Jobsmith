@@ -80,7 +80,7 @@ git commit -m "feat(hosted): hosted config, boot validation and features()"
 
 **Interfaces:**
 - Consumes: `profileQueries(db, userId)` (`get`, `upsert`), `stripScopedKeys`.
-- Produces: `profileQueries(...).acceptTerms(version: string, now: Date): Promise<ProfileRow | null>`, `.touchLastSeen(day: string): Promise<boolean>` (writes only when `last_seen_on` differs, returns whether it wrote), `ProfileFields` automatically gains the four columns; `schema.deletionJob` with the Contract's columns, `status` check constraint, index on `status`.
+- Produces: `profileQueries(...).acceptTerms(version: string, now: Date): Promise<ProfileRow | null>`, `.touchLastSeen(day: string): Promise<boolean>` (writes only when `last_seen_on` differs, returns whether it wrote), `ProfileFields` automatically gains the four columns; `schema.deletionJob` with the Contract's columns plus `last_attempt_at` (timestamptz, nullable; Task 14's retry rule needs it), `status` check constraint, index on `status`. `profileQueries(...)` also gains `setEmailKey(emailKey)`, the one writer of `email_key`; there is no scoped `getByEmailKey`, because the one-live-account check reads across users and lives in `lib/auth/hosted-signup.ts`.
 
 - [ ] **Step 1: Write the failing test**
 
@@ -222,7 +222,7 @@ git commit -m "feat(email): smtp and resend drivers"
 - Modify: `lib/auth/policy.ts` (`signUpRateLimitRule`), `package.json` (script `refresh:disposable`)
 - Test: `tests/unit/address.test.ts`, `tests/unit/policy-signup.test.ts`, `tests/integration/rate-key.test.ts`
 
-**Blocked on:** network access, once, to fetch the upstream CC0 list into `lib/auth/disposable-domains.txt`. Without it the file stays a header comment and the owner or executor runs `pnpm refresh:disposable`; no list is invented. Tests inject a small set.
+**Blocked on:** network access, once, to fetch the upstream CC0 list into `lib/auth/disposable-domains.txt`. Without it the file is a clearly marked placeholder of a few well-known throwaway domains (not the upstream list), and the owner or executor runs `pnpm refresh:disposable` later. Tests inject a small set.
 
 **Interfaces:**
 - Consumes: `schema.rateLimit` (`key`, `count`, `lastRequest`), `Db`.
@@ -267,8 +267,8 @@ git commit -m "feat(auth): address normalization, disposable list, per-key limit
 ### Task 6: Better Auth hosted wiring
 
 **Files:**
-- Create: `lib/auth/hosted-signup.ts`, `lib/auth/after-verify.ts`, `lib/auth/invite.ts`, `docs/hosted-auth-notes.md`
-- Modify: `lib/auth/index.ts` (options and hooks below), `lib/auth/signup-gate.ts` (third argument)
+- Create: `lib/auth/hosted-signup.ts`, `lib/auth/after-verify.ts`, `lib/auth/invite.ts`, `lib/auth/build.ts` (`buildAuth(deps)`, so a test can build an auth object on PGlite with a fake email driver), `docs/hosted-auth-notes.md`
+- Modify: `lib/auth/index.ts` (now only `buildAuth` with the env's values; the options and hooks below live in `build.ts`), `lib/auth/signup-gate.ts` (third argument)
 - Test: `tests/unit/signup-gate.test.ts`, `tests/unit/invite.test.ts`, `tests/integration/hosted-signup.test.ts`, `tests/integration/auth-hosted.test.ts`
 
 **Interfaces:**
@@ -282,6 +282,7 @@ git commit -m "feat(auth): address normalization, disposable list, per-key limit
 // invite: configured null -> "not-required"; configured "x".repeat(16), provided undefined -> "missing"; wrong -> "wrong"; equal -> "ok"
 // hosted-signup (PGlite): invite required when configured and absent -> fail "invite_required"; wrong -> "invite_wrong"; "x@mailinator.com" with the test list -> "disposable_domain";
 //   existing profile with emailKey "ab@gmail.com" and a new "a.b+z@gmail.com" -> "address_taken"; a clean address returns ok({ emailKey: "..." });
+//   (in the auth hook, address_taken is not an error: it sends signup_existing and returns the body a new sign-up gets, so direct HTTP calls cannot enumerate accounts)
 //   order check: a disposable address with a wrong invite code reports "invite_wrong" first
 // auth-hosted (real auth object on PGlite or the repo's test auth setup, HOSTED on, fake email dir in a temp folder):
 //   sign-up of a new address creates an unverified user, writes profile.email_key, and writes a verify_email message to the outbox;
@@ -319,7 +320,7 @@ git commit -m "feat(auth): hosted sign-up rules, verification, reset and session
 ### Task 7: Sign-up and verify-email pages
 
 **Files:**
-- Create: `app/(auth)/signup/page.tsx`, `app/(auth)/signup/signup-form.tsx`, `app/(auth)/signup/actions.ts`, `app/(auth)/verify-email/page.tsx`, `app/(auth)/verify-email/actions.ts`, `components/super-ai/auth-shell.tsx` (registry item `auth-shell`, `shadcn add`), `lib/auth/signup-action.ts`
+- Create: `app/(auth)/signup/page.tsx`, `app/(auth)/signup/signup-form.tsx`, `app/(auth)/signup/actions.ts`, `app/(auth)/verify-email/page.tsx`, `app/(auth)/verify-email/actions.ts`, `components/auth/auth-shell.tsx` (hand-written: the registry item needs network to fetch; swap it in later), `lib/auth/signup-action.ts`, `lib/auth/signup-runtime.ts` (the database-client side of the server actions, because `app/` may not import `@/lib/db/client`), `lib/auth/resend-verification.ts`
 - Modify: `proxy.ts` (`PUBLIC_PATHS` gains `/signup`, `/verify-email`, `/reset-password`, `/privacy`, `/terms`, `/pricing`), `app/(auth)/setup/actions.ts` (hosted: after creating the first account sign in with `auth.api.signInEmail`, since an unverified-session rule would otherwise skip the session), `docs/design-system.md`
 - Test: `tests/unit/signup-action.test.ts`, `tests/integration/signup-action.test.ts`, `tests/e2e-hosted/signup.spec.ts` is written in Task 15
 
@@ -345,7 +346,7 @@ Expected: FAIL, modules missing.
 
 - [ ] **Step 3: Install `auth-shell`, build the action and the pages**
 
-`pnpm dlx shadcn add https://super-ai-components.vercel.app/r/auth-shell.json` (the registry in `docs/design-system.md`); record it in the installed list. Both pages call `notFound()` when `features().publicSignup` is false. `/verify-email` shows the pending state, "Resend" and the address the link went to is never shown back; a verified, signed-in user is redirected to `/welcome` when Milestone 12 exists and `/board` before. The sign-up action reads `x-invite-code` from the form field and passes it as the header to `auth.api.signUpEmail`. Hosted `/setup`: the first-account path signs in after sign-up.
+Write `components/auth/auth-shell.tsx` by hand and record it under "New application code" in `docs/design-system.md`; replacing it with `pnpm dlx shadcn add https://super-ai-components.vercel.app/r/auth-shell.json` needs network access. Both pages call `notFound()` when `features().publicSignup` is false. `/verify-email` shows the pending state and a "Resend" form that asks for the address again (a signed-out visitor has no session to identify the account; the address is never shown back, and an unknown address gets the same answer and its own limit counters); a verified, signed-in user is redirected to `/welcome` when Milestone 12 exists and `/board` before. The sign-up action reads `x-invite-code` from the form field and passes it as the header to `auth.api.signUpEmail`. Hosted `/setup`: the first-account path signs in after sign-up.
 
 - [ ] **Step 4: Run the tests and watch them pass**
 
@@ -515,7 +516,7 @@ If Prep milestone 07 is absent, skip this task and record it.
 - [ ] **Step 1: Write the failing test**
 
 ```ts
-// each driver: put "u/aaaa/tts/1.mp3", "u/aaaa/tts/2.mp3" and "u/bbbb/tts/3.mp3"; list("u/aaaa/") returns the first two; deletePrefix("u/aaaa/") returns 2 and list("u/aaaa/") is []; "u/bbbb/tts/3.mp3" still reads;
+// each driver, with keys that match STORAGE_KEY_PATTERN (`u/<16 hex>/(tts|rec)/<32 hex>.<ext>`; the local driver refuses any other key): put two keys under one prefix and one under another; list(prefix A) returns the first two; deletePrefix(prefix A) returns 2 and list(prefix A) is []; the other user's key still reads;
 // list of an unknown prefix returns []; a prefix without the trailing slash "u/aa" does not delete "u/aaaa/..." (deletePrefix refuses a prefix that does not end in "/" with an Error)
 // s3 fake client: list pages across three continuation tokens and the function follows them; delete uses batch deletes of at most 1000 keys
 // vercel_blob fake client: list follows the cursor until no more
@@ -555,7 +556,7 @@ git commit -m "feat(storage): list and deletePrefix on every driver"
 
 **Interfaces:**
 - Consumes: `schema.deletionJob`, `schema.user`, `schema.session`, `schema.verification`, `StoragePort` and `BillingDeletionPort` (defined here in `ports.ts` from the README Contract), `getEmailDriver`, `countUsers`, `makeTestDb`, the `memory` storage driver.
-- Produces: `userHash`, `requestDeletion`, `runDeletion`, `verifyDeletion`, `DELETION_MAX_ATTEMPTS`, `Found`, exactly as the README Contract states. `requestDeletion` refuses with `last_account` when `features().hosted` is false and the user count is 1; its transaction inserts the `deletion_job` (status `pending`) and deletes every session of the user.
+- Produces: `userHash`, `requestDeletion`, `runDeletion`, `verifyDeletion`, `DELETION_MAX_ATTEMPTS`, `Found`, exactly as the README Contract states. `DeletionDeps` also takes an optional `hosted` (default `features().hosted`) so tests need no env. `userHash` re-exports `lib/storage/keys.userHash`. `requestDeletion` refuses with `last_account` when hosted is false and the user count is 1; its transaction inserts the `deletion_job` (status `pending`) and deletes every session of the user.
 
 - [ ] **Step 1: Write the failing test**
 
@@ -651,7 +652,7 @@ git commit -m "feat(account): settings account section and two-step delete"
 
 **Interfaces:**
 - Consumes: `deleteUnverifiedOlderThan` queries over `schema.user`, `runDeletion`, `verifyDeletion`, `DELETION_MAX_ATTEMPTS`, `schema.deletionJob`.
-- Produces: `POST /api/jobs/tick`: 404 when `CRON_SECRET` is unset, 401 for a missing or wrong bearer (constant-time compare through sha256 digests), 200 with `{ steps: Record<string, number> }`. `runTick(db: Db, deps: TickDeps, now: Date): Promise<Record<string, number>>` where `TickDeps = { deletion: DeletionDeps; now?: never }` and each step in `lib/jobs/steps.ts` takes `(db, deps, now, limit = 50)` and returns the number of items handled. Milestone 11 steps: `deleteUnverifiedAccounts` (unverified for 7 days, through `requestDeletion` and `runDeletion` so the address frees), `runPendingDeletions`, `retryFailedDeletions` (attempts below `DELETION_MAX_ATTEMPTS`, at least an hour since the last attempt), `purgeVerifiedDeletions` (30 days after `verified_at`). Later milestones add steps to the same list.
+- Produces: `POST /api/jobs/tick` (and `GET`, because Vercel's scheduler calls a cron path with GET and the same bearer header): 404 when `CRON_SECRET` is unset, 401 for a missing or wrong bearer (constant-time compare through sha256 digests), 200 with `{ steps: Record<string, number> }`. `runTick(db: Db, deps: TickDeps, now: Date): Promise<Record<string, number>>` where `TickDeps = { deletion: DeletionDeps; now?: never }` and each step in `lib/jobs/steps.ts` takes `(db, deps, now, limit = 50)` and returns the number of items handled. Milestone 11 steps: `deleteUnverifiedAccounts` (unverified for 7 days, through `requestDeletion` and `runDeletion` so the address frees), `runPendingDeletions`, `retryFailedDeletions` (attempts below `DELETION_MAX_ATTEMPTS`, at least an hour since the last attempt), `purgeVerifiedDeletions` (30 days after `verified_at`). Later milestones add steps to the same list.
 
 - [ ] **Step 1: Write the failing test**
 

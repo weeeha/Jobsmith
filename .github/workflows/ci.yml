@@ -36,7 +36,10 @@ jobs:
       # caniuse-lite CC-BY-4.0). Not blocking until the owner rules on them.
       - run: pnpm check:licenses
         continue-on-error: true
+      # The Core and Prep suites must stand alone: HOSTED is explicitly empty here.
       - run: pnpm test
+        env:
+          HOSTED: ""
       - run: pnpm build
 
   # The command line runs on Node 22 and 24. The app's engines field is >=24,
@@ -102,6 +105,50 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: test-results
+          path: test-results/
+
+  # The hosted suite has its own server, port and database (D8). It runs the fake
+  # email and billing drivers, which a production build loads only because
+  # JOBSMITH_ALLOW_FAKE_DRIVERS is set in playwright.hosted.config.ts.
+  e2e-hosted:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:17-alpine
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: jobsmith
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm exec playwright install --with-deps chromium webkit
+      - name: Create the hosted test database
+        run: PGPASSWORD=postgres psql -h localhost -U postgres -c "create database jobsmith_hosted"
+      - run: pnpm test:e2e:hosted
+      - name: Upload Playwright report
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: playwright-hosted-report
+          path: playwright-report/
+      - name: Upload test results
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: test-results-hosted
           path: test-results/
 
   gitleaks:

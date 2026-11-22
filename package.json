@@ -17,6 +17,7 @@
     "typecheck": "next typegen && tsc --noEmit",
     "test": "vitest run",
     "test:e2e": "playwright test",
+    "test:e2e:hosted": "playwright test --config playwright.hosted.config.ts",
     "test:perf": "PERF_RUN=1 playwright test --project=perf",
     "perf:seed": "tsx --env-file-if-exists=.env scripts/perf-seed.ts",
     "db:generate": "drizzle-kit generate",
