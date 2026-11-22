@@ -101,7 +101,7 @@ git commit -m "feat(funnel): search start date and content-free funnel loaders"
 ### Task 46: Cohort, windows, reach, conversion
 
 **Files:**
-- Create: `lib/funnel/types.ts`, `lib/funnel/cohort.ts`, `lib/funnel/reach.ts`, `tests/fixtures/funnel/search.ts`
+- Create: `lib/funnel/types.ts` (types, `makeConversion`, `MIN_PERCENT_DENOMINATOR`), `lib/funnel/cohort.ts`, `lib/funnel/reach.ts`, `tests/fixtures/funnel/search.ts`, `tests/integration/funnel-seed.test.ts` (proves `seedFunnelSearch` writes the same rows as `buildFunnelInput`)
 - Test: `tests/unit/funnel-cohort.test.ts`, `tests/unit/funnel-reach.test.ts`
 
 **Interfaces:**
@@ -141,7 +141,7 @@ it("Accepted is rank 7, after Offer; a job closed declined at Offer is rank 6", 
 it("a job with no entered stage is rank 0", ...);
 it("the fixture's reach rows are 12, 10, 6, 5, 2, 1, 1, 1 with conversions 83%, 60%, 5 of 6, 2 of 5, 1 of 2, 1 of 1, 1 of 1", ...);
 it("share is reached over Saved as a percent, 0 when Saved is 0", ...);
-it("the window toggle changes the cohort: a search start of 2026-10-10 keeps J8 to J12 only", ...);
+it("the window toggle changes the cohort: a search start of 2026-10-01 keeps J8 to J12 only", ...);
 ```
 
 - [ ] **Step 2: Run them and watch them fail**
