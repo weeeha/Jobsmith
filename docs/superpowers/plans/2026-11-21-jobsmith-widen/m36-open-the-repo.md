@@ -80,7 +80,7 @@ git commit -m "feat(ci): check:copy for the writing rules with planted positives
 ### Task 42: `check:licenses` and notices
 
 **Files:**
-- Create: `scripts/check-licenses.mjs`, `scripts/licenses-allowlist.json`, `scripts/notices.config.json` (`{ "superAiComponentsLicensed": false }`), `THIRD_PARTY_NOTICES.md`, `tests/fixtures/check-licenses/*.json`, `tests/unit/check-licenses.test.ts`, `tests/unit/third-party-notices.test.ts`
+- Create: `scripts/check-licenses.mjs`, `scripts/render-notices.mjs` and `scripts/notices/*.txt` (upstream license texts), `scripts/licenses-allowlist.json`, `scripts/notices.config.json` (`{ "superAiComponentsLicensed": false }`), `THIRD_PARTY_NOTICES.md`, `tests/fixtures/check-licenses/*.json`, `tests/unit/check-licenses.test.ts`, `tests/unit/third-party-notices.test.ts`
 - Modify: `package.json` (`"check:licenses": "node scripts/check-licenses.mjs"`), `.github/workflows/ci.yml`
 - Test: both new test files
 
@@ -109,7 +109,7 @@ Expected: FAIL.
 
 - [ ] **Step 3: Implement; write the notices from the upstream files**
 
-`THIRD_PARTY_NOTICES.md` is produced by `scripts/render-notices.mjs` from `scripts/notices.config.json` plus the license files copied from each upstream source; copy each upstream's `LICENSE` text exactly (shadcn/ui, the Minimal Design System token file's repo, the Geist, Source Sans 3 and Source Serif 4 font licenses, the disposable-domain list's license) and record each source URL and commit in the report. Do not write a copyright holder's name from memory. Run `pnpm check:licenses` on the repo: report each current production dependency that fails, and ask the owner before adding any exception; add none by default.
+`THIRD_PARTY_NOTICES.md` is produced by `scripts/render-notices.mjs` (the entries are its `ENTRIES` constant) from `scripts/notices.config.json` plus the license files copied from each upstream source into `scripts/notices/`; copy each upstream's `LICENSE` text exactly (shadcn/ui, the Minimal Design System token file's repo, the Geist, Source Sans 3 and Source Serif 4 font licenses, the disposable-domain list's license) and record each source URL and commit in the report. Do not write a copyright holder's name from memory. Run `pnpm check:licenses` on the repo: report each current production dependency that fails (on Core today: `argparse` Python-2.0 and `caniuse-lite` CC-BY-4.0; the `-only` and `-or-later` spellings of LGPL-3.0 and AGPL-3.0 count as allowed, which clears `@img/sharp-libvips-*` LGPL-3.0-or-later), and ask the owner before adding any exception; add none by default.
 
 - [ ] **Step 4: Run the tests and the check**
 

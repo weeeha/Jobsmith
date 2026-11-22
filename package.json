@@ -13,6 +13,7 @@
     "lint": "eslint && node scripts/check-tokens.mjs",
     "check:tokens": "node scripts/check-tokens.mjs",
     "check:copy": "node scripts/check-copy.mjs",
+    "check:licenses": "node scripts/check-licenses.mjs",
     "typecheck": "next typegen && tsc --noEmit",
     "test": "vitest run",
     "test:e2e": "playwright test",

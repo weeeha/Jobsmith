@@ -103,3 +103,15 @@
 
 ### Postponed
 - M36 Task 41: `scripts/check-copy.words.json` holds `{ "words": [] }`; the owner supplies the banned word list (README item 14). `--require-words` wiring in `release.yml` verify and Task 52 waits for milestone 35 (`release.yml`) and the list.
+
+### Decisions (task 42)
+- M36 Task 42: the `-only` and `-or-later` spellings of LGPL-3.0 and AGPL-3.0 count as the allowed identifier (an alias map in `check-licenses.mjs`); this clears `@img/sharp-libvips-*` (LGPL-3.0-or-later). Anything off the allowlist is refused, the `refused` list only documents known bad ones.
+- M36 Task 42: the CI step `pnpm check:licenses` is `continue-on-error: true` because two production dependencies are refused today (`argparse` Python-2.0, a transitive of js-yaml; `caniuse-lite` CC-BY-4.0, browser data). No exception was added.
+- M36 Task 42: `scripts/render-notices.mjs` holds the entry list; licence texts are copied unchanged into `scripts/notices/` from: shadcn-ui/ui `bfa64ff4d1cb` (LICENSE.md), vercel/geist-font `ef2597cfc42f` (OFL.txt), adobe-fonts/source-sans `87b37a2daaed` and source-serif `80d3f8894c09` (LICENSE.md), disposable-email-domains `9cf2bee345b0` (LICENSE.txt), and the local weeeha/Minimal-Design-System `21610c6` (LICENSE). Fetched from branch heads on 2026-11-22; the shas are the heads at that time.
+- M36 Task 42: Source Sans 3, Source Serif 4 and the disposable domain list have entries although Core does not ship those files yet (they arrive with the Apply and Hosted milestones); the notices list them ahead of the files.
+- M36 Task 42: `pnpm check:licenses` is not part of `pnpm lint`; a `--check` mode on `render-notices.mjs` and a unit test keep the committed notices in step with their sources.
+
+### Postponed (task 42)
+- M36 Task 42: owner ruling on `argparse` (Python-2.0, permissive PSF terms) and `caniuse-lite` (CC-BY-4.0 data); then drop `continue-on-error` in `ci.yml`.
+- M36 Task 42: Super AI Components row stays omitted. Placeholders when the owner licenses it: `SUPER_AI_REPO_NOT_SET` (source URL), `LICENSE_NOT_SET` (identifier) in `render-notices.mjs`, `scripts/notices/super-ai.txt` (does not exist yet), and `superAiComponentsLicensed: true` in `notices.config.json`.
+- M36 Task 42: `THIRD_PARTY_LICENSES.txt` for the image is milestone 33 Task 33's.

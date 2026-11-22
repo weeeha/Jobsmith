@@ -32,6 +32,10 @@ jobs:
       - run: pnpm lint
       - run: pnpm check:tokens
       - run: pnpm check:copy
+      # Two production dependencies are refused today (argparse Python-2.0,
+      # caniuse-lite CC-BY-4.0). Not blocking until the owner rules on them.
+      - run: pnpm check:licenses
+        continue-on-error: true
       - run: pnpm test
       - run: pnpm build
 
