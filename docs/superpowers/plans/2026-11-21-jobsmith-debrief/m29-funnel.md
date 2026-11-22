@@ -301,11 +301,11 @@ git commit -m "feat(funnel): weekly bars, source and CV splits, closes and compa
 
 **Files:**
 - Create: `lib/funnel/report.ts`, `lib/funnel/load.ts`
-- Test: `tests/unit/funnel-report.test.ts`, `tests/integration/funnel-load.test.ts`, `tests/integration/funnel-seed.test.ts`, `tests/integration/funnel-perf.test.ts`
+- Test: `tests/unit/funnel-report.test.ts`, `tests/integration/funnel-load.test.ts`, `tests/integration/funnel-report-seed.test.ts` (`funnel-seed.test.ts` already holds Task 46's fixture check), `tests/integration/funnel-perf.test.ts`
 
 **Interfaces:**
 - Consumes: Tasks 45 to 48, `getSearchStartedOn`, `getProfile` (time zone)
-- Produces: `FunnelReport`, `FunnelTiles`, `buildFunnelReport(input)` and `loadFunnel(s, windowParam, now)` as in the Contract, with `debriefs: null` (Task 52 fills it):
+- Produces: `FunnelReport`, `FunnelTiles`, `buildFunnelReport(input)` and `loadFunnel(s, windowParam, now)` (`windowParam` is the raw `?window=` value, resolved inside) as in the Contract, with `debriefs: null` (Task 52 fills it):
   ```ts
   export type FunnelTiles = { jobs: number; applied: number; interviews: number; offers: number; responseRate: Conversion };
   ```
@@ -325,7 +325,7 @@ it("the loader's queries return no content column", ...);   // key-set check fro
 
 - [ ] **Step 2: Run them and watch them fail**
 
-Run: `pnpm vitest run tests/unit/funnel-report.test.ts tests/integration/funnel-load.test.ts tests/integration/funnel-seed.test.ts tests/integration/funnel-perf.test.ts`
+Run: `pnpm vitest run tests/unit/funnel-report.test.ts tests/integration/funnel-load.test.ts tests/integration/funnel-report-seed.test.ts tests/integration/funnel-perf.test.ts`
 Expected: FAIL, modules not found.
 
 - [ ] **Step 3: Implement**
