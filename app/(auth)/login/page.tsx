@@ -28,6 +28,7 @@ export default async function LoginPage(props: PageProps<"/login">) {
   }
 
   const from = typeof searchParams.from === "string" ? searchParams.from : undefined;
+  const deleted = searchParams.deleted === "1";
 
   return (
     <main className="relative flex min-h-dvh items-center justify-center p-6">
@@ -45,6 +46,11 @@ export default async function LoginPage(props: PageProps<"/login">) {
               <DemoButton />
               <Separator />
             </>
+          )}
+          {deleted && (
+            <p role="status" className="text-sm text-muted-foreground">
+              Your account is deleted.
+            </p>
           )}
           <LoginForm from={from} />
           {(on.passwordReset || on.publicSignup) && (
