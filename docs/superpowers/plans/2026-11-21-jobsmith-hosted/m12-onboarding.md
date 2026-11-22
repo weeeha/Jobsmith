@@ -121,7 +121,7 @@ git commit -m "feat(onboarding): sniff resume uploads by content"
 
 **Interfaces:**
 - Consumes: `sniffResume` results, limits from `lib/onboarding/values.ts`, the builders from Task 17.
-- Produces: `extractResumeText(file: { kind: "pdf" | "docx" | "text"; bytes: Uint8Array }, options?: { timeoutMs?: number }): Promise<Result<{ text: string; truncated: boolean }, UploadCode>>`. PDF through `unpdf` run with `isEvalSupported: false`, DOCX to markdown through `mammoth`, text as a UTF-8 read. Text is cut at `MAX_RESUME_CHARS` (`truncated` true when cut).
+- Produces: `extractResumeText(file: { kind: "pdf" | "docx" | "text"; bytes: Uint8Array }, options?: { timeoutMs?: number }): Promise<Result<{ text: string; truncated: boolean }, UploadCode>>`. PDF through `unpdf` (`getDocumentProxy(bytes, { isEvalSupported: false })`, then `extractText(doc, { mergePages: true })`; the bundled pdf.js build has no eval path, so the flag is a guard and needs a cast), DOCX to markdown through `mammoth.convertToMarkdown` (missing from its typings; markdown escapes are stripped). `options` also takes an optional `parsers` seam for tests, text as a UTF-8 read. Text is cut at `MAX_RESUME_CHARS` (`truncated` true when cut).
 
 - [ ] **Step 1: Write the failing test**
 
