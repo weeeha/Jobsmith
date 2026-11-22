@@ -80,6 +80,7 @@ Base is `build/core-plus-compare` (`51a8e64`), then `build/selfhost-m35`, then `
 - Task 20: the handler lives in `lib/onboarding/upload.ts` (`handleResumeUpload`, with the session, scope, AI driver, trusted origins and clock passed in) and the route only wires it, so tests need no framework. The route calls `getUser()` and answers 401 itself; a request with no session cookie at all is still redirected to `/login` by `proxy.ts` first, which the welcome page never produces. `pnpm build` compiled the route with `unpdf` and `mammoth` as they are, so `serverExternalPackages` is unchanged.
 - Task 20: a multipart body may be 16 KB over 5 MB (boundary and headers) before the stream cap trips; `sniffResume` then enforces 5 MB on the file itself. Over-cap streams answer 413 and are cancelled; pasted text over 60,000 characters answers 422, both `upload_too_large`, as the plan lists them.
 - Task 20: `generation.output` holds the draft for a day. `getDraft` refuses an older one, `createDraft` clears this account's expired drafts on the way in, and a new tick step `clearExpiredResumeDrafts` (in `lib/jobs/steps.ts`) clears every account's, so resume text does not sit in the table for people who never return. `Scoped.generation` gained `clearOutputsBefore(task, before)` for it.
+- Task 21: `saveOnboarding` writes the whole parsed preferences document back (stored form with defaults), changing only the empty lists. A blank headline is stored as null. `skipOnboarding` works on an account with no profile row yet (an upsert).
 
 ## Postponed
 
@@ -98,3 +99,4 @@ Base is `build/core-plus-compare` (`51a8e64`), then `build/selfhost-m35`, then `
 - Task 18: none.
 - Task 19: the opt-in live check (one real run on the fictional resume with an AI key) is not run: it needs a gateway or provider key.
 - Task 20: none. The signed-out 401 JSON path of the route is covered by the handler test; with no cookie at all the proxy redirects first.
+- Task 21: none.
