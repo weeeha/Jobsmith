@@ -15,6 +15,7 @@ import { run } from "@/cli/src/main";
 import { configPath, readCredentials } from "@/cli/src/config";
 import { USAGE } from "@/cli/src/args";
 import type { CliIo } from "@/cli/src/io";
+import { productDesignVocab } from "../helpers/packs";
 
 const PACKET_DIR = path.resolve(import.meta.dirname, "../fixtures/packet");
 
@@ -35,7 +36,7 @@ async function seedJob(db: Db, opts: { slug: string; email: string }) {
   const s = scoped(db, user.id);
   const company = await s.company.insert({ name: "Northwind Labs", nameKey: `northwind-${opts.slug}` });
   const opportunity = await s.opportunity.insert({ companyId: company.id, slug: opts.slug, roleTitle: "Product Designer" });
-  const drafts = defaultStages();
+  const drafts = defaultStages(productDesignVocab());
   const stages = await s.stage.insertMany(
     drafts.map((d, i) => ({ opportunityId: opportunity.id, kind: d.kind, label: d.label, position: i })),
   );

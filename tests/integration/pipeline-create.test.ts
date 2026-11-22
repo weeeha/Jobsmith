@@ -1,9 +1,27 @@
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it } from "vitest";
 import { makeTestDb, createTestUser } from "../helpers/db";
 import { scoped } from "@/lib/db/scoped";
 import { createOpportunity } from "@/lib/pipeline/create";
 import { expectOk, expectFail } from "../helpers/result";
 import { dedupeHash } from "@/lib/intake/dedupe";
+import { resetRegistry, withRegistry } from "../helpers/packs";
+import { parsePack, type Pack } from "@/lib/packs/schema";
+import validMinimal from "../fixtures/packs/valid-minimal.json";
+import hiddenKind from "../fixtures/packs/hidden-kind.json";
+
+function load(raw: unknown): Pack {
+  const parsed = parsePack(raw);
+  if (!parsed.ok) throw new Error("fixture invalid");
+  return parsed.pack;
+}
+
+function craftPack(): Pack {
+  const raw = structuredClone(validMinimal) as typeof validMinimal;
+  raw.stages.portfolio_case = { label: "Craft review", column: "Craft", hidden: false };
+  return load(raw);
+}
+
+afterEach(() => resetRegistry());
 
 const NOW = new Date("2026-09-19T12:00:00.000Z");
 
@@ -340,6 +358,62 @@ describe("createOpportunity", () => {
       const opportunity = await s.opportunity.getById(second.id);
       const company = await s.company.getById(opportunity!.companyId);
       expect(company).toMatchObject({ atsKind: "greenhouse", atsOrg: "northwindtraders" });
+    } finally {
+      await close();
+    }
+  });
+
+  it("a new job gets one stage per visible kind labeled from the active pack", async () => {
+    const { db, close } = await makeTestDb();
+    try {
+      const user = await createTestUser(db, "craft@example.com");
+      const s = scoped(db, user.id);
+      withRegistry([craftPack()]);
+      await s.profile.setPack("valid-minimal", 1);
+      const created = expectOk(await createOpportunity(s, { companyName: "Acme", roleTitle: "Designer" }, NOW));
+      const stages = await s.stage.listForOpportunity(created.id);
+      expect(stages).toHaveLength(7);
+      expect(stages.find((st) => st.kind === "portfolio_case")!.label).toBe("Craft review");
+    } finally {
+      await close();
+    }
+  });
+
+  it("a hidden kind gets no stage in the default template", async () => {
+    const { db, close } = await makeTestDb();
+    try {
+      const user = await createTestUser(db, "hidden@example.com");
+      const s = scoped(db, user.id);
+      withRegistry([load(hiddenKind)]);
+      await s.profile.setPack("hidden-kind", 1);
+      const created = expectOk(await createOpportunity(s, { companyName: "Acme", roleTitle: "Designer" }, NOW));
+      const stages = await s.stage.listForOpportunity(created.id);
+      expect(stages.map((st) => st.kind)).toEqual([
+        "saved",
+        "applied",
+        "recruiter_screen",
+        "hiring_manager",
+        "panel_final",
+        "offer",
+      ]);
+    } finally {
+      await close();
+    }
+  });
+
+  it("after setPack to the fixture, new jobs use the new label and older stages keep theirs", async () => {
+    const { db, close } = await makeTestDb();
+    try {
+      const user = await createTestUser(db, "switch@example.com");
+      const s = scoped(db, user.id);
+      withRegistry([craftPack()]);
+      const older = expectOk(await createOpportunity(s, { companyName: "Acme", roleTitle: "Designer" }, NOW));
+      await s.profile.setPack("valid-minimal", 1);
+      const newer = expectOk(await createOpportunity(s, { companyName: "Northwind", roleTitle: "Designer" }, NOW));
+      const label = async (id: string) =>
+        (await s.stage.listForOpportunity(id)).find((st) => st.kind === "portfolio_case")!.label;
+      expect(await label(older.id)).toBe("Portfolio review");
+      expect(await label(newer.id)).toBe("Craft review");
     } finally {
       await close();
     }

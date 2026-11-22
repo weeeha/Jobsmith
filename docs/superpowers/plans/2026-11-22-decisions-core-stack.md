@@ -228,6 +228,9 @@
 - M33 Task 2: `upsert` drops `packId` and `packVersion` by destructuring them out at runtime and in the `ProfileFields` type, so `setPack` is the only writer.
 - M33 Task 2: the migration is `0008_dear_echo.sql` (drizzle's own name); no event kind changed, so `event_kind_check` is untouched.
 
+- M33 Task 7: `STAGE_KINDS` and `columnTitle` stay as transitional exports until Task 10, because `edit-stages-dialog.tsx`, `stage-detail-sheet.tsx`, `lib/funnel/*`, `scripts/perf-seed.ts` and a few fixtures still read them and the contract asks for a green typecheck after every task; Task 10 deletes them. `lib/funnel` keeps product design labels (wiring the active pack into the funnel is outside M33).
+- M33 Task 7: `productDesignPack()` in `lib/packs/builtin.ts` and `productDesignVocab()` in `tests/helpers/packs.ts` give code and tests the built-in vocabulary; the Task 1 baseline test now reads it, with the same snapshot values.
+
 ### Postponed
 
 - M33 Task 2: the migration was run on PGlite only; applying it to the Postgres in the `jobsmith-core-stack` container is left to the first `pnpm db:migrate` there.

@@ -4,6 +4,8 @@ import { type Result, ok, fail } from "@/lib/result";
 import { companyNameKey } from "@/lib/companies/name-key";
 import { baseSlug, uniqueSlug } from "@/lib/pipeline/slug";
 import { defaultStages } from "@/lib/pipeline/rules";
+import { getActivePack } from "@/lib/packs/active";
+import { vocabularyOf } from "@/lib/packs/vocabulary";
 import { createOpportunitySchema } from "@/lib/pipeline/create-schema";
 import { dedupeHash } from "@/lib/intake/dedupe";
 import { findActiveDuplicate } from "@/lib/pipeline/duplicates";
@@ -117,7 +119,8 @@ export async function createOpportunity(
       throw err;
     }
 
-    const drafts = defaultStages();
+    const active = await getActivePack(tx);
+    const drafts = defaultStages(vocabularyOf(active.pack));
     const stageRows = await tx.stage.insertMany(
       drafts.map((d, i) => ({ opportunityId: opportunity.id, kind: d.kind, label: d.label, position: i })),
     );

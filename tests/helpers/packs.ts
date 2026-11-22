@@ -1,4 +1,4 @@
-import { builtinPacks } from "@/lib/packs/builtin";
+import { builtinPacks, productDesignPack } from "@/lib/packs/builtin";
 import { loadRegistry, setRegistry } from "@/lib/packs/registry";
 import type { Pack } from "@/lib/packs/schema";
 
@@ -9,4 +9,10 @@ export function withRegistry(packs: Pack[]): void {
 
 export function resetRegistry(): void {
   setRegistry(null);
+}
+
+import { vocabularyOf } from "@/lib/packs/vocabulary";
+
+export function productDesignVocab() {
+  return vocabularyOf(productDesignPack());
 }

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { STAGE_KINDS } from "@/lib/pipeline/kinds";
+import { productDesignVocab } from "../helpers/packs";
 import {
   NEW_STAGE,
   defaultStages,
@@ -23,7 +23,15 @@ const FUTURE = new Date("2026-10-01T12:00:00.000Z");
 
 describe("defaultStages", () => {
   it("returns the seven kinds in board order with their default labels", () => {
-    expect(defaultStages()).toEqual(STAGE_KINDS.map((k) => ({ kind: k.kind, label: k.defaultLabel })));
+    expect(defaultStages(productDesignVocab())).toEqual([
+      { kind: "saved", label: "Saved" },
+      { kind: "applied", label: "Applied" },
+      { kind: "recruiter_screen", label: "Recruiter screen" },
+      { kind: "hiring_manager", label: "Hiring manager" },
+      { kind: "portfolio_case", label: "Portfolio review" },
+      { kind: "panel_final", label: "Panel" },
+      { kind: "offer", label: "Offer" },
+    ]);
   });
 });
 
@@ -125,7 +133,7 @@ describe("planMove", () => {
       ],
       1,
     );
-    const plan = expectOk(planMove(state, { kind: "recruiter_screen" }, NOW));
+    const plan = expectOk(planMove(state, { kind: "recruiter_screen" }, NOW, productDesignVocab()));
     expect(plan).toEqual({
       create: null,
       order: null,
@@ -151,7 +159,7 @@ describe("planMove", () => {
       ],
       1,
     );
-    const plan = expectOk(planMove(state, { kind: "panel_final" }, NOW));
+    const plan = expectOk(planMove(state, { kind: "panel_final" }, NOW, productDesignVocab()));
     expect(plan.patches).toEqual([
       { id: "s1", status: "done", completedAt: NOW },
       { id: "s2", status: "skipped" },
@@ -171,7 +179,7 @@ describe("planMove", () => {
       ],
       3,
     );
-    const plan = expectOk(planMove(state, { stageId: "s1" }, NOW));
+    const plan = expectOk(planMove(state, { stageId: "s1" }, NOW, productDesignVocab()));
     expect(plan.patches).toEqual([
       { id: "s2", status: "upcoming", completedAt: null },
       { id: "s3", status: "scheduled", completedAt: null },
@@ -191,7 +199,7 @@ describe("planMove", () => {
       ],
       1,
     );
-    const plan = expectOk(planMove(state, { kind: "portfolio_case" }, NOW));
+    const plan = expectOk(planMove(state, { kind: "portfolio_case" }, NOW, productDesignVocab()));
     expect(plan.currentStageId).toBe("s3");
     expect(plan.to).toEqual({ stageId: "s3", kind: "portfolio_case", label: "Take-home" });
     expect(plan.patches).toEqual([
@@ -210,7 +218,7 @@ describe("planMove", () => {
       ],
       1,
     );
-    const plan = expectOk(planMove(state, { kind: "portfolio_case" }, NOW));
+    const plan = expectOk(planMove(state, { kind: "portfolio_case" }, NOW, productDesignVocab()));
     expect(plan.currentStageId).toBe("s2");
     expect(plan.to.label).toBe("A");
     expect(plan.patches).toEqual([
@@ -229,7 +237,7 @@ describe("planMove", () => {
       ],
       2,
     );
-    const plan = expectOk(planMove(state, { kind: "portfolio_case" }, NOW));
+    const plan = expectOk(planMove(state, { kind: "portfolio_case" }, NOW, productDesignVocab()));
     expect(plan.create).toEqual({ kind: "portfolio_case", label: "Portfolio review" });
     expect(plan.order).toEqual(["s0", "s1", "s2", NEW_STAGE, "s3"]);
     expect(plan.currentStageId).toBe(NEW_STAGE);
@@ -249,7 +257,7 @@ describe("planMove", () => {
       ],
       2,
     );
-    const plan = expectOk(planMove(state, { kind: "recruiter_screen" }, NOW));
+    const plan = expectOk(planMove(state, { kind: "recruiter_screen" }, NOW, productDesignVocab()));
     expect(plan.create).toEqual({ kind: "recruiter_screen", label: "Recruiter screen" });
     expect(plan.order).toEqual(["s0", "s1", NEW_STAGE, "s2", "s3"]);
     expect(plan.currentStageId).toBe(NEW_STAGE);
@@ -269,7 +277,7 @@ describe("planMove", () => {
       ],
       1,
     );
-    const plan = expectOk(planMove(state, { kind: "recruiter_screen" }, NOW));
+    const plan = expectOk(planMove(state, { kind: "recruiter_screen" }, NOW, productDesignVocab()));
     expect(plan.patches).toEqual([
       { id: "s1", status: "done", completedAt: NOW },
       { id: "s2", status: "scheduled", completedAt: null, enteredAt: NOW },
@@ -292,7 +300,7 @@ describe("planMove", () => {
       ],
       3,
     );
-    const plan = expectOk(planMove(state, { kind: "panel_final" }, NOW));
+    const plan = expectOk(planMove(state, { kind: "panel_final" }, NOW, productDesignVocab()));
     expect(plan.currentStageId).toBe("s2");
     expect(plan.from).toEqual({ stageId: "s3", kind: "recruiter_screen", label: "Recruiter screen" });
     expect(plan.patches).toEqual([
@@ -310,7 +318,7 @@ describe("planMove", () => {
       ],
       2,
     );
-    const plan = expectOk(planMove(state, { stageId: "s0" }, NOW));
+    const plan = expectOk(planMove(state, { stageId: "s0" }, NOW, productDesignVocab()));
     expect(plan.currentStageId).toBe("s0");
     expect(plan.patches).toEqual([
       { id: "s1", status: "upcoming", completedAt: null },
@@ -328,7 +336,7 @@ describe("planMove", () => {
       ],
       2,
     );
-    const plan = expectOk(planMove(state, { kind: "applied" }, NOW));
+    const plan = expectOk(planMove(state, { kind: "applied" }, NOW, productDesignVocab()));
     expect(plan.currentStageId).toBe("s1");
     // Only the old current stage (s2) is patched; s1 needed no field
     // changes (already upcoming, enteredAt already set), so it has no
@@ -338,12 +346,12 @@ describe("planMove", () => {
 
   it("rejects a move on a closed opportunity", () => {
     const state = buildState([{ kind: "saved" }, { kind: "applied" }], 1, "closed");
-    expectFail(planMove(state, { kind: "recruiter_screen" }, NOW), "closed");
+    expectFail(planMove(state, { kind: "recruiter_screen" }, NOW, productDesignVocab()), "closed");
   });
 
   it("rejects a stageId target equal to the current stage", () => {
     const state = buildState([{ kind: "saved" }, { kind: "applied" }], 1);
-    expectFail(planMove(state, { stageId: "s1" }, NOW), "same_stage");
+    expectFail(planMove(state, { stageId: "s1" }, NOW, productDesignVocab()), "same_stage");
   });
 
   it("rejects a kind target equal to the current stage's kind, even with another stage of that kind", () => {
@@ -351,12 +359,12 @@ describe("planMove", () => {
       [{ kind: "saved" }, { kind: "portfolio_case" }, { kind: "portfolio_case" }],
       1,
     );
-    expectFail(planMove(state, { kind: "portfolio_case" }, NOW), "same_column");
+    expectFail(planMove(state, { kind: "portfolio_case" }, NOW, productDesignVocab()), "same_column");
   });
 
   it("rejects an unknown stageId target", () => {
     const state = buildState([{ kind: "saved" }, { kind: "applied" }], 1);
-    expectFail(planMove(state, { stageId: "does-not-exist" }, NOW), "not_found");
+    expectFail(planMove(state, { stageId: "does-not-exist" }, NOW, productDesignVocab()), "not_found");
   });
 });
 

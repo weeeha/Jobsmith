@@ -1,22 +1,23 @@
 import { describe, expect, it } from "vitest";
-import { STAGE_KINDS } from "@/lib/pipeline/kinds";
-import { columnTitle } from "@/lib/pipeline/labels";
+import { columnFor } from "@/lib/packs/vocabulary";
 import { defaultStages } from "@/lib/pipeline/rules";
 import { SENIORITY_LEVELS } from "@/lib/preferences/schema";
 import { extractPosting } from "@/lib/ai/extract-posting";
 import { scoreFit, scorePrompt } from "@/lib/ai/score-fit";
 import { createFakeDriver } from "@/lib/ai/fake";
 import { scoreInput } from "../fixtures/pack-baseline/score-input";
+import { productDesignVocab } from "../helpers/packs";
 
 // Taken before the pack refactor. The snapshot file is never edited afterwards.
 describe("product design baseline", () => {
   it("stage kinds, labels and column titles", () => {
-    expect(STAGE_KINDS.map((k) => [k.kind, k.defaultLabel, k.columnTitle])).toMatchSnapshot();
-    expect(STAGE_KINDS.map((k) => columnTitle(k.kind))).toMatchSnapshot();
+    const vocab = productDesignVocab();
+    expect(vocab.stages.map((k) => [k.kind, k.label, k.column])).toMatchSnapshot();
+    expect(vocab.stages.map((k) => columnFor(vocab, k.kind))).toMatchSnapshot();
   });
 
   it("default stages", () => {
-    expect(defaultStages()).toMatchSnapshot();
+    expect(defaultStages(productDesignVocab())).toMatchSnapshot();
   });
 
   it("seniority list", () => {

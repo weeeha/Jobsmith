@@ -22,6 +22,7 @@ import { silentMp3 } from "@/lib/tts/fake";
 import { wrapPcmAsWav } from "@/lib/audio/wav";
 import { sinePcm } from "../helpers/audio";
 import { CLI_TTS_IDENTITY } from "@/lib/tts/config";
+import { productDesignVocab } from "../helpers/packs";
 
 const BRIDGE = "http://test.local";
 const VOICES = { interviewer: "Vivian", candidate: "Ryan" };
@@ -83,7 +84,7 @@ async function seedJob(db: Db, email: string, questions: number) {
   const company = await s.company.insert({ name: "Northwind Labs", nameKey: `nw-${email}` });
   const opportunity = await s.opportunity.insert({ companyId: company.id, slug: "nwl-designer", roleTitle: "Product Designer" });
   const stages = await s.stage.insertMany(
-    defaultStages().map((d, i) => ({ opportunityId: opportunity.id, kind: d.kind, label: d.label, position: i })),
+    defaultStages(productDesignVocab()).map((d, i) => ({ opportunityId: opportunity.id, kind: d.kind, label: d.label, position: i })),
   );
   await s.opportunity.update(opportunity.id, { currentStageId: stages[0]!.id });
   const artifact = await s.artifact.insert({

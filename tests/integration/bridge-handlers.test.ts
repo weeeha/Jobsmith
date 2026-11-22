@@ -8,6 +8,7 @@ import { handleListOpportunities, handleGetContext, handlePushArtifacts } from "
 import { createApiToken, revokeApiToken } from "@/lib/auth/api-token";
 import { defaultStages } from "@/lib/pipeline/rules";
 import { RATE_LIMIT_PER_MINUTE } from "@/lib/bridge/wire";
+import { productDesignVocab } from "../helpers/packs";
 
 // Wraps a real db so that any `.insert(...)` call, at any nesting depth
 // (including inside a transaction's own tx), throws instead of writing. Used
@@ -64,7 +65,7 @@ async function seedJob(
     slug: opts.slug,
     roleTitle: "Product Designer",
   });
-  const drafts = defaultStages();
+  const drafts = defaultStages(productDesignVocab());
   const stages = await s.stage.insertMany(
     drafts.map((d, i) => ({ opportunityId: opportunity.id, kind: d.kind, label: d.label, position: i })),
   );
@@ -682,7 +683,7 @@ describe("handlePushArtifacts, applying a push", () => {
       const jobA = await s.opportunity.insert({ companyId: company.id, slug: "acme-designer-a", roleTitle: "Designer" });
       const jobB = await s.opportunity.insert({ companyId: company.id, slug: "acme-designer-b", roleTitle: "Design lead" });
       for (const opp of [jobA, jobB]) {
-        const drafts = defaultStages();
+        const drafts = defaultStages(productDesignVocab());
         const stages = await s.stage.insertMany(
           drafts.map((d, i) => ({ opportunityId: opp.id, kind: d.kind, label: d.label, position: i })),
         );

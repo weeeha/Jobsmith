@@ -1,4 +1,4 @@
-import { STAGE_KINDS, type StageKind } from "./kinds";
+import { STAGE_KIND_LIST, type StageKind } from "./kinds";
 
 export const STAGE_STATUSES = ["upcoming", "scheduled", "done", "skipped"] as const;
 export type StageStatus = (typeof STAGE_STATUSES)[number];
@@ -41,9 +41,5 @@ export const EVENT_KINDS = [
 ] as const;
 export type EventKind = (typeof EVENT_KINDS)[number];
 
-// STAGE_KINDS.map() returns StageKind[] (Array#map's library signature is
-// not tuple-preserving), but Drizzle's text(name, { enum }) requires a
-// non-empty tuple. Every list above is already a literal `as const` array, a
-// tuple by construction, and needs no assertion; this is the only list
-// derived through a method call, so it is the only one that needs one.
-export const STAGE_KIND_VALUES = STAGE_KINDS.map((s) => s.kind) as [StageKind, ...StageKind[]];
+// Drizzle's text(name, { enum }) requires a mutable non-empty tuple; the kind list is readonly.
+export const STAGE_KIND_VALUES = [...STAGE_KIND_LIST] as [StageKind, ...StageKind[]];

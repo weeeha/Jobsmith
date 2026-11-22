@@ -13,6 +13,7 @@ import { silentMp3 } from "@/lib/tts/fake";
 import { CLI_TTS_IDENTITY, type TtsConfig } from "@/lib/tts/config";
 import { TTS_STYLE_ID } from "@/lib/tts/driver";
 import { SEGMENT_MAX_BYTES } from "@/lib/prep/values";
+import { productDesignVocab } from "../helpers/packs";
 
 const BASE = "http://test.local";
 const FAKE: TtsConfig = { provider: "fake", model: "fake-tts", baseUrl: null, apiKey: null };
@@ -45,7 +46,7 @@ async function seedJob(db: Db, slug: string, email: string, questions = 2) {
   const company = await s.company.insert({ name: "Acme Robotics", nameKey: `acme-${slug}` });
   const opportunity = await s.opportunity.insert({ companyId: company.id, slug, roleTitle: "Product Designer" });
   const stages = await s.stage.insertMany(
-    defaultStages().map((d, i) => ({ opportunityId: opportunity.id, kind: d.kind, label: d.label, position: i })),
+    defaultStages(productDesignVocab()).map((d, i) => ({ opportunityId: opportunity.id, kind: d.kind, label: d.label, position: i })),
   );
   await s.opportunity.update(opportunity.id, { currentStageId: stages[0]!.id });
   const artifact = await s.artifact.insert({

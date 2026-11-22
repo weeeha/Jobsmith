@@ -21,3 +21,10 @@ export function builtinPacks(): Pack[] {
   }
   return packs;
 }
+
+// The built-in product design pack, for code that has no profile to ask (funnel labels, fixtures).
+export function productDesignPack(): Pack {
+  const found = builtinPacks().find((pack) => pack.id === "product-design");
+  if (!found) throw new Error("the product design pack is not built in");
+  return found;
+}
