@@ -1,4 +1,4 @@
-import { and, eq } from "drizzle-orm";
+import { and, eq, isNotNull, lt } from "drizzle-orm";
 import * as schema from "../schema";
 import type { Db } from "../client";
 import { stripScopedKeys } from "./strip";
@@ -47,6 +47,23 @@ export function generationQueries(db: Db, userId: string) {
         .where(and(eq(table.id, id), eq(table.userId, userId)))
         .returning({ id: table.id });
       return rows.length > 0;
+    },
+    // Clears the stored output of this task's rows started before `before`;
+    // returns how many held one.
+    async clearOutputsBefore(task: GenerationRow["task"], before: Date): Promise<number> {
+      const rows = await db
+        .update(table)
+        .set({ output: null })
+        .where(
+          and(
+            eq(table.userId, userId),
+            eq(table.task, task),
+            isNotNull(table.output),
+            lt(table.startedAt, before),
+          ),
+        )
+        .returning({ id: table.id });
+      return rows.length;
     },
   };
 }

@@ -617,6 +617,7 @@ const cases: Case[] = [
       expect(await b.generation.getById(row.id)).toBeNull();
       expect(await b.generation.update(row.id, { status: "failed" })).toBeNull();
       expect(await b.generation.clearOutput(row.id)).toBe(false);
+      expect(await b.generation.clearOutputsBefore("fit_brief", new Date(Date.now() + 86_400_000))).toBe(0);
       const still = await a.generation.getById(row.id);
       expect(still?.status).toBe("running");
       expect(still?.output).toEqual({ text: "draft" });

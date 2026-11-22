@@ -1,9 +1,10 @@
-import { and, eq, inArray, isNull, lt, or } from "drizzle-orm";
+import { and, eq, inArray, isNotNull, isNull, lt, or } from "drizzle-orm";
 import { DELETION_MAX_ATTEMPTS } from "@/lib/account/ports";
 import { requestDeletion, runDeletion } from "@/lib/account/delete";
 import type { DeletionDeps } from "@/lib/account/ports";
 import type { Db } from "@/lib/db/client";
 import * as schema from "@/lib/db/schema";
+import { DRAFT_TTL_MS } from "@/lib/onboarding/draft";
 
 export type TickDeps = { deletion: DeletionDeps };
 
@@ -104,4 +105,26 @@ export async function purgeVerifiedDeletions(
     ),
   );
   return old.length;
+}
+
+// A resume draft sits in generation.output for a day. getDraft already refuses
+// an older one; this clears the text itself for accounts that never come back.
+export async function clearExpiredResumeDrafts(
+  db: Db,
+  deps: TickDeps,
+  now: Date,
+): Promise<number> {
+  void deps;
+  const rows = await db
+    .update(schema.generation)
+    .set({ output: null })
+    .where(
+      and(
+        eq(schema.generation.task, "extract_resume"),
+        isNotNull(schema.generation.output),
+        lt(schema.generation.startedAt, new Date(now.getTime() - DRAFT_TTL_MS)),
+      ),
+    )
+    .returning({ id: schema.generation.id });
+  return rows.length;
 }

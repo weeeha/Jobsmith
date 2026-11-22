@@ -141,6 +141,7 @@ describe("runTick", () => {
         "runPendingDeletions",
         "retryFailedDeletions",
         "purgeVerifiedDeletions",
+        "clearExpiredResumeDrafts",
       ]);
       expect(counts.deleteUnverifiedAccounts).toBe(1);
       const broken = { deletion: { ...deletion, storage: { list: async () => { throw new Error("x"); }, deletePrefix: async () => 0, delete: async () => {} } } };
