@@ -15,14 +15,14 @@ export type Features = {
 // One place that says what the switch turns on. Pages, actions and lib entry
 // points read this and never HOSTED itself.
 export function features(source: Env = env()): Features {
-  const hosted = source.HOSTED !== null;
+  const hosted = Boolean(source.HOSTED);
   return {
     hosted,
     publicSignup: hosted,
     emailVerification: hosted,
-    passwordReset: hosted || source.EMAIL !== null,
+    passwordReset: hosted || Boolean(source.EMAIL),
     credits: hosted,
-    billing: hosted && source.BILLING !== null,
+    billing: hosted && Boolean(source.BILLING),
     legal: hosted,
     admin: hosted,
     storageQuota: hosted,

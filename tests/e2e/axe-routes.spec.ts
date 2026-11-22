@@ -68,7 +68,7 @@ async function pushBank(page: Page, slug: string, testInfo: TestInfo) {
 }
 
 test("axe zero violations on every public route in light and dark", async ({ page }, testInfo) => {
-  for (const route of ROUTES.filter((r) => r.public)) {
+  for (const route of ROUTES.filter((r) => r.public && !r.requiresFlag)) {
     await page.goto(route.path);
     await scanForViolations(page, `route ${route.path}`, testInfo);
   }
@@ -87,7 +87,7 @@ test("axe zero violations on every signed-in route in light and dark", async ({ 
   const libraryId = await createLibraryItem(page, uniqueName(testInfo, "Story"));
   const companyId = await pushTwoVersions(page, slug, testInfo);
 
-  for (const route of ROUTES.filter((r) => !r.public && !skipped.includes(r.path))) {
+  for (const route of ROUTES.filter((r) => !r.public && !r.requiresFlag && !skipped.includes(r.path))) {
     const url = href(
       route.needsJobDocVersions ? { ...route, query: "doc=job:cover-letter" } : route.needsCompanyDocVersions ? { ...route, query: "doc=recon" } : route,
       { slug, libraryId, companyId },

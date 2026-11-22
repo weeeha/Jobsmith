@@ -253,3 +253,8 @@ Other dependencies: `@dnd-kit/core` `6.3.1` (not a registry item; the board's dr
   the visible rows, announced through the live announcer, because the registry has no
   next-change control. The version picker is two native selects on wide screens and the vendored
   `Sheet` behind a "Versions 1 and 2" button on a phone.
+
+## Hosted account pages
+
+- `components/auth/auth-shell.tsx`: hand-written, not the registry's `auth-shell` item. The item could not be fetched without network access when this was built, so the signed-out frame (centered card, one real `h1`, the AGPL source link) is app code under `pnpm check:tokens`. Swap it for `shadcn add https://super-ai-components.vercel.app/r/auth-shell.json` when the registry is reachable, and move the file to `components/super-ai/`.
+- The sign-up terms checkbox is a native `input type="checkbox"` with `accent-primary`: `base-nova` has no checkbox primitive installed and none is needed for one box.

@@ -25,7 +25,7 @@ export type Route = {
   needsCompanyDocVersions?: boolean;
   /** Reachable without a session. */
   public?: boolean;
-  /** Only exists with this env flag on (none today). */
+  /** Only exists with this env flag on: the sweep on the unhosted server skips it, the hosted suite covers it. */
   requiresFlag?: string;
 };
 
@@ -35,6 +35,8 @@ export const ROUTES: Route[] = [
   { path: "/login", file: "app/(auth)/login/page.tsx", public: true },
   { path: "/setup", file: "app/(auth)/setup/page.tsx", public: true },
   { path: "/offline", file: "app/offline/page.tsx", public: true },
+  { path: "/signup", file: "app/(auth)/signup/page.tsx", public: true, requiresFlag: "HOSTED" },
+  { path: "/verify-email", file: "app/(auth)/verify-email/page.tsx", public: true, requiresFlag: "HOSTED" },
   { path: "/", file: "app/(app)/page.tsx" },
   { path: "/board", file: "app/(app)/board/page.tsx" },
   { path: "/companies", file: "app/(app)/companies/page.tsx" },

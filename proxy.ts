@@ -2,7 +2,19 @@ import { NextResponse } from "next/server";
 import type { NextRequest } from "next/server";
 import { getSessionCookie } from "better-auth/cookies";
 
-const PUBLIC_PATHS = ["/login", "/setup"];
+// The hosted pages answer without a session too. Each one is a 404 unless its
+// feature is on (lib/hosted/features.ts), so listing them here opens nothing
+// on a self-hosted copy.
+const PUBLIC_PATHS = [
+  "/login",
+  "/setup",
+  "/signup",
+  "/verify-email",
+  "/reset-password",
+  "/privacy",
+  "/terms",
+  "/pricing",
+];
 
 // A segment match, not pathname.startsWith("/api/auth"): that would also
 // treat an unrelated route like "/api/authors" as public.

@@ -21,7 +21,7 @@ import { afterVerified } from "./after-verify";
 
 // Shared by the auth config and the rate rules below, so a rule asks the
 // limiter's own resolver (getIP) with the limiter's own settings.
-const advanced = {
+export const advanced = {
   ipAddress: {
     // Named explicitly, so a library default that changes later cannot widen
     // what this app trusts: this is the one header operators are told to set

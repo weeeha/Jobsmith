@@ -57,6 +57,9 @@ Base is `build/core-plus-compare` (`51a8e64`), then `build/selfhost-m35`, then `
 - Task 6: `lib/auth/index.ts` now only calls `buildAuth(deps)` from the new `lib/auth/build.ts`, so a test can build an auth object on PGlite with a fake email driver. `lib/email/links.ts` gained `linkOn(base, path, query)`; the auth build uses it with its own `appUrl`.
 - Task 6: the reset mail links straight to `APP_URL/reset-password?token=...` (not the library's callback url), and a failed reset send is swallowed so an error cannot show that an address has an account. A failed verification send throws, so the sign-up action can say the email did not go out.
 - Task 6: an address whose normalized key is taken gets the same body a new sign-up gets (a before hook returns a synthetic user with a fresh id) and a `signup_existing` mail, instead of an `address_taken` error, so direct HTTP calls cannot enumerate accounts. `checkHostedSignUp` still returns `address_taken` for callers that want the code.
+- Task 7: `auth-shell` is hand-written at `components/auth/auth-shell.tsx` (registry fetch needs network). `lib/legal/version.ts` (`TERMS_VERSION`, placeholder "2026-11-21") is created here because the sign-up action stores acceptance; Task 9 keeps it.
+- Task 7: server logic that needs the database client lives in `lib/auth/signup-runtime.ts` (app/ may not import `@/lib/db/client`). A signed-out visitor cannot be identified for a resend, so the verify-email page asks for the address again; limits are per account (`verify:<userId>:60s` and `:day`) and an unknown address gets counters under a hash of the address, so the answer is identical.
+- Task 7: the sign-up server action applies the 3-per-hour limit itself with `takeToken` (key `signup:ip:<ip>` or `signup:ip:none`), because Better Auth's own limiter only runs on HTTP requests, not on in-process `auth.api` calls. Direct HTTP calls still hit the library's `/sign-up/email` rule. `BLOCKED_PATHS` in `return-to.ts` gained the three new signed-out pages.
 
 ## Postponed
 
@@ -64,3 +67,4 @@ Base is `build/core-plus-compare` (`51a8e64`), then `build/selfhost-m35`, then `
 - Task 1: none.
 - Task 4: live email check (`tests/integration/email-live.test.ts`, runs with JOBSMITH_LIVE_EMAIL=1 and EMAIL_LIVE_TO) needs a Resend account with a verified domain, or an SMTP server. The launch checklist (M15 Task 58) must say: turn off open and click tracking for the sending domain in Resend.
 - Task 5: the real CC0 `disposable-email-domains` list needs fetching with network access: run `pnpm refresh:disposable` once and commit the result. Until then only the 7 placeholder domains are blocked.
+- Task 7: swap the hand-written `auth-shell` for the registry item when the Super AI registry can be fetched.

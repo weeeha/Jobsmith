@@ -6,6 +6,7 @@ import { auth } from "@/lib/auth";
 import { scopedFor } from "@/lib/db/scoped";
 import { checkSetupToken } from "@/lib/auth/setup-token";
 import { env } from "@/lib/env";
+import { features } from "@/lib/hosted/features";
 import { choosePack } from "@/lib/packs/choose";
 import { DEFAULT_PACK_ID, getRegistry } from "@/lib/packs/registry";
 
@@ -56,6 +57,12 @@ export async function setupAction(
       headers: setupToken ? { "x-setup-token": setupToken } : undefined,
     });
     userId = result.user.id;
+    // A hosted copy requires a verified address before it opens a session, so
+    // sign-up alone leaves the browser signed out. The first account is
+    // verified at creation (the setup token is its proof); sign it in here.
+    if (features().hosted) {
+      await auth.api.signInEmail({ body: { email, password } });
+    }
   } catch (error) {
     console.error("setup failed", error);
     return { error: "Could not create the account. Check the password length and try again." };
