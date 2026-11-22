@@ -61,4 +61,41 @@ describe("migrations", () => {
       await close();
     }
   });
+  describe("profile pack columns", () => {
+    async function insertWith(values: Record<string, unknown>) {
+      const { db, close } = await makeTestDb();
+      try {
+        const user = await createTestUser(db, `pack-${Math.random().toString(36).slice(2)}@example.com`);
+        const [row] = await db
+          .insert(schema.profile)
+          .values({ userId: user.id, ...values })
+          .returning();
+        return row;
+      } finally {
+        await close();
+      }
+    }
+
+    it("gives a new profile row pack_id 'product-design' and pack_version 1", async () => {
+      const row = await insertWith({});
+      expect(row.packId).toBe("product-design");
+      expect(row.packVersion).toBe(1);
+    });
+
+    it.each(["Bad_Id", "ab", "a--b", "-ab", "a".repeat(41)])(
+      "rejects pack id %s (profile_pack_id_format)",
+      async (packId) => {
+        await expect(insertWith({ packId })).rejects.toThrow();
+      },
+    );
+
+    it.each(["sales", "data", "a".repeat(40)])("accepts pack id %s", async (packId) => {
+      const row = await insertWith({ packId });
+      expect(row.packId).toBe(packId);
+    });
+
+    it("rejects pack_version 0 (profile_pack_version_min)", async () => {
+      await expect(insertWith({ packVersion: 0 })).rejects.toThrow();
+    });
+  });
 });

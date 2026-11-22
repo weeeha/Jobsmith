@@ -218,3 +218,16 @@
 ### Postponed (task 52)
 - M36 Task 52: everything under owner and outside items: README items 4 to 9 and 14 to 16 (project address, licensee name, lawyer review, signatures repo and token, GitHub settings, name check, Super AI licence, banned word list), the second-account CLA flow, the private security report, VoiceOver, perf and accessibility jobs on `main`, the clean-machine install, the tag and the registry checks.
 - M36 Task 52: `release.yml` verify step (`check:copy --require-words`, `check:licenses`, `packs:check --repo`) and the `docs/self-hosting.md` pinned version wait for milestones 33 to 35; `release.yml` does not exist on this branch. `actionlint` was not run on any workflow (not installed).
+
+## Packs (M33)
+
+### Decisions
+
+- M33 Task 1: snapshots were verified with `CI=1 pnpm vitest run` because vitest 5 has no `--ci` flag; the plan text was fixed.
+- M33 Task 1: the pay check reads board cards only (`listClosed` rows carry no pay); both pay jobs are active, so the count of 2 holds.
+- M33 Task 2: `upsert` drops `packId` and `packVersion` by destructuring them out at runtime and in the `ProfileFields` type, so `setPack` is the only writer.
+- M33 Task 2: the migration is `0008_dear_echo.sql` (drizzle's own name); no event kind changed, so `event_kind_check` is untouched.
+
+### Postponed
+
+- M33 Task 2: the migration was run on PGlite only; applying it to the Postgres in the `jobsmith-core-stack` container is left to the first `pnpm db:migrate` there.

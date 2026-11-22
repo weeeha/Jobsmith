@@ -91,4 +91,33 @@ describe("profile store", () => {
       await close();
     }
   });
+
+  it("upsert ignores packId and packVersion", async () => {
+    const { db, close } = await makeTestDb();
+    try {
+      const user = await createTestUser(db, "profile-upsert-pack@example.com");
+      const s = scoped(db, user.id);
+      const row = await s.profile.upsert({ headline: "x", packId: "sales", packVersion: 5 } as never);
+      expect(row.packId).toBe("product-design");
+      expect(row.packVersion).toBe(1);
+    } finally {
+      await close();
+    }
+  });
+
+  it("setPack creates the row when the user has none and updates both columns in one call", async () => {
+    const { db, close } = await makeTestDb();
+    try {
+      const user = await createTestUser(db, "profile-setpack@example.com");
+      const s = scoped(db, user.id);
+      expect(await s.profile.get()).toBeNull();
+      const created = await s.profile.setPack("sales", 2);
+      expect([created.packId, created.packVersion]).toEqual(["sales", 2]);
+      await s.profile.upsert({ headline: "kept" });
+      const updated = await s.profile.setPack("data", 3);
+      expect([updated.packId, updated.packVersion, updated.headline]).toEqual(["data", 3, "kept"]);
+    } finally {
+      await close();
+    }
+  });
 });

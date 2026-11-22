@@ -9,6 +9,17 @@ type Case = {
 
 const cases: Case[] = [
   {
+    name: "profile.setPack by B leaves A's pack alone",
+    run: async (a, b) => {
+      await a.profile.setPack("sales", 2);
+      await b.profile.setPack("data", 3);
+      const rowA = await a.profile.get();
+      const rowB = await b.profile.get();
+      expect([rowA?.packId, rowA?.packVersion]).toEqual(["sales", 2]);
+      expect([rowB?.packId, rowB?.packVersion]).toEqual(["data", 3]);
+    },
+  },
+  {
     name: "company.getById hides A's row from B",
     run: async (a, b, ids) => {
       expect(await b.company.getById(ids.companyId)).toBeNull();
