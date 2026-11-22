@@ -5,6 +5,7 @@ import { toast } from "sonner";
 
 import { saveProfileAction } from "@/app/(app)/settings/actions";
 import { useAnnounce } from "@/components/live-announcer";
+import { PackSection, type PackSectionProps } from "@/components/settings/pack-section";
 import { SettingsSection } from "@/components/settings/settings-section";
 import { TimeZoneField } from "@/components/settings/time-zone-field";
 import { Button } from "@/components/ui/button";
@@ -19,6 +20,7 @@ import { messageFor } from "@/lib/pipeline/messages";
 interface ProfileSectionProps {
   profile: { headline: string | null; timezone: string; resumeMd: string | null };
   timeZones: string[];
+  pack?: PackSectionProps;
 }
 
 const HEADLINE_HINT = "One line, the way you would introduce yourself.";
@@ -35,7 +37,7 @@ async function saveSafely(prev: FormState, formData: FormData): Promise<FormStat
   }
 }
 
-export function ProfileSection({ profile, timeZones }: ProfileSectionProps) {
+export function ProfileSection({ profile, timeZones, pack }: ProfileSectionProps) {
   const [state, formAction, pending] = React.useActionState<FormState, FormData>(saveSafely, undefined);
   const announce = useAnnounce();
   const baseId = React.useId();
@@ -133,6 +135,7 @@ export function ProfileSection({ profile, timeZones }: ProfileSectionProps) {
           ) : null}
         </div>
       </form>
+      {pack ? <PackSection {...pack} /> : null}
     </SettingsSection>
   );
 }

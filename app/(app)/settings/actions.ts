@@ -14,6 +14,7 @@ import { deleteAllAudio } from "@/lib/audio/segments";
 import { prepSettingsInputSchema, savePrepSettings } from "@/lib/prep/settings";
 import { loadVoiceOptions } from "@/lib/prep/voices";
 import type { Voice } from "@/lib/tts/driver";
+import { choosePack } from "@/lib/packs/choose";
 
 export async function saveProfileAction(_prev: FormState, formData: FormData): Promise<FormState> {
   const user = await requireUser();
@@ -96,4 +97,17 @@ export async function loadVoicesAction(): Promise<Result<Voice[], string>> {
   const driver = audioDeps().tts;
   if (!driver) return fail("tts_off", "Voice generation is off.");
   return { ok: true, data: await loadVoiceOptions(driver) };
+}
+
+/** Switches the role pack, or stamps the current version when the pack is already active (the Dismiss of an update notice). */
+export async function choosePackAction(
+  packId: string,
+): Promise<Result<{ packId: string; packVersion: number }, "unknown_pack" | "invalid">> {
+  const user = await requireUser();
+  const parsed = z.string().safeParse(packId);
+  if (!parsed.success) return fail("invalid", messageFor("invalid"));
+  const result = await choosePack(scopedFor(user.id), parsed.data);
+  if (!result.ok) return result;
+  revalidatePath("/", "layout");
+  return result;
 }

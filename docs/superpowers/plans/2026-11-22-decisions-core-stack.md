@@ -243,6 +243,8 @@
 - M33 Task 12: `testPosting` gets its addenda through a new optional `context.addenda` (`{ extractPosting, scoreFit }`) that `testPostingAction` fills from the active pack, because `testPosting` has no scoped handle; it stores nothing.
 - M33 Task 12: the `created` event reads the pack already loaded for the default stages, so `createOpportunity` makes no extra read.
 - M33 Task 13: the setup select posts through Base UI's hidden `packId` input; an empty or missing value keeps product design, and the setup form shows the chosen pack's description under the select.
+- M33 Task 14: `ProfileSection` takes an optional `pack` prop and renders `PackSection` below the form, so the older profile tests stay valid; the Dismiss of an update notice calls `choosePackAction` with the active id, which restamps the version.
+- M33 Task 14: `PackSection` keeps the radio group controlled by the stored active id, so choosing another radio only opens the dialog and the selection moves after the server revalidates.
 
 ### Postponed
 
