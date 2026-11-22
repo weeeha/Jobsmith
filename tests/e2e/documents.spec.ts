@@ -69,7 +69,7 @@ test("paste a CV, paste a second version, edit it with Write and Preview, mark i
     await expect(dialog).toBeHidden();
     await expect(page.getByText(`Saved ${title} as version 2.`)).toBeAttached();
 
-    await page.getByRole("link", { name: "Version 1" }).click();
+    await page.getByRole("link", { name: "Version 1", exact: true }).click();
     await expect(page).toHaveURL(/&v=1$/);
     await expect(page.getByText("You are viewing version 1. The latest is version 2.")).toBeVisible();
     await expect(page.getByRole("button", { name: `Edit ${title}` })).toBeHidden();
@@ -139,13 +139,13 @@ test("paste a CV, paste a second version, edit it with Write and Preview, mark i
     );
     await page.getByRole("button", { name: "Save", exact: true }).click();
     await expect(page.getByText(`Saved ${title} as version 3.`)).toBeAttached();
-    await expect(page.getByRole("link", { name: "Version 3" })).toBeVisible();
-    await expect(page.getByRole("link", { name: "Version 2" })).toBeVisible();
+    await expect(page.getByRole("link", { name: "Version 3", exact: true })).toBeVisible();
+    await expect(page.getByRole("link", { name: "Version 2", exact: true })).toBeVisible();
     await expect(article.getByText(/Sent /)).toBeHidden(); // the lock stayed on version 2, not the new latest
   });
 
   await test.step("version 2 opens read-only, with Edit and Mark as sent both gone", async () => {
-    await page.getByRole("link", { name: "Version 2" }).click();
+    await page.getByRole("link", { name: "Version 2", exact: true }).click();
     await expect(page).toHaveURL(/&v=2$/);
     await expect(page.getByText("This version was sent and stays read-only.")).toBeVisible();
     await expect(page.getByRole("button", { name: `Edit ${title}` })).toBeHidden();

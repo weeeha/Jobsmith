@@ -306,3 +306,16 @@ This is a local integration branch for the wiring only. It was never pushed, and
 - Migrations: none in `build/compare-m21`.
 - `package.json` and `pnpm-lock.yaml`: auto-merged, adding `diff` 9.0.0.
 - `components/job/tab-prep.tsx`: auto-merged.
+
+## Recommended merge order for the whole set (written after seeing the real conflicts)
+
+After Prep (`build/prep`), merge one branch at a time, each time rebuilding the next branch's migration if it has one:
+
+1. `build/funnel-m29` (migration 0006). Adds Funnel and the nav entry.
+2. `build/carry-m22` (migration 0007). Carry's compare-page parts are not wired on this branch.
+3. `build/compare-m21`. Conflicts with the stack so far are only `README.md`, `docs/design-system.md` and `playwright.config.ts` (keep both sides; restore the tail of the last project in the config). It has no migration. Then apply the wiring commits of `build/core-plus-compare` (from `981958c` to `23dade6`), which delete the stand-in files.
+4. `build/open-repo-m36`. Its `axe-routes` spec saves a library item, so keep the nav spec fix from the packs branch (`07e7356`) with it.
+5. `build/packs-m33` (migration 0008, export version 2).
+6. `build/selfhost-m35`, then `build/mcp-m30`: both touch the four common files and, for M30, the schema, export and isolation tests, so each needs a rebase and, for any migration, `pnpm db:generate` plus a rebuilt `event_kind_check`. M36's postponed items (release verify, image smoke `healthy`, self-hosting link) land after M35 and M33.
+
+Also fixed on this branch: `tests/e2e/documents.spec.ts` used a link name that M21's new "Compare version N with version M" links also match; the selector is now exact.
