@@ -32,3 +32,37 @@ export async function assertLedgerMatchesBalance(db: Db): Promise<void> {
     if (!owners.has(r.userId)) throw new Error(`ledger rows exist for user ${r.userId} with no credit account`);
   }
 }
+
+export const T0 = new Date("2026-11-10T10:00:00Z");
+
+// A user with a subscription and a credit account holding exactly these balances,
+// built through the real writers so the ledger sum matches.
+export async function seedCredits(
+  db: Db,
+  email: string,
+  opts: { allowance?: number; bonus?: number; plan?: "trial" | "free" | "standard" | "plus"; now?: Date } = {},
+): Promise<{ userId: string; s: ReturnType<typeof scoped> }> {
+  const { createTestUser } = await import("./db");
+  const { grantCredits } = await import("@/lib/credits/ledger");
+  const now = opts.now ?? T0;
+  const user = await createTestUser(db, email);
+  const s = scoped(db, user.id);
+  const plan = opts.plan ?? "trial";
+  await s.subscription.insert({
+    provider: "fake",
+    plan,
+    status: plan === "trial" ? "trialing" : plan === "free" ? "none" : "active",
+    trialEndsAt: plan === "trial" ? new Date(now.getTime() + 14 * 86_400_000) : null,
+    currentPeriodEnd: plan === "standard" || plan === "plus" ? new Date(now.getTime() + 30 * 86_400_000) : null,
+  });
+  await s.creditAccount.insert({
+    allowance: 0,
+    bonus: 0,
+    periodAllowance: opts.allowance ?? 0,
+    periodStart: now,
+    periodEnd: new Date(now.getTime() + (plan === "trial" ? 14 : 30) * 86_400_000),
+  });
+  if (opts.allowance) await grantCredits(s, { bucket: "allowance", amount: opts.allowance, kind: "grant", ref: null, actor: "system", now });
+  if (opts.bonus) await grantCredits(s, { bucket: "bonus", amount: opts.bonus, kind: "comp", ref: null, actor: "admin", now });
+  return { userId: user.id, s };
+}
