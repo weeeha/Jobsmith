@@ -246,3 +246,10 @@ Other dependencies: `@dnd-kit/core` `6.3.1` (not a registry item; the board's dr
   installed `radio-group` with a label and a description per row, and the switch confirmation
   (`components/settings/pack-switch-dialog.tsx`) is the installed `dialog` with the same Cancel and action footer as the
   other confirm dialogs. No new primitive was added. The dialog's template is a plain ordered list of stage labels.
+- `components/compare/` (split view, inline view, `change-navigator.tsx`, `version-picker.tsx`):
+  hand-written. The registry has no diff or compare view, so the compare rows (a two column grid on
+  wide screens, one column inline on a phone, with `del` and `ins` marks on the `status-*-soft`
+  tokens) are plain app code. The change navigator is a button pair plus the `]` and `[` keys over
+  the visible rows, announced through the live announcer, because the registry has no
+  next-change control. The version picker is two native selects on wide screens and the vendored
+  `Sheet` behind a "Versions 1 and 2" button on a phone.
