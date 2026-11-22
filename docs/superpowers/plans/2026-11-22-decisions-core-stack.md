@@ -142,3 +142,12 @@
 
 ### Postponed (task 45)
 - M36 Task 45: `PROJECT_EMAIL_NOT_SET` appears in `CONTRIBUTING.md`, `MAINTAINERS.md` and `.github/ISSUE_TEMPLATE/config.yml` (a `mailto:` contact link); the owner runs `node scripts/set-project-email.mjs <address>` (README item 5). The `packs:check --repo` and `CLA.md` references name files from other milestones and the CLA task.
+
+### Decisions (task 46)
+- M36 Task 46: forms adapted from Apache ICLA V2.2 and CCLA v r190612, fetched 2026-11-22 (PDFs, text extracted with pdftotext). Changes: "the Foundation" became "the Licensee" (marker `CLA_LICENSEE_NOT_SET`); the nonprofit and public-benefit sentence, the signature blocks, the Apache id and email instructions were removed because they name the Foundation or its mail process; sections 9 (AGPL-3.0) and, for the individual form, 10 (signing by GitHub comment) were added; the sublicense-on-any-terms sentence was added to section 2. Corporate form: the signing and the designated-employee list go by written notice to the project address, since the bot signs per GitHub account.
+- M36 Task 46: `contributor-assistant/github-action` v2.6.1 is pinned at `ca4a40a7d1004f18d9960b404b97e5f30a505a08`. Its README now says the repository is archived and no longer maintained; the v2.6.1 release still works. Recommended: keep it pinned, and consider a maintained fork (the README invites forks) before the first outside merge.
+- M36 Task 46: the action reads its remote token from the env name `PERSONAL_ACCESS_TOKEN`; the repository secret is `CLA_SIGNATURES_TOKEN` and the workflow maps one to the other. `contents: read` permission is enough because signatures go to the remote repository. The sign phrase stays the action's default.
+- M36 Task 46: `actionlint` is not installed here; the workflow was parsed as YAML (ruby) and covered by `cla.test.ts`. Run `actionlint` once where it exists.
+
+### Postponed (task 46)
+- M36 Task 46: owner placeholders: `CLA_LICENSEE_NOT_SET` in `CLA.md` (legal name of the licensee, README item 4), `CLA_SIGNATURES_ORG_NOT_SET` and `CLA_SIGNATURES_REPO_NOT_SET` in `.github/workflows/cla.yml` (private signatures repo, item 6), the `CLA_SIGNATURES_TOKEN` secret (item 6), `PROJECT_EMAIL_NOT_SET` in the corporate form. Lawyer review of `CLA.md` and the second-account live test (item 7) are not done; Task 52 records them.
