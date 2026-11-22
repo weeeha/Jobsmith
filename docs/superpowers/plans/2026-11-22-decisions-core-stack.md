@@ -8,5 +8,7 @@
 - M29 Task 46: `makeConversion` and `MIN_PERCENT_DENOMINATOR` live in `lib/funnel/types.ts` so cohort and reach share them without a cycle.
 - M29 Task 46: `ReachRow.share` is rounded to a whole percent.
 - M29 Task 46: fixture events sit at noon UTC; `created_at` is a database default, so `jobStart` (earliest `entered_at`) is what dates a seeded job.
+- M29 Task 47: `median`, `wholeDays`, `MIN_MEDIAN_VALUES` and the shared 'Too few to tell' text live in `lib/funnel/median.ts`; `durations.ts` re-exports the first three so the plan's import paths still work.
+- M29 Task 47: the 30-day no-response check uses the Applied entry date when a job has no event at all.
 
 ## Postponed
