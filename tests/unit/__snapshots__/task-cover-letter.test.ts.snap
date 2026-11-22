@@ -1,0 +1,29 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`cover letter task > builds the prompt from the tagged inputs 1`] = `
+"Greeting: Dear Casey Example,
+Signed: Riley Example
+
+<posting>
+Company: Northwind Traders
+Role: Product Designer
+</posting>
+
+<resume>
+Product designer in Montreal
+
+# Riley Example
+
+- Led a tracking redesign.
+</resume>
+
+<fit_brief>
+## What they need
+
+- A tracking owner.
+</fit_brief>
+
+<note>
+Mention the dispatcher sessions.
+</note>"
+`;
