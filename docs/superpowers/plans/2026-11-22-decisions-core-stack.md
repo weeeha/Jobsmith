@@ -237,3 +237,5 @@
 - M33 Task 3: messages the plan table leaves open were chosen as `1 to N characters` for empty or overlong required text, `required` for a missing key, and Zod's own text (minus "Invalid input: ") for other type errors.
 - M33 Task 3: `prep.questionCounts` is required, `prep.sections` per kind defaults to `[]`, a seed needs at least one job, `description` defaults to an empty string.
 - M33 Task 3: `scripts/packs-schema-json.ts` writes `packs/schema.json` on run; the drift test recomputes the JSON Schema itself instead of importing the script.
+- M33 Task 4: the hash and check logic lives in `lib/packs/hash.ts` so the guard test can call it without running the script; the plan file list was fixed.
+- M33 Task 4: the seed pay check matches `compMin|compMax|compCurrency|salary`, because a bare `comp` matches the key `company`.

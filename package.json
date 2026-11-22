@@ -27,6 +27,7 @@
     "prep:backfill": "tsx --env-file-if-exists=.env scripts/prep-backfill.ts",
     "icons": "tsx scripts/make-icons.ts",
     "packs:schema": "tsx scripts/packs-schema-json.ts",
+    "packs:hash": "tsx scripts/packs-hash.ts",
     "cli:build": "node scripts/build-cli.mjs",
     "jobsmith": "node cli/dist/jobsmith.mjs"
   },

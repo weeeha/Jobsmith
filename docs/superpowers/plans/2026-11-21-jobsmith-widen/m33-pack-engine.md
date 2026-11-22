@@ -226,7 +226,7 @@ git commit -m "feat(packs): jobsmith-pack/v1 schema, limits and JSON Schema file
 ### Task 4: The product design pack and its guards
 
 **Files:**
-- Create: `packs/product-design.json`, `packs/pack-hashes.json`, `scripts/packs-hash.ts`, `lib/packs/builtin.ts`
+- Create: `packs/product-design.json`, `packs/pack-hashes.json`, `scripts/packs-hash.ts`, `lib/packs/hash.ts` (the pure hash and check functions the script and the guard test share), `lib/packs/builtin.ts`
 - Modify: `package.json` (script `"packs:hash": "tsx scripts/packs-hash.ts"`)
 - Test: `tests/unit/pack-builtin.test.ts`, `tests/unit/pack-hash-guard.test.ts`
 
@@ -267,7 +267,7 @@ Expected: PASS.
 - [ ] **Step 5: Commit**
 
 ```bash
-git add packs lib/packs/builtin.ts scripts/packs-hash.ts tests/unit package.json
+git add packs lib/packs/builtin.ts lib/packs/hash.ts scripts/packs-hash.ts tests/unit package.json
 git commit -m "feat(packs): the product design pack as data, with a content-hash guard"
 ```
 
