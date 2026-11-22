@@ -93,3 +93,13 @@
 ### Postponed (task 31)
 - M22 Task 31: running `tests/e2e/carry.spec.ts` in Chromium, WebKit and the phone project (selectors on the compare page and the `?doc=job:cv&a=1&b=2#carry` URL are a guess until Milestone 21's `formatCompareHref` exists), Step 4's full e2e run and Step 5's preview check. Remove the `test.skip` gate in the spec once the panel is wired.
 - M22 Tasks 29 to 31, merge checklist for the session that merges Milestone 21: (1) delete `lib/compare/carry-units.ts` and switch `carry-model.ts`, `two-way.ts`, `merge.ts` callers, `choices.ts` and `carry.ts` to M21's units; (2) delete `lib/compare/carry-href.ts` and use `documentHrefForJob` and `documentHrefForCompany` in both carry actions; (3) add `CompareVersion.sourceBodyMd` in `lib/compare/load.ts`; (4) add `carryHref` to `lib/compare/links.ts`; (5) render `CarryPanel` in `compare-page.tsx` and both compare pages; (6) wire `CarryBanner` into `components/job/tab-documents.tsx` using `editedBaseOf` and delete `lib/compare/carry-banner.ts`; (7) write `tests/integration/carry-offer-model.test.ts`; (8) run `tests/unit/compare-units.test.ts` and the real-`unitsForDiff` merge test; (9) remove the e2e gate and run the carry specs.
+
+## Open repo (M36)
+
+### Decisions
+- M36 Task 41: `docs/superpowers/**` is not scanned. It holds internal plans and specs that quote the dash glyphs, `!` and the "not X but Y" shapes as data (43 hits, none in a public document or a copy module). Public `docs/` (design-system.md), `content/` and the eight copy modules are clean: 9 files, 0 hits.
+- M36 Task 41: the dash rule runs on the raw text of a scanned file (comments and code included), as the plan says "anywhere"; the exclamation, word and "not X but Y" rules run on string and template literal contents (code) or non-code prose (Markdown). A single-line HTML comment in Markdown is not prose.
+- M36 Task 41: the CI step sits in the `build` job after `check:tokens`; it runs without `--require-words`, so the empty-list notice goes to stderr and the job passes.
+
+### Postponed
+- M36 Task 41: `scripts/check-copy.words.json` holds `{ "words": [] }`; the owner supplies the banned word list (README item 14). `--require-words` wiring in `release.yml` verify and Task 52 waits for milestone 35 (`release.yml`) and the list.

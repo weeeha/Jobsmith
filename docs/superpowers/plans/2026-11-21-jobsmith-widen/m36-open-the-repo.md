@@ -4,6 +4,8 @@
 
 **Branch:** `feat/m36-open-the-repo`, cut from `main` after milestones 33 to 35 have merged. Tasks 41 to 52. Contract: `README.md`.
 
+**Stand-alone build (core-stack branch `build/open-repo-m36`):** Tasks 41 to 43 were built on Core before milestones 33 to 35 existed. The `Before starting` probes below fail there by design; nothing in Tasks 41 to 43 reads those files except the `release.yml` verify step and Task 52's `--require-words` call, which wait for them (see `docs/superpowers/plans/2026-11-22-decisions-core-stack.md`, section "Open repo (M36)").
+
 **Before starting:**
 
 ```bash
@@ -29,7 +31,7 @@ Owner and outside items (README items 4 to 7, 14 to 16): the CLA licensee name a
 
 **Interfaces:**
 - Consumes: spec 5.14 "Copy and hygiene".
-- Produces: `checkCopy(files: { path: string; text: string }[], words: string[]): { path: string; line: number; rule: "dash" | "exclamation" | "word" | "not-but"; text: string }[]`; the CLI scans copy modules (any file named `copy.ts` or `messages.ts` under `app`, `components`, `lib`), `content/**` and `docs/**` (`*.md`, `*.mdx`), exits 1 with `path:line: rule: text` lines, and prints `check:copy: the banned word list is empty` to stderr when `words` is empty; `--require-words` makes an empty list a failure (used by Task 52 and `release.yml`'s verify).
+- Produces: `checkCopy(files: { path: string; text: string }[], words: string[]): { path: string; line: number; rule: "dash" | "exclamation" | "word" | "not-but"; text: string }[]`; the CLI scans copy modules (any file named `copy.ts` or `messages.ts` under `app`, `components`, `lib`), `content/**` and `docs/**` (`*.md`, `*.mdx`; `docs/superpowers/**`, the internal plans and specs that quote the rules as data, is left out), exits 1 with `path:line: rule: text` lines, and prints `check:copy: the banned word list is empty` to stderr when `words` is empty; `--require-words` makes an empty list a failure (used by Task 52 and `release.yml`'s verify).
 
 Rules: no em dash (U+2014) or en dash (U+2013) anywhere in the scanned text; no `!`, checked inside string and template literals for `.ts` and `.tsx` files and in prose for Markdown (fenced code blocks and inline code skipped); a word from the list (case-insensitive, whole word); "not X but Y" patterns the script can match: `/\bnot\b[^.!?\n]{1,60}\bbut\b/i` and `/\b(?:isn't|is not|aren't|are not|wasn't|was not)\b[^.!?\n]{1,60}[,;] (?:it's|it is|they're|they are)\b/i`. A line preceded by `check-copy-ignore-next-line: <reason>` (as an HTML comment in Markdown, a `//` comment in code) is skipped, and the reason is required.
 
@@ -54,7 +56,7 @@ Expected: FAIL, script missing.
 
 - [ ] **Step 3: Implement, then run it on the repo**
 
-Run `pnpm check:copy`; fix each flagged line in existing docs and copy modules, or add an ignore with a reason for a true false positive. Core's rule "no exclamation marks in UI copy" means few hits are expected; report the count.
+Run `pnpm check:copy`; fix each flagged line in existing docs and copy modules, or add an ignore with a reason for a true false positive. Core's rule "no exclamation marks in UI copy" means few hits are expected; report the count. (Run on Core with `docs/superpowers` excluded: 9 files, 0 hits. Counting the planning documents too gave 43 lines, all quoting the rules or number ranges.)
 
 - [ ] **Step 4: Run the tests and the script**
 
