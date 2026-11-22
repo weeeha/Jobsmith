@@ -215,6 +215,17 @@ Credentials live in a different file from the suffix map on purpose: one is per 
 (`~/.config/jobsmith/config.json`), the other is per content folder (`jobsmith.config.json`, next to
 the markdown files themselves, so a folder synced between machines carries its own mapping with it).
 
+## Carry your edits forward
+
+When you edit a pushed or generated document in the app and a newer version arrives from outside the
+editor (a push, a paste or a generated version), the compare page offers to carry your edits onto the
+new version. The app keeps the text your edit started from, so it can tell your changes from the new
+ones: edits to different lines apply on their own, and only a line both sides changed asks for a
+choice - "Keep my edit", "Take the new text" or "Write it myself". A version with no saved original
+(an edit made before the app kept one) is compared in two ways only, and every difference starts on the
+new text. Nothing is written until you press "Save to version N"; if the newer version was already
+marked as sent, your edits are saved as one version more.
+
 ## Prep
 
 The Prep tab of a job is a hub for its interview questions. Push an answers-full file (a markdown

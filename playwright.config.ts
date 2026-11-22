@@ -113,6 +113,30 @@ export default defineConfig({
         viewport: { width: 390, height: 844 },
       },
     },
+    // The carry specs create documents and edit them on their own jobs; they
+    // run after the funnel specs. They are skipped until Milestone 21's
+    // compare page exists (see tests/e2e/carry.spec.ts).
+    {
+      name: "carry-chromium",
+      testMatch: /carry\.spec\.ts$/,
+      dependencies: ["debrief-phone"],
+      use: { ...devices["Desktop Chrome"] },
+    },
+    {
+      name: "carry-webkit",
+      testMatch: /carry\.spec\.ts$/,
+      dependencies: ["carry-chromium"],
+      use: { ...devices["Desktop Safari"] },
+    },
+    {
+      name: "carry-phone",
+      testMatch: /carry\.spec\.ts$/,
+      dependencies: ["carry-webkit"],
+      use: {
+        ...devices["iPhone 13"],
+        viewport: { width: 390, height: 844 },
+      },
+    },
   ],
   webServer: {
     // All browsers log in from the same address, so the suite raises the

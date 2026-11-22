@@ -423,6 +423,8 @@ git add tests playwright.config.ts README.md docs
 git commit -m "test(carry): carry edits forward end to end, docs"
 ```
 
+**Postponed until Milestone 21 merges (core-stack branch, 2026-11-22):** done: the four fixtures, `tests/e2e/carry.spec.ts` (all four specs gated behind `CARRY_E2E_COMPARE=1`), the `carry-chromium`, `carry-webkit` and `carry-phone` projects (this branch has no `apply-*` projects, so they chain after `debrief-phone`; rename or re-chain to match), the README section and the design-system entry. Waiting for M21: running the specs (every one starts on the compare page, which also needs Task 30's wiring), the Step 4 full e2e run, and Step 5's preview check.
+
 **Acceptance:**
 - Spec 9 Done-when sentence for Milestone 22, in Chromium and WebKit.
 - Spec 8 accessibility: axe on the panel, keyboard-only conflict choices.

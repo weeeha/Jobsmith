@@ -73,6 +73,12 @@ Other dependencies: `@dnd-kit/core` `6.3.1` (not a registry item; the board's dr
   Preferences lists (titles, locations, keywords) take any text. Chips are plain `bg-muted` spans
   inside an `input`-shaped box with the same border, ring and invalid treatment as `Input`; each
   chip submits as its own hidden input, so the server reads the list with `FormData.getAll`.
+- `components/compare/carry-panel.tsx` and `components/compare/conflict-card.tsx`: hand-written. The
+  registry has no merge or choose-between-two-texts pattern. The card is a `fieldset` with a legend
+  and the installed `radio-group` (Keep my edit, Take the new text, Write it myself) over three
+  read-only text blocks; the panel adds a `whitespace-pre-wrap` preview and the Save button, in the
+  same `rounded-lg border border-border` shell as the other notices. `components/compare/carry-banner.tsx`
+  reuses the review notice's `rounded-lg border border-border bg-muted p-3 text-sm` shell.
 - `components/settings/settings-section.tsx`: hand-written. The two-column Settings layout
   (intro left, content right, a hairline between sections) from the M5 Settings drafts. The
   registry's `section-header` is a single heading row, not a two-column form section.
