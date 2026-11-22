@@ -180,3 +180,13 @@
 
 ### Postponed (task 48)
 - M36 Task 48: `actionlint` not installed; `ci.yml` parsed as YAML only. The Node 22 job is unrun. `release.yml`, GHCR tags and the `check-version.mjs` import wait for milestones 33 to 35.
+
+### Decisions (task 49)
+- M36 Task 49: `ROUTES` has a `file` field (the page.tsx) so the unit test can match pages and `missingRoutes()` can skip by name; extra flags `needsBank`, `needsLibraryItem`, `public`. 17 pages are listed. Prep pages (drill, listen, quick-fire) exist on Core and are scanned with the prep fixture pushed through the CLI.
+- M36 Task 49: axe found one real defect: Next's default 404 (what `/setup` shows after the first account) has no landmark. Fixed with `app/(auth)/not-found.tsx`; the axe-routes public test was the failing assertion. The root 404 for unmatched URLs is still Next's default and is not a page file, so it is outside the route list.
+- M36 Task 49: Mark as sent returns focus to the document's Edit button, not its trigger, by design (the trigger unmounts); the dialog test asserts that.
+- M36 Task 49: the dialog spec polls for focus inside the dialog; Base UI's focus guards are briefly the active element after a wrapping Tab. The first dialog test and the board digit test skip on the phone project (desktop board and `c` key).
+- M36 Task 49: `docs/accessibility.md` is checked by `accessibility-doc.test.ts` (each tested line names a job and existing spec files). Its manual-check line points at the release pull request, and `docs/releasing.md` step 3 says to record the VoiceOver pass there.
+
+### Postponed (task 49)
+- M36 Task 49: the role pack switch and compare keyboard flows (no such UI here; one named `test.skip`). VoiceOver passes, the `accessibility` label on GitHub, and WebKit and phone runs of the new specs were not run here (Chromium only).

@@ -13,7 +13,7 @@ Jobsmith uses semantic versions over its public surface: the HTTP API under `/ap
 
 1. Branch from `main`. Run `node scripts/bump-version.mjs <version>`. It bumps `package.json`, `cli/package.json` and `cli/src/version.ts` together, moves the body of `## [Unreleased]` in `CHANGELOG.md` under `## [<version>] - <date>` (the date is UTC), and leaves an empty `## [Unreleased]`. `node scripts/bump-version.mjs --check <version>` names any of the three files that differs.
 2. Read the new changelog section. A release that needs a step from the operator says so under Changed, for example "Back up first: this release rewrites stage labels".
-3. Open a pull request, let CI go green and merge it.
+3. Open a pull request. Record in it the checks done by hand for the release: VoiceOver on macOS Safari and iOS Safari (see `docs/accessibility.md`), with the date and findings. Let CI go green and merge it.
 4. On that `main` commit push a signed tag: `git tag -s vX.Y.Z -m "vX.Y.Z" && git push origin vX.Y.Z`.
 
 Nothing in this repository tags or merges for the owner.

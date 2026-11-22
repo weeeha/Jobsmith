@@ -1,0 +1,53 @@
+import { existsSync } from "node:fs";
+import path from "node:path";
+
+/**
+ * Every page under app/, for the axe sweep (axe-routes.spec.ts). A route with
+ * a `[param]` in `path` is filled from the data the spec seeds: `[slug]` with
+ * the job, `[id]` with a library item. tests/unit/a11y-routes.test.ts fails
+ * when a page.tsx has no entry here, so a new page cannot skip axe.
+ */
+export type Route = {
+  path: string;
+  /** The page file, relative to the repository root. */
+  file: string;
+  /** Query string for a page that is empty without it. */
+  query?: string;
+  /** Needs the seeded job (its slug fills `[slug]`). */
+  needsJob?: boolean;
+  /** Needs the prep fixture pushed to the seeded job (its answer bank). */
+  needsBank?: boolean;
+  /** Needs one library item (its id fills `[id]`). */
+  needsLibraryItem?: boolean;
+  /** Reachable without a session. */
+  public?: boolean;
+  /** Only exists with this env flag on (none today). */
+  requiresFlag?: string;
+};
+
+export const BANK_DOC = "job%3Aanswers-full";
+
+export const ROUTES: Route[] = [
+  { path: "/login", file: "app/(auth)/login/page.tsx", public: true },
+  { path: "/setup", file: "app/(auth)/setup/page.tsx", public: true },
+  { path: "/offline", file: "app/offline/page.tsx", public: true },
+  { path: "/", file: "app/(app)/page.tsx" },
+  { path: "/board", file: "app/(app)/board/page.tsx" },
+  { path: "/companies", file: "app/(app)/companies/page.tsx" },
+  { path: "/funnel", file: "app/(app)/funnel/page.tsx" },
+  { path: "/preferences", file: "app/(app)/preferences/page.tsx" },
+  { path: "/settings", file: "app/(app)/settings/page.tsx" },
+  { path: "/library", file: "app/(app)/library/page.tsx" },
+  { path: "/library/[id]", file: "app/(app)/library/[id]/page.tsx", needsLibraryItem: true },
+  { path: "/library/drill", file: "app/(app)/library/drill/page.tsx" },
+  { path: "/library/quick-fire", file: "app/(app)/library/quick-fire/page.tsx" },
+  { path: "/jobs/[slug]", file: "app/(app)/jobs/[slug]/page.tsx", needsJob: true },
+  { path: "/jobs/[slug]/drill", file: "app/(app)/jobs/[slug]/drill/page.tsx", needsJob: true, needsBank: true, query: `doc=${BANK_DOC}&n=3` },
+  { path: "/jobs/[slug]/listen", file: "app/(app)/jobs/[slug]/listen/page.tsx", needsJob: true, needsBank: true, query: `doc=${BANK_DOC}` },
+  { path: "/jobs/[slug]/quick-fire", file: "app/(app)/jobs/[slug]/quick-fire/page.tsx", needsJob: true, needsBank: true, query: `doc=${BANK_DOC}` },
+];
+
+/** Routes whose page file is missing (a flag-gated or later milestone's page): skipped by name. */
+export function missingRoutes(root = process.cwd()): Route[] {
+  return ROUTES.filter((r) => !existsSync(path.join(root, r.file)));
+}

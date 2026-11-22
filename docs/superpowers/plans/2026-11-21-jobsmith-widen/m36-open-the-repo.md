@@ -454,13 +454,13 @@ git commit -m "chore(release): bump script, releasing guide and Node 24 for the 
 ### Task 49: Accessibility statement and keyboard specs
 
 **Files:**
-- Create: `docs/accessibility.md`, `tests/e2e/routes.ts`, `tests/e2e/axe-routes.spec.ts`, `tests/e2e/keyboard-board.spec.ts`, `tests/e2e/keyboard-dialogs.spec.ts`, `tests/unit/a11y-routes.test.ts`, `tests/unit/accessibility-doc.test.ts`
+- Create: `app/(auth)/not-found.tsx`, `docs/accessibility.md`, `tests/e2e/routes.ts`, `tests/e2e/axe-routes.spec.ts`, `tests/e2e/keyboard-board.spec.ts`, `tests/e2e/keyboard-dialogs.spec.ts`, `tests/unit/a11y-routes.test.ts`, `tests/unit/accessibility-doc.test.ts`
 - Modify: `playwright.config.ts` (add the three specs to the `chromium`, `webkit` and `phone` `testMatch`; `axe-routes` and the keyboard specs run in all three)
 - Test: the new e2e specs and unit tests
 
 **Interfaces:**
 - Consumes: `tests/e2e/axe.ts`, `scanOpenOverlay`, existing dialogs and the board keys.
-- Produces: `ROUTES: { path: string; needsJob?: boolean; requiresFlag?: string }[]` in `tests/e2e/routes.ts` (every `page.tsx` under `app/`, with the job route using the seeded job).
+- Produces: `ROUTES: { path: string; file: string; query?: string; needsJob?: boolean; needsBank?: boolean; needsLibraryItem?: boolean; public?: boolean; requiresFlag?: string }[]` in `tests/e2e/routes.ts` (every `page.tsx` under `app/`; `file` is the page file the unit test matches, `needsBank` pushes `tests/fixtures/prep` to the seeded job, `needsLibraryItem` creates one library item), `missingRoutes()` (entries whose file is absent, skipped by name), and `app/(auth)/not-found.tsx` (the 404 of `/setup` after the first account had no landmark; axe found it).
 
 `docs/accessibility.md` (linked from the README, WCAG 2.2 AA): each public line ends with `Check:` and the job or record that tests it (principle 39). Tested on every pull request by the `e2e` job: axe with zero violations on every route in light and dark, in Chromium and WebKit; keyboard-only flows for the board (digits, `c`, Move to), every dialog, Drill and Quick-fire, compare and the pack switch; the phone layout at 390 px. Checked by hand for each release and recorded in its pull request: VoiceOver on macOS Safari and iOS Safari through sign-in, a board move, a job page and Listen. Known limits: exported PDFs are untagged (Apply and Research), browser voices vary by device (Prep), dragging has keyboard and menu equivalents. Reports use the `accessibility` label.
 
@@ -478,7 +478,7 @@ test("axe zero violations on every route in light and dark")             // loop
 // keyboard-board.spec.ts
 test("digits move the focused card to the visible column of that digit, c opens Close, Move to works with Enter and arrows, and focus lands on the moved card")
 // keyboard-dialogs.spec.ts
-test("every dialog opens from the keyboard, traps focus, closes on Escape and returns focus to its trigger")   // Add job, Close job, Edit details, Edit stages, Paste, Person, Mark sent, Edit company, Role pack switch
+test("every dialog opens from the keyboard, traps focus, closes on Escape and returns focus to its trigger")   // Add job, Close job, Edit details, Edit stages, Paste, Person, Mark sent (focus goes to the document's Edit button by design), Edit company, New library item, Create a token; Role pack switch waits for milestone 34. Focus is polled: Base UI focus guards hold focus for a tick.
 test("Drill, Quick-fire and compare are keyboard-operable")              // test.skip with 'prep milestone 8 and 9 / apply-research not merged' until their routes exist
 test("phone layout at 390 px has no axe violations on the board and a job page")
 ```
