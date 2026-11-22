@@ -10,8 +10,9 @@ import {
   TTS_CREDITS_PER_1000_CHARS,
   type MeteredTask,
 } from "./costs";
-import { debitCredits, ensureFreeAccount } from "./ledger";
-import { globalUsage, takeFromGlobalDay } from "./global-day";
+import { debitCredits, ensureFreeAccount, refundRows, rollPeriodIfDue, type RefundGroup } from "./ledger";
+import { endTrialIfDue } from "@/lib/billing/state";
+import { globalUsage, returnToGlobalDay, takeFromGlobalDay } from "./global-day";
 import { utcDay, utcDayStart } from "./period";
 
 export type MeterError = "suspended" | "cap_task_day" | "cap_day" | "cap_global" | "no_credits";
@@ -58,6 +59,23 @@ function configuredGlobalCap(): number {
   return env().HOSTED?.globalDailyCap ?? DEFAULT_GLOBAL_DAILY_CAP;
 }
 
+// Refund rows written after a roll sit in `bonus` although the debit was in
+// `allowance`; for the "what is left to return" split only the total matters, so
+// the group's refunded counters are set from the debit's own buckets, bonus first
+// (the order refunds are written in).
+function withRefundedByDebitBucket(
+  g: RefundGroup,
+  rows: { kind: string; reservationId: string | null; delta: number }[],
+): RefundGroup {
+  let refunded = rows
+    .filter((r) => r.kind === "refund" && r.reservationId === g.reservationId)
+    .reduce((n, r) => n + r.delta, 0);
+  const bonus = Math.min(refunded, g.debited.bonus);
+  refunded -= bonus;
+  const allowance = Math.min(refunded, g.debited.allowance);
+  return { ...g, refunded: { allowance, bonus } };
+}
+
 function logRefusal(code: MeterError, task: MeteredTask): void {
   console.info("[credits]", JSON.stringify({ event: "refused", code, task }));
 }
@@ -85,6 +103,11 @@ export function dbMeter(options: DbMeterOptions = {}): Meter {
           await ensureFreeAccount(s, input.now);
           account = await s.creditAccount.lockForUpdate();
           if (!account) throw new Error("credit account was not created");
+        }
+        // A lapsed trial or free period rolls before anything is checked, so the
+        // balance below is the one the account really has now.
+        if ((await endTrialIfDue(s, input.now)) || (await rollPeriodIfDue(s, input.now))) {
+          account = (await s.creditAccount.lockForUpdate()) ?? account;
         }
         if (account.suspendedAt) return fail("suspended", "This account is suspended.");
 
@@ -127,9 +150,57 @@ export function dbMeter(options: DbMeterOptions = {}): Meter {
       if (!result.ok) logRefusal(result.code, input.task);
       return result;
     },
-    async refund() {
-      // The refund arrives with the next task.
-      return fail("not_found", "Refunds are not built yet.");
+    async refund(db, input) {
+      return db.transaction(async (tx): Promise<Result<{ refunded: number }, "not_found">> => {
+        const s = scoped(tx, input.userId);
+        const account = await s.creditAccount.lockForUpdate();
+        if (!account) return fail("not_found", "No such reservation.");
+        const rows =
+          "reservationId" in input.ref
+            ? await s.creditLedger.listByReservation(input.ref.reservationId)
+            : await s.creditLedger.listByGeneration(input.ref.generationId);
+        const groups = new Map<string, RefundGroup>();
+        for (const row of rows) {
+          if ((row.kind !== "debit" && row.kind !== "refund") || !row.reservationId) continue;
+          let g = groups.get(row.reservationId);
+          if (!g) {
+            g = {
+              reservationId: row.reservationId,
+              generationId: row.generationId,
+              task: row.task,
+              debited: { allowance: 0, bonus: 0 },
+              refunded: { allowance: 0, bonus: 0 },
+              periodId: row.periodId,
+              day: utcDay(row.createdAt),
+            };
+            groups.set(row.reservationId, g);
+          }
+          if (row.kind === "debit") {
+            g.debited[row.bucket] += -row.delta;
+            g.periodId = row.periodId;
+            g.day = utcDay(row.createdAt);
+            g.task = row.task;
+          } else {
+            g.refunded[row.bucket] += row.delta;
+          }
+        }
+        const debitedGroups = [...groups.values()].filter((g) => g.debited.allowance + g.debited.bonus > 0);
+        if (debitedGroups.length === 0) return fail("not_found", "No such reservation.");
+        let total = 0;
+        for (const g of debitedGroups) {
+          const debited = g.debited.allowance + g.debited.bonus;
+          const adjusted = withRefundedByDebitBucket(g, rows);
+          const refundedAlready = adjusted.refunded.allowance + adjusted.refunded.bonus;
+          const amount = Math.max(0, debited - (input.keepCredits ?? 0) - refundedAlready);
+          const written = await refundRows(s, adjusted, amount, input.now);
+          if (written > 0) await returnToGlobalDay(tx, { day: g.day, amount: written });
+          total += written;
+        }
+        if (total > 0) {
+          console.info("[credits]", JSON.stringify({ event: "refunded", credits: total }));
+        }
+        return ok({ refunded: total });
+      });
     },
   };
 }

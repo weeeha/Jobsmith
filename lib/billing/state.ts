@@ -1,8 +1,8 @@
 // The only writer of the subscription row. Credits move through lib/credits/ledger.ts.
 import { activeProvider } from "./provider-name";
-import { scoped } from "@/lib/db/scoped";
+import { scoped, type Scoped } from "@/lib/db/scoped";
 import type { Db } from "@/lib/db/client";
-import { grantCredits } from "@/lib/credits/ledger";
+import { grantCredits, rollPeriodIfDue } from "@/lib/credits/ledger";
 import { trialPeriod } from "@/lib/credits/period";
 import { PLANS, TRIAL_DAYS } from "./plans";
 
@@ -44,4 +44,18 @@ export async function startTrial(
     });
     return true;
   });
+}
+
+/**
+ * A trial whose days are over becomes the Free plan (status none) and its leftover
+ * allowance expires, in the caller's transaction. Returns whether it changed. A
+ * trial that has not lapsed, and every other plan, is left alone.
+ */
+export async function endTrialIfDue(s: Scoped, now: Date): Promise<boolean> {
+  const sub = await s.subscription.get();
+  if (!sub || sub.plan !== "trial") return false;
+  if (!(sub.trialEndsAt && now.getTime() > sub.trialEndsAt.getTime())) return false;
+  await s.subscription.update({ plan: "free", status: "none", syncedAt: now });
+  await rollPeriodIfDue(s, now);
+  return true;
 }

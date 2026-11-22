@@ -166,3 +166,83 @@ export async function ensureFreeAccount(s: Scoped, now: Date): Promise<CreditAcc
     periodEnd: period.end,
   });
 }
+
+/**
+ * Starts a new free period when the current one has ended on a trial that has
+ * lapsed or on a Free plan: the leftover allowance is expired (`expire:<period>`)
+ * and the new period holds an allowance of 0. Paid plans renew through billing,
+ * and a trial still inside its days is left alone, so this does nothing for them.
+ * Returns whether a period was rolled.
+ */
+export async function rollPeriodIfDue(s: Scoped, now: Date): Promise<boolean> {
+  const account = await s.creditAccount.get();
+  if (!account || now.getTime() <= account.periodEnd.getTime()) return false;
+  const sub = await s.subscription.get();
+  const plan = sub?.plan ?? "free";
+  if (plan === "standard" || plan === "plus") return false;
+  if (plan === "trial" && !(sub?.trialEndsAt && now.getTime() > sub.trialEndsAt.getTime())) return false;
+  await expireAllowance(s, { ref: `expire:${account.periodId}`, now });
+  const period = freePeriod(now);
+  await setPeriod(s, { start: period.start, end: period.end, allowance: 0 });
+  return true;
+}
+
+export type RefundGroup = {
+  reservationId: string;
+  generationId: string | null;
+  task: string | null;
+  debited: { allowance: number; bonus: number };
+  refunded: { allowance: number; bonus: number };
+  periodId: string;
+  // The UTC day of the debit, whose global total gets the credits back.
+  day: string;
+};
+
+/**
+ * Writes mirror rows (kind refund, positive delta, the reservation's id, task and
+ * the debit's period id) for `amount` credits of one reservation, returning the
+ * bonus part first. The allowance part goes back to `allowance` only while the
+ * account is still in the debit's period; after a roll it is written to `bonus`,
+ * so a refund can never inflate a new allowance. The split comes from the rows,
+ * not from a recomputation, so a comp or a roll in between cannot skew it.
+ */
+export async function refundRows(
+  s: Scoped,
+  group: RefundGroup,
+  amount: number,
+  now: Date,
+): Promise<number> {
+  if (amount <= 0) return 0;
+  const account = await requireAccount(s);
+  const bonusLeft = Math.max(0, group.debited.bonus - group.refunded.bonus);
+  const allowanceLeft = Math.max(0, group.debited.allowance - group.refunded.allowance);
+  const toBonus = Math.min(amount, bonusLeft);
+  const toAllowance = Math.min(amount - toBonus, allowanceLeft);
+  const samePeriod = account.periodId === group.periodId;
+  const next = {
+    allowance: account.allowance + (samePeriod ? toAllowance : 0),
+    bonus: account.bonus + toBonus + (samePeriod ? 0 : toAllowance),
+  };
+  await s.creditAccount.update(next);
+  const base = {
+    kind: "refund",
+    task: group.task,
+    reservationId: group.reservationId,
+    generationId: group.generationId,
+    periodId: group.periodId,
+    actor: "system",
+    createdAt: now,
+  } as const;
+  const rows: CreditLedgerFields[] = [];
+  let running = account.allowance + account.bonus;
+  if (toBonus > 0) {
+    running += toBonus;
+    rows.push({ ...base, bucket: "bonus", delta: toBonus, balanceAfter: running });
+  }
+  if (toAllowance > 0) {
+    running += toAllowance;
+    rows.push({ ...base, bucket: samePeriod ? "allowance" : "bonus", delta: toAllowance, balanceAfter: running });
+  }
+  await s.creditLedger.insertMany(rows);
+  return toBonus + toAllowance;
+}
