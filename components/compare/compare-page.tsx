@@ -7,6 +7,9 @@ import { formatCompareHref, type CompareView } from "@/lib/compare/pair";
 import { versionWhen } from "@/lib/compare/header";
 import type { Comparison } from "@/lib/compare/load";
 import type { DocRef } from "@/lib/artifacts/tabs";
+import type { CarryOffer } from "@/lib/compare/carry-offer";
+import { CarryPanel } from "./carry-panel";
+import type { CarryActionResult, CarryInput } from "./carry-types";
 import { COPY } from "./compare-copy";
 import { CompareHeader } from "./compare-header";
 import { ChangeNavigator } from "./change-navigator";
@@ -42,8 +45,10 @@ export function CompareScreen(props: {
   basePath: string;
   doc: DocRef;
   backHref: string;
+  /** The carry offer and the action that saves it; absent when the offer does not apply. */
+  carry?: { offer: CarryOffer; submit(input: CarryInput): Promise<CarryActionResult> } | null;
 }): React.ReactElement {
-  const { comparison, view, basePath, doc, backHref } = props;
+  const { comparison, view, basePath, doc, backHref, carry } = props;
   const [expanded, setExpanded] = React.useState<ReadonlySet<string>>(() => new Set());
   const onExpand = React.useCallback((key: string) => setExpanded((prev) => new Set(prev).add(key)), []);
 
@@ -65,6 +70,7 @@ export function CompareScreen(props: {
         Back to the document
       </Link>
       <CompareHeader comparison={comparison} title={comparison.title} />
+      {carry ? <CarryPanel {...carry.offer} submit={carry.submit} /> : null}
       <VersionPicker versions={versions} a={comparison.a.version} b={comparison.b.version} hrefFor={hrefFor} />
       {comparison.mode === "same" && (
         <p role="status" className="text-sm text-foreground">

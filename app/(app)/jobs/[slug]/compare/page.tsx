@@ -3,7 +3,9 @@ import { requireUser } from "@/lib/auth/session";
 import { scopedFor } from "@/lib/db/scoped";
 import { loadJobCompare } from "@/lib/compare/page-model";
 import { documentHrefForCompany, documentHrefForJob } from "@/lib/compare/links";
+import { carryOfferFor } from "@/lib/compare/carry-offer";
 import { CompareScreen } from "@/components/compare/compare-page";
+import { carryJobEditsAction } from "../carry-actions";
 
 export default async function JobComparePage(props: PageProps<"/jobs/[slug]/compare">) {
   const user = await requireUser();
@@ -18,6 +20,8 @@ export default async function JobComparePage(props: PageProps<"/jobs/[slug]/comp
       ? documentHrefForJob(slug, model.doc, model.tab)
       : await documentHrefForCompany(s, model.companyId, model.doc.key);
 
+  const offer = carryOfferFor(model.comparison);
+
   return (
     <CompareScreen
       comparison={model.comparison}
@@ -25,6 +29,7 @@ export default async function JobComparePage(props: PageProps<"/jobs/[slug]/comp
       basePath={`/jobs/${slug}/compare`}
       doc={model.doc}
       backHref={backHref}
+      carry={offer ? { offer, submit: carryJobEditsAction.bind(null, slug, model.doc.key, model.doc.scope) } : null}
     />
   );
 }
