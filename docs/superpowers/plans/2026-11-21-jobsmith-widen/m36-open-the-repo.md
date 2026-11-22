@@ -403,11 +403,11 @@ git commit -m "docs(policy): conduct, security policy, CodeQL, Dependabot and th
 
 **Files:**
 - Create: `docs/releasing.md`, `scripts/bump-version.mjs`, `tests/unit/bump-version.test.ts`, `tests/unit/releasing-doc.test.ts`
-- Modify: `package.json` (`engines.node` `>=24`), `cli/package.json` (`engines.node` `>=22`), `.github/workflows/ci.yml` (a `cli` job on Node 22 and 24), `scripts/check-version.mjs` (export `checkVersion` for the bump script)
+- Modify: `package.json` (`engines.node` `>=22` to `>=24`), `cli/package.json` (`engines.node` `>=20` to `>=22`; it was `>=20` on Core, not `>=22`), `.github/workflows/ci.yml` (a `cli` job on Node 22 and 24), `scripts/check-version.mjs` (export `checkVersion` for the bump script; absent on the stand-alone build, where `checkVersion` lives in `scripts/bump-version.mjs` and returns the files that differ)
 - Test: both new test files
 
 **Interfaces:**
-- Consumes: `checkVersion` from Task 38, `CHANGELOG.md`.
+- Consumes: `checkVersion` from Task 38 (stand-alone build: defined in `bump-version.mjs`), `CHANGELOG.md`.
 - Produces: `bumpVersion(files: { packageJson: string; cliPackageJson: string; cliVersionTs: string; changelog: string }, version: string, date: string): typeof files` (pure); CLI `node scripts/bump-version.mjs <version>` updates `package.json`, `cli/package.json` and `cli/src/version.ts` together, moves `## [Unreleased]` content under `## [<version>] - <date>` (date UTC) and leaves an empty `## [Unreleased]`, and `--check <version>` runs `checkVersion`.
 
 - [ ] **Step 1: Write the failing tests**
@@ -430,7 +430,7 @@ Expected: FAIL.
 
 - [ ] **Step 3: Write the script, the doc and the CI job**
 
-`ci.yml` `cli` job: matrix `node-version: [22, 24]`, install with `pnpm install --frozen-lockfile`, run `pnpm vitest run tests/unit/cli-*.test.ts tests/integration/cli-*.test.ts`. Confirm that `pnpm install` on Node 22 succeeds with `engines` `>=24` (pnpm warns unless `engine-strict` is set); if it fails, set the matrix job to install under Node 24 and run the CLI tests under Node 22 with `actions/setup-node` switched after install. Record the result. The doc states supported versions as in spec 5.15 (Node 24 LTS for the app, Node 22 or newer for the CLI, Postgres 17 with 16 untested, Chrome and Edge current and previous major, Safari 17 or newer on macOS and iOS, Firefox current through a smoke project, Docker Engine 24 or newer with Compose v2) and semantic versions over the public surface listed in the spec.
+`ci.yml` `cli` job: matrix `node-version: [22, 24]`, install with `pnpm install --frozen-lockfile`, run `pnpm vitest run tests/unit/cli-*.test.ts tests/integration/cli-*.test.ts`. The job installs under Node 24 and switches `actions/setup-node` to the matrix version before the tests, so it does not depend on how pnpm treats `engines` (no Node 22 was available to confirm the direct install; recorded as unverified). The doc states supported versions as in spec 5.15 (Node 24 LTS for the app, Node 22 or newer for the CLI, Postgres 17 with 16 untested, Chrome and Edge current and previous major, Safari 17 or newer on macOS and iOS, Firefox current through a smoke project, Docker Engine 24 or newer with Compose v2) and semantic versions over the public surface listed in the spec.
 
 - [ ] **Step 4: Run the tests and lint the workflow**
 

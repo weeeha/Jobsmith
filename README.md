@@ -166,7 +166,7 @@ pnpm cli:build
 npm install -g ./cli
 ```
 
-`pnpm cli:build` bundles `cli/src` into one dependency-free file, `cli/dist/jobsmith.mjs` (Node 20 or
+`pnpm cli:build` bundles `cli/src` into one dependency-free file, `cli/dist/jobsmith.mjs` (Node 22 or
 newer); `npm install -g ./cli` links the `jobsmith` command from `cli/package.json`'s own `bin` entry.
 There is no published package yet - reinstall the same way after pulling a newer commit.
 

@@ -171,3 +171,12 @@
 | secret `CLA_SIGNATURES_TOKEN` | repository settings | a token scoped to that repository | 6 |
 | `scripts/check-copy.words.json` | empty list | the banned word list | 14 |
 | `SUPER_AI_REPO_NOT_SET`, `LICENSE_NOT_SET` | `scripts/render-notices.mjs` | when Super AI Components is licensed | 15 |
+
+### Decisions (task 48)
+- M36 Task 48: `scripts/check-version.mjs` does not exist here, so `checkVersion` is defined and exported in `scripts/bump-version.mjs` (returns the files that differ). When milestone 33 adds `check-version.mjs`, make one import the other.
+- M36 Task 48: `cli/package.json` engines was `>=20` on Core (plan said `>=22`); it is now `>=22`. README line "Node 20 or newer" became "Node 22 or newer".
+- M36 Task 48: the `cli` CI job installs under Node 24 and runs the tests under the matrix Node (22, 24), the plan's fallback, chosen up front because no Node 22 exists on this machine to test a direct install.
+- M36 Task 48: `docs/releasing.md` describes `release.yml` as it will behave (tags, pre-release rule from the plan) and says it arrives with the release milestone; a test pins the wording.
+
+### Postponed (task 48)
+- M36 Task 48: `actionlint` not installed; `ci.yml` parsed as YAML only. The Node 22 job is unrun. `release.yml`, GHCR tags and the `check-version.mjs` import wait for milestones 33 to 35.

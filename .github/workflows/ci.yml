@@ -39,6 +39,29 @@ jobs:
       - run: pnpm test
       - run: pnpm build
 
+  # The command line runs on Node 22 and 24. The app's engines field is >=24,
+  # so dependencies are installed under Node 24 and the tests then run under
+  # the matrix version, which does not depend on how pnpm treats engines.
+  cli:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        node-version: [22, 24]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ matrix.node-version }}
+      - run: node --version
+      - run: pnpm vitest run tests/unit/cli-*.test.ts tests/integration/cli-*.test.ts
+
   e2e:
     runs-on: ubuntu-latest
     services:
