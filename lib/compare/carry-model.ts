@@ -1,7 +1,7 @@
 import type { ArtifactMeta } from "@/lib/db/scoped";
 import { threeWayMerge, type MergeChunk } from "./merge";
 import { twoWayMerge, type TwoWayChunk } from "./two-way";
-import { toUnits } from "./carry-units";
+import { unitsForDiff } from "./units";
 
 export type CarryModel = {
   mode: "three_way" | "two_way";
@@ -30,15 +30,15 @@ export function buildCarryModel(
   a: { version: number; bodyMd: string; sourceBodyMd: string | null },
   b: { bodyMd: string },
 ): CarryModel {
-  const mine = toUnits(a.bodyMd);
-  const theirs = toUnits(b.bodyMd);
+  const mine = unitsForDiff(a.bodyMd);
+  const theirs = unitsForDiff(b.bodyMd);
 
   if (a.sourceBodyMd === null) {
     const { chunks, choices } = twoWayMerge(mine, theirs);
     return { mode: "two_way", chunks, cleanEdits: 0, open: choices, summary: twoWaySummary(a.version, choices) };
   }
 
-  const { chunks, cleanEdits, conflicts } = threeWayMerge(toUnits(a.sourceBodyMd), mine, theirs);
+  const { chunks, cleanEdits, conflicts } = threeWayMerge(unitsForDiff(a.sourceBodyMd), mine, theirs);
   return { mode: "three_way", chunks, cleanEdits, open: conflicts, summary: threeWaySummary(cleanEdits, conflicts) };
 }
 

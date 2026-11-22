@@ -1,7 +1,7 @@
 import { type Result, ok, fail } from "@/lib/result";
 import type { MergeChunk } from "./merge";
 import type { TwoWayChunk } from "./two-way";
-import { fromUnits } from "./carry-units";
+import { bodyFromUnits } from "./units";
 
 export type Resolution = "mine" | "theirs" | { write: string };
 export type Choices = Record<number, Resolution>;
@@ -44,5 +44,5 @@ export function applyChoices(chunks: CarryChunk[], choices: Choices): Result<{ b
     else if (resolution === "theirs") units.push(...chunk.theirs);
     else units.push(...written(resolution.write));
   }
-  return ok({ body: fromUnits(units) });
+  return ok({ body: bodyFromUnits(units) });
 }

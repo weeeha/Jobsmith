@@ -88,7 +88,7 @@ git commit -m "feat(compare): three-way merge over diff units"
 - Test: `tests/unit/compare-two-way.test.ts`, `tests/unit/compare-choices.test.ts`, `tests/unit/compare-carry-model.test.ts`
 
 **Interfaces:**
-- Consumes: `threeWayMerge`, `unitsForDiff`, `bodyFromUnits`. `twoWayMerge` diffs with `diffIndices` from `node-diff3`, not `diffUnits`, because it needs both sides of each region as units rather than a display diff. (Built before Milestone 21 landed with `lib/compare/carry-units.ts` as a line-only stand-in for `unitsForDiff` and `bodyFromUnits`; delete it and import `units.ts` once Milestone 21 is merged.)
+- Consumes: `threeWayMerge`, `unitsForDiff`, `bodyFromUnits`. `twoWayMerge` diffs with `diffIndices` from `node-diff3`, not `diffUnits`, because it needs both sides of each region as units rather than a display diff. (Built before Milestone 21 landed with a line-only stand-in; on the integration branch the carry code imports `lib/compare/units.ts` and the stand-in is deleted.)
 - Produces:
 
 ```ts
