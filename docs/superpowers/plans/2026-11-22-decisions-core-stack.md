@@ -241,3 +241,4 @@
 - M33 Task 4: the seed pay check matches `compMin|compMax|compCurrency|salary`, because a bare `comp` matches the key `company`.
 - M33 Task 5: `DEFAULT_PACK_ID` and the `PACK_ENV_NAMES` alias are exported from `lib/packs/registry.ts`, `PackError` is defined in `files.ts` and re-exported from the registry.
 - M33 Task 5: a duplicate id across files reads `b.json: id: already used by a.json` (the first file's name; a built-in is named by its id).
+- M33 Task 6: `PackNotice` and `ActivePack` live in `lib/packs/active.ts`; `pnpm build` was run with the new `instrumentation.ts` and passed.
