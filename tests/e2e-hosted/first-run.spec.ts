@@ -8,7 +8,7 @@ test("the first account is made through /setup, verified at creation, and signed
   await page.getByLabel("Password").fill(OWNER_PASSWORD);
   await page.getByLabel("Setup token").fill(SETUP_TOKEN);
   await page.getByRole("button", { name: "Create account" }).click();
-  await expect(page).toHaveURL(/\/board$/);
+  await expect(page).toHaveURL(/\/(board|welcome)$/);
   // No terms dialog: the operator's own account accepts the terms at setup.
   await expect(page.getByRole("alertdialog")).toHaveCount(0);
 });

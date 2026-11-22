@@ -1,6 +1,7 @@
 import path from "node:path";
 import { expect, type Page, type TestInfo } from "@playwright/test";
 import { Pool } from "pg";
+import { latestLink } from "../helpers/outbox";
 
 export const OWNER_EMAIL = "e2e-owner@example.com";
 export const OWNER_PASSWORD = "correct horse battery staple";
@@ -56,4 +57,22 @@ export async function signIn(page: Page, email: string, password: string): Promi
   await page.getByLabel("Email").fill(email);
   await page.getByLabel("Password").fill(password);
   await page.getByRole("button", { name: "Log in" }).click();
+}
+
+// Signs a stranger up and follows the emailed link, which lands on the welcome
+// page because a new hosted account has not onboarded yet.
+export async function signUpAndVerify(page: Page, testInfo: TestInfo, tag = ""): Promise<string> {
+  const email = strangerEmail(testInfo, tag);
+  await signUpStranger(page, email);
+  await expect(page.getByText("Check your email.").first()).toBeVisible();
+  await page.goto(latestLink(OUTBOX, email, "verify_email"));
+  await expect(page).toHaveURL(/\/welcome$/);
+  return email;
+}
+
+// The shortcut for specs that are not about onboarding: skip the welcome page.
+export async function completeOnboarding(page: Page): Promise<void> {
+  await page.goto("/welcome");
+  await page.getByRole("button", { name: "Skip for now" }).click();
+  await expect(page).toHaveURL(/\/board$/);
 }

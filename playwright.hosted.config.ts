@@ -68,19 +68,19 @@ export default defineConfig({
     },
     {
       name: "hosted-chromium",
-      testMatch: /(signup|legal|cookies)\.spec\.ts$/,
+      testMatch: /(signup|legal|cookies|onboarding)\.spec\.ts$/,
       dependencies: ["hosted-first-run"],
       use: { ...devices["Desktop Chrome"] },
     },
     {
       name: "hosted-webkit",
-      testMatch: /(signup|legal|cookies)\.spec\.ts$/,
+      testMatch: /(signup|legal|cookies|onboarding)\.spec\.ts$/,
       dependencies: ["hosted-chromium"],
       use: { ...devices["Desktop Safari"] },
     },
     {
       name: "hosted-phone",
-      testMatch: /(signup|legal|cookies)\.spec\.ts$/,
+      testMatch: /(signup|legal|cookies|onboarding-phone)\.spec\.ts$/,
       dependencies: ["hosted-webkit"],
       use: { ...devices["iPhone 13"], viewport: { width: 390, height: 844 } },
     },

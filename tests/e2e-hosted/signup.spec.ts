@@ -23,7 +23,7 @@ test("a stranger signs up, verifies from the email, resets the password and dele
   await signUpStranger(page, email);
   await expect(page.getByText("Check your email.").first()).toBeVisible();
   await page.goto(latestLink(OUTBOX, email, "verify_email"));
-  await expect(page).toHaveURL(/\/board$/);
+  await expect(page).toHaveURL(/\/(board|welcome)$/);
 
   // Reset the password from a signed-out browser.
   await signOut(page);
@@ -39,7 +39,7 @@ test("a stranger signs up, verifies from the email, resets the password and dele
   await signIn(page, email, STRANGER_PASSWORD);
   await expect(page.getByText("Wrong email or password.")).toBeVisible();
   await signIn(page, email, NEW_PASSWORD);
-  await expect(page).toHaveURL(/\/board$/);
+  await expect(page).toHaveURL(/\/(board|welcome)$/);
 
   // Delete the account: password, then the emailed link, then one click.
   await page.goto("/settings");

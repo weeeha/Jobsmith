@@ -16,7 +16,7 @@ test("every cookie after sign-up, sign-in and sign-out is on the allowlist", asy
   await collect();
   await signOut(page);
   await signIn(page, email, STRANGER_PASSWORD);
-  await expect(page).toHaveURL(/\/board$/);
+  await expect(page).toHaveURL(/\/(board|welcome)$/);
   await collect();
   await signOut(page);
   await collect();
