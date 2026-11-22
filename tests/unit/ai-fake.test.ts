@@ -11,6 +11,7 @@ import {
   FAKE_SCORE_WAIT_MAX_MS,
 } from "@/lib/ai/fake";
 import { AI_TASKS, type AiRequest } from "@/lib/ai/driver";
+import { resumeSchema } from "@/lib/onboarding/extract-resume";
 import { scoreSchema, scorePrompt, type ScoreFitInput } from "@/lib/ai/score-fit";
 import { DEFAULT_PREFERENCES } from "@/lib/preferences/schema";
 
@@ -177,6 +178,21 @@ describe("fakeScoreFit", () => {
 describe("the fake driver and score_fit", () => {
   it("has a default handler for every task", () => {
     expect(Object.keys(FAKE_DEFAULTS).sort()).toEqual([...AI_TASKS].sort());
+    expect(AI_TASKS).toContain("extract_resume");
+    for (const task of AI_TASKS) expect(typeof FAKE_DEFAULTS[task]).toBe("function");
+  });
+
+  it("answers extract_resume through the schema with no handler given", async () => {
+    const result = await createFakeDriver().generate({
+      task: "extract_resume",
+      schema: resumeSchema,
+      instructions: "i",
+      prompt: "<resume>\n# Riley Example\n\nProduct designer in Montreal.\n</resume>",
+      maxOutputTokens: 4000,
+      timeoutMs: 30_000,
+      userId: "u1",
+    });
+    expect(result).toMatchObject({ ok: true, data: { object: { headline: "Product designer in Montreal." } } });
   });
 
   it("scores with no handler given, instead of failing with ai_bad_output", async () => {

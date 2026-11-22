@@ -76,6 +76,7 @@ Base is `build/core-plus-compare` (`51a8e64`), then `build/selfhost-m35`, then `
 - Task 16: migration is `0010_uneven_quicksilver.sql`, with the `UPDATE "profile" SET "onboarded_at" = now()` backfill appended by hand after the ADD COLUMN. `generation` foreign keys are plain single-column references (opportunity cascade; stage, artifact and retry_of set null), because a composite key with `set null` would also null `user_id`. The scoped helpers filter by `user_id` and `startGeneration` (M13) checks the opportunity belongs to the caller.
 - Task 17: `unpdf` 2.2.1 and `mammoth` 1.13.0 are installed here (needed by the PDF fixture check), pinned without a caret. A zip with 0xffff entries in its end record (zip64) is refused as too large. Refusal messages are the plain defaults inside `sniff.ts`; Task 20 owns the user-facing `UPLOAD_MESSAGES`.
 - Task 18: real unpdf calls are `getDocumentProxy(bytes, { isEvalSupported: false })` then `extractText(doc, { mergePages: true })`; page count is `doc.numPages`; DOCX is `mammoth.convertToMarkdown({ buffer })`. `extractResumeText` takes an optional `parsers` seam (default is the lazy unpdf and mammoth import) so tests stub the parser without module mocks. Mammoth's markdown escapes (`\.`, `\-`) are stripped, since the text goes into an editor. A docx or text upload with only whitespace answers `upload_no_text`. The installed unpdf (pdf.js build without an eval path) and mammoth typings lack `isEvalSupported` and `convertToMarkdown`; both are passed through casts. `serverExternalPackages` is decided in Task 20 after the build.
+- Task 19: `ResumeDraft.reason` is `ai_off`, `ai_failed` or `coverage` (null when the cleaned text is shown), and `plainDraft(text, reason)` builds the draft Task 20 stores when no model ran. A cleaned resume that is empty after trimming counts as `ai_bad_output`. The fake driver gives a default headline (first plain line of the resume) and titles `["Product Designer"]` when no `Headline:` or `Titles:` line is present, so the end to end flow always has a headline and a chip.
 
 ## Postponed
 
@@ -92,3 +93,4 @@ Base is `build/core-plus-compare` (`51a8e64`), then `build/selfhost-m35`, then `
 - Task 16: none.
 - Task 17: none.
 - Task 18: none.
+- Task 19: the opt-in live check (one real run on the fictional resume with an AI key) is not run: it needs a gateway or provider key.
