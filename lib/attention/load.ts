@@ -22,16 +22,20 @@ function prepCounts(keys: string[], levels: Map<string, MarkLevel> | undefined) 
 }
 
 export async function loadHome(s: Scoped, now: Date): Promise<HomeData> {
-  const [profile, board, scheduled, lastEvents, pushes, researched, questionKeys, markLevels] = await Promise.all([
+  const [profile, board, scheduled, lastEvents, pushes, researchDocs, acknowledged, questionKeys, markLevels] = await Promise.all([
     s.profile.get(),
     s.opportunity.listBoard(),
     s.stage.listScheduledForActive(),
     s.event.lastOccurredByOpportunity(),
     s.artifact.listRecentPushed(RECENT_PUSHES),
     s.artifact.opportunityIdsWithKinds(INTERVIEW_RESEARCH_KINDS),
+    s.event.opportunityIdsWithKind("research_acknowledged"),
     s.prepQuestion.keysByOpportunity(),
     s.prepMark.levelsByOpportunity(),
   ]);
+  // A research or people-notes document counts, and so does the person saying
+  // they did it themselves. A fit brief alone never does.
+  const researched = new Set([...researchDocs, ...acknowledged]);
   const preferences = parsePreferences(profile?.preferences);
   const timeZone = profile?.timezone && isTimeZone(profile.timezone) ? profile.timezone : DEFAULT_TIME_ZONE;
 

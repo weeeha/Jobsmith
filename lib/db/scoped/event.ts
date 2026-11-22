@@ -3,6 +3,7 @@ import * as schema from "../schema";
 import type { Db } from "../client";
 import { stripScopedKeys } from "./strip";
 import type { ArtifactKind } from "@/lib/artifacts/kinds";
+import type { EventKind } from "@/lib/pipeline/values";
 
 export type EventRow = typeof schema.event.$inferSelect;
 export type SentDocumentRow = { opportunityId: string; kind: ArtifactKind };
@@ -99,6 +100,14 @@ export function eventQueries(db: Db, userId: string) {
         .where(and(...conditions))
         .orderBy(asc(createdMs), asc(schema.event.id))
         .limit(input.limit);
+    },
+    // Which jobs have at least one event of this kind (Home reads it for "researched").
+    async opportunityIdsWithKind(kind: EventKind): Promise<Set<string>> {
+      const rows = await db
+        .selectDistinct({ opportunityId: schema.event.opportunityId })
+        .from(schema.event)
+        .where(and(eq(schema.event.userId, userId), eq(schema.event.kind, kind)));
+      return new Set(rows.map((r) => r.opportunityId));
     },
     async insert(values: EventFields): Promise<EventRow> {
       const fields = stripScopedKeys(values);

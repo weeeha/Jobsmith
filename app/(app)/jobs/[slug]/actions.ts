@@ -17,6 +17,7 @@ import { messageFor } from "@/lib/pipeline/messages";
 import { fieldErrorsFromZod, type FormState } from "@/lib/forms/state";
 import type { StageFormat } from "@/lib/pipeline/values";
 import { fail, ok, type Result } from "@/lib/result";
+import { markResearched } from "@/lib/pipeline/research";
 import { fitDeps } from "@/lib/fit/deps";
 import { queueFitScoring, scoreSafely, type FitRun } from "@/lib/fit/score-opportunity";
 
@@ -378,4 +379,17 @@ export async function scoreFitAction(opportunityId: string): Promise<Result<FitR
   if (run === null) return fail("not_found", messageFor("not_found"));
   await revalidateJob(s, parsed.data);
   return ok(run);
+}
+
+/** "Mark as researched": offered to everyone, on the Research tab and on Home. */
+export async function markResearchedAction(opportunityId: string): Promise<Result<null, string>> {
+  const user = await requireUser();
+  if (!opportunityIdSchema.safeParse(opportunityId).success) return fail("not_found", messageFor("not_found"));
+  const s = scopedFor(user.id);
+  const result = await markResearched(s, opportunityId, new Date());
+  if (!result.ok) return fail(result.code, messageFor(result.code));
+  revalidatePath("/");
+  const job = await s.opportunity.getById(opportunityId);
+  if (job) revalidatePath(`/jobs/${job.slug}`);
+  return ok(null);
 }

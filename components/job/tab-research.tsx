@@ -6,6 +6,7 @@ import { CompareVersionsLink } from "@/components/compare/compare-links";
 import { DocumentView } from "@/components/job/document-view";
 import { PasteDialogTrigger } from "@/components/job/paste-dialog";
 import { EmptyState } from "@/components/super-ai/empty-state";
+import { MarkResearchedButton } from "@/components/job/mark-researched-button";
 import { GenerateSection } from "@/components/generate/generate-section";
 import { ARTIFACT_KEYS } from "@/lib/generate/values";
 import type { Scoped, ArtifactMeta } from "@/lib/db/scoped";
@@ -42,6 +43,8 @@ export async function TabResearch(props: {
     />
   );
 
+  const acknowledged = (await props.s.event.opportunityIdsWithKind("research_acknowledged")).has(props.opportunityId);
+
   if (selected === null) {
     return (
       <section aria-label="Research" className="flex flex-col gap-4 py-4">
@@ -50,7 +53,12 @@ export async function TabResearch(props: {
         <EmptyState
           size="panel"
           title="No research yet."
-          description="Push research from the command line or paste markdown."
+          description={
+            acknowledged
+              ? "You marked this job as researched. Push research from the command line or paste markdown to add it here."
+              : "Push research from the command line or paste markdown, or say you did it yourself."
+          }
+          action={acknowledged ? undefined : <MarkResearchedButton opportunityId={props.opportunityId} />}
         />
       </section>
     );

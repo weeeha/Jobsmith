@@ -3,6 +3,7 @@ import { describe, expect, it, vi, beforeEach } from "vitest";
 import { act, cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { LiveAnnouncerProvider } from "@/components/live-announcer";
 import { markAppliedFromHomeAction, markDoneFromHomeAction, snoozeFromHomeAction } from "@/app/(app)/home-actions";
+import { markResearchedAction } from "@/app/(app)/jobs/[slug]/actions";
 import { AttentionList } from "@/components/home/attention-list";
 import type { AttentionItem } from "@/lib/attention/items";
 
@@ -11,6 +12,7 @@ vi.mock("@/app/(app)/home-actions", () => ({
   markAppliedFromHomeAction: vi.fn(),
   snoozeFromHomeAction: vi.fn(),
 }));
+vi.mock("@/app/(app)/jobs/[slug]/actions", () => ({ markResearchedAction: vi.fn() }));
 vi.mock("sonner", () => ({ toast: { error: vi.fn(), success: vi.fn() } }));
 
 const at = new Date("2026-10-16T10:30:00Z");
@@ -94,4 +96,21 @@ describe("AttentionList", () => {
     expect(screen.getByText("Nothing needs you today.")).toBeTruthy();
     expect(screen.getByRole("link", { name: "Open the board" }).getAttribute("href")).toBe("/board");
   });
+
+  it("offers Mark as researched on an interview with no research, and calls the action with the job id", async () => {
+    vi.mocked(markResearchedAction).mockResolvedValue({ ok: true, data: null });
+    const unresearched = [{ ...(items[0] as Extract<AttentionItem, { kind: "interview" }>), researched: false }];
+    renderList(unresearched);
+    await act(async () => {
+      fireEvent.click(screen.getByRole("button", { name: "Mark as researched" }));
+      await Promise.resolve();
+    });
+    expect(markResearchedAction).toHaveBeenCalledWith("job-1");
+  });
+
+  it("does not offer it once the interview is researched", () => {
+    renderList();
+    expect(screen.queryByRole("button", { name: "Mark as researched" })).toBeNull();
+  });
 });
+

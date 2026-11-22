@@ -9,6 +9,7 @@ import { LocalTime } from "@/components/local-time";
 import { useAnnounce } from "@/components/live-announcer";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { SnoozeMenu } from "@/components/home/snooze-menu";
+import { MarkResearchedButton } from "@/components/job/mark-researched-button";
 import { ANNOUNCE, FAILURE_MESSAGE, itemCopy, primaryAction, snoozedMessage } from "@/lib/attention/copy";
 import type { AttentionItem as Item } from "@/lib/attention/items";
 import type { SnoozableKind, SnoozeDays } from "@/lib/attention/snooze";
@@ -98,7 +99,8 @@ export function AttentionItemRow({
           </p>
         ) : null}
       </div>
-      <div role="group" aria-label={`Actions for ${copy.jobLine}`} className="flex shrink-0 items-center gap-2">
+      <div role="group" aria-label={`Actions for ${copy.jobLine}`} className="flex shrink-0 flex-wrap items-center gap-2">
+        {item.kind === "interview" && !item.researched ? <MarkResearchedButton opportunityId={item.job.id} /> : null}
         {action.type === "link" ? (
           // A real link styled as a button: Base UI's Button would add role="button" to an anchor.
           <Link

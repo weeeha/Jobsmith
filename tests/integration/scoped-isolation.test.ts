@@ -605,6 +605,14 @@ const cases: Case[] = [
     },
   },
   {
+    name: "event.opportunityIdsWithKind sees only the caller's events",
+    run: async (a, b, ids) => {
+      await a.event.insert({ opportunityId: ids.opportunityId, kind: "research_acknowledged", body: "Marked as researched." });
+      expect(await a.event.opportunityIdsWithKind("research_acknowledged")).toEqual(new Set([ids.opportunityId]));
+      expect(await b.event.opportunityIdsWithKind("research_acknowledged")).toEqual(new Set());
+    },
+  },
+  {
     name: "generation getById, update and clearOutput cannot reach A's row from B",
     run: async (a, b, ids) => {
       const row = await a.generation.insert({
