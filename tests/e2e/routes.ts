@@ -37,6 +37,7 @@ export const ROUTES: Route[] = [
   { path: "/offline", file: "app/offline/page.tsx", public: true },
   { path: "/signup", file: "app/(auth)/signup/page.tsx", public: true, requiresFlag: "HOSTED" },
   { path: "/verify-email", file: "app/(auth)/verify-email/page.tsx", public: true, requiresFlag: "HOSTED" },
+  { path: "/reset-password", file: "app/(auth)/reset-password/page.tsx", public: true, requiresFlag: "HOSTED" },
   { path: "/", file: "app/(app)/page.tsx" },
   { path: "/board", file: "app/(app)/board/page.tsx" },
   { path: "/companies", file: "app/(app)/companies/page.tsx" },

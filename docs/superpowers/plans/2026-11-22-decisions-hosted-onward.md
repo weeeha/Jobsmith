@@ -60,6 +60,7 @@ Base is `build/core-plus-compare` (`51a8e64`), then `build/selfhost-m35`, then `
 - Task 7: `auth-shell` is hand-written at `components/auth/auth-shell.tsx` (registry fetch needs network). `lib/legal/version.ts` (`TERMS_VERSION`, placeholder "2026-11-21") is created here because the sign-up action stores acceptance; Task 9 keeps it.
 - Task 7: server logic that needs the database client lives in `lib/auth/signup-runtime.ts` (app/ may not import `@/lib/db/client`). A signed-out visitor cannot be identified for a resend, so the verify-email page asks for the address again; limits are per account (`verify:<userId>:60s` and `:day`) and an unknown address gets counters under a hash of the address, so the answer is identical.
 - Task 7: the sign-up server action applies the 3-per-hour limit itself with `takeToken` (key `signup:ip:<ip>` or `signup:ip:none`), because Better Auth's own limiter only runs on HTTP requests, not on in-process `auth.api` calls. Direct HTTP calls still hit the library's `/sign-up/email` rule. `BLOCKED_PATHS` in `return-to.ts` gained the three new signed-out pages.
+- Task 8: the login page hides "Try the demo" whenever `features().hosted` is on (belt and braces; the boot already refuses HOSTED with DEMO_MODE). A 403 at sign-in reads "Verify your email first. The link is in the message we sent." The reset limits are 3 an hour per normalized address and 3 an hour per client address (or the shared `none` key), and a tripped limit is silent.
 
 ## Postponed
 

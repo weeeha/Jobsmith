@@ -4,6 +4,7 @@ import { auth } from "@/lib/auth";
 import { advanced } from "@/lib/auth/build";
 import { INVITE_HEADER } from "@/lib/auth/invite";
 import { resendVerification } from "@/lib/auth/resend-verification";
+import { requestReset, resetPasswordWithToken } from "@/lib/auth/reset-action";
 import { signUpWithEmail } from "@/lib/auth/signup-action";
 import { getDb } from "@/lib/db/client";
 import * as schema from "@/lib/db/schema";
@@ -67,4 +68,32 @@ export async function resendFromForm(formData: FormData): Promise<SignUpAnswer> 
   return result.ok
     ? { ok: true, answer: "check_email" }
     : { ok: false, code: result.code, message: result.message };
+}
+
+export async function requestResetFromForm(formData: FormData, incoming: Headers): Promise<{ answer: string }> {
+  return requestReset(
+    getDb(),
+    { email: String(formData.get("email") ?? "") },
+    {
+      requestPasswordReset: async (email) => {
+        await auth.api.requestPasswordReset({ body: { email, redirectTo: "/reset-password" } });
+      },
+      clientAddress: getIP(new Request("http://local", { headers: incoming }), { advanced }),
+      now: () => new Date(),
+    },
+  );
+}
+
+export async function resetPasswordFromForm(
+  formData: FormData,
+): Promise<{ ok: true } | { ok: false; code: string; message: string }> {
+  const result = await resetPasswordWithToken(
+    { token: String(formData.get("token") ?? ""), password: String(formData.get("password") ?? "") },
+    {
+      resetPassword: async (token, newPassword) => {
+        await auth.api.resetPassword({ body: { token, newPassword } });
+      },
+    },
+  );
+  return result.ok ? { ok: true } : { ok: false, code: result.code, message: result.message };
 }
