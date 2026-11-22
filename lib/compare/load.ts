@@ -16,6 +16,9 @@ export type CompareVersion = {
   editedAt: Date | null;
   sentAt: Date | null;
   bodyMd: string;
+  /** The body as it arrived from outside the editor; null when the version has no saved original. */
+  sourceBodyMd: string | null;
+  contentHash: string;
 };
 
 export type Comparison = {
@@ -39,6 +42,8 @@ function toVersion(row: ArtifactRow): CompareVersion {
     editedAt: row.editedAt,
     sentAt: row.sentAt,
     bodyMd: row.bodyMd,
+    sourceBodyMd: row.sourceBodyMd,
+    contentHash: row.contentHash,
   };
 }
 

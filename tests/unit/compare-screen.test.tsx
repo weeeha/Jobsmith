@@ -22,6 +22,8 @@ function version(n: number, bodyMd: string, over: Partial<CompareVersion> = {}):
     editedAt: null,
     sentAt: null,
     bodyMd,
+    sourceBodyMd: null,
+    contentHash: `hash-${n}`,
     ...over,
   };
 }

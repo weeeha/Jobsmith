@@ -1,7 +1,19 @@
 import { describe, expect, it } from "vitest";
-import { backHrefFromCompareUrl, documentHrefForJob } from "@/lib/compare/links";
+import { backHrefFromCompareUrl, carryHref, documentHrefForJob } from "@/lib/compare/links";
 
 describe("compare links", () => {
+  it("carryHref anchors the compare page of two versions at #carry, for a job and a company document", () => {
+    expect(carryHref("/jobs/acme-designer/compare", { scope: "opportunity", key: "cv" }, 3, 4)).toBe(
+      "/jobs/acme-designer/compare?doc=job:cv&a=3&b=4#carry",
+    );
+    expect(carryHref("/jobs/acme-designer/compare", { scope: "company", key: "recon" }, 1, 2)).toBe(
+      "/jobs/acme-designer/compare?doc=company:recon&a=1&b=2#carry",
+    );
+    expect(carryHref("/companies/c1/compare", { scope: "company", key: "recon" }, 1, 2)).toBe(
+      "/companies/c1/compare?doc=recon&a=1&b=2#carry",
+    );
+  });
+
   it("documentHrefForJob builds the job page document URL", () => {
     expect(documentHrefForJob("acme-designer", { scope: "opportunity", key: "cl" }, "documents")).toBe(
       "/jobs/acme-designer?tab=documents&doc=job:cl",

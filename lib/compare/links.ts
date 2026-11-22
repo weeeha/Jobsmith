@@ -2,10 +2,16 @@ import { formatDocRef, type DocRef } from "@/lib/artifacts/tabs";
 import type { ArtifactTab } from "@/lib/artifacts/kinds";
 import { KEY_PATTERN } from "@/lib/bridge/wire";
 import type { Scoped } from "@/lib/db/scoped";
+import { formatCompareHref } from "./pair";
 
 /** The job page's document view: /jobs/<slug>?tab=<tab>&doc=<ref>. */
 export function documentHrefForJob(slug: string, ref: DocRef, tab: ArtifactTab): string {
   return `/jobs/${slug}?tab=${tab}&doc=${formatDocRef(ref)}`;
+}
+
+/** The compare page of two versions, anchored at the carry panel: <base>?doc=<ref>&a=<a>&b=<b>#carry. */
+export function carryHref(base: string, ref: DocRef, a: number, b: number): string {
+  return `${formatCompareHref(base, { doc: ref, a, b })}#carry`;
 }
 
 /**
