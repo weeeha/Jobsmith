@@ -21,5 +21,9 @@
 - M29 Task 50: `SearchStart` takes the action as a prop, so the component does not import a file Task 51 creates; the page passes `saveSearchStartedAction`.
 - M29 Task 50: the table twin of a chart is a plain `TableView`; the phone two-line rows are used by the stand-alone tables (CV, closes, companies).
 - M29 Task 50: added `tests/unit/funnel-tables.test.tsx` for the stage-days text, phone rows and the token check, and `conversionText` in `lib/funnel/format.ts`.
+- M29 Task 51: `NAV_ITEMS` and `PHONE_TAB_IDS` are exported from `app-shell.tsx` so the nav test reads them directly.
+- M29 Task 51: the action reports a bad date both as `message` and as `fieldErrors.searchStartedOn`, which the dialog shows in an alert.
+- M29 Task 51: the Debriefs section is left out of the page with a comment until Task 52.
 
 ## Postponed
+- M29 Task 51: the rendered page was not opened in a browser (no signed-in session on port 3480 in this run); axe in light and dark and the 390 px sideways-scroll check belong to Task 53 end to end.

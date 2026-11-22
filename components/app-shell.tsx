@@ -14,20 +14,23 @@ import { Sheet, SheetContent, SheetHeader, SheetTitle } from "@/components/ui/sh
 import { clearOfflineData } from "@/lib/offline/clear";
 import { cn } from "@/lib/utils";
 
-const NAV_ITEMS = [
+export const NAV_ITEMS = [
   { id: "home", label: "Home", href: "/" },
   { id: "board", label: "Board", href: "/board" },
+  { id: "funnel", label: "Funnel", href: "/funnel" },
   { id: "companies", label: "Companies", href: "/companies" },
   { id: "library", label: "Library", href: "/library" },
   { id: "preferences", label: "Preferences", href: "/preferences" },
   { id: "settings", label: "Settings", href: "/settings" },
 ];
 
-// The phone bottom bar only has room for four slots. The first three of the
-// six nav items are common enough to keep their own slot; the rest sit
-// behind the fourth slot's "More" sheet.
-const PHONE_TAB_ITEMS = NAV_ITEMS.slice(0, 3);
-const MORE_ITEMS = NAV_ITEMS.slice(3);
+// The phone bottom bar only has room for four slots. Three nav items are
+// common enough to keep their own slot, chosen by id so a new item in the
+// sidebar never displaces one; the rest sit behind the fourth slot's "More"
+// sheet.
+export const PHONE_TAB_IDS = ["home", "board", "companies"];
+const PHONE_TAB_ITEMS = NAV_ITEMS.filter((item) => PHONE_TAB_IDS.includes(item.id));
+const MORE_ITEMS = NAV_ITEMS.filter((item) => !PHONE_TAB_IDS.includes(item.id));
 
 const PHONE_NAV_ITEM_CLASS =
   "rounded-md px-4 py-2 text-sm font-medium text-text-primary hover:bg-surface-hover aria-[current=page]:bg-secondary aria-[current=page]:text-text-accent";
