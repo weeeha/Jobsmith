@@ -515,14 +515,14 @@ git commit -m "docs(a11y): accessibility statement with its checks, axe on every
 
 **Files:**
 - Create: `tests/perf/budgets.json`, `tests/perf/budget.ts`, `tests/perf/measure.ts`, `tests/perf/summary.ts`, `tests/perf/board.perf.ts`, `scripts/perf-seed.ts`, `docs/performance.md`, `.github/workflows/perf.yml`, `tests/unit/perf-budget.test.ts`, `tests/unit/performance-doc.test.ts`
-- Modify: `playwright.config.ts` (a `perf` project), `package.json` (`"test:perf": "playwright test --project=perf"`, `"perf:seed": "tsx --env-file-if-exists=.env scripts/perf-seed.ts"`), `.github/workflows/image.yml` (a `healthy` step), `scripts/image-smoke.mjs` (`healthy <container> <seconds>`)
+- Modify: `playwright.config.ts` (a `perf` project, defined only when `PERF_RUN` is set so a plain `pnpm test:e2e` never starts it, and the managed web server is off in that mode), `package.json` (`"test:perf": "PERF_RUN=1 playwright test --project=perf"`, `"perf:seed": "tsx --env-file-if-exists=.env scripts/perf-seed.ts"`), `.github/workflows/image.yml` (a `healthy` step), `scripts/image-smoke.mjs` (`healthy <container> <seconds>`; both are milestone 33 files and absent on the stand-alone build, so the step and its unit test wait for them), `tests/e2e/global-setup.ts` (no database reset when `PERF_RUN` is set)
 - Test: both unit tests; `board.perf.ts` runs in CI only
 
 **Blocked on:** the Listen row needs prep milestone 7 (`lib/tts`, the player) and its cached case prep milestone 10; the timing numbers on a hosted runner are a live check. Everything else runs now.
 
 **Interfaces:**
 - Consumes: Contract "Performance budgets", `createOpportunity`, `placeOpportunity`, `scoped`.
-- Produces: `budgets.json` shaped `{ surfaces: { id: string; metrics: { id: string; kind: "bytes" | "timing"; budget: number; unit: "bytes" | "ms" }[] }[] }`; `evaluate(budgets, runs: Record<string, Record<string, number[]>>): { surface: string; metric: string; kind: "bytes" | "timing"; measured: number; budget: number; status: "pass" | "fail" }[]`, where `measured` is the median of the runs and a bytes metric fails on any overage (`measured > budget`), a timing metric fails when `measured > budget * 1.15`; `median(values: number[]): number`; `renderSummary(results): string` (a Markdown table appended to `$GITHUB_STEP_SUMMARY`). `scripts/perf-seed.ts` seeds one account with 60 active jobs across the seven columns (visible kinds of product design), and, when `lib/tts` exists, one 40-question bank with clips from the fake TTS driver. The `perf` project: Chromium only, `testMatch: /\.perf\.ts$/` under `tests/perf`, CDP `Emulation.setCPUThrottlingRate` rate 4 and `Network.emulateNetworkConditions` with 40 ms latency and 10 Mbps down (upload throughput is not in the spec, so the project sets `-1`, unlimited), 5 runs per surface.
+- Produces: `budgets.json` shaped `{ surfaces: { id: string; metrics: { id: string; kind: "bytes" | "timing"; budget: number; unit: "bytes" | "ms" }[] }[] }`; `evaluate(budgets, runs: Record<string, Record<string, number[]>>): { surface: string; metric: string; kind: "bytes" | "timing"; unit: "bytes" | "ms"; measured: number | null; budget: number; status: "pass" | "fail" | "pending" }[]` (a surface with `pending` set in `budgets.json` reports `pending` and needs no runs; any other surface without runs throws), where `measured` is the median of the runs and a bytes metric fails on any overage (`measured > budget`), a timing metric fails when `measured > budget * 1.15`; `median(values: number[]): number`; `renderSummary(results): string` (a Markdown table appended to `$GITHUB_STEP_SUMMARY`). `scripts/perf-seed.ts` seeds one account with 60 active jobs across the seven columns (visible kinds of product design), and, when `lib/tts` exists, one 40-question bank with clips from the fake TTS driver. The `perf` project: Chromium only, `testMatch: /\.perf\.ts$/` under `tests/perf`, CDP `Emulation.setCPUThrottlingRate` rate 4 and `Network.emulateNetworkConditions` with 40 ms latency and 10 Mbps down (upload throughput is not in the spec, so the project sets `-1`, unlimited), 5 runs per surface.
 
 Budgets in `budgets.json`: board cold load: JavaScript transferred 220 KB compressed, LCP 2,000 ms, document response 500 ms; board keyboard move: new column within 100 ms, server confirm within 800 ms; Listen row (when present): JavaScript 160 KB, first audible step 300 ms cached and 1,000 ms uncached, gaps within 100 ms of 600 and 1,400 ms, no task over 100 ms during playback; image: 400 MB, healthy within 20 s.
 
@@ -535,8 +535,8 @@ it("a timing metric passes at +15% and fails above it")                     // b
 it("noise alone does not fail: one slow run in five leaves the median under the line")
 it("renderSummary prints every surface and metric with measured, budget and status")
 it("docs/performance.md lists each budget of budgets.json and names the CI job that measures it")
-it("the Listen metrics are present in budgets.json but marked pending until the player exists")
-it("the healthy step fails when the container is not healthy within 20 seconds")      // image-smoke healthy against a stub docker
+it("the Listen and image rows are present in budgets.json but marked pending until prep milestone 7 and milestone 33")
+it("the healthy step fails when the container is not healthy within 20 seconds")      // image-smoke healthy against a stub docker; waits for milestone 33
 ```
 
 - [ ] **Step 2: Run them and watch them fail**

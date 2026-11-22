@@ -190,3 +190,14 @@
 
 ### Postponed (task 49)
 - M36 Task 49: the role pack switch and compare keyboard flows (no such UI here; one named `test.skip`). VoiceOver passes, the `accessibility` label on GitHub, and WebKit and phone runs of the new specs were not run here (Chromium only).
+
+### Decisions (task 50)
+- M36 Task 50: Listen and image rows are in `budgets.json` with a `pending` reason on the surface; `evaluate` reports them `pending` (not measured, never failed). KB means 1,000 bytes (220 KB = 220,000). Listen was skipped by instruction (prep milestones 7 and 10 absent from this branch plan); `perf-seed` seeds no Listen bank.
+- M36 Task 50: the `perf` project exists only when `PERF_RUN` is set, because a plain `pnpm test:e2e` would otherwise run it against an unseeded server. `PERF_RUN` also skips the global database reset and the managed web server, so `pnpm test:perf` needs a seeded production server already running (`APP_URL`).
+- M36 Task 50: `perf.yml` pins `actions/checkout` 3d3c42e (v7.0.1), `pnpm/action-setup` fc06bc1 (v4.4.0), `actions/setup-node` 49933ea (v4.4.0), `actions/upload-artifact` ea165f8 (v4.6.2), read with `git ls-remote` on 2026-11-22. Throttle: CPU rate 4, latency 40 ms, 10 Mbps down (1,250,000 bytes per second), upload -1.
+- M36 Task 50: perf account `perf@example.com` (env `PERF_EMAIL`, `PERF_PASSWORD`; the default password is a CI-only value in the script and the spec). 60 jobs spread by index over the seven kinds.
+- M36 Task 50 local numbers (this Mac, production build, not CI numbers): board JS transferred 542.9 KB (budget 220 KB, FAIL), LCP 240 ms, document response 41 ms, keyboard move column 40 ms, server confirm 152 ms.
+
+### Postponed (task 50)
+- M36 Task 50: `image-smoke.mjs healthy` step, the `image.yml` change and its unit test wait for milestone 33. The Listen row and its seed bank wait for prep milestones 7 and 10.
+- M36 Task 50: owner call on the board bundle. The measured median is 2.5 times the 220 KB budget (the whole app's chunks gzip to 774 KB), so the `perf` job fails on today's code. Either the bundle is cut (dnd-kit, Base UI and the shell are the likely weight) or the owner raises the budget; the budget was left as the spec says. Hosted-runner timing numbers are a live check.

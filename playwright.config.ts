@@ -13,6 +13,22 @@ export default defineConfig({
     trace: "on-first-retry",
   },
   projects: [
+    // Production-build timings under a slowed CPU and network, against an
+    // already running, seeded server (see .github/workflows/perf.yml and
+    // docs/performance.md). Only defined when PERF_RUN is set (pnpm
+    // test:perf), so a plain `pnpm test:e2e` never starts it; the same flag
+    // turns off the database reset and the managed server below.
+    ...(process.env.PERF_RUN
+      ? [
+          {
+            name: "perf",
+            testDir: "./tests/perf",
+            testMatch: /\.perf\.ts$/,
+            retries: 0,
+            use: { ...devices["Desktop Chrome"] },
+          },
+        ]
+      : []),
     {
       // Runs once, on the freshly reset database, and creates the only account.
       // No retries: a second attempt would find the account already there.
@@ -138,7 +154,7 @@ export default defineConfig({
       },
     },
   ],
-  webServer: {
+  webServer: process.env.PERF_RUN ? undefined : {
     // All browsers log in from the same address, so the suite raises the
     // sign-in limit for the server it starts. The default stays 5 per
     // minute. SETUP_TOKEN matches the constant in tests/e2e/account.ts, so
