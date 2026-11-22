@@ -76,3 +76,29 @@ export async function completeOnboarding(page: Page): Promise<void> {
   await page.getByRole("button", { name: "Skip for now" }).click();
   await expect(page).toHaveURL(/\/board$/);
 }
+
+// Puts a resume on the profile through Settings, the way a person would.
+export async function giveResume(page: Page, resume: string): Promise<void> {
+  await page.goto("/settings");
+  await page.getByLabel("Resume").fill(resume);
+  await page.getByRole("button", { name: "Save profile" }).click();
+  await expect(page.getByText("Profile saved.").first()).toBeVisible();
+}
+
+// Adds a job with a posting through the Add job dialog and returns its page path.
+// `extraLines` are lines the fake writer reads, such as "Fake fail: ai_timeout".
+export async function seedJobWithPosting(page: Page, extraLines: string[] = []): Promise<string> {
+  await page.goto("/board");
+  await page.getByRole("button", { name: "Add job" }).first().click();
+  const dialog = page.getByRole("dialog", { name: "Add a job" });
+  await dialog.getByLabel("Posting text").fill(
+    ["Company: Northwind Traders", "Role: Product Designer", "Location: Montreal", "Work mode: hybrid", ...extraLines, "", "About the job", "Own the shipment tracking dashboard end to end."].join("\n"),
+  );
+  await dialog.getByRole("button", { name: "Add job" }).click();
+  await expect(dialog).toBeHidden();
+  const link = page.getByRole("link", { name: "Product Designer at Northwind Traders" }).filter({ visible: true }).first();
+  const href = await link.getAttribute("href");
+  if (!href) throw new Error("the new job has no link on the board");
+  return href;
+}
+

@@ -428,6 +428,10 @@ unpooled connection string in `DATABASE_URL_UNPOOLED` for migrations,
 which need a session-scoped advisory lock a pooled connection cannot hold
 (see `scripts/migrate.ts`).
 
+## Writing documents
+
+With an AI provider set, a job can write four documents from your own material: a fit brief on the Research tab, a CV and a cover letter on the Documents tab, and a question bank for each interview stage on the Prep tab. Each is a draft built only from your resume, the posting and the notes already on the job; nothing is invented, and a CV or letter that names something the resume does not hold carries a "Check" line above it. A new write adds a version and never replaces one you edited. Research that needs a browser stays with the command-line skills, the paste dialog and the later research queue. The writing model is `AI_MODEL_WRITE` (a larger model than `AI_MODEL`). A self-hosted copy runs all of this unmetered on the operator's own key.
+
 ## Hosted mode
 
 Setting `HOSTED=true` turns one copy of Jobsmith into a public service: sign-up for anyone (optionally behind one shared invite code), email verification before sign-in, password reset, public `/privacy` and `/terms` pages, a terms dialog, account deletion with a verifier, and a maintenance tick. With `HOSTED` unset nothing changes: the copy behaves as the sections above describe.
