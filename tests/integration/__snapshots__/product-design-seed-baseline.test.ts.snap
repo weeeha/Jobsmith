@@ -1,0 +1,60 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`product design seed baseline > seeds six jobs in the shapes today's seed produces 1`] = `
+[
+  [
+    "Acme Robotics",
+    "Senior Product Designer",
+    "Remote",
+    "remote",
+    "saved",
+    "Saved",
+    false,
+  ],
+  [
+    "Acme Robotics",
+    "Staff Product Designer",
+    "Remote",
+    "remote",
+    "applied",
+    "Applied",
+    false,
+  ],
+  [
+    "Lumen Health",
+    "Principal Product Designer",
+    null,
+    null,
+    null,
+    "Panel",
+    true,
+  ],
+  [
+    "Lumen Health",
+    "Product Design Manager",
+    "Remote",
+    "remote",
+    "portfolio_case",
+    "Portfolio review",
+    false,
+  ],
+  [
+    "Northwind Labs",
+    "Design Lead",
+    "Berlin, Germany",
+    "hybrid",
+    "hiring_manager",
+    "Hiring manager",
+    false,
+  ],
+  [
+    "Northwind Labs",
+    "Product Designer",
+    "Berlin, Germany",
+    "hybrid",
+    "recruiter_screen",
+    "Recruiter screen",
+    false,
+  ],
+]
+`;

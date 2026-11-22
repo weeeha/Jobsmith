@@ -62,7 +62,7 @@ The tests record behavior; no product code changes in this task.
 
 - [ ] **Step 4: Run again and watch it pass without rewriting**
 
-Run: `pnpm vitest run tests/unit/product-design-baseline.test.ts tests/integration/product-design-seed-baseline.test.ts --ci`
+Run: `CI=1 pnpm vitest run tests/unit/product-design-baseline.test.ts tests/integration/product-design-seed-baseline.test.ts` (vitest 5 has no `--ci` flag; `CI=1` stops it writing snapshots)
 Expected: PASS, no snapshot written or updated.
 
 - [ ] **Step 5: Commit**
