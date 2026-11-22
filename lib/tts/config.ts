@@ -1,5 +1,16 @@
 // Imports nothing heavy, so the CLI bundle can read it.
 export const TTS_PROVIDERS = ["openai_compatible", "gemini", "elevenlabs", "fake"] as const;
+// Every operator variable this module reads, checked against .env.example and
+// docs/self-hosting.md by tests/unit/env-inventory.test.ts.
+export const ENV_NAMES = [
+  "TTS_PROVIDER",
+  "TTS_BASE_URL",
+  "TTS_API_KEY",
+  "TTS_MODEL",
+  "GEMINI_API_KEY",
+  "ELEVENLABS_API_KEY",
+] as const;
+
 export type TtsProvider = (typeof TTS_PROVIDERS)[number];
 
 export type TtsConfig = { provider: TtsProvider; model: string; baseUrl: string | null; apiKey: string | null };

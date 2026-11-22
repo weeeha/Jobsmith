@@ -1,0 +1,47 @@
+This is a local integration base (branch `build/integration-all` and the branches stacked on it) and is never to be pushed.
+
+# Decisions and postponed: hosted onward
+
+Worktree `.claude/worktrees/all-in`. Port 3600, database `jobsmith_all_in_e2e` (see "Environment"). Unit and integration tests use PGlite.
+
+## Environment
+
+- Own install in the worktree (`pnpm install --frozen-lockfile`).
+- Dev and e2e port: 3600. Test database: `jobsmith_all_in_e2e` on the colima Postgres at localhost:5432, created only when the first end-to-end run needs it.
+
+## Base: merge conflicts and their resolutions
+
+Base is `build/core-plus-compare` (`51a8e64`), then `build/selfhost-m35`, then `build/mcp-m30`, one merge commit each.
+
+### Merge of build/selfhost-m35 (`b690090`)
+
+- `.gitignore`, `next.config.ts`, `docs/superpowers/plans/2026-11-21-decisions-side-lanes.md`: kept both sides.
+- `playwright.config.ts`: kept the core-stack project list and added `health` to the three `testMatch` lists that selfhost changed.
+- `proxy.ts`: kept the core-stack matcher (manifest, sw.js, icons, offline) and added `api/health(?:/|$)`.
+- `tests/unit/next-config.test.ts`: both files held a different test suite; one file now holds both (the selfhost standalone tests and the Prep header and build id tests).
+
+### Merge of build/mcp-m30
+
+- M30 split `lib/bridge/handlers.ts` into `auth.ts`, `log.ts`, `context-load.ts`, `push.ts`, `events.ts`. Took the M30 split and put Prep's and Packs' additions back into it:
+  - `BridgeDeps` (now in `auth.ts`) gained the optional `audio` field; `handlers.ts` re-exports `authenticate`, `logBridgeError` and `BridgeDeps`, and exports `isValidSlugShape`, because `audio-handlers.ts` imports them from there.
+  - `context-load.ts` now loads prep, library and the active pack for the context document, as the old inline code did.
+  - `deps.ts` sets both `appUrl` and `audio`.
+- `lib/bridge/wire.ts`, `lib/db/scoped/event.ts`, `cli/src/args.ts`, `cli/src/main.ts`, `tests/unit/cli-args.test.ts`, `tests/helpers/bridge-fetch.ts`: kept both sides (audio and mcp).
+- `playwright.config.ts`: added `mcp` to the chromium and webkit lists.
+- No migration came from M30, so none was regenerated and `event_kind_check` is unchanged.
+- Six M30 integration tests called `defaultStages()` without the vocabulary argument that Packs added; they now pass `productDesignVocab()`.
+
+### Fixes the merged base needed (not conflicts)
+
+- `playwright.config.ts` `webServer`: core-stack had `PERF_RUN`, selfhost had `E2E_EXTERNAL_SERVER=1`; the condition now accepts either (selfhost's workflow test failed otherwise).
+- `lib/tts/config.ts` and `lib/storage/config.ts` export `ENV_NAMES`, which selfhost's env inventory test requires of every parser module; the names were already in `.env.example` and `docs/self-hosting.md`.
+- `proxy.ts` matcher also excludes `icon.svg` and `apple-icon.png`, which selfhost's no-session route table says must answer without a session.
+- `README.md`: the "arrives with the self-hosting milestone" note is gone now that the guide exists.
+
+### Base checks (run by the build session)
+
+`pnpm typecheck` clean, `pnpm lint` clean, `pnpm test`: 366 files passed, 3 skipped; 3093 tests passed, 14 skipped.
+
+## Decisions
+
+## Postponed

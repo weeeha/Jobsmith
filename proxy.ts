@@ -51,6 +51,6 @@ export const config = {
   // and offline. The `$` anchors keep near-miss paths such as /swx.js or
   // /offline-notes behind the proxy.
   matcher: [
-    "/((?!_next/static|_next/image|favicon.ico|api/bridge/|manifest\\.webmanifest$|sw\\.js$|icons/|offline$|api/health(?:/|$)).*)",
+    "/((?!_next/static|_next/image|favicon.ico|api/bridge/|manifest\\.webmanifest$|sw\\.js$|icons/|icon\\.svg$|apple-icon\\.png$|offline$|api/health(?:/|$)).*)",
   ],
 };

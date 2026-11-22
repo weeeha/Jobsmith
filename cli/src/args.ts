@@ -7,6 +7,7 @@ export type Command =
   | { name: "pull"; slug: string; out: string | null }
   | { name: "push"; slug: string; dir: string | null; prefix: string | null; dryRun: boolean }
   | { name: "audio"; slug: string; ttsUrl: string | null; voiceInterviewer: string | null; voiceCandidate: string | null }
+  | { name: "mcp"; allowEnvToken: boolean }
   | { name: "help" }
   | { name: "version" };
 
@@ -19,6 +20,7 @@ export const USAGE = `Usage: jobsmith <command> [options]
                                   Push <prefix>-*.md files as documents
   audio <slug> [--tts-url <base>] [--voice-interviewer <v>] [--voice-candidate <v>]
                                   Make the missing audio clips on this computer and upload them
+  mcp [--allow-env-token]         Relay an MCP client on standard input and output to the Jobsmith server
 `;
 
 export function parseCommand(argv: string[]): { ok: true; command: Command } | { ok: false; message: string } {
@@ -44,6 +46,7 @@ export function parseCommand(argv: string[]): { ok: true; command: Command } | {
         "tts-url": { type: "string" },
         "voice-interviewer": { type: "string" },
         "voice-candidate": { type: "string" },
+        "allow-env-token": { type: "boolean" },
         help: { type: "boolean" },
         version: { type: "boolean" },
       },
@@ -74,6 +77,11 @@ export function parseCommand(argv: string[]): { ok: true; command: Command } | {
       }
       case "list":
         return { ok: true, command: { name: "list" } };
+      case "mcp":
+        if (rest.length > 0) {
+          return { ok: false, message: USAGE };
+        }
+        return { ok: true, command: { name: "mcp", allowEnvToken: values["allow-env-token"] ?? false } };
       case "pull": {
         const slug = rest[0];
         if (!slug) {

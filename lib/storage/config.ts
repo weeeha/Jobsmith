@@ -1,3 +1,17 @@
+// Every operator variable this module reads, checked against .env.example and
+// docs/self-hosting.md by tests/unit/env-inventory.test.ts.
+export const ENV_NAMES = [
+  "STORAGE_PROVIDER",
+  "STORAGE_LOCAL_DIR",
+  "S3_ENDPOINT",
+  "S3_REGION",
+  "S3_BUCKET",
+  "S3_ACCESS_KEY_ID",
+  "S3_SECRET_ACCESS_KEY",
+  "S3_FORCE_PATH_STYLE",
+  "BLOB_READ_WRITE_TOKEN",
+] as const;
+
 export type StorageConfig =
   | { provider: "local"; dir: string }
   | { provider: "memory" }

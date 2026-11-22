@@ -131,4 +131,10 @@ describe("parseCommand", () => {
   it("the usage text lists audio", () => {
     expect(USAGE).toContain("audio <slug> [--tts-url <base>] [--voice-interviewer <v>] [--voice-candidate <v>]");
   });
+
+  it("parses 'mcp' and 'mcp --allow-env-token'; rejects 'mcp extra'", () => {
+    expect(parseCommand(["mcp"])).toEqual({ ok: true, command: { name: "mcp", allowEnvToken: false } });
+    expect(parseCommand(["mcp", "--allow-env-token"])).toEqual({ ok: true, command: { name: "mcp", allowEnvToken: true } });
+    expect(parseCommand(["mcp", "extra"])).toEqual({ ok: false, message: USAGE });
+  });
 });
