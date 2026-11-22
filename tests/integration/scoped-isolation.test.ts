@@ -604,6 +604,24 @@ const cases: Case[] = [
       expect(await b.event.listSentDocumentKinds()).toEqual([]);
     },
   },
+  {
+    name: "generation getById, update and clearOutput cannot reach A's row from B",
+    run: async (a, b, ids) => {
+      const row = await a.generation.insert({
+        task: "fit_brief",
+        opportunityId: ids.opportunityId,
+        output: { text: "draft" },
+        userId: b.userId,
+      } as never);
+      expect(row.userId).toBe(a.userId);
+      expect(await b.generation.getById(row.id)).toBeNull();
+      expect(await b.generation.update(row.id, { status: "failed" })).toBeNull();
+      expect(await b.generation.clearOutput(row.id)).toBe(false);
+      const still = await a.generation.getById(row.id);
+      expect(still?.status).toBe("running");
+      expect(still?.output).toEqual({ text: "draft" });
+    },
+  },
 ];
 
 describe("scoped tenant isolation", () => {

@@ -14,6 +14,7 @@ import { prepSessionQueries } from "./prep-session";
 import { libraryItemQueries } from "./library-item";
 import { assetQueries } from "./asset";
 import { ttsSegmentQueries } from "./tts-segment";
+import { generationQueries } from "./generation";
 import { getDb } from "../client";
 
 export * from "./strip";
@@ -32,6 +33,7 @@ export * from "./prep-session";
 export * from "./library-item";
 export * from "./asset";
 export * from "./tts-segment";
+export * from "./generation";
 
 // Declared explicitly rather than as `ReturnType<typeof scoped>`. That
 // inferred form is circular: `scoped`'s own `transaction` method takes a
@@ -64,6 +66,7 @@ export type Scoped = {
   libraryItem: ReturnType<typeof libraryItemQueries>;
   asset: ReturnType<typeof assetQueries>;
   ttsSegment: ReturnType<typeof ttsSegmentQueries>;
+  generation: ReturnType<typeof generationQueries>;
 };
 
 export function scoped(db: Db, userId: string): Scoped {
@@ -87,6 +90,7 @@ export function scoped(db: Db, userId: string): Scoped {
     libraryItem: libraryItemQueries(db, userId),
     asset: assetQueries(db, userId),
     ttsSegment: ttsSegmentQueries(db, userId),
+    generation: generationQueries(db, userId),
   };
 }
 

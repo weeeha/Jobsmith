@@ -21,6 +21,9 @@ export const profile = pgTable("profile", {
   termsVersion: text("terms_version"),
   termsAcceptedAt: timestamp("terms_accepted_at", { withTimezone: true }),
   lastSeenOn: date("last_seen_on", { mode: "string" }),
+  // Null until the user saves or skips the welcome page; existing rows are
+  // backfilled to the migration time so nobody is walked through it late.
+  onboardedAt: timestamp("onboarded_at", { withTimezone: true }),
   createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
   updatedAt: timestamp("updated_at", { withTimezone: true }).defaultNow().notNull(),
 },

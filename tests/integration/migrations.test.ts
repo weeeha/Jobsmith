@@ -1,5 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { makeTestDb, createTestUser } from "../helpers/db";
+import fs from "node:fs";
+import path from "node:path";
 import * as schema from "@/lib/db/schema";
 
 describe("migrations", () => {
@@ -127,5 +129,42 @@ describe("migrations", () => {
         await close();
       }
     });
+  });
+
+  it("profile.onboarded_at is nullable timestamptz and the migration backfills existing rows", async () => {
+    const { client, close } = await makeTestDb();
+    try {
+      const { rows } = await client.query<{ is_nullable: string; data_type: string }>(
+        `SELECT is_nullable, data_type FROM information_schema.columns
+         WHERE table_schema = 'public' AND table_name = 'profile' AND column_name = 'onboarded_at'`,
+      );
+      expect(rows).toEqual([{ is_nullable: "YES", data_type: "timestamp with time zone" }]);
+    } finally {
+      await close();
+    }
+    const dir = path.resolve(__dirname, "../../lib/db/migrations");
+    const file = fs.readdirSync(dir).find((f) => fs.readFileSync(path.join(dir, f), "utf8").includes('ADD COLUMN "onboarded_at"'));
+    expect(file).toBeDefined();
+    const sql = fs.readFileSync(path.join(dir, file!), "utf8");
+    expect(sql.indexOf('UPDATE "profile" SET "onboarded_at"')).toBeGreaterThan(
+      sql.indexOf('ADD COLUMN "onboarded_at"'),
+    );
+  });
+
+  it("generation rejects an unknown task, status or runner", async () => {
+    const { db, close } = await makeTestDb();
+    try {
+      const user = await createTestUser(db, "gen-check@example.com");
+      const base = { userId: user.id, task: "fit_brief", status: "running", runner: "app" };
+      await expect(db.insert(schema.generation).values({ ...base, task: "bogus" } as never)).rejects.toThrow();
+      await expect(db.insert(schema.generation).values({ ...base, status: "bogus" } as never)).rejects.toThrow();
+      await expect(db.insert(schema.generation).values({ ...base, runner: "x" } as never)).rejects.toThrow();
+      const [ok] = await db.insert(schema.generation).values(base as never).returning();
+      expect(ok.credits).toBe(0);
+      expect(ok.warnings).toEqual([]);
+      expect(ok.inputs).toEqual({});
+    } finally {
+      await close();
+    }
   });
 });

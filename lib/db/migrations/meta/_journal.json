@@ -71,6 +71,13 @@
       "when": 1795386022753,
       "tag": "0009_wet_rockslide",
       "breakpoints": true
+    },
+    {
+      "idx": 10,
+      "version": "7",
+      "when": 1795387959398,
+      "tag": "0010_uneven_quicksilver",
+      "breakpoints": true
     }
   ]
 }

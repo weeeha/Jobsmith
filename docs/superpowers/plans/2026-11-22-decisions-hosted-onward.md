@@ -72,6 +72,9 @@ Base is `build/core-plus-compare` (`51a8e64`), then `build/selfhost-m35`, then `
 - Task 14: the tick route answers GET as well as POST, because Vercel's scheduler calls a cron path with GET and the bearer header; both run the same handler. `scripts/tick.ts` (`pnpm jobs:tick`) only posts to `APP_URL/api/jobs/tick` and is not added to the image's bundled commands (a Widen test says the image `tick` command belongs to the scheduler). Unverified accounts are deleted after 7 days with no farewell mail, because the address was never proven. A job stuck in `deleting` or `verifying` is retried like a failed one.
 - Task 15: the hosted suite takes its port and database from `HOSTED_E2E_PORT` (default 3100) and `HOSTED_E2E_DATABASE` (default jobsmith_hosted), so this tree can use 3600 and jobsmith_all_in_e2e. It has an added `first-run.spec.ts` (the plan lists only three specs) that creates the owner through /setup. The account made at /setup accepts the current terms at creation (hosted only), so the owner is not stopped by the terms dialog. The CI `build` job runs `pnpm test` with `HOSTED` set to an empty string rather than a second vitest run.
 
+### Hosted M12 (Onboarding)
+- Task 16: migration is `0010_uneven_quicksilver.sql`, with the `UPDATE "profile" SET "onboarded_at" = now()` backfill appended by hand after the ADD COLUMN. `generation` foreign keys are plain single-column references (opportunity cascade; stage, artifact and retry_of set null), because a composite key with `set null` would also null `user_id`. The scoped helpers filter by `user_id` and `startGeneration` (M13) checks the opportunity belongs to the caller.
+
 ## Postponed
 
 ### Hosted M11 (Accounts)
@@ -82,3 +85,6 @@ Base is `build/core-plus-compare` (`51a8e64`), then `build/selfhost-m35`, then `
 - Task 9: privacy and terms text needs the owner's or a lawyer's review before launch; `TERMS_VERSION` ("2026-11-21") is a placeholder effective date; plan names and prices in the terms are placeholders.
 - Task 15: the hosted Playwright suite (`pnpm test:e2e:hosted`) is written but was not run (the dispatch says no Playwright); it is unverified in Chromium, WebKit and the phone project. The preview check (a real mailbox on a Vercel preview, Chrome and Safari, the deletion job read as verified) needs a Resend account, a verified sending domain and a preview environment with the hosted variables.
 - Task 15: axe on the terms dialog and the new signed-out routes is written into the hosted specs and not run. The three new routes are in `tests/e2e/routes.ts` with `requiresFlag: "HOSTED"`, so the unhosted sweep skips them.
+
+### Hosted M12 (Onboarding)
+- Task 16: none.
