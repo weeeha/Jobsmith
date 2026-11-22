@@ -132,3 +132,13 @@
 
 ### Postponed (task 44)
 - M36 Task 44: `SOURCE_URL` in `ENV_NAMES` and in the self-hosting guide table (Task 27 of milestone 34).
+
+### Decisions (task 45)
+- M36 Task 45: the single-writer list is a table in `CONTRIBUTING.md` with all 18 modules from spec 5.14, plus a line that some paths arrive with later milestones.
+- M36 Task 45: the allowed-licence test reads `scripts/licenses-allowlist.json`, so the doc and the check cannot drift; `CONTRIBUTING.md` names the check as `pnpm check:licenses`.
+- M36 Task 45: `set-project-email.mjs` skips files that do not exist yet (`CODE_OF_CONDUCT.md`, `SECURITY.md` until Task 47) and says which; the marker count check for Task 52 is not written yet.
+- M36 Task 45: root files (`CONTRIBUTING.md`, `MAINTAINERS.md`, templates) are outside `check:copy`'s scan roots; the unit test runs `checkCopy` on them directly. Roots were not widened because Task 41 fixed them.
+- M36 Task 45: `role-pack.yml` and `bug.yml` add labels (`role-pack`, `bug`, `enhancement`); GitHub skips labels that do not exist.
+
+### Postponed (task 45)
+- M36 Task 45: `PROJECT_EMAIL_NOT_SET` appears in `CONTRIBUTING.md`, `MAINTAINERS.md` and `.github/ISSUE_TEMPLATE/config.yml` (a `mailto:` contact link); the owner runs `node scripts/set-project-email.mjs <address>` (README item 5). The `packs:check --repo` and `CLA.md` references name files from other milestones and the CLA task.

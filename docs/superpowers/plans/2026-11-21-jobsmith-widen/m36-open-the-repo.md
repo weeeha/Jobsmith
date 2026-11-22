@@ -248,7 +248,7 @@ git commit -m "feat(license): AGPL source link on the sign-in page and in Settin
 ```ts
 it("CONTRIBUTING.md names every check command: pnpm typecheck, lint, check:tokens, check:copy, check:licenses, test, test:e2e")
 it("CONTRIBUTING.md lists the allowed licenses exactly and the refused ones")                 // against scripts/licenses-allowlist.json
-it("CONTRIBUTING.md lists all 18 single-writer modules")
+it("CONTRIBUTING.md lists all 18 single-writer modules")                           // a table; modules from later milestones are listed with a note that some paths do not exist in every branch
 it("CONTRIBUTING.md says about 400 changed lines and names the CLA and CHANGELOG")
 it("bug.yml has the required checkbox 'I removed company names, people and document text'")
 it("config.yml sets blank_issues_enabled false and links SECURITY.md")
@@ -267,7 +267,7 @@ Expected: FAIL.
 
 - [ ] **Step 3: Write the files**
 
-Follow the writing rules (no dashes, no exclamation marks). Issue form `type` values follow GitHub's issue-forms syntax; check it against GitHub's current docs and record the page.
+Follow the writing rules (no dashes, no exclamation marks). Issue form `type` values follow GitHub's issue-forms syntax; checked 2026-11-22 against https://docs.github.com/en/communities/using-templates-to-encourage-useful-issues-and-pull-requests/syntax-for-issue-forms (top-level `name`, `description`, `body`, optional `title` and `labels`; body types `markdown`, `textarea`, `input`, `dropdown`, `checkboxes`, `upload`; a checkbox option takes `required: true`).
 
 - [ ] **Step 4: Run the tests**
 
