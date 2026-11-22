@@ -43,3 +43,10 @@ export function signInRateLimitRule(
       : Math.max(configured, MIN_SIGNIN_MAX_PER_MINUTE_WITHOUT_CLIENT_ADDRESS),
   };
 }
+
+// Hosted sign-up: 3 per hour per client address. Requests the limiter cannot
+// tie to one client share a bucket, which gets a higher ceiling for the same
+// reason as the sign-in rule above.
+export function signUpRateLimitRule(hasClientAddress: boolean): { window: number; max: number } {
+  return { window: 3600, max: hasClientAddress ? 3 : 20 };
+}

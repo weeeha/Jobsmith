@@ -52,9 +52,12 @@ Base is `build/core-plus-compare` (`51a8e64`), then `build/selfhost-m35`, then `
 - Task 2: no scoped `getByEmailKey`. The one-live-account check reads across users, so it lives in `lib/auth/hosted-signup.ts` (Task 6) against the table, not in a scoped helper. `profile.upsert` now drops the four hosted columns; `setEmailKey`, `acceptTerms` and `touchLastSeen` are their only writers.
 - Task 3: fake outbox files are named with the ISO time with `:` and `.` turned into `-` (colons break some file systems) and a strictly increasing millisecond, so file order equals send order. `EMAIL_FAKE_DIR` stays out of `ENV_NAMES` (it is on the inventory's NOT_OPERATOR list).
 - Task 4: versions pinned exactly: nodemailer 10.6.1, resend 6.39.0, @types/nodemailer 8.0.2. The installed `resend` types have no per-message tracking option (open_tracking and click_tracking exist only on the Domain type), so tracking is a domain setting: templates carry plain links only.
+- Task 5: `lib/auth/disposable-domains.txt` is a marked placeholder of 7 well-known throwaway domains, not the upstream list. `scripts/refresh-disposable.ts` refuses to overwrite with fewer than 1000 domains.
+- Task 5: `takeToken` increments on every call, including refused ones, and answers `count <= max`; the window start does not move on a refusal, so a client that keeps hammering cannot extend its own block.
 
 ## Postponed
 
 ### Hosted M11 (Accounts)
 - Task 1: none.
 - Task 4: live email check (`tests/integration/email-live.test.ts`, runs with JOBSMITH_LIVE_EMAIL=1 and EMAIL_LIVE_TO) needs a Resend account with a verified domain, or an SMTP server. The launch checklist (M15 Task 58) must say: turn off open and click tracking for the sending domain in Resend.
+- Task 5: the real CC0 `disposable-email-domains` list needs fetching with network access: run `pnpm refresh:disposable` once and commit the result. Until then only the 7 placeholder domains are blocked.
