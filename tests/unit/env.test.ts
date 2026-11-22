@@ -230,3 +230,35 @@ describe("parseEnv: TTS", () => {
     );
   });
 });
+
+describe("parseEnv hosted switch", () => {
+  it("leaves the hosted fields empty when HOSTED is unset", () => {
+    const env = parseEnv(validSource);
+    expect(env.HOSTED).toBeNull();
+    expect(env.CRON_SECRET).toBeUndefined();
+    expect(env.BILLING).toBeNull();
+  });
+
+  it("names every missing hosted variable in one error on a strict boot", () => {
+    try {
+      parseEnv({ ...validSource, NODE_ENV: "production", HOSTED: "true" });
+      throw new Error("expected a throw");
+    } catch (error) {
+      expect(error).toBeInstanceOf(EnvError);
+      const message = (error as Error).message;
+      for (const name of ["EMAIL_PROVIDER", "CRON_SECRET", "LEGAL_HOSTING", "ADMIN_EMAILS"]) {
+        expect(message).toContain(name);
+      }
+    }
+  });
+
+  it("refuses HOSTED together with DEMO_MODE", () => {
+    expect(() => parseEnv({ ...validSource, NODE_ENV: "test", HOSTED: "true", DEMO_MODE: "true" })).toThrow(
+      /DEMO_MODE/,
+    );
+  });
+
+  it("rejects an unknown BILLING_PROVIDER", () => {
+    expect(() => parseEnv({ ...validSource, BILLING_PROVIDER: "paypal" })).toThrow(/BILLING_PROVIDER/);
+  });
+});

@@ -2,6 +2,13 @@ import { z } from "zod";
 import { parseAiConfig, type AiConfig } from "@/lib/ai/config";
 import { parseTtsConfig, type TtsConfig } from "@/lib/tts/config";
 import { parseStorageConfig, type StorageConfig } from "@/lib/storage/config";
+import {
+  missingForHostedBoot,
+  parseBillingProvider,
+  parseHostedConfig,
+  type BillingProviderName,
+  type HostedConfig,
+} from "@/lib/hosted/config";
 
 const rawEnvSchema = z.object({
   DATABASE_URL: z.string().min(1),
@@ -43,6 +50,8 @@ export const ENV_NAMES = [
   "SETUP_TOKEN",
   "ALLOW_SIGNUP",
   "DEMO_MODE",
+  "CRON_SECRET",
+  "EMAIL_PROVIDER",
 ] as const;
 
 export type Env = {
@@ -57,6 +66,12 @@ export type Env = {
   AI: AiConfig | null;
   STORAGE: StorageConfig;
   TTS: TtsConfig | null;
+  // null unless HOSTED=true (lib/hosted/config.ts).
+  HOSTED: HostedConfig | null;
+  CRON_SECRET: string | undefined;
+  // Only the provider name until lib/email/config.ts parses the rest.
+  EMAIL: { provider: string } | null;
+  BILLING: BillingProviderName | null;
 };
 
 export class EnvError extends Error {
@@ -98,8 +113,18 @@ export function parseEnv(source: Record<string, string | undefined>): Env {
   const aiResult = parseAiConfig(source);
   const storageResult = parseStorageConfig(source);
   const ttsResult = parseTtsConfig(source);
+  const hostedResult = parseHostedConfig(source);
+  const billingResult = parseBillingProvider(source);
 
-  if (!result.success || !urlResult?.success || !aiResult.ok || !storageResult.ok || !ttsResult.ok) {
+  if (
+    !result.success ||
+    !urlResult?.success ||
+    !aiResult.ok ||
+    !storageResult.ok ||
+    !ttsResult.ok ||
+    !hostedResult.ok ||
+    !billingResult.ok
+  ) {
     const names = new Set<string>();
     if (!result.success) {
       for (const issue of result.error.issues) names.add(issue.path.join("."));
@@ -114,7 +139,21 @@ export function parseEnv(source: Record<string, string | undefined>): Env {
     if (!ttsResult.ok) {
       for (const name of ttsResult.invalid) names.add(name);
     }
+    if (!hostedResult.ok) {
+      for (const name of hostedResult.invalid) names.add(name);
+    }
+    if (!billingResult.ok) {
+      for (const name of billingResult.invalid) names.add(name);
+    }
     throw new EnvError(`Invalid environment variables: ${[...names].join(", ")}`);
+  }
+
+  if (hostedResult.config) {
+    // A hosted boot names every missing variable at once.
+    const missing = missingForHostedBoot(source, hostedResult.config);
+    if (missing.length > 0) {
+      throw new EnvError(`Invalid environment variables: ${missing.join(", ")}`);
+    }
   }
 
   return {
@@ -129,6 +168,10 @@ export function parseEnv(source: Record<string, string | undefined>): Env {
     AI: aiResult.config,
     STORAGE: storageResult.config,
     TTS: ttsResult.config,
+    HOSTED: hostedResult.config,
+    CRON_SECRET: hostedResult.config?.cronSecret ?? (source.CRON_SECRET?.trim() || undefined),
+    EMAIL: source.EMAIL_PROVIDER?.trim() ? { provider: source.EMAIL_PROVIDER.trim() } : null,
+    BILLING: billingResult.provider,
   };
 }
 
