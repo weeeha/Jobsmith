@@ -16,11 +16,10 @@ import { moveAction, closeAction } from "@/app/(app)/board/actions";
 import { applyMove, removeCard } from "@/lib/board/optimistic";
 import { actionFailureMessage } from "@/lib/board/messages";
 import { daysInStage } from "@/lib/board/days";
-import { columnTitle } from "@/lib/pipeline/labels";
 import { focusCardButton, focusGroupCardOrFallback } from "@/lib/dom/board-focus";
 import { correctFocusOnceLost } from "@/lib/dom/focus";
-import { STAGE_KINDS, type StageKind } from "@/lib/pipeline/kinds";
-import type { StageVocabulary } from "@/lib/packs/vocabulary";
+import type { StageKind } from "@/lib/pipeline/kinds";
+import { boardColumns, columnFor, labelFor, type StageVocabulary } from "@/lib/packs/vocabulary";
 import type { BoardCard } from "@/lib/db/scoped";
 import type { CardFit } from "@/lib/fit/board";
 import { CardFitChips, hasCardFitChips } from "@/components/fit/fit-chips";
@@ -35,12 +34,6 @@ import type { ClosedReason } from "@/lib/pipeline/values";
  * lib/board/optimistic.ts.
  */
 type OptimisticAction = { type: "move"; id: string; toKind: StageKind } | { type: "remove"; id: string };
-
-function defaultLabelFor(kind: StageKind): string {
-  const entry = STAGE_KINDS.find((s) => s.kind === kind);
-  if (!entry) throw new Error(`Unknown stage kind: ${kind}`);
-  return entry.defaultLabel;
-}
 
 function daysLabel(days: number): string {
   if (days === 0) return "Today";
@@ -122,7 +115,7 @@ export function PhoneBoard({
           toast.error(actionFailureMessage("move", card, result.code));
           return;
         }
-        announce(`Moved ${card.roleTitle} at ${card.companyName} to ${columnTitle(result.data.to.kind)}.`);
+        announce(`Moved ${card.roleTitle} at ${card.companyName} to ${columnFor(vocabulary, result.data.to.kind)}.`);
         // The sheet already tried to return focus to the "Move to" button
         // that opened it (Sheet's own default), but that button belonged to
         // this card's row in its OLD group, which unmounted the instant the
@@ -212,10 +205,13 @@ export function PhoneBoard({
               Add job
             </Button>
           </div>
-          {STAGE_KINDS.map((stage) => {
-            const stageCards = optimisticCards.filter((card) => card.stage.kind === stage.kind);
+          {boardColumns(
+            vocabulary,
+            optimisticCards.map((card) => card.stage.kind),
+          ).map((kind) => {
+            const stageCards = optimisticCards.filter((card) => card.stage.kind === kind);
             if (stageCards.length === 0) return null;
-            const title = columnTitle(stage.kind);
+            const title = columnFor(vocabulary, kind);
             return (
               // data-group-kind: lib/dom/board-focus.ts's
               // focusGroupCardOrFallback reads this group's live contents
@@ -224,7 +220,7 @@ export function PhoneBoard({
               // empty (the check above), unlike the desktop board's own
               // column, which stays mounted as an empty rail - that
               // fallback function accounts for the difference.
-              <section key={stage.kind} data-group-kind={stage.kind}>
+              <section key={kind} data-group-kind={kind}>
                 <div className="flex items-center gap-2">
                   <h2 className="text-sm font-medium">{title}</h2>
                   <span className="text-xs tabular-nums opacity-70">{stageCards.length}</span>
@@ -232,7 +228,7 @@ export function PhoneBoard({
                 <ul className="mt-2 flex flex-col gap-2">
                   {stageCards.map((card) => {
                     const days = daysInStage(card.stage.enteredAt, now);
-                    const showStageLabel = card.stage.label !== defaultLabelFor(card.stage.kind);
+                    const showStageLabel = card.stage.label !== labelFor(vocabulary, card.stage.kind);
                     const fit = fits[card.id];
                     const hasChips = (fit !== undefined && hasCardFitChips(fit)) || showStageLabel || days !== null;
                     return (
@@ -291,6 +287,7 @@ export function PhoneBoard({
         </div>
       )}
       <MoveSheet
+        vocabulary={vocabulary}
         card={moveSheetCard}
         onOpenChange={(open) => {
           if (!open) setMoveSheetCardId(null);
@@ -319,7 +316,7 @@ export function PhoneBoard({
           mid-submission is the exact bug board.tsx's own comment documents
           - one call site at a fixed position keeps this instance mounted
           across that transition, so its state survives. */}
-      <AddJobDialog open={addOpen} onOpenChange={setAddOpen} companyNames={companyNames} />
+      <AddJobDialog open={addOpen} onOpenChange={setAddOpen} companyNames={companyNames} vocabulary={vocabulary} />
     </div>
   );
 }

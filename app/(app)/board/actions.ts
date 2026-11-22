@@ -6,7 +6,7 @@ import { requireUser } from "@/lib/auth/session";
 import { scopedFor, type Scoped } from "@/lib/db/scoped";
 import { moveOpportunity } from "@/lib/pipeline/move";
 import { closeOpportunity, reopenOpportunity } from "@/lib/pipeline/close";
-import { STAGE_KINDS, type StageKind } from "@/lib/pipeline/kinds";
+import { STAGE_KIND_LIST, type StageKind } from "@/lib/pipeline/kinds";
 import type { MoveTarget, MoveError } from "@/lib/pipeline/rules";
 import type { ClosedReason } from "@/lib/pipeline/values";
 import { fail, type Result } from "@/lib/result";
@@ -84,7 +84,7 @@ export async function reopenAction(opportunityId: string): Promise<Result<null, 
 }
 
 function isStageKind(value: string): value is StageKind {
-  return STAGE_KINDS.some((entry) => entry.kind === value);
+  return (STAGE_KIND_LIST as readonly string[]).includes(value);
 }
 
 export async function addJobAction(_prev: AddJobState, formData: FormData): Promise<AddJobState> {

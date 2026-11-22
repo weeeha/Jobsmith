@@ -4,6 +4,7 @@ import { act, fireEvent, render, screen, within } from "@testing-library/react";
 import { LiveAnnouncerProvider } from "@/components/live-announcer";
 import { addJobAction } from "@/app/(app)/board/actions";
 import { AddJobDialog } from "@/components/board/add-job-dialog";
+import { productDesignVocab } from "../helpers/packs";
 
 // This repo has no @testing-library/jest-dom (confirmed: grepping every
 // existing tests/unit/*.test.tsx for toBeInTheDocument/toHaveFocus/
@@ -26,7 +27,7 @@ async function renderDialog() {
   const onOpenChange = vi.fn();
   render(
     <LiveAnnouncerProvider>
-      <AddJobDialog open onOpenChange={onOpenChange} companyNames={["Northwind Traders"]} />
+      <AddJobDialog open onOpenChange={onOpenChange} companyNames={["Northwind Traders"]} vocabulary={productDesignVocab()} />
     </LiveAnnouncerProvider>,
   );
   const dialog = screen.getByRole("dialog", { name: "Add a job" });

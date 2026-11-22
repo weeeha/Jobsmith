@@ -233,6 +233,9 @@
 
 - M33 Task 8: `Board`, `PhoneBoard` and `JobCard` gained their required `vocabulary` prop here, not in Task 9, because `keyToAction` and `applyMove` now need it and the typecheck must stay green; Task 9 uses the same prop for titles, chips and menus.
 
+- M33 Task 9: the Move to menu and phone sheet list visible kinds only, so a card sitting in a hidden column has no disabled entry for its own column; the plan's "visible kinds only" was followed.
+- M33 Task 9: the board's keyboard help text (`screenReaderInstructions`) now counts the visible kinds instead of saying 1 through 7.
+
 ### Postponed
 
 - M33 Task 2: the migration was run on PGlite only; applying it to the Postgres in the `jobsmith-core-stack` container is left to the first `pnpm db:migrate` there.

@@ -5,12 +5,12 @@ import { useDroppable } from "@dnd-kit/core";
 
 import { cn } from "@/lib/utils";
 import { KanbanColumn } from "@/components/super-ai/kanban-column";
-import { columnTitle } from "@/lib/pipeline/labels";
 import type { StageKind } from "@/lib/pipeline/kinds";
 import type { BoardCard } from "@/lib/db/scoped";
 
 interface BoardColumnProps {
   kind: StageKind;
+  title: string;
   cards: BoardCard[];
   children: ReactNode;
 }
@@ -25,9 +25,8 @@ interface BoardColumnProps {
  * back, so a card being added or removed never remounts the drop target
  * mid-drag.
  */
-export function BoardColumn({ kind, cards, children }: BoardColumnProps) {
+export function BoardColumn({ kind, title, cards, children }: BoardColumnProps) {
   const { setNodeRef, isOver } = useDroppable({ id: kind });
-  const title = columnTitle(kind);
   const count = cards.length;
   const rail = count === 0 && !isOver;
 

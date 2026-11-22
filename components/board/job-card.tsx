@@ -10,9 +10,8 @@ import { MoveMenu } from "@/components/board/move-menu";
 import { CardFitChips, hasCardFitChips } from "@/components/fit/fit-chips";
 import { daysInStage } from "@/lib/board/days";
 import { keyToAction } from "@/lib/board/keys";
-import { STAGE_KINDS, type StageKind } from "@/lib/pipeline/kinds";
 import { cn } from "@/lib/utils";
-import type { StageVocabulary } from "@/lib/packs/vocabulary";
+import { labelFor, type StageVocabulary } from "@/lib/packs/vocabulary";
 import type { BoardCard } from "@/lib/db/scoped";
 import type { CardFit } from "@/lib/fit/board";
 import type { MoveTarget } from "@/lib/pipeline/rules";
@@ -26,12 +25,6 @@ interface JobCardProps {
   onMove: (target: MoveTarget) => void;
   onRequestClose: () => void;
   overlay?: boolean;
-}
-
-function defaultLabelFor(kind: StageKind): string {
-  const entry = STAGE_KINDS.find((s) => s.kind === kind);
-  if (!entry) throw new Error(`Unknown stage kind: ${kind}`);
-  return entry.defaultLabel;
 }
 
 function daysLabel(days: number): string {
@@ -66,7 +59,7 @@ export function JobCard({ card, fit, now, vocabulary, onMove, onRequestClose, ov
   }
 
   const days = daysInStage(card.stage.enteredAt, now);
-  const showStageLabel = card.stage.label !== defaultLabelFor(card.stage.kind);
+  const showStageLabel = card.stage.label !== labelFor(vocabulary, card.stage.kind);
   const hasChips = (fit !== undefined && hasCardFitChips(fit)) || showStageLabel || days !== null;
 
   return (
@@ -107,7 +100,7 @@ export function JobCard({ card, fit, now, vocabulary, onMove, onRequestClose, ov
           <span className="block truncate font-medium">{card.roleTitle}</span>
           <span className="block truncate text-muted-foreground">at {card.companyName}</span>
         </Link>
-        <MoveMenu card={card} onMove={onMove} onRequestClose={onRequestClose} />
+        <MoveMenu card={card} vocabulary={vocabulary} onMove={onMove} onRequestClose={onRequestClose} />
       </div>
       {hasChips && (
         <div className="mt-2 flex flex-wrap items-center gap-1.5">

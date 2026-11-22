@@ -27,12 +27,11 @@ import { AddJobDialog } from "@/components/board/add-job-dialog";
 import { moveAction, closeAction } from "@/app/(app)/board/actions";
 import { applyMove, removeCard } from "@/lib/board/optimistic";
 import { actionFailureMessage } from "@/lib/board/messages";
-import { columnTitle } from "@/lib/pipeline/labels";
 import { focusCardLink, focusColumnCardOrRegion } from "@/lib/dom/board-focus";
 import { correctFocusOnceLost } from "@/lib/dom/focus";
-import { STAGE_KINDS, type StageKind } from "@/lib/pipeline/kinds";
+import type { StageKind } from "@/lib/pipeline/kinds";
 import { cn } from "@/lib/utils";
-import type { StageVocabulary } from "@/lib/packs/vocabulary";
+import { boardColumns, columnFor, visibleKinds, type StageVocabulary } from "@/lib/packs/vocabulary";
 import type { BoardCard } from "@/lib/db/scoped";
 import type { CardFit } from "@/lib/fit/board";
 import type { MoveTarget } from "@/lib/pipeline/rules";
@@ -67,10 +66,11 @@ const silentAnnouncements: Announcements = {
   onDragEnd: () => undefined,
   onDragCancel: () => undefined,
 };
-const screenReaderInstructions: ScreenReaderInstructions = {
-  draggable:
-    "To move this job, open its Move menu, or focus its title and press 1 through 7 to change its column, or C to close it. Dragging with a pointer also works.",
-};
+function screenReaderInstructionsFor(vocabulary: StageVocabulary): ScreenReaderInstructions {
+  return {
+    draggable: `To move this job, open its Move menu, or focus its title and press 1 through ${visibleKinds(vocabulary).length} to change its column, or C to close it. Dragging with a pointer also works.`,
+  };
+}
 
 export function BoardViewSwitch({ view }: { view: "active" | "closed" }) {
   const router = useRouter();
@@ -152,7 +152,7 @@ export function Board({
           toast.error(actionFailureMessage("move", card, result.code));
           return;
         }
-        announce(`Moved ${card.roleTitle} at ${card.companyName} to ${columnTitle(result.data.to.kind)}.`);
+        announce(`Moved ${card.roleTitle} at ${card.companyName} to ${columnFor(vocabulary, result.data.to.kind)}.`);
         // The moved card's old title link (or its Move menu trigger, itself
         // inside the same card) unmounted the instant the optimistic dispatch
         // above swapped it into its new column. correctFocusOnceLost, not a
@@ -291,7 +291,7 @@ export function Board({
           </div>
           <DndContext
             sensors={sensors}
-            accessibility={{ announcements: silentAnnouncements, screenReaderInstructions }}
+            accessibility={{ announcements: silentAnnouncements, screenReaderInstructions: screenReaderInstructionsFor(vocabulary) }}
             onDragStart={(event) => setActiveId(String(event.active.id))}
             onDragEnd={handleDragEnd}
             onDragCancel={() => setActiveId(null)}
@@ -301,10 +301,13 @@ export function Board({
               aria-label="Board columns"
               className="flex gap-4 overflow-x-auto focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
             >
-              {STAGE_KINDS.map((stage) => {
-                const columnCards = optimisticCards.filter((card) => card.stage.kind === stage.kind);
+              {boardColumns(
+                vocabulary,
+                optimisticCards.map((card) => card.stage.kind),
+              ).map((kind) => {
+                const columnCards = optimisticCards.filter((card) => card.stage.kind === kind);
                 return (
-                  <BoardColumn key={stage.kind} kind={stage.kind} cards={columnCards}>
+                  <BoardColumn key={kind} kind={kind} title={columnFor(vocabulary, kind)} cards={columnCards}>
                     {columnCards.map((card) => (
                       <JobCard
                         key={card.id}
@@ -347,7 +350,7 @@ export function Board({
           />
         </div>
       )}
-      <AddJobDialog open={addOpen} onOpenChange={setAddOpen} companyNames={companyNames} />
+      <AddJobDialog open={addOpen} onOpenChange={setAddOpen} companyNames={companyNames} vocabulary={vocabulary} />
     </>
   );
 }
