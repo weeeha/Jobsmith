@@ -19,6 +19,10 @@ export type Route = {
   needsBank?: boolean;
   /** Needs one library item (its id fills `[id]`). */
   needsLibraryItem?: boolean;
+  /** Needs a job document with two versions (the compare page of a job document). */
+  needsJobDocVersions?: boolean;
+  /** Needs a company document with two versions (its company id fills `[id]`). */
+  needsCompanyDocVersions?: boolean;
   /** Reachable without a session. */
   public?: boolean;
   /** Only exists with this env flag on (none today). */
@@ -45,6 +49,8 @@ export const ROUTES: Route[] = [
   { path: "/jobs/[slug]/drill", file: "app/(app)/jobs/[slug]/drill/page.tsx", needsJob: true, needsBank: true, query: `doc=${BANK_DOC}&n=3` },
   { path: "/jobs/[slug]/listen", file: "app/(app)/jobs/[slug]/listen/page.tsx", needsJob: true, needsBank: true, query: `doc=${BANK_DOC}` },
   { path: "/jobs/[slug]/quick-fire", file: "app/(app)/jobs/[slug]/quick-fire/page.tsx", needsJob: true, needsBank: true, query: `doc=${BANK_DOC}` },
+  { path: "/jobs/[slug]/compare", file: "app/(app)/jobs/[slug]/compare/page.tsx", needsJob: true, needsJobDocVersions: true },
+  { path: "/companies/[id]/compare", file: "app/(app)/companies/[id]/compare/page.tsx", needsCompanyDocVersions: true },
 ];
 
 /** Routes whose page file is missing (a flag-gated or later milestone's page): skipped by name. */

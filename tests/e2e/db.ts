@@ -20,6 +20,19 @@ function localPool(): Pool {
   return new Pool({ connectionString });
 }
 
+/** The company id of a job, for a page whose URL holds it but no link shows it. */
+export async function companyIdOfJob(slug: string): Promise<string> {
+  const pool = localPool();
+  try {
+    const result = await pool.query("select company_id from opportunity where slug = $1", [slug]);
+    const id = result.rows[0]?.company_id;
+    if (typeof id !== "string") throw new Error(`No job with slug ${slug}.`);
+    return id;
+  } finally {
+    await pool.end();
+  }
+}
+
 export async function deleteQuestionRows(slug: string): Promise<number> {
   const pool = localPool();
   try {
