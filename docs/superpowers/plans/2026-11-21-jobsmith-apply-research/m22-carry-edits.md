@@ -274,7 +274,7 @@ git commit -m "feat(artifacts): carry edits forward onto a newer version"
 ### Task 29: Carry panel and its actions
 
 **Files:**
-- Create: `components/compare/carry-panel.tsx`, `components/compare/conflict-card.tsx`, `app/(app)/jobs/[slug]/carry-actions.ts`, `app/(app)/companies/[id]/carry-actions.ts`
+- Create: `components/compare/carry-panel.tsx`, `components/compare/conflict-card.tsx`, `components/compare/carry-types.ts`, `lib/compare/carry-preview.ts`, `lib/compare/carry-input.ts`, `lib/compare/carry-href.ts` (stand-in until Milestone 21 Task 22), `app/(app)/jobs/[slug]/carry-actions.ts`, `app/(app)/companies/[id]/carry-actions.ts`
 - Test: `tests/unit/carry-panel.test.tsx`, `tests/integration/carry-actions.test.ts`
 
 **Interfaces:**
@@ -371,6 +371,8 @@ Expected: PASS
 git add components app lib tests
 git commit -m "feat(compare): offer to carry edits on the Documents tab and compare page"
 ```
+
+**Postponed until Milestone 21 merges (core-stack branch, 2026-11-22):** built and tested: `components/compare/carry-banner.tsx`, `lib/compare/carry-banner.ts` (`carryBannerFor`, same rule as `editedBaseOf`), `tests/unit/carry-offer.test.tsx`. Waiting for M21: wiring the banner into `components/job/tab-documents.tsx` (its link needs the compare route and `carryHref`), `carryHref` in `lib/compare/links.ts`, rendering `CarryPanel` in `compare-page.tsx` and both `/compare` pages, `tests/integration/carry-offer-model.test.ts`, swapping `carryBannerFor` for `editedBaseOf`.
 
 **Acceptance:**
 - Spec 5.4 second paragraph (when the offer appears, the exact Documents tab sentence), 5.3 (the notice becomes a link; Milestone 21 already linked it).

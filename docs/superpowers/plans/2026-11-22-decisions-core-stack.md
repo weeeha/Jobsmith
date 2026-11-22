@@ -77,3 +77,10 @@
 - M22 Task 29: `lib/compare/carry-href.ts` (`jobDocumentHref`, `companyDocumentHref`) stands in for Milestone 21 Task 22's `documentHrefForJob` and `documentHrefForCompany`. The company href is `/companies/<id>?doc=company:<key>`, a guess until `/companies/[id]` exists. After M21 merges: delete the file and switch both actions.
 - M22 Task 29: `app/(app)/companies/[id]/carry-actions.ts` sits in a folder with no page yet (M21 adds it).
 - M22 Task 29: the panel is not yet rendered anywhere; Task 30's compare page wiring waits for M21.
+
+### Decisions (task 30)
+- M22 Task 30: the banner is `components/compare/carry-banner.tsx` (a plain server-renderable component taking `href`), and its show rule is `lib/compare/carry-banner.ts` (`carryBannerFor`), which copies the `editedBaseOf` rule (latest version pushed or generated, the version before it edited). Both stand alone, so M21 touches neither.
+
+### Postponed (task 30)
+- M22 Task 30: not wired, because the banner's link would point at a compare route that does not exist on this branch: the banner in `components/job/tab-documents.tsx` (between the "Open the latest version" row and `DocumentView`, using `carryBannerFor(doc.versions, doc.current.version)` and `carryHref`), `carryHref` in `lib/compare/links.ts`, `CarryPanel` in `components/compare/compare-page.tsx` and both `/compare` pages (model built on the server with `buildCarryModel`, hashes from `a.contentHash` and `b.contentHash`, shown when `canCarry`), and `tests/integration/carry-offer-model.test.ts`.
+- M22 Task 30: after M21 merges, replace `carryBannerFor` with `editedBaseOf` and delete `lib/compare/carry-banner.ts`; the unit test then imports `editedBaseOf`.
