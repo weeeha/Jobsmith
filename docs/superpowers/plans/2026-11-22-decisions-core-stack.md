@@ -54,3 +54,6 @@
 ### Postponed (task 26)
 - M22 Task 26: the `CompareVersion.sourceBodyMd` field in `lib/compare/load.ts` waits for Milestone 21 Task 19, which creates that file; `ArtifactRow` already carries `sourceBodyMd` so `loadComparison` only has to copy it.
 - M22 Tasks 25 and 26: switching to Milestone 21's sentence-splitting units after it merges (long paragraph lines then split into sentences, so carried paragraph edits become finer).
+
+### Decisions (task 27)
+- M22 Task 27: `saveEditInScope` starts at the `listVersions` call, so every move is code that was already in `saveArtifactEdit`; the only changed lines are the `opportunityId` and `companyId` of the inserted row, now read from `scopeRef`. `EditOutcome` and `EditError` are exported from `lib/artifacts/edit.ts`.

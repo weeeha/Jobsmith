@@ -3,7 +3,7 @@ import { makeTestDb, createTestUser } from "../helpers/db";
 import { scoped } from "@/lib/db/scoped";
 import { createOpportunity } from "@/lib/pipeline/create";
 import { upsertArtifacts } from "@/lib/artifacts/upsert";
-import { saveArtifactEdit } from "@/lib/artifacts/edit";
+import { saveArtifactEdit, saveEditInScope } from "@/lib/artifacts/edit";
 import { pasteArtifact } from "@/lib/artifacts/paste";
 import { expectOk, expectFail } from "../helpers/result";
 
@@ -214,6 +214,49 @@ describe("base capture", () => {
       expectOk(await saveArtifactEdit(s, opportunityId, { scope: "opportunity", key: pasted.key }, "# Notes\nEdited body", 1, pushedAt(3)));
       const row = (await s.artifact.getVersion({ opportunityId }, pasted.key, 1))!;
       expect(row.sourceBodyMd).toBe("# Notes\nPasted body");
+    } finally {
+      await close();
+    }
+  });
+});
+
+describe("saveEditInScope", () => {
+  it("called inside a caller's transaction edits in place and sets the base, same as saveArtifactEdit", async () => {
+    const { s, close, opportunityId } = await setup("scope1@example.com");
+    try {
+      const v1 = (await s.artifact.getVersion({ opportunityId }, "cv", 1))!;
+      const result = await s.transaction(async (tx) => {
+        await tx.opportunity.lockById(opportunityId);
+        return saveEditInScope(tx, { opportunityId }, "cv", "# CV\nEdited here", 1, new Date("2026-01-02T00:00:00Z"));
+      });
+      expect(expectOk(result)).toEqual({ status: "edited", version: 1, title: "Kept title" });
+      const row = (await s.artifact.getVersion({ opportunityId }, "cv", 1))!;
+      expect(row.bodyMd).toBe("# CV\nEdited here");
+      expect(row.sourceBodyMd).toBe(v1.bodyMd);
+    } finally {
+      await close();
+    }
+  });
+
+  it("with a { companyId } scope edits a company document without any opportunity", async () => {
+    const { s, close, opportunityId } = await setup("scope2@example.com");
+    try {
+      const opportunity = (await s.opportunity.getById(opportunityId))!;
+      await upsertArtifacts(
+        s,
+        opportunityId,
+        [{ key: "recon", kind: "research", title: null, scope: "company", stage: null, bodyMd: "# Recon\nShared" }],
+        { origin: "pushed", now: new Date("2026-01-01T00:00:00Z") },
+      );
+      const companyId = opportunity.companyId;
+      const result = await s.transaction(async (tx) => {
+        await tx.company.lockById(companyId);
+        return saveEditInScope(tx, { companyId }, "recon", "# Recon\nShared, edited", 1, new Date("2026-01-02T00:00:00Z"));
+      });
+      expect(expectOk(result).status).toBe("edited");
+      const row = (await s.artifact.getVersion({ companyId }, "recon", 1))!;
+      expect(row.bodyMd).toBe("# Recon\nShared, edited");
+      expect(row.sourceBodyMd).toBe("# Recon\nShared");
     } finally {
       await close();
     }
