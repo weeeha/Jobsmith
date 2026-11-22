@@ -31,6 +31,10 @@ export function proxy(request: NextRequest) {
 }
 
 export const config = {
+  // A cycle that ships a route which must answer without a session adds its
+  // matcher exclusion or PUBLIC_PATHS entry and a row in
+  // tests/fixtures/no-session-routes.json in the same milestone.
+  //
   // api/bridge/ is excluded here, in the matcher, rather than with an early
   // return inside proxy() above: when the proxy runs at all, Next buffers
   // the request body before the route handler ever sees it (capped by
@@ -47,6 +51,6 @@ export const config = {
   // and offline. The `$` anchors keep near-miss paths such as /swx.js or
   // /offline-notes behind the proxy.
   matcher: [
-    "/((?!_next/static|_next/image|favicon.ico|api/bridge/|manifest\\.webmanifest$|sw\\.js$|icons/|offline$).*)",
+    "/((?!_next/static|_next/image|favicon.ico|api/bridge/|manifest\\.webmanifest$|sw\\.js$|icons/|offline$|api/health(?:/|$)).*)",
   ],
 };

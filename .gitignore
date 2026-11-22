@@ -56,3 +56,11 @@ skills-lock.json
 
 # local audio storage (Prep voice)
 /.data/
+# bundled commands, written by pnpm scripts:build
+/commands/
+
+# written by pnpm licenses:collect
+THIRD_PARTY_LICENSES.txt
+
+# Self-host backups
+deploy/backups/
