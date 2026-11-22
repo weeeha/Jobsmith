@@ -23,8 +23,11 @@ import { loadFitProfile } from "@/lib/fit/profile";
 
 // Sets the timeout of this page's own server actions (the Next 16 docs on
 // page-level maxDuration). Scoring a job from the fit card awaits one model
-// call of up to 20 seconds, past the framework's default.
-export const maxDuration = 60;
+// call of up to 20 seconds, past the framework's default. 300 seconds also
+// covers a document write: it runs inside after() on a server action from this
+// page, and after() runs within the route's configured maximum, while a question
+// bank can take four minutes.
+export const maxDuration = 300;
 
 const TAB_IDS: readonly JobTabId[] = ["overview", "research", "people", "documents", "timeline", "prep"];
 
