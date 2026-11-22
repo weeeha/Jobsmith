@@ -6,6 +6,8 @@ import { CompareVersionsLink } from "@/components/compare/compare-links";
 import { DocumentView } from "@/components/job/document-view";
 import { PasteDialogTrigger } from "@/components/job/paste-dialog";
 import { EmptyState } from "@/components/super-ai/empty-state";
+import { GenerateSection } from "@/components/generate/generate-section";
+import { ARTIFACT_KEYS } from "@/lib/generate/values";
 import type { Scoped, ArtifactMeta } from "@/lib/db/scoped";
 
 export async function TabResearch(props: {
@@ -32,10 +34,19 @@ export async function TabResearch(props: {
     />
   );
 
+  const writer = (
+    <GenerateSection
+      s={props.s}
+      opportunityId={props.opportunityId}
+      entries={[{ task: "fit_brief", documentKey: ARTIFACT_KEYS.fit_brief }]}
+    />
+  );
+
   if (selected === null) {
     return (
       <section aria-label="Research" className="flex flex-col gap-4 py-4">
-        <div>{pasteTrigger}</div>
+        <div className="flex flex-wrap items-center gap-2">{pasteTrigger}</div>
+        {writer}
         <EmptyState
           size="panel"
           title="No research yet."
@@ -56,7 +67,8 @@ export async function TabResearch(props: {
 
   return (
     <section aria-label="Research" className="flex flex-col gap-4 py-4">
-      <div>{pasteTrigger}</div>
+      <div className="flex flex-wrap items-center gap-2">{pasteTrigger}</div>
+      {writer}
       <div className="flex flex-col gap-6 md:flex-row md:items-start">
         <div className="md:w-64 md:shrink-0">
           <DocumentList

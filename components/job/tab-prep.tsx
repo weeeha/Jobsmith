@@ -6,6 +6,9 @@ import { DocumentView } from "@/components/job/document-view";
 import { PasteDialogTrigger } from "@/components/job/paste-dialog";
 import { BridgePanel } from "@/components/job/bridge-panel";
 import { PrepHub } from "@/components/prep/prep-hub";
+import { GenerateSection } from "@/components/generate/generate-section";
+import { QUESTION_COUNTS } from "@/lib/generate/tasks/question-bank";
+import { questionBankKey } from "@/lib/generate/values";
 import type { Scoped, ArtifactMeta, StageRow } from "@/lib/db/scoped";
 
 export async function TabPrep(props: {
@@ -22,6 +25,22 @@ export async function TabPrep(props: {
   const groups = prepGroups(props.jobDocuments, props.stages);
   const selected = selectDoc(groups, props.docRef);
   const stageOptions = props.stages.map((stage) => ({ id: stage.id, label: stage.label }));
+
+  // One Write action per stage that has an interview: never Saved, Applied or Offer.
+  const writer = (
+    <GenerateSection
+      s={props.s}
+      opportunityId={props.opportunityId}
+      entries={props.stages
+        .filter((stage) => Object.prototype.hasOwnProperty.call(QUESTION_COUNTS, stage.kind))
+        .map((stage) => ({
+          task: "question_bank" as const,
+          documentKey: questionBankKey(stage.label),
+          stageId: stage.id,
+          stageLabel: stage.label,
+        }))}
+    />
+  );
 
   const bridgePanel = <BridgePanel slug={props.slug} opportunityId={props.opportunityId} stages={stageOptions} />;
 
@@ -44,6 +63,7 @@ export async function TabPrep(props: {
     return (
       <section aria-label="Prep" className="flex flex-col gap-4 py-4">
         {bridgePanel}
+        {writer}
         {hub}
       </section>
     );
@@ -60,6 +80,7 @@ export async function TabPrep(props: {
   return (
     <section aria-label="Prep" className="flex flex-col gap-4 py-4">
       {bridgePanel}
+      {writer}
       {hub}
       <div className="flex flex-col gap-6 md:flex-row md:items-start">
         <div className="md:w-64 md:shrink-0">

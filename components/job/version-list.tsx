@@ -14,6 +14,8 @@ export function VersionList(props: {
   docRef: DocRef;
   compareBasePath: string;
   versions: ArtifactMeta[]; // ascending, DocumentView.versions' own contract
+  // Artifact id to the sentence under a generated version.
+  generatedNotes?: Record<string, string>;
 }): React.ReactElement {
   const newestFirst = [...props.versions].reverse();
   const linkClass = "text-xs text-foreground underline underline-offset-4";
@@ -65,6 +67,9 @@ export function VersionList(props: {
                   </>
                 ) : null}
               </p>
+              {props.generatedNotes?.[version.id] ? (
+                <p className="text-xs text-muted-foreground">{props.generatedNotes[version.id]}</p>
+              ) : null}
               {notice ? (
                 <p className="text-xs text-muted-foreground">
                   {notice}{" "}

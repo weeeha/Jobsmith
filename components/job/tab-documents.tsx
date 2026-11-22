@@ -15,6 +15,9 @@ import { VersionList } from "@/components/job/version-list";
 import { PasteDialogTrigger } from "@/components/job/paste-dialog";
 import { Markdown } from "@/components/markdown";
 import { EmptyState } from "@/components/super-ai/empty-state";
+import { GenerateSection } from "@/components/generate/generate-section";
+import { fromNoteOf } from "@/lib/generate/status";
+import { ARTIFACT_KEYS } from "@/lib/generate/values";
 import type { Scoped, ArtifactMeta } from "@/lib/db/scoped";
 
 export async function TabDocuments(props: {
@@ -41,10 +44,22 @@ export async function TabDocuments(props: {
     />
   );
 
+  const writer = (
+    <GenerateSection
+      s={props.s}
+      opportunityId={props.opportunityId}
+      entries={[
+        { task: "tailored_cv", documentKey: ARTIFACT_KEYS.tailored_cv },
+        { task: "cover_letter", documentKey: ARTIFACT_KEYS.cover_letter },
+      ]}
+    />
+  );
+
   if (selected === null) {
     return (
       <section aria-label="Documents" className="flex flex-col gap-4 py-4">
         <div>{pasteTrigger}</div>
+        {writer}
         <EmptyState
           size="panel"
           title="No documents yet."
@@ -62,6 +77,12 @@ export async function TabDocuments(props: {
     props.version,
   ))!;
   const isLatest = doc.current.version === doc.latestVersion;
+  // "Generated from fit brief version 2" under a generated version.
+  const generatedNotes: Record<string, string> = {};
+  for (const run of await props.s.generation.listForOpportunity(props.opportunityId, 50)) {
+    const note = run.artifactId ? fromNoteOf(run.inputs) : null;
+    if (run.artifactId && note) generatedNotes[run.artifactId] = note;
+  }
   const stageLabel = props.stages.find((st) => st.id === doc.current.stageId)?.label ?? null;
   const sendable = kindInfo(doc.current.kind).sendable;
   // Only a latest version that was pushed or generated right after an edited
@@ -71,6 +92,7 @@ export async function TabDocuments(props: {
 
   return (
     <section aria-label="Documents" className="flex flex-col gap-4 py-4">
+      {writer}
       <div>{pasteTrigger}</div>
       <div className="flex flex-col gap-6 md:flex-row md:items-start">
         <div className="md:w-64 md:shrink-0">
@@ -183,6 +205,7 @@ export async function TabDocuments(props: {
             docRef={selectedRef}
             compareBasePath={`${props.basePath}/compare`}
             versions={doc.versions}
+            generatedNotes={generatedNotes}
           />
         </div>
       </div>
