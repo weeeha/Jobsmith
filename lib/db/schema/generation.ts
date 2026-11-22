@@ -14,14 +14,7 @@ import { user } from "./auth";
 import { opportunity, stage } from "./pipeline";
 import { artifact } from "./artifact";
 
-export const GENERATION_TASK_VALUES = [
-  "extract_resume",
-  "fit_brief",
-  "tailored_cv",
-  "cover_letter",
-  "question_bank",
-] as const;
-export const GENERATION_STATUS_VALUES = ["running", "done", "failed"] as const;
+import { GENERATION_STATUSES, GENERATION_TASKS } from "@/lib/generate/values";
 
 // One row per model run that writes something for the user. Onboarding keeps its
 // reviewable draft in `output` of an extract_resume row until it is saved,
@@ -31,11 +24,11 @@ export const generation = pgTable(
   {
     id: uuid("id").primaryKey().defaultRandom(),
     userId: text("user_id").notNull().references(() => user.id, { onDelete: "cascade" }),
-    task: text("task", { enum: GENERATION_TASK_VALUES }).notNull(),
+    task: text("task", { enum: GENERATION_TASKS }).notNull(),
     runner: text("runner").notNull().default("app"),
     opportunityId: uuid("opportunity_id").references(() => opportunity.id, { onDelete: "cascade" }),
     stageId: uuid("stage_id").references(() => stage.id, { onDelete: "set null" }),
-    status: text("status", { enum: GENERATION_STATUS_VALUES }).notNull().default("running"),
+    status: text("status", { enum: GENERATION_STATUSES }).notNull().default("running"),
     inputHash: text("input_hash").notNull().default(""),
     inputs: jsonb("inputs").notNull().default({}),
     credits: integer("credits").notNull().default(0),

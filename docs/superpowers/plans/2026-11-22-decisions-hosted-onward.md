@@ -89,6 +89,7 @@ Base is `build/core-plus-compare` (`51a8e64`), then `build/selfhost-m35`, then `
 - Task 24: `lib/credits/costs.ts` holds the owner's proposed prices and caps unchanged from the plan table (placeholders until the owner confirms). `getMeter()` returns `freeMeter` for now; M14 switches it. `Scoped.db` is the handle the scope runs on, the transaction handle inside `transaction`.
 - Task 25: real `generateText` fields used by `writeMarkdown`: `result.text`, `result.finishReason` (`"length"` is `ai_truncated`), `result.usage.inputTokens` and `outputTokens`; no `output` option is passed. With no `model` in the request the driver uses `writeModelId` (the configured `AI_MODEL_WRITE`) through `modelFor`; `generate` with no `model` keeps the configured small model. The Anthropic-direct driver has no zero-data-retention option, as before; only the gateway sends it. `FAKE_DEFAULTS` entries for the four write tasks return `ai_error` (a write task sent through `generate` is a mistake); `createFakeDriver` takes an optional second argument of per-task write handlers and records `writeCalls`. The fake CV echoes the first `### Title, Company` heading of the resume in the prompt, so a normal fake CV never trips the company check.
 - Task 25: the fake bank writes `Say`, `Spine`, a follow-up and `Last line` for every question and never the unfilled marker, so it parses as `hasAnswer` in Prep's parser (checked in `ai-fake.test.ts`).
+- Task 26: `GENERATION_POLL_MS` is written as 3000 in `lib/generate/values.ts` and a unit test pins it to `FIT_POLL_MS`, instead of importing it: `lib/fit/card.ts` pulls the fit chain and the schema file now imports `values.ts` for its enums. `stageLabelSlug` falls back to `stage` for a label with no letters or digits. `normalizeGenerated` ends every document with one newline. The schema's task and status enums now come from `lib/generate/values.ts`.
 
 ## Postponed
 
@@ -115,3 +116,4 @@ Base is `build/core-plus-compare` (`51a8e64`), then `build/selfhost-m35`, then `
 ### Hosted M13 (Generation)
 - Task 24: none.
 - Task 25: the live check (one `writeMarkdown` call on the gateway with the write model and zero data retention) needs an AI Gateway key. Whether `anthropic/claude-sonnet-5` accepts `zeroDataRetention` is unverified; if the gateway refuses, the real-model checks of M13 stop and runs fail with `ai_error`.
+- Task 26: none.

@@ -610,6 +610,7 @@ const cases: Case[] = [
       const row = await a.generation.insert({
         task: "fit_brief",
         opportunityId: ids.opportunityId,
+        inputHash: "iso-hash",
         output: { text: "draft" },
         userId: b.userId,
       } as never);
@@ -618,6 +619,11 @@ const cases: Case[] = [
       expect(await b.generation.update(row.id, { status: "failed" })).toBeNull();
       expect(await b.generation.clearOutput(row.id)).toBe(false);
       expect(await b.generation.clearOutputsBefore("fit_brief", new Date(Date.now() + 86_400_000))).toBe(0);
+      expect(await b.generation.findRunningByHash(row.inputHash)).toBeNull();
+      expect(await b.generation.countRunning()).toBe(0);
+      expect(await b.generation.listForOpportunity(ids.opportunityId, 10)).toEqual([]);
+      expect(await b.generation.listRunningOlderThan(new Date(Date.now() + 86_400_000), 10)).toEqual([]);
+      expect(await b.generation.settleIfRunning(row.id, { status: "done" })).toBeNull();
       const still = await a.generation.getById(row.id);
       expect(still?.status).toBe("running");
       expect(still?.output).toEqual({ text: "draft" });
