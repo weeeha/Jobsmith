@@ -5,6 +5,10 @@ import { preferencesSummaryLines } from "@/lib/preferences/summary";
 const prefs = (over: Partial<Preferences>): Preferences => ({ ...DEFAULT_PREFERENCES, ...over });
 
 describe("preferencesSummaryLines", () => {
+  it("uses generic labels for seniority", () => {
+    expect(preferencesSummaryLines(prefs({ seniority: ["senior", "manager"] }))).toEqual(["Seniority: Senior, Manager"]);
+  });
+
   it("is empty for the defaults", () => {
     expect(preferencesSummaryLines(DEFAULT_PREFERENCES)).toEqual([]);
   });

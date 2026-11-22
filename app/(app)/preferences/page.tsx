@@ -1,5 +1,6 @@
 import { requireUser } from "@/lib/auth/session";
 import { scopedFor } from "@/lib/db/scoped";
+import { getActivePack } from "@/lib/packs/active";
 import { getPreferences } from "@/lib/preferences/save";
 import { PreferencesForm } from "@/components/preferences/preferences-form";
 import { TestPostingBox } from "@/components/preferences/test-posting-box";
@@ -11,7 +12,9 @@ export const maxDuration = 60;
 
 export default async function PreferencesPage() {
   const user = await requireUser();
-  const preferences = await getPreferences(scopedFor(user.id));
+  const s = scopedFor(user.id);
+  const preferences = await getPreferences(s);
+  const levels = (await getActivePack(s)).pack.seniority;
   return (
     <div className="flex flex-col gap-6 p-6">
       <div className="flex flex-col gap-1">
@@ -21,7 +24,7 @@ export default async function PreferencesPage() {
           together with your resume.
         </p>
       </div>
-      <PreferencesForm preferences={preferences} />
+      <PreferencesForm preferences={preferences} levels={levels} />
       <TestPostingBox />
     </div>
   );

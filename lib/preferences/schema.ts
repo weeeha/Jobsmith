@@ -3,18 +3,7 @@ import { WORK_MODES, type WorkMode } from "@/lib/pipeline/values";
 
 export const PREFERENCES_VERSION = 1;
 
-export const SENIORITY_LEVELS = [
-  { value: "mid", label: "Mid" },
-  { value: "senior", label: "Senior" },
-  { value: "staff", label: "Staff" },
-  { value: "principal", label: "Principal" },
-  { value: "manager", label: "Manager" },
-] as const;
-export type Seniority = (typeof SENIORITY_LEVELS)[number]["value"];
-const SENIORITY_VALUES_TODAY = SENIORITY_LEVELS.map((s) => s.value) as [Seniority, ...Seniority[]];
-
-// The superset a pack may use. Preferences still accepts only the five values above until the pack
-// milestone widens it; the pack schema checks against this list.
+// Every value a pack may use; a pack picks and orders a subset, and Preferences stores any of them.
 export const SENIORITY_VALUES = [
   "junior",
   "mid",
@@ -27,6 +16,20 @@ export const SENIORITY_VALUES = [
   "executive",
 ] as const;
 export type SeniorityValue = (typeof SENIORITY_VALUES)[number];
+export type Seniority = SeniorityValue;
+
+// Fixed labels for the scoring summary and for stored values outside the active pack's list.
+export const GENERIC_SENIORITY_LABELS: Record<SeniorityValue, string> = {
+  junior: "Junior",
+  mid: "Mid",
+  senior: "Senior",
+  staff: "Staff",
+  principal: "Principal",
+  lead: "Lead",
+  manager: "Manager",
+  director: "Director",
+  executive: "Executive",
+};
 
 export const LIST_MAX_ENTRIES = 20;
 export const LIST_ENTRY_MAX = 80;
@@ -110,7 +113,7 @@ function storedEnumList<T extends string>(allowed: readonly T[]) {
 const storedDocumentSchema = z.object({
   version: z.literal(PREFERENCES_VERSION).catch(PREFERENCES_VERSION),
   titles: storedList.catch([]),
-  seniority: storedEnumList(SENIORITY_VALUES_TODAY).catch([]),
+  seniority: storedEnumList(SENIORITY_VALUES).catch([]),
   locations: storedList.catch([]),
   workModes: storedEnumList(WORK_MODES).catch([]),
   compFloor: storedInt(0, PAY_MAX).nullable().catch(null),
@@ -160,7 +163,7 @@ function inputInt(min: number, max: number, message: string) {
 export const preferencesInputSchema = z
   .object({
     titles: inputList,
-    seniority: z.array(z.enum(SENIORITY_VALUES_TODAY, { error: "Pick from the listed levels." })),
+    seniority: z.array(z.enum(SENIORITY_VALUES, { error: "Pick from the listed levels." })),
     locations: inputList,
     workModes: z.array(z.enum(WORK_MODES, { error: "Pick from the listed work modes." })),
     compFloor: inputInt(0, PAY_MAX, PAY_MESSAGE).nullable(),

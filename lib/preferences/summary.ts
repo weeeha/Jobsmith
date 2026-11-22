@@ -1,7 +1,5 @@
 import { WORK_MODE_LABELS } from "@/lib/pipeline/labels";
-import { SENIORITY_LEVELS, type Preferences, type Seniority } from "./schema";
-
-const SENIORITY_LABELS = Object.fromEntries(SENIORITY_LEVELS.map((s) => [s.value, s.label])) as Record<Seniority, string>;
+import { GENERIC_SENIORITY_LABELS, type Preferences } from "./schema";
 
 function companySizeLine({ min, max }: Preferences["companySize"]): string | null {
   if (min !== null && max !== null) return `Company size: ${min} to ${max} people`;
@@ -23,7 +21,7 @@ function payLine(label: string, amount: number | null, currency: string): string
 export function preferencesSummaryLines(p: Preferences): string[] {
   const lines: (string | null)[] = [
     p.titles.length > 0 ? `Job titles: ${p.titles.join(", ")}` : null,
-    p.seniority.length > 0 ? `Seniority: ${p.seniority.map((level) => SENIORITY_LABELS[level]).join(", ")}` : null,
+    p.seniority.length > 0 ? `Seniority: ${p.seniority.map((level) => GENERIC_SENIORITY_LABELS[level]).join(", ")}` : null,
     p.locations.length > 0 ? `Locations: ${p.locations.join(", ")}` : null,
     p.workModes.length > 0 ? `Work modes: ${p.workModes.map((mode) => WORK_MODE_LABELS[mode]).join(", ")}` : null,
     payLine("Pay floor", p.compFloor, p.currency),

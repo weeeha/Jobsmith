@@ -1,6 +1,8 @@
 import { describe, expect, it } from "vitest";
 import {
   DEFAULT_PREFERENCES,
+  PREFERENCES_VERSION,
+  SENIORITY_VALUES,
   parsePreferences,
   preferencesInputSchema,
   toPreferencesDocument,
@@ -103,6 +105,21 @@ describe("preferencesInputSchema", () => {
     const tooLong = preferencesInputSchema.safeParse({ ...validInput, locations: ["x".repeat(81)] });
     expect(tooLong.success).toBe(false);
     if (!tooLong.success) expect(fieldErrorsFromZod(tooLong.error).locations).toBe("Keep each entry under 80 characters.");
+  });
+
+  it("accepts all nine seniority values and rejects 'intern' with the level message", () => {
+    const all = preferencesInputSchema.safeParse({ ...validInput, seniority: [...SENIORITY_VALUES] });
+    expect(all.success).toBe(true);
+    const bad = preferencesInputSchema.safeParse({ ...validInput, seniority: ["intern"] });
+    expect(bad.success).toBe(false);
+    if (!bad.success) expect(fieldErrorsFromZod(bad.error).seniority).toBe("Pick from the listed levels.");
+  });
+
+  it("the preferences document still reads version 1 and keeps 'lead' and 'junior' but drops 'intern'", () => {
+    expect(PREFERENCES_VERSION).toBe(1);
+    const parsed = parsePreferences({ version: 1, seniority: ["lead", "junior", "intern"] });
+    expect(parsed.version).toBe(1);
+    expect(parsed.seniority).toEqual(["lead", "junior"]);
   });
 
   it("rejects an unknown seniority or work mode", () => {

@@ -4,6 +4,7 @@ import { act, fireEvent, render, screen } from "@testing-library/react";
 import { LiveAnnouncerProvider } from "@/components/live-announcer";
 import { savePreferencesAction } from "@/app/(app)/preferences/actions";
 import { PreferencesForm } from "@/components/preferences/preferences-form";
+import { productDesignPack } from "@/lib/packs/builtin";
 import { DEFAULT_PREFERENCES, type Preferences } from "@/lib/preferences/schema";
 
 vi.mock("@/app/(app)/preferences/actions", () => ({ savePreferencesAction: vi.fn() }));
@@ -25,7 +26,7 @@ const saved: Preferences = {
 function renderForm() {
   return render(
     <LiveAnnouncerProvider>
-      <PreferencesForm preferences={saved} />
+      <PreferencesForm preferences={saved} levels={productDesignPack().seniority} />
     </LiveAnnouncerProvider>,
   );
 }

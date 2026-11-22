@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { columnFor } from "@/lib/packs/vocabulary";
 import { defaultStages } from "@/lib/pipeline/rules";
-import { SENIORITY_LEVELS } from "@/lib/preferences/schema";
+import { productDesignPack } from "@/lib/packs/builtin";
 import { extractPosting } from "@/lib/ai/extract-posting";
 import { scoreFit, scorePrompt } from "@/lib/ai/score-fit";
 import { createFakeDriver } from "@/lib/ai/fake";
@@ -21,7 +21,7 @@ describe("product design baseline", () => {
   });
 
   it("seniority list", () => {
-    expect(SENIORITY_LEVELS).toMatchSnapshot();
+    expect(productDesignPack().seniority).toMatchSnapshot();
   });
 
   it("EXTRACT_INSTRUCTIONS and the extraction prompt", async () => {
