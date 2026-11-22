@@ -166,5 +166,7 @@ export function editedBaseOf(versions: VersionNoticeInput[], version: number): n
 
 export function versionNotice(versions: VersionNoticeInput[], version: number): string | null {
   const base = editedBaseOf(versions, version);
-  return base === null ? null : `Pushed after you edited version ${base}.`;
+  if (base === null) return null;
+  const origin = versions.find((v) => v.version === version)?.origin;
+  return `${origin === "generated" ? "Generated" : "Pushed"} after you edited version ${base}.`;
 }

@@ -180,7 +180,9 @@ export async function applyUpserts(
     await rebuildForArtifact(tx, row);
   }
 
-  if (!options.dryRun && (options.origin === "pushed" || options.origin === "generated") && changed.length > 0) {
+  // A generated document gets its own event from the generation run, which says
+  // what was written and which version; only a push writes artifact_pushed.
+  if (!options.dryRun && options.origin === "pushed" && changed.length > 0) {
     await tx.event.insert({
       opportunityId: context.opportunity.id,
       kind: "artifact_pushed",

@@ -314,3 +314,44 @@ describe("upsertArtifacts", () => {
     }
   });
 });
+
+describe("origin generated", () => {
+  it("writes no artifact_pushed event, while a push still writes one", async () => {
+    const { s, close, opportunityId } = await setup("gen-events@example.com");
+    try {
+      const now = new Date("2026-01-01T00:00:00Z");
+      expectOk(await upsertArtifacts(s, opportunityId, [CV], { origin: "generated", now }));
+      expect(await s.event.listForOpportunity(opportunityId)).toSatisfy((events: { kind: string }[]) => events.every((e) => e.kind !== "artifact_pushed"));
+      expectOk(await upsertArtifacts(s, opportunityId, [{ ...CV, bodyMd: "# CV\nPushed" }], { origin: "pushed", now }));
+      const pushed = (await s.event.listForOpportunity(opportunityId)).filter((e) => e.kind === "artifact_pushed");
+      expect(pushed).toHaveLength(1);
+    } finally {
+      await close();
+    }
+  });
+
+  it("a regenerate on top of a hand edit adds a version and keeps the edit; the same body again is unchanged", async () => {
+    const { s, close, opportunityId } = await setup("gen-edit@example.com");
+    try {
+      const { saveArtifactEdit } = await import("@/lib/artifacts/edit");
+      const t = (n: number) => new Date(`2026-01-0${n}T00:00:00Z`);
+      const a = { ...CV, bodyMd: "# CV\nGenerated body A" };
+      const b = { ...CV, bodyMd: "# CV\nGenerated body B" };
+      const first = expectOk(await upsertArtifacts(s, opportunityId, [a], { origin: "generated", now: t(1) }));
+      expect(first.results[0]).toMatchObject({ status: "created", version: 1 });
+      expectOk(await saveArtifactEdit(s, opportunityId, { scope: "opportunity", key: "cv" }, "# CV\nMy own edit", 1, t(2)));
+      const second = expectOk(await upsertArtifacts(s, opportunityId, [b], { origin: "generated", now: t(3) }));
+      expect(second.results[0]).toMatchObject({ status: "versioned", version: 2 });
+      const versions = await s.artifact.listVersions({ opportunityId }, "cv");
+      expect(versions.map((v) => v.version).sort()).toEqual([1, 2]);
+      const edited = await s.artifact.getVersion({ opportunityId }, "cv", 1);
+      expect(edited?.bodyMd).toBe("# CV\nMy own edit");
+      const again = expectOk(await upsertArtifacts(s, opportunityId, [b], { origin: "generated", now: t(4) }));
+      expect(again.results[0]).toMatchObject({ status: "unchanged" });
+      expect(await s.artifact.listVersions({ opportunityId }, "cv")).toHaveLength(2);
+    } finally {
+      await close();
+    }
+  });
+});
+

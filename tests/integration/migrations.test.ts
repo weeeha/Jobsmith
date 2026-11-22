@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { makeTestDb, createTestUser } from "../helpers/db";
 import fs from "node:fs";
+import { scoped } from "@/lib/db/scoped";
 import path from "node:path";
 import * as schema from "@/lib/db/schema";
 
@@ -167,4 +168,22 @@ describe("migrations", () => {
       await close();
     }
   });
+
+  it("the event kind check accepts artifact_generated and research_acknowledged and refuses others", async () => {
+    const { db, close } = await makeTestDb();
+    try {
+      const user = await createTestUser(db, "kinds@example.com");
+      const s = scoped(db, user.id);
+      const company = await s.company.insert({ name: "Northwind Traders", nameKey: "northwindtraders" });
+      const opp = await s.opportunity.insert({ companyId: company.id, slug: "nw-designer", roleTitle: "Designer" });
+      for (const kind of ["artifact_generated", "research_acknowledged"] as const) {
+        const row = await s.event.insert({ opportunityId: opp.id, kind });
+        expect(row.kind).toBe(kind);
+      }
+      await expect(s.event.insert({ opportunityId: opp.id, kind: "bogus" as never })).rejects.toThrow();
+    } finally {
+      await close();
+    }
+  });
 });
+

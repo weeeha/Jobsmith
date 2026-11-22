@@ -80,4 +80,13 @@ describe("eventText", () => {
       eventText(makeEvent({ kind: "prep_drilled", body: "Drilled 10 questions, 4 marked solid" })),
     ).toBe("Drilled 10 questions, 4 marked solid");
   });
+
+  it("artifact_generated: shows the stored body", () => {
+    expect(eventText(makeEvent({ kind: "artifact_generated", body: "Generated CV, version 3." }))).toBe("Generated CV, version 3.");
+  });
+
+  it("research_acknowledged: Marked as researched.", () => {
+    expect(eventText(makeEvent({ kind: "research_acknowledged" }))).toBe("Marked as researched.");
+  });
 });
+

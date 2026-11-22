@@ -38,6 +38,8 @@ export const EVENT_KINDS = [
   "artifact_pushed",
   "next_action_done",
   "prep_drilled",
+  "artifact_generated",
+  "research_acknowledged",
 ] as const;
 export type EventKind = (typeof EVENT_KINDS)[number];
 

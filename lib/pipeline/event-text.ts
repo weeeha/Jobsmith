@@ -43,5 +43,9 @@ export function eventText(event: EventRow): string {
       return `Done: ${event.body ?? ""}.`;
     case "prep_drilled":
       return event.body ?? "";
+    case "artifact_generated":
+      return event.body ?? "Generated a document.";
+    case "research_acknowledged":
+      return "Marked as researched.";
   }
 }

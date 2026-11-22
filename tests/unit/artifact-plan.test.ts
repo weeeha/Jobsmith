@@ -239,7 +239,19 @@ describe("versionNotice", () => {
   it("names the edited version for a generated origin too", () => {
     const v1 = version({ version: 1, contentHash: "H1", origin: "generated", editedAt: NOW });
     const v2 = version({ version: 2, contentHash: "H2", origin: "generated" });
+    expect(versionNotice([v1, v2], 2)).toBe("Generated after you edited version 1.");
+  });
+
+  it("keeps the pushed wording for a pushed version after an edited generated one", () => {
+    const v1 = version({ version: 1, contentHash: "H1", origin: "generated", editedAt: NOW });
+    const v2 = version({ version: 2, contentHash: "H2", origin: "pushed" });
     expect(versionNotice([v1, v2], 2)).toBe("Pushed after you edited version 1.");
+  });
+
+  it("is null for a generated version when nothing was edited before it", () => {
+    const v1 = version({ version: 1, contentHash: "H1", origin: "generated" });
+    const v2 = version({ version: 2, contentHash: "H2", origin: "generated" });
+    expect(versionNotice([v1, v2], 2)).toBeNull();
   });
 });
 
