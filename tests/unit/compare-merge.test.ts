@@ -1,11 +1,12 @@
 import { describe, expect, it } from "vitest";
 import { threeWayMerge, type MergeChunk } from "@/lib/compare/merge";
+import { bodyFromUnits, unitsForDiff } from "@/lib/compare/units";
 
 // Units as the compare code makes them: lines that keep their newline.
 const u = (...lines: string[]) => lines.map((l) => `${l}\n`);
-// A stored body has no trailing newline; unitsForDiff appends one before it
-// splits, which this helper repeats until Milestone 21's units module lands.
-const fromBody = (body: string) => (body + "\n").split(/(?<=\n)/);
+// The real units: a stored body has no trailing newline, and long paragraph
+// lines split into sentences.
+const fromBody = unitsForDiff;
 
 function merged(chunks: MergeChunk[], pick: "mine" | "theirs" = "theirs"): string[] {
   return chunks.flatMap((c) => (c.type === "ok" ? c.units : c[pick]));
@@ -101,5 +102,18 @@ describe("threeWayMerge", () => {
     expect(r.cleanEdits).toBe(0);
     expect(r.conflicts).toBe(0);
     expect(merged(r.chunks)).toEqual(theirs);
+  });
+
+  it("real unitsForDiff on a long paragraph: edits in different sentences merge clean", () => {
+    const s1 = "Sentence one is here and it is long enough to count as a real sentence in the letter.";
+    const s2 = "Sentence two follows with more words about the warehouse scheduling work we did together.";
+    const s3 = "Sentence three closes the paragraph with a promise to share the full case study later.";
+    const body = `# Letter\n\n${s1} ${s2} ${s3}`;
+    const mine = body.replace("Sentence one", "Sentence 1");
+    const theirs = body.replace("Sentence three", "Sentence 3");
+    const r = threeWayMerge(unitsForDiff(body), unitsForDiff(mine), unitsForDiff(theirs));
+    expect(r.conflicts).toBe(0);
+    expect(r.cleanEdits).toBe(1);
+    expect(bodyFromUnits(merged(r.chunks))).toBe(body.replace("Sentence one", "Sentence 1").replace("Sentence three", "Sentence 3"));
   });
 });
