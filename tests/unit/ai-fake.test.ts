@@ -11,6 +11,8 @@ import {
   FAKE_SCORE_WAIT_MAX_MS,
 } from "@/lib/ai/fake";
 import { AI_TASKS, type AiRequest } from "@/lib/ai/driver";
+import { fakeWriteMarkdown } from "@/lib/ai/fake";
+import { parseQuestionBank } from "@/lib/prep/parse";
 import { resumeSchema } from "@/lib/onboarding/extract-resume";
 import { scoreSchema, scorePrompt, type ScoreFitInput } from "@/lib/ai/score-fit";
 import { DEFAULT_PREFERENCES } from "@/lib/preferences/schema";
@@ -248,3 +250,86 @@ describe("the fake driver's Fit wait line", () => {
     }
   });
 });
+
+describe("the fake writer", () => {
+  it("writes a fit brief with all five headings in order", () => {
+    const text = fakeWriteMarkdown("fit_brief", "") as string;
+    const headings = text.split("\n").filter((l) => l.startsWith("## "));
+    expect(headings).toEqual([
+      "## What they need",
+      "## Where you match",
+      "## Gaps and how to address them",
+      "## Angle for the application",
+      "## Questions to ask them",
+    ]);
+  });
+
+  it("starts a CV with # and a letter with Dear", () => {
+    expect(fakeWriteMarkdown("tailored_cv", "") as string).toMatch(/^# /);
+    expect(fakeWriteMarkdown("cover_letter", "") as string).toMatch(/^Dear /);
+  });
+
+  it("echoes the first role of the resume so a normal CV invents no company", () => {
+    const prompt = "<resume>\n### Senior Designer, Lumen Freight\n</resume>";
+    expect(fakeWriteMarkdown("tailored_cv", prompt) as string).toContain("### Senior Designer, Lumen Freight");
+    expect(fakeWriteMarkdown("tailored_cv", `${prompt}\nFake cv: invented`) as string).toContain("Contoso Imaginary");
+  });
+
+  it("writes a 400-word letter on request", () => {
+    const long = (fakeWriteMarkdown("cover_letter", "Fake letter: long") as string).split(/\s+/).length;
+    const short = (fakeWriteMarkdown("cover_letter", "") as string).split(/\s+/).length;
+    expect(long).toBeGreaterThan(350);
+    expect(short).toBeLessThanOrEqual(350);
+  });
+
+  it("writes the requested number of questions in Prep's own grammar", () => {
+    const text = fakeWriteMarkdown("question_bank", "Questions: 12") as string;
+    expect(text.split("\n").filter((l) => /^### \d+\. "/.test(l))).toHaveLength(12);
+    const parsed = parseQuestionBank(text);
+    expect(parsed.questions).toHaveLength(12);
+    expect(parsed.questions[0].spine).toBeTruthy();
+    expect(parsed.questions[0].lastLine).toBeTruthy();
+    expect(parsed.questions[0].hasAnswer).toBe(true);
+  });
+
+  it("writes a bank with no question heading when told", () => {
+    const text = fakeWriteMarkdown("question_bank", "Questions: 12\nFake bank: none") as string;
+    expect(parseQuestionBank(text).questions).toHaveLength(0);
+  });
+
+  it("fails with the named code, and with ai_error for an unknown one", () => {
+    expect(fakeWriteMarkdown("fit_brief", "Fake fail: ai_timeout")).toEqual({ error: "ai_timeout" });
+    expect(fakeWriteMarkdown("fit_brief", "Fake fail: ai_truncated")).toEqual({ error: "ai_truncated" });
+    expect(fakeWriteMarkdown("fit_brief", "Fake fail: nonsense")).toEqual({ error: "ai_error" });
+  });
+
+  it("answers through writeMarkdown with the fake writer id, records the request and honors Fake wait", async () => {
+    const driver = createFakeDriver();
+    const started = Date.now();
+    const result = await driver.writeMarkdown({
+      task: "fit_brief",
+      instructions: "i",
+      prompt: "Fake wait: 50",
+      maxOutputTokens: 100,
+      timeoutMs: 1000,
+      userId: "u1",
+    });
+    expect(Date.now() - started).toBeGreaterThanOrEqual(45);
+    expect(result).toMatchObject({ ok: true, data: { modelId: "fake-writer" } });
+    expect(driver.writeCalls).toHaveLength(1);
+  });
+
+  it("uses the model named in the request as the reported model id", async () => {
+    const result = await createFakeDriver().writeMarkdown({
+      task: "tailored_cv",
+      instructions: "i",
+      prompt: "",
+      maxOutputTokens: 100,
+      timeoutMs: 1000,
+      userId: "u1",
+      model: "anthropic/claude-sonnet-5",
+    });
+    expect(result).toMatchObject({ ok: true, data: { modelId: "anthropic/claude-sonnet-5" } });
+  });
+});
+

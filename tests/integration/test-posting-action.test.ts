@@ -114,6 +114,9 @@ describe("testPostingAction", () => {
         generate: async () => {
           throw new Error("SECRET-POSTING-TEXT");
         },
+        writeMarkdown: async () => {
+          throw new Error("not used");
+        },
       };
       const error = vi.spyOn(console, "error").mockImplementation(() => {});
 

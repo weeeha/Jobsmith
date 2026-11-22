@@ -16,13 +16,18 @@ export function driverFromConfig(config: AiConfig): AiDriver {
       model: gateway(config.model),
       modelId: config.model,
       providerOptions: GATEWAY_PROVIDER_OPTIONS,
+      modelFor: (id) => gateway(id),
+      writeModelId: config.modelWrite,
     });
   }
   if (config.provider === "anthropic") {
+    const anthropic = createAnthropic({ apiKey: config.apiKey });
     return createSdkDriver({
       name: "anthropic",
-      model: createAnthropic({ apiKey: config.apiKey })(config.model),
+      model: anthropic(config.model),
       modelId: config.model,
+      modelFor: (id) => anthropic(id),
+      writeModelId: config.modelWrite,
     });
   }
   return createFakeDriver();

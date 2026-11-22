@@ -258,6 +258,9 @@ describe("scoreSafely", () => {
     generate: async () => {
       throw new Error("SECRET-POSTING-TEXT");
     },
+    writeMarkdown: async () => {
+      throw new Error("not used");
+    },
   };
 
   function loggedText(): string {
@@ -409,7 +412,7 @@ describe("two runs for one job at once", () => {
     try {
       vi.spyOn(console, "info").mockImplementation(() => {});
       vi.spyOn(console, "error").mockImplementation(() => {});
-      const throwing: AiDriver = { name: "fake", modelId: "fake-extractor", generate: async () => { throw new Error("late"); } };
+      const throwing: AiDriver = { name: "fake", modelId: "fake-extractor", generate: async () => { throw new Error("late"); }, writeMarkdown: async () => { throw new Error("not used"); } };
       const older = gated(throwing);
       await queueFitScoring(s, id, depsWith(older.driver));
       const olderRun = scoreSafely(s, id, depsWith(older.driver));

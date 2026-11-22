@@ -179,7 +179,7 @@ describe("parseEnv: AI", () => {
 
   it("parses AI_PROVIDER=fake into the fake config", () => {
     const env = parseEnv({ ...validSource, AI_PROVIDER: "fake" });
-    expect(env.AI).toEqual({ provider: "fake", model: "fake-extractor" });
+    expect(env.AI).toEqual({ provider: "fake", model: "fake-extractor", modelWrite: "fake-writer" });
   });
 
   it("adds an invalid AI variable name to the same EnvError list as missing core variables", () => {

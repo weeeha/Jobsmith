@@ -5,7 +5,7 @@ describe("processorRows", () => {
   it("lists each configured processor and the hosting line", () => {
     const rows = processorRows({
       email: { provider: "resend", from: "a@b.example", apiKey: "k".repeat(24) },
-      ai: { provider: "gateway", model: "m", apiKey: undefined },
+      ai: { provider: "gateway", model: "m", modelWrite: "w", apiKey: undefined },
       tts: { provider: "gemini", model: "m", baseUrl: null, apiKey: null },
       billing: "stripe",
       hosting: "Vercel and Neon",
