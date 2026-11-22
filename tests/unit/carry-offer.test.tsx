@@ -2,14 +2,14 @@
 import { afterEach, describe, expect, it } from "vitest";
 import { cleanup, render, screen } from "@testing-library/react";
 import { CarryBanner } from "@/components/compare/carry-banner";
-import { carryBannerFor } from "@/lib/compare/carry-banner";
+import { editedBaseOf } from "@/lib/artifacts/plan";
 import { canCarry } from "@/lib/compare/carry-model";
 
 afterEach(cleanup);
 
 const edited = new Date("2026-03-02T00:00:00Z");
 const versions = (origins: ("pushed" | "pasted" | "generated" | "edited")[], editedAt: (Date | null)[]) =>
-  origins.map((origin, i) => ({ version: i + 1, origin, editedAt: editedAt[i] ?? null })) as Parameters<typeof carryBannerFor>[0];
+  origins.map((origin, i) => ({ version: i + 1, origin, editedAt: editedAt[i] ?? null })) as Parameters<typeof editedBaseOf>[0];
 
 describe("CarryBanner", () => {
   it("reads 'Version 4 was pushed after you edited version 3.' with a link to the compare page anchor", () => {
@@ -25,25 +25,22 @@ describe("CarryBanner", () => {
   });
 });
 
-describe("carryBannerFor", () => {
-  it("shows above the latest version only, when the version before it was edited", () => {
-    const v = versions(["pushed", "pushed"], [edited, null]);
-    expect(carryBannerFor(v, 2)).toEqual({ latestVersion: 2, baseVersion: 1, origin: "pushed" });
-    const older = versions(["pushed", "pushed", "pushed"], [edited, null, null]);
-    expect(carryBannerFor(older, 2)).toBeNull();
+describe("editedBaseOf, the banner's rule", () => {
+  it("names the edited version before a pushed latest version", () => {
+    expect(editedBaseOf(versions(["pushed", "pushed"], [edited, null]), 2)).toBe(1);
   });
 
   it("is null when the previous version has no edit", () => {
-    expect(carryBannerFor(versions(["pushed", "pushed"], [null, null]), 2)).toBeNull();
+    expect(editedBaseOf(versions(["pushed", "pushed"], [null, null]), 2)).toBeNull();
   });
 
-  it("names a generated latest version", () => {
-    expect(carryBannerFor(versions(["pushed", "generated"], [edited, null]), 2)?.origin).toBe("generated");
+  it("applies to a generated latest version", () => {
+    expect(editedBaseOf(versions(["pushed", "generated"], [edited, null]), 2)).toBe(1);
   });
 
   it("a pasted latest version gets no banner but the compare page still offers the carry", () => {
     const v = versions(["pushed", "pasted"], [edited, null]);
-    expect(carryBannerFor(v, 2)).toBeNull();
+    expect(editedBaseOf(v, 2)).toBeNull();
     expect(canCarry(v, 1, 2)).toBe(true);
   });
 });

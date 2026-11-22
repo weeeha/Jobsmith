@@ -1,6 +1,9 @@
 import Link from "next/link";
 
 import { getDocument } from "@/lib/artifacts/read";
+import { editedBaseOf } from "@/lib/artifacts/plan";
+import { carryHref } from "@/lib/compare/links";
+import { CarryBanner } from "@/components/compare/carry-banner";
 import { docsForTab, formatDocRef, selectDoc, type DocGroup, type DocRef } from "@/lib/artifacts/tabs";
 import { DEFAULT_KIND_FOR_TAB, kindInfo } from "@/lib/artifacts/kinds";
 import { DocumentList } from "@/components/job/document-list";
@@ -61,6 +64,10 @@ export async function TabDocuments(props: {
   const isLatest = doc.current.version === doc.latestVersion;
   const stageLabel = props.stages.find((st) => st.id === doc.current.stageId)?.label ?? null;
   const sendable = kindInfo(doc.current.kind).sendable;
+  // Only a latest version that was pushed or generated right after an edited
+  // one carries the notice; a pasted one is offered on the compare page only.
+  const carryBase = isLatest ? editedBaseOf(doc.versions, doc.current.version) : null;
+  const carryOrigin = doc.current.origin === "generated" ? "generated" : "pushed";
 
   return (
     <section aria-label="Documents" className="flex flex-col gap-4 py-4">
@@ -94,6 +101,14 @@ export async function TabDocuments(props: {
                 Open the latest version
               </Link>
             </div>
+          ) : null}
+          {carryBase !== null ? (
+            <CarryBanner
+              latestVersion={doc.current.version}
+              baseVersion={carryBase}
+              origin={carryOrigin}
+              href={carryHref(`${props.basePath}/compare`, selectedRef, carryBase, doc.current.version)}
+            />
           ) : null}
           <DocumentView
             doc={doc.current}
