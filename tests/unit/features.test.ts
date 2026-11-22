@@ -14,7 +14,7 @@ describe("features", () => {
     const off = features(parseEnv(base));
     expect(Object.values({ ...off, passwordReset: false }).every((v) => v === false)).toBe(true);
     expect(off.passwordReset).toBe(false);
-    expect(features(parseEnv({ ...base, EMAIL_PROVIDER: "fake" })).passwordReset).toBe(true);
+    expect(features(parseEnv({ ...base, EMAIL_PROVIDER: "fake", EMAIL_FROM: "owner@northwind.example" })).passwordReset).toBe(true);
   });
 
   it("turns the hosted set on with HOSTED", () => {

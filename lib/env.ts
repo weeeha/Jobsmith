@@ -2,6 +2,7 @@ import { z } from "zod";
 import { parseAiConfig, type AiConfig } from "@/lib/ai/config";
 import { parseTtsConfig, type TtsConfig } from "@/lib/tts/config";
 import { parseStorageConfig, type StorageConfig } from "@/lib/storage/config";
+import { parseEmailConfig, type EmailConfig } from "@/lib/email/config";
 import {
   missingForHostedBoot,
   parseBillingProvider,
@@ -51,7 +52,6 @@ export const ENV_NAMES = [
   "ALLOW_SIGNUP",
   "DEMO_MODE",
   "CRON_SECRET",
-  "EMAIL_PROVIDER",
 ] as const;
 
 export type Env = {
@@ -69,8 +69,7 @@ export type Env = {
   // null unless HOSTED=true (lib/hosted/config.ts).
   HOSTED: HostedConfig | null;
   CRON_SECRET: string | undefined;
-  // Only the provider name until lib/email/config.ts parses the rest.
-  EMAIL: { provider: string } | null;
+  EMAIL: EmailConfig | null;
   BILLING: BillingProviderName | null;
 };
 
@@ -115,6 +114,7 @@ export function parseEnv(source: Record<string, string | undefined>): Env {
   const ttsResult = parseTtsConfig(source);
   const hostedResult = parseHostedConfig(source);
   const billingResult = parseBillingProvider(source);
+  const emailResult = parseEmailConfig(source);
 
   if (
     !result.success ||
@@ -123,7 +123,8 @@ export function parseEnv(source: Record<string, string | undefined>): Env {
     !storageResult.ok ||
     !ttsResult.ok ||
     !hostedResult.ok ||
-    !billingResult.ok
+    !billingResult.ok ||
+    !emailResult.ok
   ) {
     const names = new Set<string>();
     if (!result.success) {
@@ -144,6 +145,9 @@ export function parseEnv(source: Record<string, string | undefined>): Env {
     }
     if (!billingResult.ok) {
       for (const name of billingResult.invalid) names.add(name);
+    }
+    if (!emailResult.ok) {
+      for (const name of emailResult.invalid) names.add(name);
     }
     throw new EnvError(`Invalid environment variables: ${[...names].join(", ")}`);
   }
@@ -170,7 +174,7 @@ export function parseEnv(source: Record<string, string | undefined>): Env {
     TTS: ttsResult.config,
     HOSTED: hostedResult.config,
     CRON_SECRET: hostedResult.config?.cronSecret ?? (source.CRON_SECRET?.trim() || undefined),
-    EMAIL: source.EMAIL_PROVIDER?.trim() ? { provider: source.EMAIL_PROVIDER.trim() } : null,
+    EMAIL: emailResult.config,
     BILLING: billingResult.provider,
   };
 }

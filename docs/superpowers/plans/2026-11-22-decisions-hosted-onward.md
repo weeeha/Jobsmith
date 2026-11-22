@@ -50,6 +50,7 @@ Base is `build/core-plus-compare` (`51a8e64`), then `build/selfhost-m35`, then `
 - Task 1: `STORAGE_REQUIRED_WHEN_HOSTED = true` because `lib/storage` exists in this tree. `JOBSMITH_ALLOW_FAKE_DRIVERS` added to the inventory fixture's NOT_OPERATOR list (test-only switch).
 - Task 2: migration is `0009_wet_rockslide.sql`. `deletion_job` also has `last_attempt_at`, because Task 14's retry rule needs the time of the last attempt. `deletion_job.user_id` has no foreign key, so the row outlives the user.
 - Task 2: no scoped `getByEmailKey`. The one-live-account check reads across users, so it lives in `lib/auth/hosted-signup.ts` (Task 6) against the table, not in a scoped helper. `profile.upsert` now drops the four hosted columns; `setEmailKey`, `acceptTerms` and `touchLastSeen` are their only writers.
+- Task 3: fake outbox files are named with the ISO time with `:` and `.` turned into `-` (colons break some file systems) and a strictly increasing millisecond, so file order equals send order. `EMAIL_FAKE_DIR` stays out of `ENV_NAMES` (it is on the inventory's NOT_OPERATOR list).
 
 ## Postponed
 
