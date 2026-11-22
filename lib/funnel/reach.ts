@@ -3,7 +3,7 @@ import { makeConversion, type Conversion, type FunnelJobRow, type FunnelStageRow
 
 export const REACH_KINDS: readonly (StageKind | "accepted")[] = [...STAGE_KINDS.map((k) => k.kind), "accepted"];
 
-const REACH_LABELS: Record<StageKind | "accepted", string> = {
+export const REACH_LABELS: Record<StageKind | "accepted", string> = {
   saved: "Saved",
   applied: "Applied",
   recruiter_screen: "Recruiter screen",

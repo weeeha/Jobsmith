@@ -43,7 +43,7 @@ Expected values, computed by hand (window `all`; reached means the furthest stag
 - Applications per week in UTC, keys and counts: 2026-W36 3, W37 2, W38 0, W39 1, W40 1, W41 0, W42 2, W43 0, W44 1 (nine weeks, under 26, so weeks).
 - Response by source: url 3 applied, `3 of 3`; text 3 applied, `1 of 3`; manual 4 applied, `3 of 3`; feed has no applied job and is left out. Response by CV: recorded as sent 3 applied, `3 of 3`; none recorded 7 applied, `4 of 6`.
 - Where jobs closed: Dropped before applying 1 (withdrawn); `Applied: 1 rejected, 1 ghosted`; `Recruiter screen: 1 withdrawn`; `Hiring manager: 1 rejected`; `Offer: 1 accepted`.
-- Companies: Northwind Traders 3 jobs, furthest Accepted, 34 days active (09-01 to the last close, 10-05); Maple Row 2 jobs, furthest Saved, 46 days active (10-05 to now, because J10 is active). The remaining four rows are computed by hand the same way in Task 48.
+- Companies: Northwind Traders 3 jobs, furthest Accepted, 34 days active (09-01 to the last close, 10-05); Maple Row 2 jobs, furthest Saved, 46 days active (10-05 to now, because J10 is active). The other four: Adatum Works 2 jobs, furthest Applied, 73 days; Cedar Hill 2 jobs, furthest Hiring manager, 39 days; Tailspin Studio 2 jobs, furthest Recruiter screen, 66 days; Harbor Lane 1 job, furthest Portfolio review, 50 days. Order: Northwind Traders, Adatum Works, Cedar Hill, Maple Row, Tailspin Studio, Harbor Lane.
 
 ### Task 45: `search_started_on`, scoped loaders
 
