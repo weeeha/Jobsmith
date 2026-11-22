@@ -2,6 +2,7 @@ import { notFound } from "next/navigation";
 import { isFirstRun } from "@/lib/auth/first-run";
 import { env } from "@/lib/env";
 import { Card, CardContent, CardDescription, CardHeader } from "@/components/ui/card";
+import { getRegistry } from "@/lib/packs/registry";
 import { SetupForm } from "./setup-form";
 
 export const dynamic = "force-dynamic";
@@ -13,6 +14,9 @@ export default async function SetupPage() {
 
   const production = process.env.NODE_ENV === "production";
   const setupTokenConfigured = Boolean(env().SETUP_TOKEN);
+  const packs = getRegistry()
+    .list()
+    .map(({ pack }) => ({ id: pack.id, name: pack.name, description: pack.description }));
   const locked = production && !setupTokenConfigured;
 
   return (
@@ -38,7 +42,7 @@ export default async function SetupPage() {
               variable, redeploy, then open this page again.
             </p>
           ) : (
-            <SetupForm requireSetupToken={setupTokenConfigured} />
+            <SetupForm requireSetupToken={setupTokenConfigured} packs={packs} />
           )}
         </CardContent>
       </Card>

@@ -6,6 +6,8 @@ import { auth } from "@/lib/auth";
 import { scopedFor } from "@/lib/db/scoped";
 import { checkSetupToken } from "@/lib/auth/setup-token";
 import { env } from "@/lib/env";
+import { choosePack } from "@/lib/packs/choose";
+import { DEFAULT_PACK_ID, getRegistry } from "@/lib/packs/registry";
 
 export type SetupState = { error: string } | undefined;
 
@@ -24,6 +26,13 @@ export async function setupAction(
 
   if (!email || !password) {
     return { error: "Email and password are required." };
+  }
+
+  // Skipping the select keeps product design. A chosen id is checked before any account exists.
+  const packValue = formData.get("packId");
+  const packId = typeof packValue === "string" && packValue !== "" ? packValue : DEFAULT_PACK_ID;
+  if (!getRegistry().get(packId)) {
+    return { error: "Pick one of the listed role packs." };
   }
 
   // Checked here, before calling signUpEmail, so a wrong token gets its own
@@ -52,7 +61,9 @@ export async function setupAction(
     return { error: "Could not create the account. Check the password length and try again." };
   }
 
-  await scopedFor(userId).profile.upsert({});
+  const s = scopedFor(userId);
+  await s.profile.upsert({});
+  await choosePack(s, packId);
 
   redirect("/board");
 }

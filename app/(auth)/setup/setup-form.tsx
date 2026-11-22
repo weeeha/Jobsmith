@@ -1,12 +1,19 @@
 "use client";
 
-import { useActionState } from "react";
+import { useActionState, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { setupAction, type SetupState } from "./actions";
 
-export function SetupForm({ requireSetupToken }: { requireSetupToken: boolean }) {
+export type SetupPack = { id: string; name: string; description: string };
+
+const DEFAULT_PACK_ID = "product-design";
+
+export function SetupForm({ requireSetupToken, packs }: { requireSetupToken: boolean; packs: SetupPack[] }) {
+  const [packId, setPackId] = useState(DEFAULT_PACK_ID);
+  const items = packs.map((pack) => ({ value: pack.id, label: pack.name }));
   const [state, action, pending] = useActionState<SetupState, FormData>(setupAction, undefined);
 
   return (
@@ -25,6 +32,24 @@ export function SetupForm({ requireSetupToken }: { requireSetupToken: boolean })
           minLength={12}
           autoComplete="new-password"
         />
+      </div>
+      <div className="flex flex-col gap-1.5">
+        <Label htmlFor="packId">Roles you&apos;re looking for</Label>
+        <Select name="packId" items={items} value={packId} onValueChange={(value) => setPackId(String(value))}>
+          <SelectTrigger id="packId" className="w-full">
+            <SelectValue />
+          </SelectTrigger>
+          <SelectContent>
+            {packs.map((pack) => (
+              <SelectItem key={pack.id} value={pack.id}>
+                {pack.name}
+              </SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
+        <p className="text-xs text-muted-foreground">
+          {packs.find((pack) => pack.id === packId)?.description}
+        </p>
       </div>
       {requireSetupToken && (
         <div className="flex flex-col gap-1.5">

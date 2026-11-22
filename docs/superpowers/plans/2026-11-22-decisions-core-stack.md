@@ -242,6 +242,7 @@
 - M33 Task 11: `PreferencesForm` shows the pack's levels in order, then stored values outside the list (generic labels, pressed), so unchecking one drops it on save.
 - M33 Task 12: `testPosting` gets its addenda through a new optional `context.addenda` (`{ extractPosting, scoreFit }`) that `testPostingAction` fills from the active pack, because `testPosting` has no scoped handle; it stores nothing.
 - M33 Task 12: the `created` event reads the pack already loaded for the default stages, so `createOpportunity` makes no extra read.
+- M33 Task 13: the setup select posts through Base UI's hidden `packId` input; an empty or missing value keeps product design, and the setup form shows the chosen pack's description under the select.
 
 ### Postponed
 
