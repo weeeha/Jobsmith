@@ -6,14 +6,7 @@ import { login, uniqueName, addJobAndOpen } from "./session";
 import { runCli } from "./cli";
 import { createToken } from "./token";
 
-// Everything here starts on the compare page, which Milestone 21 adds and
-// this branch does not have, so the specs are gated. Set
-// CARRY_E2E_COMPARE=1 once Milestone 21 is merged and the panel is wired
-// into the compare page (Task 30). The fixtures and steps below are the
-// contract for that run; the selectors for the compare page itself are the
-// part most likely to need a touch-up on first contact.
-const compareMerged = process.env.CARRY_E2E_COMPARE === "1";
-test.skip(!compareMerged, "waits for Milestone 21 (the compare page)");
+// Every spec starts on the compare page of two versions of a pushed CV.
 
 const FIXTURES = path.join(process.cwd(), "tests/fixtures/compare");
 const FIRST_BULLET_V1 = "Led the redesign of the dock scheduling tool used by six warehouses.";
@@ -45,10 +38,11 @@ async function pushFixture(ctx: Pushed, fixture: string, testInfo: TestInfo, n: 
 async function editFirstBullet(page: Page, ctx: Pushed, text: string) {
   await page.goto(`/jobs/${ctx.slug}?tab=documents&doc=job:${ctx.key}`);
   await page.getByRole("button", { name: `Edit ${ctx.title}` }).click();
-  const area = page.getByLabel("Markdown");
+  // exact: the Documents tab's "Paste markdown" button also contains "Markdown" in its label.
+  const area = page.getByLabel("Markdown", { exact: true });
   const current = await area.inputValue();
   await area.fill(current.replace(FIRST_BULLET_V1, text));
-  await page.getByRole("button", { name: "Save" }).click();
+  await page.getByRole("button", { name: "Save", exact: true }).click();
   await expect(page.getByText(`Saved ${ctx.title}.`)).toBeAttached();
 }
 
