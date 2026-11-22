@@ -66,3 +66,14 @@
 
 ### Postponed (task 28)
 - M22 Task 28: `carryEditsForward` merges through the line-only stand-in `lib/compare/carry-units.ts`, so it carries at line grain until Milestone 21's units replace it (same leftover as Tasks 25 and 26).
+
+### Decisions (task 29)
+- M22 Task 29: the carry result type lives in `components/compare/carry-types.ts` (re-exporting `CarryInput`) and the shared input check in `lib/compare/carry-input.ts`, because a "use server" file may export only async functions and both actions need the same schema.
+- M22 Task 29: the preview is built by `lib/compare/carry-preview.ts` (`previewParts`), chunk by chunk, so an open conflict can be marked "Needs a choice" without changing `applyChoices`.
+- M22 Task 29: success wording for `unchanged` is "Version 4 already holds your edits." (not in the spec; for the owner's review). A stale result shows "Version 4 changed since you opened this. Here is a fresh merge." inline and calls `router.refresh()`.
+- M22 Task 29: conflict ids are 1-based (from `threeWayMerge`), so a choices record is `{ 1: "mine" }`.
+
+### Postponed (task 29)
+- M22 Task 29: `lib/compare/carry-href.ts` (`jobDocumentHref`, `companyDocumentHref`) stands in for Milestone 21 Task 22's `documentHrefForJob` and `documentHrefForCompany`. The company href is `/companies/<id>?doc=company:<key>`, a guess until `/companies/[id]` exists. After M21 merges: delete the file and switch both actions.
+- M22 Task 29: `app/(app)/companies/[id]/carry-actions.ts` sits in a folder with no page yet (M21 adds it).
+- M22 Task 29: the panel is not yet rendered anywhere; Task 30's compare page wiring waits for M21.
