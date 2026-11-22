@@ -185,5 +185,61 @@ describe("migrations", () => {
       await close();
     }
   });
+
+  describe("credits migration", () => {
+    async function seedUser(db: import("@/lib/db/client").Db, email: string) {
+      return (await createTestUser(db, email)).id;
+    }
+    const period = { periodStart: new Date("2026-11-01T00:00:00Z"), periodEnd: new Date("2026-11-15T00:00:00Z") };
+
+    it("credit_account refuses a negative allowance or bonus", async () => {
+      const { db, close } = await makeTestDb();
+      try {
+        const userId = await seedUser(db, "cm1@example.com");
+        await expect(db.insert(schema.creditAccount).values({ userId, allowance: -1, ...period })).rejects.toThrow();
+        await expect(db.insert(schema.creditAccount).values({ userId, bonus: -1, ...period })).rejects.toThrow();
+        await db.insert(schema.creditAccount).values({ userId, allowance: 0, ...period });
+      } finally {
+        await close();
+      }
+    });
+
+    it("credit_ledger refuses a zero delta and a repeated (user, ref); null refs repeat", async () => {
+      const { db, close } = await makeTestDb();
+      try {
+        const userId = await seedUser(db, "cm2@example.com");
+        const base = { userId, kind: "grant", bucket: "allowance", periodId: crypto.randomUUID(), balanceAfter: 1 } as const;
+        await expect(db.insert(schema.creditLedger).values({ ...base, delta: 0 })).rejects.toThrow();
+        await db.insert(schema.creditLedger).values({ ...base, delta: 1, ref: "r1" });
+        await expect(db.insert(schema.creditLedger).values({ ...base, delta: 1, ref: "r1" })).rejects.toThrow();
+        await db.insert(schema.creditLedger).values({ ...base, delta: 1 });
+        await db.insert(schema.creditLedger).values({ ...base, delta: 1 });
+        const other = await seedUser(db, "cm2b@example.com");
+        await db.insert(schema.creditLedger).values({ ...base, userId: other, delta: 1, ref: "r1" });
+        await expect(db.insert(schema.creditLedger).values({ ...base, delta: 1, kind: "bogus" } as never)).rejects.toThrow();
+      } finally {
+        await close();
+      }
+    });
+
+    it("subscription refuses an unknown plan and a repeated customer id; usage_day.day is the key", async () => {
+      const { db, close } = await makeTestDb();
+      try {
+        const u1 = await seedUser(db, "cm3@example.com");
+        const u2 = await seedUser(db, "cm3b@example.com");
+        await expect(
+          db.insert(schema.subscription).values({ userId: u1, provider: "fake", plan: "gold", status: "none" } as never),
+        ).rejects.toThrow();
+        await db.insert(schema.subscription).values({ userId: u1, provider: "fake", plan: "free", status: "none", customerId: "cus_1" });
+        await expect(
+          db.insert(schema.subscription).values({ userId: u2, provider: "fake", plan: "free", status: "none", customerId: "cus_1" }),
+        ).rejects.toThrow();
+        await db.insert(schema.usageDay).values({ day: "2026-11-10", credits: 5 });
+        await expect(db.insert(schema.usageDay).values({ day: "2026-11-10", credits: 1 })).rejects.toThrow();
+      } finally {
+        await close();
+      }
+    });
+  });
 });
 

@@ -1,5 +1,5 @@
 import { sql } from "drizzle-orm";
-import { pgTable, text, timestamp, integer, jsonb, uuid, check, index } from "drizzle-orm/pg-core";
+import { pgTable, text, timestamp, integer, jsonb, uuid, check, index, date } from "drizzle-orm/pg-core";
 
 export const DELETION_STATUSES = ["pending", "deleting", "verifying", "verified", "failed"] as const;
 export type DeletionStatus = (typeof DELETION_STATUSES)[number];
@@ -32,3 +32,12 @@ export const deletionJob = pgTable(
     index("deletion_job_status_idx").on(t.status),
   ],
 );
+
+// Global table: one row per UTC day, the sum of credits taken from the global
+// daily guard. No user_id and no scoped helper; lib/credits/global-day.ts reads
+// and writes it.
+export const usageDay = pgTable("usage_day", {
+  day: date("day", { mode: "string" }).primaryKey(),
+  credits: integer("credits").notNull().default(0),
+  alertedAt: timestamp("alerted_at", { withTimezone: true }),
+});

@@ -15,6 +15,9 @@ import { libraryItemQueries } from "./library-item";
 import { assetQueries } from "./asset";
 import { ttsSegmentQueries } from "./tts-segment";
 import { generationQueries } from "./generation";
+import { subscriptionQueries } from "./subscription";
+import { creditAccountQueries } from "./credit-account";
+import { creditLedgerQueries } from "./credit-ledger";
 import { getDb } from "../client";
 
 export * from "./strip";
@@ -34,6 +37,9 @@ export * from "./library-item";
 export * from "./asset";
 export * from "./tts-segment";
 export * from "./generation";
+export * from "./subscription";
+export * from "./credit-account";
+export * from "./credit-ledger";
 
 // Declared explicitly rather than as `ReturnType<typeof scoped>`. That
 // inferred form is circular: `scoped`'s own `transaction` method takes a
@@ -71,6 +77,9 @@ export type Scoped = {
   asset: ReturnType<typeof assetQueries>;
   ttsSegment: ReturnType<typeof ttsSegmentQueries>;
   generation: ReturnType<typeof generationQueries>;
+  subscription: ReturnType<typeof subscriptionQueries>;
+  creditAccount: ReturnType<typeof creditAccountQueries>;
+  creditLedger: ReturnType<typeof creditLedgerQueries>;
 };
 
 export function scoped(db: Db, userId: string): Scoped {
@@ -96,6 +105,9 @@ export function scoped(db: Db, userId: string): Scoped {
     asset: assetQueries(db, userId),
     ttsSegment: ttsSegmentQueries(db, userId),
     generation: generationQueries(db, userId),
+    subscription: subscriptionQueries(db, userId),
+    creditAccount: creditAccountQueries(db, userId),
+    creditLedger: creditLedgerQueries(db, userId),
   };
 }
 

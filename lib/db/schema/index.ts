@@ -8,3 +8,5 @@ export * from "./library";
 export * from "./audio";
 export * from "./hosted";
 export * from "./generation";
+export * from "./credits";
+export * from "./subscription";

@@ -637,6 +637,40 @@ const cases: Case[] = [
       expect(still?.output).toEqual({ text: "draft" });
     },
   },
+  {
+    name: "subscription, credit account and ledger helpers cannot read, lock, update or list A's rows from B",
+    run: async (a, b) => {
+      const periodId = crypto.randomUUID();
+      await a.subscription.insert({ provider: "fake", plan: "trial", status: "trialing" });
+      await a.creditAccount.insert({
+        allowance: 5,
+        periodAllowance: 5,
+        periodId,
+        periodStart: new Date("2026-11-01T00:00:00Z"),
+        periodEnd: new Date("2026-11-15T00:00:00Z"),
+      });
+      const reservationId = crypto.randomUUID();
+      await a.creditLedger.insertMany([
+        { kind: "debit", bucket: "allowance", delta: -5, task: "fit_brief", reservationId, periodId, balanceAfter: 0, ref: "iso-ref" },
+      ]);
+      expect(await b.subscription.get()).toBeNull();
+      expect(await b.subscription.update({ plan: "plus" })).toBeNull();
+      expect(await b.creditAccount.get()).toBeNull();
+      expect(await b.creditAccount.update({ allowance: 999 })).toBeNull();
+      await b.db.transaction(async (tx) => {
+        expect(await scoped(tx, b.userId).creditAccount.lockForUpdate()).toBeNull();
+      });
+      expect(await b.creditLedger.listAll()).toEqual([]);
+      expect(await b.creditLedger.listRecent(10)).toEqual([]);
+      expect(await b.creditLedger.listByReservation(reservationId)).toEqual([]);
+      expect(await b.creditLedger.listUsage(new Date(0))).toEqual([]);
+      expect(await b.creditLedger.hasRef("iso-ref")).toBe(false);
+      expect(await b.creditLedger.sumDeltas()).toEqual({ allowance: 0, bonus: 0 });
+      expect(await b.creditLedger.netToday(null, new Date(0))).toEqual({ reservations: 0, credits: 0 });
+      expect((await a.subscription.get())?.plan).toBe("trial");
+      expect((await a.creditAccount.get())?.allowance).toBe(5);
+    },
+  },
 ];
 
 describe("scoped tenant isolation", () => {

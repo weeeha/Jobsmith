@@ -100,6 +100,9 @@ Base is `build/core-plus-compare` (`51a8e64`), then `build/selfhost-m35`, then `
 - Task 34: `markResearchedAction` lives in the job page's `actions.ts` and Home reuses it (it revalidates `/` and the job page). The Research tab shows "Mark as researched" in its empty state and, once marked, a line saying so; Home shows the button beside "Open research" for an interview with no research. `loadHome` builds `researched` from research or people-notes documents plus the new event; a fit brief alone still does not count (test added). The timeline text is "Marked as researched." through `eventText`. `Scoped.event` gained `opportunityIdsWithKind` (isolation row added).
 - Task 35: the specs seed through the app (sign up, skip onboarding, save a resume in Settings, add a job from posting text) and read the fake writer's directive lines from the posting. The keyboard test starts a run with Enter and Tab only; the Write dialog is not axe scanned, because the scan reloads the page and closes it. The failed-run spec proves Try again starts a new run and the row returns (the posting still holds the failing line); a successful retry after the cause is gone is covered by the integration tests. The Home "Mark as researched" flow has no end to end spec (no interview is scheduled on the fixture); it is covered by integration and component tests. The README paragraph is a new "Writing documents" section before "Hosted mode", since the feature is not hosted only.
 
+### Hosted M14 (Credits)
+- Task 36: migration is `0012_colorful_rogue.sql` (four new tables only). Ledger rows may carry a `created_at` from the caller's clock (the meter passes its `now`), and ties on one millisecond are ordered by heap position (`ctid`), so "newest row" means the last one written. `credit_ledger` also has indexes on `reservation_id` and `generation_id`, and `credit_account` has `created_at` and `updated_at`. `creditLedger` gained `hasRef(ref)` and `creditAccount.update` stamps `updated_at`. The helper checks that no ledger rows exist for a user with no account.
+
 ## Postponed
 
 ### Hosted M11 (Accounts)
@@ -136,3 +139,6 @@ Base is `build/core-plus-compare` (`51a8e64`), then `build/selfhost-m35`, then `
 - Task 34: none.
 - Task 35: `pnpm test:e2e:hosted` (generation specs on Chromium, WebKit and the phone project, axe in light and dark on the three tabs) is written but was not run (the dispatch says no Playwright). The Core and Prep suites with `HOSTED` unset were not run either.
 - Task 35: the preview check (all four documents with a real model on one job, the bank as Prep rows, an edit then a regenerate, Chrome and Safari) needs a Vercel preview and an AI Gateway key with zero data retention confirmed for the write model.
+
+### Hosted M14 (Credits)
+- Task 36: none.
