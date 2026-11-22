@@ -45,3 +45,12 @@
 
 ### Postponed
 - M22 Task 25: the run of `tests/unit/compare-units.test.ts` (Step 4) and the test that feeds real `unitsForDiff` output to `threeWayMerge`; both wait for Milestone 21 Task 16.
+- M22 Task 26: `twoWayMerge` diffs with `diffIndices` from `node-diff3` (a run of adjacent changed units is one choice); the plan named `diffUnits`, which is Milestone 21 Task 17.
+- M22 Task 26: `lib/compare/carry-units.ts` holds line-only `toUnits` and `fromUnits` as a stand-in for Milestone 21's `unitsForDiff` and `bodyFromUnits`; one file to delete when Milestone 21 merges.
+- M22 Task 26: `buildCarryModel`'s first argument gains `version`, used only for "Version N has no saved original" in the two-way line. A two-way carry with no differing region reads "The two versions read the same." and a single choice reads "1 change is yours to pick, and it starts on the new text." (both are this task's wording, for the owner's review with the rest of the two-way copy).
+- M22 Task 26: `canCarry` also requires `b` to be newer than `a`, and returns false for a version number that is not in the list.
+- M22 Task 26: `applyChoices` treats an empty `{ write: "" }` as removing the section.
+
+### Postponed (task 26)
+- M22 Task 26: the `CompareVersion.sourceBodyMd` field in `lib/compare/load.ts` waits for Milestone 21 Task 19, which creates that file; `ArtifactRow` already carries `sourceBodyMd` so `loadComparison` only has to copy it.
+- M22 Tasks 25 and 26: switching to Milestone 21's sentence-splitting units after it merges (long paragraph lines then split into sentences, so carried paragraph edits become finer).

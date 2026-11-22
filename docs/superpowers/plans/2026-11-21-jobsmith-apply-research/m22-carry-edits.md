@@ -88,13 +88,13 @@ git commit -m "feat(compare): three-way merge over diff units"
 - Test: `tests/unit/compare-two-way.test.ts`, `tests/unit/compare-choices.test.ts`, `tests/unit/compare-carry-model.test.ts`
 
 **Interfaces:**
-- Consumes: `threeWayMerge`, `diffUnits`, `unitsForDiff`, `bodyFromUnits`.
+- Consumes: `threeWayMerge`, `unitsForDiff`, `bodyFromUnits`. `twoWayMerge` diffs with `diffIndices` from `node-diff3`, not `diffUnits`, because it needs both sides of each region as units rather than a display diff. (Built before Milestone 21 landed with `lib/compare/carry-units.ts` as a line-only stand-in for `unitsForDiff` and `bodyFromUnits`; delete it and import `units.ts` once Milestone 21 is merged.)
 - Produces:
 
 ```ts
 // two-way.ts
 export type TwoWayChunk = { type: "same"; units: string[] } | { type: "choice"; id: number; mine: string[]; theirs: string[] };
-export function twoWayMerge(mine: string[], theirs: string[]): { chunks: TwoWayChunk[]; choices: number }; // every changed pair is a choice; ids from 1
+export function twoWayMerge(mine: string[], theirs: string[]): { chunks: TwoWayChunk[]; choices: number }; // every changed region is a choice; ids from 1
 // choices.ts
 export type Resolution = "mine" | "theirs" | { write: string };
 export type Choices = Record<number, Resolution>;
@@ -102,7 +102,7 @@ export function applyChoices(chunks: (MergeChunk | TwoWayChunk)[], choices: Choi
 export function firstUnresolved(chunks: (MergeChunk | TwoWayChunk)[], choices: Choices): number | null;
 // carry-model.ts
 export type CarryModel = { mode: "three_way" | "two_way"; chunks: (MergeChunk | TwoWayChunk)[]; cleanEdits: number; open: number; summary: string };
-export function buildCarryModel(a: { bodyMd: string; sourceBodyMd: string | null }, b: { bodyMd: string }): CarryModel;
+export function buildCarryModel(a: { version: number; bodyMd: string; sourceBodyMd: string | null }, b: { bodyMd: string }): CarryModel; // a.version names the version in the two-way line
 export function canCarry(versions: Pick<ArtifactMeta, "version" | "origin" | "editedAt">[], a: number, b: number): boolean; // a has editedAt, b is newer, b's origin is pushed, pasted or generated, b is the latest
 ```
 
