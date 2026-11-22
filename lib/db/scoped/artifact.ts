@@ -6,7 +6,7 @@ import { stripScopedKeys } from "./strip";
 
 export type ArtifactRow = typeof schema.artifact.$inferSelect;
 export type ArtifactFields = Omit<typeof schema.artifact.$inferInsert, "id" | "userId" | "createdAt" | "updatedAt">;
-export type ArtifactMeta = Omit<ArtifactRow, "bodyMd" | "userId">;
+export type ArtifactMeta = Omit<ArtifactRow, "bodyMd" | "sourceBodyMd" | "userId">;
 export type ArtifactScopeRef = { opportunityId: string } | { companyId: string };
 export type RecentPush = {
   id: string;
@@ -30,9 +30,10 @@ function scopeCondition(ref: ArtifactScopeRef) {
 export function artifactQueries(db: Db, userId: string) {
   // getTableColumns(...) returns a plain column map; destructuring off two
   // keys is enough to turn it into a valid `.select()` argument that leaves
-  // out bodyMd and userId from every list-shaped read below.
-  const { bodyMd: _bodyMd, userId: _userId, ...metaColumns } = getTableColumns(schema.artifact);
+  // out bodyMd, sourceBodyMd and userId from every list-shaped read below.
+  const { bodyMd: _bodyMd, sourceBodyMd: _sourceBodyMd, userId: _userId, ...metaColumns } = getTableColumns(schema.artifact);
   void _bodyMd;
+  void _sourceBodyMd;
   void _userId;
 
   return {

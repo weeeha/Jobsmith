@@ -48,8 +48,16 @@ export async function saveArtifactEdit(
       resolvedNow,
     );
 
+    // The pre-edit body is the merge base for carrying edits forward. It is
+    // read inside the transaction, after the locks, so a concurrent save
+    // cannot change it between the read and the write.
+    const loaded = (await tx.artifact.getVersion(scopeRef, ref.key, latest.version))!;
+
     if (plan.status === "edited") {
-      const edited = await tx.artifact.update(plan.id, plan.patch);
+      const edited = await tx.artifact.update(plan.id, {
+        ...plan.patch,
+        ...(loaded.sourceBodyMd === null ? { sourceBodyMd: loaded.bodyMd } : {}),
+      });
       if (edited) await rebuildForArtifact(tx, edited);
       return ok({ status: "edited", version: latest.version, title: latest.title });
     }
@@ -63,6 +71,7 @@ export async function saveArtifactEdit(
         kind: plan.insert.kind,
         title: plan.insert.title,
         bodyMd: plan.insert.bodyMd,
+        sourceBodyMd: loaded.bodyMd,
         contentHash: plan.insert.contentHash,
         sourceHash: plan.insert.sourceHash,
         origin: plan.insert.origin,

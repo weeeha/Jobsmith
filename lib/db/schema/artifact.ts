@@ -18,6 +18,7 @@ export const artifact = pgTable(
     kind: text("kind", { enum: ARTIFACT_KIND_VALUES }).notNull(),
     title: text("title").notNull(),
     bodyMd: text("body_md").notNull(),
+    sourceBodyMd: text("source_body_md"),
     contentHash: text("content_hash").notNull(),
     sourceHash: text("source_hash"),
     origin: text("origin", { enum: ARTIFACT_ORIGINS }).notNull(),

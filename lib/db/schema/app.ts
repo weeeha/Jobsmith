@@ -9,6 +9,7 @@ export const profile = pgTable("profile", {
   resumeMd: text("resume_md"),
   preferences: jsonb("preferences").notNull().default({}),
   prep: jsonb("prep").notNull().default({}),
+  documents: jsonb("documents").notNull().default({}),
   timezone: text("timezone").notNull().default("UTC"),
   searchStartedOn: date("search_started_on", { mode: "string" }),
   createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),

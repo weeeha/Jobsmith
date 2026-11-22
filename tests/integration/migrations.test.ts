@@ -45,4 +45,20 @@ describe("migrations", () => {
       await close();
     }
   });
+
+  it("artifact.source_body_md is nullable text and profile.documents defaults to {}", async () => {
+    const { db, client, close } = await makeTestDb();
+    try {
+      const { rows } = await client.query<{ is_nullable: string; data_type: string }>(
+        `SELECT is_nullable, data_type FROM information_schema.columns
+         WHERE table_schema = 'public' AND table_name = 'artifact' AND column_name = 'source_body_md'`,
+      );
+      expect(rows).toEqual([{ is_nullable: "YES", data_type: "text" }]);
+      const user = await createTestUser(db, "documents-default@example.com");
+      const [row] = await db.insert(schema.profile).values({ userId: user.id }).returning();
+      expect(row.documents).toEqual({});
+    } finally {
+      await close();
+    }
+  });
 });
