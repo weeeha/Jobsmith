@@ -201,3 +201,11 @@
 ### Postponed (task 50)
 - M36 Task 50: `image-smoke.mjs healthy` step, the `image.yml` change and its unit test wait for milestone 33. The Listen row and its seed bank wait for prep milestones 7 and 10.
 - M36 Task 50: owner call on the board bundle. The measured median is 2.5 times the 220 KB budget (the whole app's chunks gzip to 774 KB), so the `perf` job fails on today's code. Either the bundle is cut (dnd-kit, Base UI and the shell are the likely weight) or the owner raises the budget; the budget was left as the spec says. Hosted-runner timing numbers are a live check.
+
+### Decisions (task 51)
+- M36 Task 51: README links are code spans naming the files (the README's own style), tested by name and existence. `docs/self-hosting.md` does not exist here, so it is named with "(arrives with the self-hosting milestone)" and exempt from the existence check; the test fails the day the file lands while that note remains.
+- M36 Task 51: the README Scripts table gained `check:copy`, `check:licenses`, `test:perf` and `perf:seed`; the Tests section names the Firefox project. A Changelog line was added under Unreleased for Tasks 49 to 51 (the changelog check watches `app/`).
+- M36 Task 51: `firefox-smoke` depends on `first-run`; `ci.yml` installs `chromium webkit firefox`.
+
+### Postponed (task 51)
+- M36 Task 51: the `firefox-smoke` run was not done (Firefox is not installed for Playwright on this Mac, and installing it downloads a browser); the project was only listed (`--list`: 9 tests in 3 files). Any Firefox-only failure is still unknown.

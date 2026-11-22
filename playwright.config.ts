@@ -49,6 +49,14 @@ export default defineConfig({
       dependencies: ["first-run"],
       use: { ...devices["Desktop Safari"] },
     },
+    // Firefox is supported through a smoke run of the shell and pipeline
+    // specs, not the whole suite.
+    {
+      name: "firefox-smoke",
+      testMatch: /(shell|pipeline)\.spec\.ts$/,
+      dependencies: ["first-run"],
+      use: { ...devices["Desktop Firefox"] },
+    },
     {
       name: "phone",
       testMatch: /(shell|pipeline-phone|documents-phone|nav|intake-phone|home|preferences|settings-profile|axe-routes|keyboard-board|keyboard-dialogs)\.spec\.ts$/,

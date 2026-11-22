@@ -570,7 +570,7 @@ git commit -m "feat(perf): perf project with budgets, median of five and a job s
 ### Task 51: Firefox smoke and README updates
 
 **Files:**
-- Modify: `playwright.config.ts` (project `firefox-smoke`, `devices["Desktop Firefox"]`, `testMatch: /(shell|pipeline)\.spec\.ts$/`, depends on `first-run`), `.github/workflows/ci.yml` (`playwright install --with-deps chromium webkit firefox`), `README.md` (replace line 387 "Outside pull requests are not merged until a contribution policy exists."; add Contributing, Security, Accessibility, Performance, Self-hosting, Trademarks), `docs/design-system.md` (nothing expected)
+- Modify: `playwright.config.ts` (project `firefox-smoke`, `devices["Desktop Firefox"]`, `testMatch: /(shell|pipeline)\.spec\.ts$/`, depends on `first-run`), `.github/workflows/ci.yml` (`playwright install --with-deps chromium webkit firefox`), `README.md` (replace the last line, "Outside pull requests are not merged until a contribution policy exists." (line 514 on Core, not 387); add Contributing, "More documents" with Security, Accessibility, Performance, Releasing and Self-hosting, Trademarks), `CHANGELOG.md`, `docs/design-system.md` (nothing expected)
 - Test: `tests/unit/readme.test.ts`, the Firefox project run
 
 **Interfaces:**
@@ -582,8 +582,8 @@ git commit -m "feat(perf): perf project with budgets, median of five and a job s
 ```ts
 it("README no longer says outside pull requests are not merged")
 it("README has the Trademarks line as the spec words it")
-it("README links CONTRIBUTING.md, CLA.md, CODE_OF_CONDUCT.md, SECURITY.md, docs/accessibility.md, docs/performance.md and docs/self-hosting.md")
-it("every relative link in README points at a file that exists")
+it("README names CONTRIBUTING.md, CLA.md, CODE_OF_CONDUCT.md, SECURITY.md, docs/accessibility.md, docs/performance.md and docs/self-hosting.md")
+it("every document README names exists")                                   // docs/self-hosting.md is exempt until milestone 35 adds it; README says it arrives with that milestone, and the test flips once the file exists
 ```
 
 - [ ] **Step 2: Run it and watch it fail**

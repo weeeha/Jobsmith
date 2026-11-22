@@ -454,8 +454,12 @@ copy and save again to include them.
 | `pnpm typecheck` | Generate route types, then check them |
 | `pnpm lint` | ESLint, then the token lint (`check:tokens`) |
 | `pnpm check:tokens` | Fails on raw colors, palette classes or arbitrary values outside `components/ui` |
+| `pnpm check:copy` | Fails on dash glyphs, exclamation marks, banned words and "not X but Y" shapes in the public docs and copy modules |
+| `pnpm check:licenses` | Fails on a production dependency whose licence is not on the allowlist |
 | `pnpm test` | Unit and integration tests (Vitest) |
 | `pnpm test:e2e` | End-to-end tests (Playwright), resets the database first |
+| `pnpm test:perf` | Performance budgets (Playwright, Chromium), against a running production server filled by `pnpm perf:seed` |
+| `pnpm perf:seed` | Create the perf account with 60 fictional jobs |
 | `pnpm db:generate` | Generate a SQL migration from the schema |
 | `pnpm db:migrate` | Apply migrations |
 | `pnpm seed` | Create a fictional demo user and profile (only while no account exists) |
@@ -474,7 +478,15 @@ Two more variables are read only by these scripts, never by the app itself:
 `pnpm test:e2e` runs the end-to-end suite (Playwright), using the same
 environment as First run. It needs the local Postgres running, resets it,
 and starts its own server on port 3000, or on `PORT` when set, with a
-matching `APP_URL`.
+matching `APP_URL`. It runs Chromium, WebKit, a 390 px phone and a Firefox
+smoke project (`firefox-smoke`, the shell and pipeline specs only, run with
+`pnpm test:e2e --project=firefox-smoke`). It includes an axe scan of every
+page and the keyboard-only flows listed in `docs/accessibility.md`.
+
+`pnpm check:copy` and `pnpm check:licenses` are the writing and licence checks
+that CI runs beside the tests. `pnpm test:perf` measures the budgets in
+`docs/performance.md`; it needs a production build and `pnpm perf:seed`, and
+its numbers go to the job summary in CI.
 
 ## Importing applications once
 
@@ -509,6 +521,18 @@ outside `components/ui`.
 
 ## License
 
-AGPL-3.0-only. See `LICENSE`.
+AGPL-3.0-only. See `LICENSE`. Third-party notices are in `THIRD_PARTY_NOTICES.md`.
 
-Outside pull requests are not merged until a contribution policy exists.
+Trademarks: the code is AGPL-3.0, and the Jobsmith name and logo are not licensed for another party's hosted service.
+
+## Contributing
+
+Read `CONTRIBUTING.md` first. Every contributor signs the license-grant CLA in `CLA.md`, which a bot asks for on the first pull request, and everyone follows `CODE_OF_CONDUCT.md`. Report a vulnerability as `SECURITY.md` says, not in a public issue.
+
+## More documents
+
+- `SECURITY.md`: how to report a vulnerability and what to expect.
+- `docs/accessibility.md`: the accessibility statement and the check behind each line.
+- `docs/performance.md`: the performance budgets and how they are measured.
+- `docs/releasing.md`: how a version is cut.
+- `docs/self-hosting.md` (arrives with the self-hosting milestone): running Jobsmith on your own server.
