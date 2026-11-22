@@ -300,6 +300,41 @@ describe("handleListOpportunities", () => {
 });
 
 describe("handleGetContext", () => {
+  it("has the pack line with the active pack's ref and stays context/v1", async () => {
+    const { db, close } = await makeTestDb();
+    try {
+      const { token } = await seedJob(db, { slug: "acme-designer", email: "ctx-pack@example.com" });
+      const { deps } = testDeps(db);
+      const response = await handleGetContext(
+        deps,
+        new Request(`${BASE}/api/bridge/opportunities/acme-designer/context`, { headers: { authorization: `Bearer ${token}` } }),
+        "acme-designer",
+      );
+      const text = await response.text();
+      expect(text.startsWith("---\njobsmith: context/v1\n")).toBe(true);
+      expect(text).toMatch(/current_stage_kind: \w+\npack: product-design@1\ngenerated: /);
+    } finally {
+      await close();
+    }
+  });
+
+  it("uses the fallback pack's ref when the stored pack is not installed", async () => {
+    const { db, close } = await makeTestDb();
+    try {
+      const { token, s } = await seedJob(db, { slug: "acme-designer", email: "ctx-fallback@example.com" });
+      await s.profile.setPack("sales-team", 4);
+      const { deps } = testDeps(db);
+      const response = await handleGetContext(
+        deps,
+        new Request(`${BASE}/api/bridge/opportunities/acme-designer/context`, { headers: { authorization: `Bearer ${token}` } }),
+        "acme-designer",
+      );
+      expect(await response.text()).toContain("\npack: product-design@1\n");
+    } finally {
+      await close();
+    }
+  });
+
   it("200 with a markdown content type and every section heading", async () => {
     const { db, close } = await makeTestDb();
     try {

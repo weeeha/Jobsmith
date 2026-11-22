@@ -245,6 +245,7 @@
 - M33 Task 13: the setup select posts through Base UI's hidden `packId` input; an empty or missing value keeps product design, and the setup form shows the chosen pack's description under the select.
 - M33 Task 14: `ProfileSection` takes an optional `pack` prop and renders `PackSection` below the form, so the older profile tests stay valid; the Dismiss of an update notice calls `choosePackAction` with the active id, which restamps the version.
 - M33 Task 14: `PackSection` keeps the radio group controlled by the stored active id, so choosing another radio only opens the dialog and the selection moves after the server revalidates.
+- M33 Task 15: `EXPORT_VERSION` went from 1 to 2; the CLI parser needed no change (it reads any `key: value` line), so only a test case was added in `tests/unit/cli-frontmatter.test.ts`.
 
 ### Postponed
 

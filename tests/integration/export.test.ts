@@ -91,7 +91,8 @@ describe("collectExport", () => {
         expect(JSON.stringify(rows)).not.toContain(alice.id);
         expect("userId" in rows[0]).toBe(false);
       }
-      expect(doc.version).toBe(1);
+      // One above the value before the pack columns joined the profile (1).
+      expect(doc.version).toBe(1 + 1);
     } finally {
       await close();
     }
@@ -147,5 +148,42 @@ describe("collectExport", () => {
 
   it("names the file after the export date", () => {
     expect(exportFileName(NOW)).toBe("jobsmith-export-2026-10-16.json");
+  });
+
+  it("export profile.pack is { id: 'product-design', version: 1 } for a default account", async () => {
+    const { db, close } = await makeTestDb();
+    try {
+      const user = await createTestUser(db, "pack-default@example.com");
+      const s = scoped(db, user.id);
+      await s.profile.upsert({});
+      const doc = await collectExport(s, ACCOUNT, NOW);
+      expect(doc.profile?.pack).toEqual({ id: "product-design", version: 1 });
+    } finally {
+      await close();
+    }
+  });
+
+  it("carries the stored pack id and version, even when the pack is not installed", async () => {
+    const { db, close } = await makeTestDb();
+    try {
+      const user = await createTestUser(db, "pack-stored@example.com");
+      const s = scoped(db, user.id);
+      await s.profile.setPack("sales-team", 3);
+      const doc = await collectExport(s, ACCOUNT, NOW);
+      expect(doc.profile?.pack).toEqual({ id: "sales-team", version: 3 });
+    } finally {
+      await close();
+    }
+  });
+
+  it("keeps a missing profile as null", async () => {
+    const { db, close } = await makeTestDb();
+    try {
+      const user = await createTestUser(db, "pack-none@example.com");
+      const doc = await collectExport(scoped(db, user.id), ACCOUNT, NOW);
+      expect(doc.profile).toBeNull();
+    } finally {
+      await close();
+    }
   });
 });

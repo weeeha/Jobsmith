@@ -174,7 +174,7 @@ describe("buildContextDocument, a rich fixture", () => {
     artifactMeta({ key: "recon", kind: "research", updatedAt: new Date("2026-09-02T08:00:00.000Z") }),
   ];
 
-  const doc = buildContextDocument({ view, companyDocuments, generatedAt, prep: EMPTY_PREP, library: EMPTY_LIBRARY });
+  const doc = buildContextDocument({ view, companyDocuments, generatedAt, prep: EMPTY_PREP, library: EMPTY_LIBRARY, pack: "product-design@1" });
 
   it("matches the exact expected document", () => {
     expect(doc).toBe(
@@ -187,6 +187,7 @@ describe("buildContextDocument, a rich fixture", () => {
         "status: active",
         'current_stage: "Recruiter | screen"',
         "current_stage_kind: recruiter_screen",
+        "pack: product-design@1",
         "generated: 2026-09-23T18:00:00.000Z",
         "---",
         "",
@@ -258,7 +259,7 @@ describe("buildContextDocument, a bare fixture", () => {
     documents: [],
   };
 
-  const doc = buildContextDocument({ view, companyDocuments: [], generatedAt, prep: EMPTY_PREP, library: EMPTY_LIBRARY });
+  const doc = buildContextDocument({ view, companyDocuments: [], generatedAt, prep: EMPTY_PREP, library: EMPTY_LIBRARY, pack: "product-design@1" });
 
   it("falls back to the fixed sentence in Posting, People and Artifacts, and still emits the Stages table", () => {
     expect(doc).toBe(
@@ -271,6 +272,7 @@ describe("buildContextDocument, a bare fixture", () => {
         "status: closed",
         'current_stage: "Saved"',
         "current_stage_kind: saved",
+        "pack: product-design@1",
         "generated: 2026-09-23T18:00:00.000Z",
         "---",
         "",
@@ -335,7 +337,7 @@ describe("buildContextDocument, Prep and Library sections", () => {
       { title: "A shop owner who kept orders\non paper", kind: "story", tags: [] },
     ],
   };
-  const doc = buildContextDocument({ view, companyDocuments: [], generatedAt, prep, library });
+  const doc = buildContextDocument({ view, companyDocuments: [], generatedAt, prep, library, pack: "product-design@1" });
   const section = (name: string) => doc.slice(doc.indexOf(`## ${name}\n`));
 
   it("adds ## Prep after ## Artifacts and ## Library after it", () => {
@@ -376,18 +378,40 @@ describe("buildContextDocument, Prep and Library sections", () => {
   });
 
   it("prints the fallback lines when there are no banks or no items", () => {
-    const bare = buildContextDocument({ view, companyDocuments: [], generatedAt, prep: EMPTY_PREP, library: EMPTY_LIBRARY });
+    const bare = buildContextDocument({ view, companyDocuments: [], generatedAt, prep: EMPTY_PREP, library: EMPTY_LIBRARY, pack: "product-design@1" });
     expect(bare).toContain("## Prep\n\nNo question banks parsed yet.\n");
     expect(bare).toContain("## Library\n\nNo library items yet.\n");
   });
 
   it("keeps the context/v1 frontmatter and every earlier section unchanged", () => {
-    const bare = buildContextDocument({ view, companyDocuments: [], generatedAt, prep: EMPTY_PREP, library: EMPTY_LIBRARY });
+    const bare = buildContextDocument({ view, companyDocuments: [], generatedAt, prep: EMPTY_PREP, library: EMPTY_LIBRARY, pack: "product-design@1" });
     expect(doc.startsWith("---\njobsmith: context/v1\n")).toBe(true);
     expect(doc.slice(0, doc.indexOf("## Prep"))).toBe(bare.slice(0, bare.indexOf("## Prep")));
   });
 
   it("carries no answer text, audio or recording reference", () => {
     expect(doc).not.toMatch(/audio|recording|asset/i);
+  });
+});
+
+describe("buildContextDocument, pack line", () => {
+  const stage = stageRow({ id: "s0", kind: "saved", label: "Saved", position: 0, status: "upcoming" });
+  const view: JobView = {
+    opportunity: opportunityRow({ slug: "bare-job", roleTitle: "Engineer", status: "closed" }),
+    company: companyRow({ name: "Bare Co" }),
+    stages: [stage],
+    currentStage: stage,
+    people: [],
+    events: [],
+    documents: [],
+  };
+
+  it("has 'pack: product-design@1' between current_stage_kind and generated, and stays context/v1", () => {
+    const doc = buildContextDocument({ view, companyDocuments: [], generatedAt, prep: EMPTY_PREP, library: EMPTY_LIBRARY, pack: "product-design@1" });
+    const lines = doc.split("\n");
+    expect(lines[1]).toBe("jobsmith: context/v1");
+    const at = lines.indexOf("pack: product-design@1");
+    expect(lines[at - 1]).toMatch(/^current_stage_kind: /);
+    expect(lines[at + 1]).toMatch(/^generated: /);
   });
 });

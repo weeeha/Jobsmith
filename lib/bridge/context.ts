@@ -9,6 +9,8 @@ export type ContextInput = {
   generatedAt: Date;
   prep: ContextPrep;
   library: ContextLibrary;
+  /** The active pack as `<id>@<version>`. */
+  pack: string;
 };
 
 // A line of a list: line breaks collapse to spaces. Pipes stay, since these are
@@ -38,7 +40,7 @@ function fenceFor(text: string): string {
 }
 
 export function buildContextDocument(input: ContextInput): string {
-  const { view, companyDocuments, generatedAt, prep, library } = input;
+  const { view, companyDocuments, generatedAt, prep, library, pack } = input;
   const { opportunity, company, currentStage } = view;
   const lines: string[] = [];
 
@@ -50,6 +52,7 @@ export function buildContextDocument(input: ContextInput): string {
   lines.push(`status: ${opportunity.status}`);
   lines.push(`current_stage: ${JSON.stringify(currentStage.label)}`);
   lines.push(`current_stage_kind: ${currentStage.kind}`);
+  lines.push(`pack: ${pack}`);
   lines.push(`generated: ${generatedAt.toISOString()}`);
   lines.push("---");
   lines.push("");

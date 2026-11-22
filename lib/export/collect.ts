@@ -2,7 +2,7 @@ import type { Scoped } from "@/lib/db/scoped";
 import { parsePreferences } from "@/lib/preferences/schema";
 
 export const EXPORT_FORMAT = "jobsmith-export";
-export const EXPORT_VERSION = 1;
+export const EXPORT_VERSION = 2;
 
 export type ExportAccount = { email: string; name: string; createdAt: Date };
 
@@ -66,6 +66,8 @@ export async function collectExport(s: Scoped, account: ExportAccount, now: Date
           resumeMd: profile.resumeMd,
           searchStartedOn: profile.searchStartedOn,
           preferences: parsePreferences(profile.preferences),
+          // Stored, not resolved: a pack that is not installed still reads as itself.
+          pack: { id: profile.packId, version: profile.packVersion },
           updatedAt: profile.updatedAt.toISOString(),
         }
       : null,
