@@ -187,6 +187,70 @@ export async function rollPeriodIfDue(s: Scoped, now: Date): Promise<boolean> {
   return true;
 }
 
+/**
+ * Moves whatever is left of the allowance into the bonus bucket, as two `carry`
+ * rows: the allowance side with no ref and the bonus side with `ref`. A trial
+ * that turns into a paid plan keeps its unused credits this way. Returns the
+ * amount; writes nothing for 0 or when `ref` was already used.
+ */
+export async function carryToBonus(s: Scoped, input: { ref: string; now: Date }): Promise<number> {
+  const account = await requireAccount(s);
+  if (account.allowance === 0) return 0;
+  if (await s.creditLedger.hasRef(input.ref)) return 0;
+  const moved = account.allowance;
+  const total = account.allowance + account.bonus;
+  await s.creditAccount.update({ allowance: 0, bonus: account.bonus + moved });
+  const base = { kind: "carry", periodId: account.periodId, actor: "billing", createdAt: input.now } as const;
+  await s.creditLedger.insertMany([
+    { ...base, bucket: "allowance", delta: -moved, ref: null, balanceAfter: total - moved },
+    { ...base, bucket: "bonus", delta: moved, ref: input.ref, balanceAfter: total },
+  ]);
+  return moved;
+}
+
+/** Whether a paid plan has already put credits into the allowance of the current period. */
+export async function hasBillingGrantInPeriod(s: Scoped): Promise<boolean> {
+  const account = await requireAccount(s);
+  const rows = await s.creditLedger.listAll();
+  return rows.some(
+    (r) => r.kind === "grant" && r.actor === "billing" && r.bucket === "allowance" && r.periodId === account.periodId && r.delta > 0,
+  );
+}
+
+/**
+ * A paid renewal: what is left of the old allowance expires, a new period starts
+ * with the provider's dates, and the plan's credits are granted into it, the
+ * grant row carrying `ref`. Returns false and writes nothing when `ref` was
+ * already used, so a replayed invoice changes nothing.
+ */
+export async function renewAllowance(
+  s: Scoped,
+  input: { ref: string; credits: number; start: Date; end: Date; now: Date },
+): Promise<boolean> {
+  if (await s.creditLedger.hasRef(input.ref)) return false;
+  await expireAllowance(s, { ref: `expire:${input.ref}`, now: input.now });
+  await setPeriod(s, { start: input.start, end: input.end, allowance: input.credits });
+  await grantCredits(s, { bucket: "allowance", amount: input.credits, kind: "grant", ref: input.ref, actor: "billing", now: input.now });
+  return true;
+}
+
+/**
+ * An upgrade inside a period: the difference between the two plans' credits goes
+ * into the allowance at once and the period's size rises by the same amount.
+ * Returns false when `ref` was already used.
+ */
+export async function grantUpgradeDifference(
+  s: Scoped,
+  input: { ref: string; amount: number; now: Date },
+): Promise<boolean> {
+  if (input.amount <= 0) return false;
+  const granted = await grantCredits(s, { bucket: "allowance", amount: input.amount, kind: "grant", ref: input.ref, actor: "billing", now: input.now });
+  if (!granted) return false;
+  const account = await requireAccount(s);
+  await s.creditAccount.update({ periodAllowance: account.periodAllowance + input.amount });
+  return true;
+}
+
 export type RefundGroup = {
   reservationId: string;
   generationId: string | null;

@@ -168,7 +168,7 @@ git commit -m "feat(billing): idempotent webhook route, event table and proxy ex
 ### Task 54: Subscription transitions
 
 **Files:**
-- Modify: `lib/billing/state.ts` (adds the functions below), `lib/credits/ledger.ts` (`carryToBonus`, `renewAllowance`), `lib/credits/ledger.ts` `rollPeriodIfDue` (also calls `endLapsedIfDue`), `lib/billing/webhook.ts` wiring (`applyBillingEvent` is passed as `apply`)
+- Modify: `lib/billing/state.ts` (adds the functions below), `lib/credits/ledger.ts` (`carryToBonus`, `renewAllowance`), `lib/credits/ledger.ts` (also `grantUpgradeDifference`, `hasBillingGrantInPeriod`), `lib/credits/meter.ts` (the lazy roll also calls `endLapsedIfDue`; calling it from `ledger.ts` would make an import cycle), `lib/billing/webhook.ts` wiring (`applyBillingEvent` is passed as `apply`)
 - Test: `tests/integration/billing-transitions.test.ts`, `tests/integration/billing-state.test.ts` (extend)
 
 **Interfaces:**

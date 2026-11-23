@@ -12,7 +12,7 @@ import {
   type MeteredTask,
 } from "./costs";
 import { debitCredits, ensureFreeAccount, refundRows, rollPeriodIfDue, type RefundGroup } from "./ledger";
-import { endTrialIfDue } from "@/lib/billing/state";
+import { endLapsedIfDue, endTrialIfDue } from "@/lib/billing/state";
 import { globalUsage, returnToGlobalDay, takeFromGlobalDay } from "./global-day";
 import { utcDay, utcDayStart } from "./period";
 
@@ -107,7 +107,11 @@ export function dbMeter(options: DbMeterOptions = {}): Meter {
         }
         // A lapsed trial or free period rolls before anything is checked, so the
         // balance below is the one the account really has now.
-        if ((await endTrialIfDue(s, input.now)) || (await rollPeriodIfDue(s, input.now))) {
+        if (
+          (await endTrialIfDue(s, input.now)) ||
+          (await endLapsedIfDue(s, input.now)) ||
+          (await rollPeriodIfDue(s, input.now))
+        ) {
           account = (await s.creditAccount.lockForUpdate()) ?? account;
         }
         if (account.suspendedAt) return fail("suspended", "This account is suspended.");
