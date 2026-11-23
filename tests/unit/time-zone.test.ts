@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { addZonedDays, isTimeZone, zonedAt, zonedDayStart } from "@/lib/time/zone";
+import { addZonedDays, isTimeZone, zonedAt, zonedDate, zonedDayStart } from "@/lib/time/zone";
 
 describe("zonedAt", () => {
   it("places a wall-clock time in a named zone", () => {
@@ -48,5 +48,13 @@ describe("isTimeZone", () => {
     expect(isTimeZone("UTC")).toBe(true);
     expect(isTimeZone("Mars/Olympus")).toBe(false);
     expect(isTimeZone("")).toBe(false);
+  });
+});
+
+describe("zonedDate", () => {
+  it("is the zone's own calendar day", () => {
+    expect(zonedDate(new Date("2026-03-08T04:30:00Z"), "America/Toronto")).toBe("2026-03-07");
+    expect(zonedDate(new Date("2026-03-08T06:30:00Z"), "America/Toronto")).toBe("2026-03-08");
+    expect(zonedDate(new Date("2026-03-08T04:30:00Z"), "UTC")).toBe("2026-03-08");
   });
 });

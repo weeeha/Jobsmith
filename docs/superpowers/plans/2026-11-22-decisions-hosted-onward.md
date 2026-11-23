@@ -147,6 +147,9 @@ Base is `build/core-plus-compare` (`51a8e64`), then `build/selfhost-m35`, then `
 - Task 16: D28 taken as the plan recommends: the feed step gets `min(120 s, 60 s - time since the tick started - 10 s)`, about 50 seconds on Hosted's 60-second route, and the tick route and its `maxDuration` are untouched. The step is registered in `lib/jobs/tick.ts` as `feedTickStep` (last in `STEPS`); `tests/integration/tick-steps.test.ts` lists it in its expected step names (the only older test edited). `runFeedStep` takes the database and deps as optional arguments (defaults `getDb()` and `feedDeps()`) so tests run it on PGlite; with under 10 seconds of tick left no pass runs. `COMMANDS` in `scripts/build-scripts.mjs` is not changed (a Selfhost test says the scheduler commands are never bundled). Home's fallback is `after(() => scanOnHome(...))` from the page; `scanOnHome` never throws. `feedDeps()` falls back to the default Feed config when the environment cannot be parsed.
 - Task 17: the Feed Playwright projects (`feed-chromium`, `feed-webkit`, `feed-phone`) depend on `packs-phone`, the last project of the existing chain, and the web server command gained `FEED_FETCH=fixtures FEED_FIXTURES=tests/fixtures/feed/manifest.json`. The "Check now twice" spec is written as "disabled after the first scan, enabled once the scan has aged 11 minutes, disabled again after it", because the first scan counts for the spacing (D7). `FEED_LIVE_*` smoke tests skip unless the owner names a board. The README Feed section does not mention export (the feed tables join the export in Milestone 17). `.env.example` already carries the two operator names; `FEED_MAX_COMPANIES`, `FEED_FETCH` and `FEED_FIXTURES` stay undocumented there on purpose (see Task 4).
 
+### Feed M17 (Feed)
+- Task 18: `adoptFit` writes through a new scoped helper `opportunity.adoptFitIfNotDone` (a lib function holds no table handle). `profile.releaseFeedScore(day)` is added beside `reserveFeedScore`, so Task 19 can take one count back when the Meter refuses (the plan calls it "rolls back" and the reservation runs in a transaction there; the helper is the fallback for a count taken outside one).
+
 ## Postponed
 
 ### Hosted M11 (Accounts)
@@ -237,3 +240,6 @@ Base is `build/core-plus-compare` (`51a8e64`), then `build/selfhost-m35`, then `
 - Task 16: none. The Home fallback and `pnpm feed:scan` are not run against a real deployment or a browser.
 - Task 17 Step 8: the owner's live check (three companies, one per ATS vendor, scanned by the tick for a day on a deployment with `CRON_SECRET`) needs the owner's deployment and three companies of the owner's choice. Also the opt-in `FEED_LIVE_GREENHOUSE_ORG`, `FEED_LIVE_LEVER_ORG` and `FEED_LIVE_ASHBY_ORG` smoke test needs the owner's choice of public boards. The Vercel preview, Chrome and Safari checks need a preview deployment.
 - Remotive and Remote OK (Milestone 19, not started here): the terms question stays Postponed; the presets are to be kept and marked in code when that milestone is built.
+
+### Feed M17 (Feed)
+- Task 18: none.

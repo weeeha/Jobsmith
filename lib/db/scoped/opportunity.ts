@@ -1,4 +1,4 @@
-import { and, asc, desc, eq, like, sql } from "drizzle-orm";
+import { and, asc, desc, eq, like, ne, sql } from "drizzle-orm";
 import * as schema from "../schema";
 import type { Db } from "../client";
 import { stripScopedKeys } from "./strip";
@@ -199,6 +199,27 @@ export function opportunityQueries(db: Db, userId: string) {
         .orderBy(desc(schema.opportunity.createdAt));
       return rows;
     },
+    // The same shape as listActiveForDedupe, for closed jobs (a role the user had before).
+    async listClosedForDedupe(): Promise<
+      { id: string; slug: string; roleTitle: string; location: string | null; companyName: string; createdAt: Date }[]
+    > {
+      return db
+        .select({
+          id: schema.opportunity.id,
+          slug: schema.opportunity.slug,
+          roleTitle: schema.opportunity.roleTitle,
+          location: schema.opportunity.location,
+          companyName: schema.company.name,
+          createdAt: schema.opportunity.createdAt,
+        })
+        .from(schema.opportunity)
+        .innerJoin(
+          schema.company,
+          and(eq(schema.company.userId, userId), eq(schema.company.id, schema.opportunity.companyId)),
+        )
+        .where(and(eq(schema.opportunity.userId, userId), eq(schema.opportunity.status, "closed")))
+        .orderBy(desc(schema.opportunity.createdAt));
+    },
     // The active job whose source_url is this link, newest first.
     async findActiveBySourceUrl(url: string): Promise<{ id: string; slug: string } | null> {
       const [row] = await db
@@ -367,6 +388,21 @@ export function opportunityQueries(db: Db, userId: string) {
             eq(schema.opportunity.id, id),
             eq(schema.opportunity.userId, userId),
             eq(schema.opportunity.fitStatus, "pending"),
+          ),
+        )
+        .returning({ id: schema.opportunity.id });
+      return rows.length > 0;
+    },
+    // Copies a score onto a job that has none done; a done score is never overwritten.
+    async adoptFitIfNotDone(id: string, values: { fitScore: number; fit: unknown }): Promise<boolean> {
+      const rows = await db
+        .update(schema.opportunity)
+        .set({ fitStatus: "done", fitScore: values.fitScore, fit: values.fit, updatedAt: new Date() })
+        .where(
+          and(
+            eq(schema.opportunity.id, id),
+            eq(schema.opportunity.userId, userId),
+            ne(schema.opportunity.fitStatus, "done"),
           ),
         )
         .returning({ id: schema.opportunity.id });

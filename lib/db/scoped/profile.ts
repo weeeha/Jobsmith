@@ -1,4 +1,4 @@
-import { eq, isNull, or, ne } from "drizzle-orm";
+import { eq, isNull, or, ne, sql } from "drizzle-orm";
 import * as schema from "../schema";
 import type { Db } from "../client";
 import { stripScopedKeys } from "./strip";
@@ -18,6 +18,12 @@ export type ProfileFields = Omit<
   | "feedScoreDay"
   | "feedScoreCount"
 >;
+
+function rowsOf(result: unknown): unknown[] {
+  if (Array.isArray(result)) return result;
+  const rows = (result as { rows?: unknown[] }).rows;
+  return rows ?? [];
+}
 
 export function profileQueries(db: Db, userId: string) {
   return {
@@ -84,6 +90,31 @@ export function profileQueries(db: Db, userId: string) {
         })
         .returning();
       return row ?? null;
+    },
+    // The one writer of the daily feed-scoring count (spec 5.5): a single statement, so two
+    // callers one below the cap cannot both win. `day` is the profile time zone's day.
+    async reserveFeedScore(input: { day: string; cap: number }): Promise<boolean> {
+      const result = await db.execute(sql`
+        UPDATE profile
+        SET feed_score_day = ${input.day}::date,
+            feed_score_count = CASE WHEN feed_score_day = ${input.day}::date THEN feed_score_count + 1 ELSE 1 END
+        WHERE user_id = ${userId} AND ${input.cap}::int > 0
+          AND (feed_score_day IS DISTINCT FROM ${input.day}::date OR feed_score_count < ${input.cap}::int)
+        RETURNING feed_score_count`);
+      return rowsOf(result).length > 0;
+    },
+    // Takes back one reservation when the Meter refuses or the call never starts.
+    async releaseFeedScore(day: string): Promise<void> {
+      await db.execute(sql`
+        UPDATE profile SET feed_score_count = feed_score_count - 1
+        WHERE user_id = ${userId} AND feed_score_day = ${day}::date AND feed_score_count > 0`);
+    },
+    async feedScoreUsage(): Promise<{ day: string | null; count: number }> {
+      const [row] = await db
+        .select({ day: schema.profile.feedScoreDay, count: schema.profile.feedScoreCount })
+        .from(schema.profile)
+        .where(eq(schema.profile.userId, userId));
+      return { day: row?.day ?? null, count: row?.count ?? 0 };
     },
     // Writes only when the day changed, so a busy account costs one write a day.
     async touchLastSeen(day: string): Promise<boolean> {
