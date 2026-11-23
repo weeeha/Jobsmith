@@ -9,6 +9,7 @@ import { AppSidebar } from "@/components/super-ai/app-sidebar";
 import { SidebarNav } from "@/components/super-ai/sidebar-nav";
 import { AppTopbar } from "@/components/super-ai/app-topbar";
 import { AccountMenu } from "@/components/super-ai/account-menu";
+import { Bell } from "@/components/notify/bell";
 import { SidebarInset, SidebarProvider } from "@/components/ui/sidebar";
 import { Sheet, SheetContent, SheetHeader, SheetTitle } from "@/components/ui/sheet";
 import { clearOfflineData } from "@/lib/offline/clear";
@@ -105,7 +106,7 @@ export function AppShell({
           wrapper each leave document.documentElement.scrollWidth unchanged
           when tried alone. */}
       <SidebarInset className="min-w-0">
-        <AppTopbar context="document" title="Jobsmith" />
+        <AppTopbar context="document" title="Jobsmith" actions={<Bell />} />
         {/* A div, not <main>: SidebarInset already renders the page's one
             <main> (data-slot="sidebar-inset"); a second <main> here would be
             a duplicate top-level landmark. */}

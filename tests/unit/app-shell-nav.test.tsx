@@ -7,6 +7,7 @@ import { resolveWindow } from "@/lib/funnel/cohort";
 vi.mock("next/navigation", () => ({ usePathname: () => "/funnel", useRouter: () => ({ push: vi.fn() }) }));
 vi.mock("next-themes", () => ({ useTheme: () => ({ theme: "light", setTheme: vi.fn() }) }));
 vi.mock("@/lib/offline/clear", () => ({ clearOfflineData: vi.fn() }));
+vi.mock("@/components/notify/bell", () => ({ Bell: () => <span data-testid="bell" /> }));
 vi.mock("@/components/super-ai/account-menu", () => ({ AccountMenu: () => null }));
 
 beforeAll(() => {
@@ -44,6 +45,16 @@ describe("navigation", () => {
     const bar = screen.getByRole("navigation", { name: "Primary" });
     fireEvent.click(within(bar).getByRole("button", { name: "More" }));
     expect(within(screen.getByRole("dialog")).getByRole("link", { name: "Feed" }).getAttribute("href")).toBe("/feed");
+  });
+
+  it("the bell sits in the topbar's actions on every page", () => {
+    render(
+      <AppShell email="a@example.test" userHash="aaaa" onSignOut={vi.fn()}>
+        <p>page</p>
+      </AppShell>,
+    );
+    const actions = document.querySelector('[data-slot="app-topbar-actions"]');
+    expect(actions?.querySelector('[data-testid="bell"]')).not.toBeNull();
   });
 
   it("an unknown ?window value falls back to the default and never throws", () => {

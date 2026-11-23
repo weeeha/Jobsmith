@@ -8,6 +8,7 @@ vi.mock("next/navigation", () => ({ usePathname: () => "/board", useRouter: () =
 vi.mock("next-themes", () => ({ useTheme: () => ({ theme: "light", setTheme: vi.fn() }) }));
 vi.mock("@/lib/offline/clear", () => ({ clearOfflineData: vi.fn() }));
 // The real account menu is a dropdown; the shell only hands it onSignOut.
+vi.mock("@/components/notify/bell", () => ({ Bell: () => null }));
 vi.mock("@/components/super-ai/account-menu", () => ({
   AccountMenu: (p: { onSignOut: () => void }) => (
     <button type="button" onClick={p.onSignOut}>
