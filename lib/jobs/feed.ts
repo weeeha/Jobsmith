@@ -28,7 +28,7 @@ export async function runFeedStep(
 }
 
 // The step in Hosted's shape (db, deps, now, limit): the number of sources scanned.
-export async function feedTickStep(db: Db, _deps: unknown, now: Date, _limit?: number): Promise<number> {
+export async function feedTickStep(db: Db, _deps: unknown, now: Date): Promise<number> {
   const left = TICK_ROUTE_MS - (Date.now() - now.getTime());
   const report = await runFeedStep({ now, budgetMs: left }, db);
   return report.started;

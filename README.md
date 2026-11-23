@@ -600,6 +600,22 @@ copy and save again to include them.
 
 `pnpm icons` redraws the app icons in `public/icons` from `scripts/make-icons.ts`.
 
+## Feed
+
+Track a company on the Companies page and Jobsmith watches its open roles. Give it the link to a Greenhouse, Ashby or Lever board, or the company's careers page; Jobsmith checks it on a schedule, lists new roles and tells you which ones match your Preferences. The first check runs when you track the company, so the dialog closes on a sentence like "Found 42 open roles. 3 match your filters."
+
+- **Readers.** Greenhouse, Ashby and Lever boards are read through their public listing endpoints. A careers page is read for links to jobs, after its `robots.txt` allows it; a page that wraps one of the three boards is read through that board. A page that builds its job list in the browser, or a LinkedIn link, cannot be read, and the card says so.
+- **A card's line.** Each tracked company shows its reader, the last check, how many roles are open and how many match, and its health in words: a failed check is a warning, three in a row are failing and back off up to 48 hours, and "Check now" is allowed once every 10 minutes.
+- **Scans.** Scans run when something calls `pnpm feed:scan`, on the hosted tick, or when you open Home and a source is over 90 minutes overdue ("Scans run when you open Home"). On a self-hosted copy add one line to cron:
+
+```
+*/15 * * * * cd /path/to/jobsmith && pnpm feed:scan
+```
+
+  `pnpm feed:scan` takes `--budget-seconds N` (default 600, at most 3600), `--user <email>` and `--source <id>`, prints one line per source and exits 0 when the pass ran.
+- **Switches.** `FEED_SCAN=off` stops every scan. `FEED_SCORES_PER_DAY_MAX` is the instance ceiling for scoring found roles (used from the next Feed milestone).
+- **Politeness and privacy.** Requests carry the user agent `Jobsmith/<version> (job feed; +https://github.com/weeeha/Jobsmith)`, no cookies and nothing about you, at most 4 at a time and one per host, and every address goes through the same guard as Add job. A list of tracked companies reveals a job search, so it stays in your own database.
+
 ## Scripts
 
 | Script | Purpose |
@@ -619,6 +635,7 @@ copy and save again to include them.
 | `pnpm db:generate` | Generate a SQL migration from the schema |
 | `pnpm db:migrate` | Apply migrations |
 | `pnpm seed` | Create a fictional demo user and profile (only while no account exists) |
+| `pnpm feed:scan` | Scan the tracked companies that are due (see Feed) |
 | `pnpm prep:backfill` | Read the questions of every pushed prep document into the question table (run once per database, safe to repeat) |
 | `pnpm reset-db` | Drop and re-migrate a local database (refuses non-local hosts) |
 

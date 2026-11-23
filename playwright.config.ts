@@ -184,6 +184,29 @@ export default defineConfig({
         viewport: { width: 390, height: 844 },
       },
     },
+    // Feed specs, one engine at a time after the pack specs. The server answers every Feed request
+    // from tests/fixtures/feed/manifest.json (FEED_FETCH=fixtures), so no spec touches the network.
+    {
+      name: "feed-chromium",
+      testMatch: /feed-.*\.spec\.ts$/,
+      dependencies: ["packs-phone"],
+      use: { ...devices["Desktop Chrome"] },
+    },
+    {
+      name: "feed-webkit",
+      testMatch: /feed-.*\.spec\.ts$/,
+      dependencies: ["feed-chromium"],
+      use: { ...devices["Desktop Safari"] },
+    },
+    {
+      name: "feed-phone",
+      testMatch: /feed-.*\.spec\.ts$/,
+      dependencies: ["feed-webkit"],
+      use: {
+        ...devices["iPhone 13"],
+        viewport: { width: 390, height: 844 },
+      },
+    },
     // Compare specs: one project per engine, after the first-run account exists.
     // Milestone 20 owns these names too; whichever merges second keeps one copy.
     {
@@ -220,7 +243,7 @@ export default defineConfig({
     // deterministic fake driver: no network call, no real AI key needed to
     // run this suite at all.
     command:
-      "pnpm build && PACKS_DIR=tests/fixtures/packs/e2e SETUP_TOKEN=e2e-setup-token-0123456789 AUTH_SIGNIN_MAX_PER_MINUTE=1000 AI_PROVIDER=fake TTS_PROVIDER=fake STORAGE_PROVIDER=local STORAGE_LOCAL_DIR=.data/e2e-storage pnpm start",
+      "pnpm build && PACKS_DIR=tests/fixtures/packs/e2e SETUP_TOKEN=e2e-setup-token-0123456789 AUTH_SIGNIN_MAX_PER_MINUTE=1000 AI_PROVIDER=fake FEED_FETCH=fixtures FEED_FIXTURES=tests/fixtures/feed/manifest.json TTS_PROVIDER=fake STORAGE_PROVIDER=local STORAGE_LOCAL_DIR=.data/e2e-storage pnpm start",
     url: baseURL,
     // Never reuse a server already listening on baseURL: it would be
     // whatever `pnpm dev` or a stale `pnpm start` happens to have running,
