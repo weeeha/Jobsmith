@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { makeTestDb, createTestUser, seedOneOfEach, type SeededIds } from "../helpers/db";
 import { scoped, type Scoped } from "@/lib/db/scoped";
+import { seedFeedSource, seedFeedItem } from "../helpers/feed";
 
 type Case = {
   name: string;
@@ -670,6 +671,32 @@ const cases: Case[] = [
       expect(await b.creditLedger.netToday(null, new Date(0))).toEqual({ reservations: 0, credits: 0 });
       expect((await a.subscription.get())?.plan).toBe("trial");
       expect((await a.creditAccount.get())?.allowance).toBe(5);
+    },
+  },
+  {
+    name: "feedSource, feedItem and scanRun hide A's rows from B and ignore a smuggled userId",
+    run: async (a, b) => {
+      const source = await seedFeedSource(a);
+      const item = await seedFeedItem(a, source.id);
+      await a.scanRun.insert({ sourceId: source.id, trigger: "manual", startedAt: new Date(), outcome: "ok" });
+      expect(await b.feedSource.getById(source.id)).toBeNull();
+      expect(await b.feedSource.getByCompanyId(source.companyId as string)).toBeNull();
+      expect(await b.feedSource.list()).toEqual([]);
+      expect(await b.feedSource.update(source.id, { enabled: false })).toBeNull();
+      expect(await b.feedSource.takeLease(source.id, new Date(), new Date(Date.now() + 1000))).toBe(false);
+      expect(await b.feedSource.delete(source.id)).toBe(false);
+      expect(await b.feedItem.getById(item.id)).toBeNull();
+      expect(await b.feedItem.getBySourceExternal(source.id, item.externalId)).toBeNull();
+      expect(await b.feedItem.listBySource(source.id)).toEqual([]);
+      expect(await b.feedItem.update(item.id, { state: "dismissed" })).toBeNull();
+      expect(await b.feedItem.deleteBySourceStates(source.id, ["new", "seen", "expired"])).toBe(0);
+      expect(await b.scanRun.listForSource(source.id, 10)).toEqual([]);
+      expect(await b.scanRun.latestStartedAt(source.id, ["manual"])).toBeNull();
+      expect((await a.feedItem.getById(item.id))?.state).toBe("new");
+      expect((await a.feedSource.getById(source.id))?.enabled).toBe(true);
+      const smuggled = await a.feedSource.insert({ kind: "rss", url: "https://x.test/f", userId: b.userId } as never);
+      expect(smuggled.userId).toBe(a.userId);
+      expect(await b.feedSource.list()).toEqual([]);
     },
   },
 ];

@@ -1,0 +1,74 @@
+import { and, asc, eq, isNull, lt, or } from "drizzle-orm";
+import * as schema from "../schema";
+import type { Db } from "../client";
+import { stripScopedKeys } from "./strip";
+
+export type FeedSourceRow = typeof schema.feedSource.$inferSelect;
+export type FeedSourceFields = Omit<
+  typeof schema.feedSource.$inferInsert,
+  "id" | "userId" | "createdAt" | "updatedAt"
+>;
+
+export function feedSourceQueries(db: Db, userId: string) {
+  const table = schema.feedSource;
+  const mine = (id: string) => and(eq(table.id, id), eq(table.userId, userId));
+  return {
+    async getById(id: string): Promise<FeedSourceRow | null> {
+      const [row] = await db.select().from(table).where(mine(id));
+      return row ?? null;
+    },
+    async getByCompanyId(companyId: string): Promise<FeedSourceRow | null> {
+      const [row] = await db
+        .select()
+        .from(table)
+        .where(and(eq(table.companyId, companyId), eq(table.userId, userId)));
+      return row ?? null;
+    },
+    async list(): Promise<FeedSourceRow[]> {
+      return db.select().from(table).where(eq(table.userId, userId)).orderBy(asc(table.createdAt), asc(table.id));
+    },
+    async insert(values: FeedSourceFields): Promise<FeedSourceRow> {
+      const fields = stripScopedKeys(values) as Record<string, unknown>;
+      delete fields.id;
+      const [row] = await db
+        .insert(table)
+        .values({ ...(fields as FeedSourceFields), userId })
+        .returning();
+      return row;
+    },
+    async update(id: string, values: Partial<FeedSourceFields>): Promise<FeedSourceRow | null> {
+      const fields = stripScopedKeys(values) as Record<string, unknown>;
+      delete fields.id;
+      if (Object.keys(fields).length === 0) return this.getById(id);
+      const [row] = await db
+        .update(table)
+        .set({ ...fields, updatedAt: new Date() })
+        .where(mine(id))
+        .returning();
+      return row ?? null;
+    },
+    async delete(id: string): Promise<boolean> {
+      const rows = await db.delete(table).where(mine(id)).returning({ id: table.id });
+      return rows.length > 0;
+    },
+    // One statement, so two overlapping clocks cannot both win: the row comes
+    // back only for the caller whose update matched.
+    async takeLease(id: string, now: Date, until: Date): Promise<boolean> {
+      const rows = await db
+        .update(table)
+        .set({ leaseUntil: until })
+        .where(
+          and(
+            mine(id),
+            or(isNull(table.leaseUntil), lt(table.leaseUntil, now)),
+          ),
+        )
+        .returning({ id: table.id });
+      return rows.length > 0;
+    },
+    async clearLease(id: string): Promise<void> {
+      await db.update(table).set({ leaseUntil: null }).where(mine(id));
+    },
+  };
+}
+

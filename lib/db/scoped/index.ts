@@ -18,6 +18,9 @@ import { generationQueries } from "./generation";
 import { subscriptionQueries } from "./subscription";
 import { creditAccountQueries } from "./credit-account";
 import { creditLedgerQueries } from "./credit-ledger";
+import { feedSourceQueries } from "./feed-source";
+import { feedItemQueries } from "./feed-item";
+import { scanRunQueries } from "./scan-run";
 import { getDb } from "../client";
 
 export * from "./strip";
@@ -40,6 +43,9 @@ export * from "./generation";
 export * from "./subscription";
 export * from "./credit-account";
 export * from "./credit-ledger";
+export * from "./feed-source";
+export * from "./feed-item";
+export * from "./scan-run";
 
 // Declared explicitly rather than as `ReturnType<typeof scoped>`. That
 // inferred form is circular: `scoped`'s own `transaction` method takes a
@@ -80,6 +86,9 @@ export type Scoped = {
   subscription: ReturnType<typeof subscriptionQueries>;
   creditAccount: ReturnType<typeof creditAccountQueries>;
   creditLedger: ReturnType<typeof creditLedgerQueries>;
+  feedSource: ReturnType<typeof feedSourceQueries>;
+  feedItem: ReturnType<typeof feedItemQueries>;
+  scanRun: ReturnType<typeof scanRunQueries>;
 };
 
 export function scoped(db: Db, userId: string): Scoped {
@@ -108,6 +117,9 @@ export function scoped(db: Db, userId: string): Scoped {
     subscription: subscriptionQueries(db, userId),
     creditAccount: creditAccountQueries(db, userId),
     creditLedger: creditLedgerQueries(db, userId),
+    feedSource: feedSourceQueries(db, userId),
+    feedItem: feedItemQueries(db, userId),
+    scanRun: scanRunQueries(db, userId),
   };
 }
 

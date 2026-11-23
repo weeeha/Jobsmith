@@ -47,5 +47,7 @@ export function eventText(event: EventRow): string {
       return event.body ?? "Generated a document.";
     case "research_acknowledged":
       return "Marked as researched.";
+    case "posting_gone":
+      return "The posting is no longer listed.";
   }
 }

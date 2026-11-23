@@ -11,6 +11,11 @@ export const profile = pgTable("profile", {
   preferences: jsonb("preferences").notNull().default({}),
   prep: jsonb("prep").notNull().default({}),
   documents: jsonb("documents").notNull().default({}),
+  // Feed settings document, read tolerantly like preferences (lib/feed/settings.ts).
+  feed: jsonb("feed").notNull().default({}),
+  // The daily feed-scoring reservation row: the count applies to the day in the profile zone.
+  feedScoreDay: date("feed_score_day", { mode: "string" }),
+  feedScoreCount: integer("feed_score_count").notNull().default(0),
   timezone: text("timezone").notNull().default("UTC"),
   packId: text("pack_id").notNull().default("product-design"),
   packVersion: integer("pack_version").notNull().default(1),

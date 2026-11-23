@@ -24,6 +24,9 @@ export type FitStatus = (typeof FIT_STATUSES)[number];
 export const ATS_KINDS = ["greenhouse", "ashby", "lever", "other"] as const;
 export type AtsKind = (typeof ATS_KINDS)[number];
 
+export const ATS_REGIONS = ["us", "eu"] as const;
+export type AtsRegion = (typeof ATS_REGIONS)[number];
+
 export const PERSON_ROLES = ["recruiter", "hiring_manager", "interviewer", "referrer", "other"] as const;
 export type PersonRole = (typeof PERSON_ROLES)[number];
 
@@ -40,6 +43,7 @@ export const EVENT_KINDS = [
   "prep_drilled",
   "artifact_generated",
   "research_acknowledged",
+  "posting_gone",
 ] as const;
 export type EventKind = (typeof EVENT_KINDS)[number];
 

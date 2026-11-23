@@ -15,6 +15,8 @@ export type ProfileFields = Omit<
   | "termsVersion"
   | "termsAcceptedAt"
   | "lastSeenOn"
+  | "feedScoreDay"
+  | "feedScoreCount"
 >;
 
 export function profileQueries(db: Db, userId: string) {
@@ -33,6 +35,9 @@ export function profileQueries(db: Db, userId: string) {
       delete fields.termsVersion;
       delete fields.termsAcceptedAt;
       delete fields.lastSeenOn;
+      // The feed score reservation row has one writer (lib/feed/score.ts, Milestone 17).
+      delete fields.feedScoreDay;
+      delete fields.feedScoreCount;
       const [row] = await db
         .insert(schema.profile)
         .values({ ...fields, userId })
