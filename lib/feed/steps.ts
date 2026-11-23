@@ -3,6 +3,8 @@ import type { Scoped } from "@/lib/db/scoped";
 import { fitDeps } from "@/lib/fit/deps";
 import { runRetention } from "./retention";
 import { scoreEligibleItems } from "./score";
+import { createInAppBatch } from "@/lib/notify/batch";
+import { notifyDeps } from "@/lib/notify/deps";
 import type { PassLimits, PassReport, RunDueScansInput, ScheduleDeps } from "./schedule";
 import type { ScanTrigger } from "./values";
 
@@ -39,6 +41,13 @@ export const scoringStep: UserStep = async (s, ctx) => {
   return { scoresReserved: result.reserved, scoresRefused: result.refused };
 };
 
+// After scoring and retention (spec 5.10 step 3): one in-app batch for the items this pass found.
+// Not for the Home fallback, which only keeps the list fresh.
+export const notifyStep: UserStep = async (s, ctx) => {
+  if (ctx.trigger === "home") return;
+  await createInAppBatch(s, ctx.now, ctx.deps.notify ?? notifyDeps());
+};
+
 export function defaultSteps(): PassSteps {
-  return { preSteps: [], userSteps: [retentionStep, scoringStep], postSteps: [] };
+  return { preSteps: [], userSteps: [retentionStep, scoringStep, notifyStep], postSteps: [] };
 }

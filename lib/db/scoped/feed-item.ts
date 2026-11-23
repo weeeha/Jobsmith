@@ -1,4 +1,4 @@
-import { and, asc, count, desc, eq, inArray, isNotNull, isNull, lt, ne, or, sql } from "drizzle-orm";
+import { and, asc, count, desc, eq, gt, inArray, isNotNull, isNull, lt, ne, or, sql } from "drizzle-orm";
 import * as schema from "../schema";
 import type { Db } from "../client";
 import { stripScopedKeys } from "./strip";
@@ -33,6 +33,11 @@ export type FeedListRow = Pick<
   | "url"
   | "goneAt"
 > & { sourceKind: string; sourceLabel: string | null; sourceUrl: string | null; snoozedUntil: Date | null };
+
+export type FeedAlertRow = Pick<
+  FeedItemRow,
+  "id" | "state" | "duplicateOfId" | "filterPass" | "notifiedAt" | "firstSeenAt" | "fitScore" | "roleTitle" | "companyName"
+> & { sourceKind: string; sourceSnoozedUntil: Date | null };
 
 export type FeedItemApplyRow = Pick<
   FeedItemRow,
@@ -357,6 +362,46 @@ export function feedItemQueries(db: Db, userId: string) {
         )
         .orderBy(desc(table.firstSeenAt), asc(table.id))
         .limit(limit);
+    },
+    // New primary items not yet alerted, first seen after `since`: the in-app batch's candidates
+    // (the rule itself is lib/notify/rules.ts). Best score first, then newest.
+    async listAlertCandidates(since: Date): Promise<FeedAlertRow[]> {
+      return db
+        .select({
+          id: table.id,
+          state: table.state,
+          duplicateOfId: table.duplicateOfId,
+          filterPass: table.filterPass,
+          notifiedAt: table.notifiedAt,
+          firstSeenAt: table.firstSeenAt,
+          fitScore: table.fitScore,
+          roleTitle: table.roleTitle,
+          companyName: table.companyName,
+          sourceKind: schema.feedSource.kind,
+          sourceSnoozedUntil: schema.feedSource.snoozedUntil,
+        })
+        .from(table)
+        .innerJoin(schema.feedSource, and(eq(schema.feedSource.userId, userId), eq(schema.feedSource.id, table.sourceId)))
+        .where(
+          and(
+            eq(table.userId, userId),
+            eq(table.state, "new"),
+            isNull(table.duplicateOfId),
+            isNull(table.notifiedAt),
+            gt(table.firstSeenAt, since),
+          ),
+        )
+        .orderBy(sql`${table.fitScore} desc nulls last`, desc(table.firstSeenAt), asc(table.id));
+    },
+    // The items that joined an alert batch: never alerted twice.
+    async markNotified(ids: string[], now: Date): Promise<number> {
+      if (ids.length === 0) return 0;
+      const rows = await db
+        .update(table)
+        .set({ notifiedAt: now, updatedAt: now })
+        .where(and(eq(table.userId, userId), inArray(table.id, ids), isNull(table.notifiedAt)))
+        .returning({ id: table.id });
+      return rows.length;
     },
     async insert(values: FeedItemFields): Promise<FeedItemRow> {
       const fields = stripScopedKeys(values) as Record<string, unknown>;

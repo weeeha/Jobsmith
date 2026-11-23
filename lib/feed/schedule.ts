@@ -3,6 +3,7 @@ import { dueSources } from "@/lib/db/system";
 import { scoped } from "@/lib/db/scoped";
 import { env } from "@/lib/env";
 import type { FitDeps } from "@/lib/fit/deps";
+import type { NotifyDeps } from "@/lib/notify/write";
 import { createHostLimiter } from "./limiter";
 import { logFeedError, logPass } from "./log";
 import { scanSource, type ScanDeps, type ScanReport } from "./scan";
@@ -49,6 +50,8 @@ export type ScheduleDeps = ScanDeps & {
   scanOff?: boolean;
   // What scoring needs (the model driver, the Meter); the default is fitDeps().
   fit?: FitDeps;
+  // Alert channels and config; the default is notifyDeps().
+  notify?: NotifyDeps;
 };
 
 const emptyReport = (status: PassReport["status"]): PassReport => ({

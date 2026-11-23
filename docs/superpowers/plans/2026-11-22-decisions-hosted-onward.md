@@ -164,6 +164,7 @@ Base is `build/core-plus-compare` (`51a8e64`), then `build/selfhost-m35`, then `
 ### Feed M18 (Alerts)
 - Task 28: migration is `0016_closed_katie_power.sql` (four tables only; no data change). `notification.insert` takes an optional `createdAt` (the pass's clock) because `sent_through` is the `created_at` of the newest batch and the hourly rule reads it; every other column of a notification is fixed at insert. `notification_delivery.notification_ids` is compared as one jsonb value by `countFailedForIds` (the "five failed attempts at one digest" rule), so callers pass the ids in one fixed order (oldest batch first). `telegram_link` also has an index on `code_hash` (the webhook looks a code up by hash). Schema check lists are written out in `lib/db/schema/notify.ts` and `lib/notify/values.ts` (Task 29) repeats them with a test.
 - Task 29: D20 taken as the plan says (the fake channel's `providerId` is the message text). `notify` only inserts the in-app batch (it clips title, body and ids and refuses a bad href) and never sends: a digest is computed from items at send time (Task 33), so `NotifyDeps` is accepted for the plan's signature and unused here. `Env.NOTIFY` holds the parsed config. `NOTIFY_CHANNELS=fake` needs nothing, also on a hosted copy (it sends nothing). The names were already in `.env.example`'s inventory fixtures and `docs/self-hosting.md`; the example file gained the commented block.
+- Task 30: the in-app batch is written inside one transaction with its `markNotified`, at the pass's clock. `ScheduleDeps` gained `notify?: NotifyDeps` (default `notifyDeps()` in `lib/notify/deps.ts`, which builds the drivers the environment configures; Telegram and email join it in their own tasks). An item that fits no batch (more than 50 eligible) is left unmarked and waits an hour. The step skips the Home fallback only; a manual "Check now" pass notifies.
 
 ## Postponed
 
@@ -273,3 +274,4 @@ Base is `build/core-plus-compare` (`51a8e64`), then `build/selfhost-m35`, then `
 ### Feed M18 (Alerts)
 - Task 28: none.
 - Task 29: none.
+- Task 30: none.
