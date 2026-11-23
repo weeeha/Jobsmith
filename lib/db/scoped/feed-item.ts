@@ -194,6 +194,23 @@ export function feedItemQueries(db: Db, userId: string) {
         )
         .orderBy(sql`(${schema.feedSource.kind} = 'company') desc`, desc(table.firstSeenAt), asc(table.id));
     },
+    // The items that were folded under this primary (duplicate_of_id).
+    async listDuplicatesOf(itemId: string): Promise<FeedItemRow[]> {
+      return db
+        .select()
+        .from(table)
+        .where(and(eq(table.userId, userId), eq(table.duplicateOfId, itemId)));
+    },
+    // The item and its duplicates become saved and point at the job.
+    async linkToOpportunity(ids: string[], opportunityId: string, now: Date): Promise<number> {
+      if (ids.length === 0) return 0;
+      const rows = await db
+        .update(table)
+        .set({ state: "saved", opportunityId, stateChangedAt: now, updatedAt: now })
+        .where(and(eq(table.userId, userId), inArray(table.id, ids)))
+        .returning({ id: table.id });
+      return rows.length;
+    },
     async insert(values: FeedItemFields): Promise<FeedItemRow> {
       const fields = stripScopedKeys(values) as Record<string, unknown>;
       delete fields.id;

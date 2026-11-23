@@ -142,7 +142,7 @@ git commit -m "feat(feed): score under a daily cap and the credit meter"
 
 **Files:**
 - Create: `lib/feed/save.ts`
-- Modify: `lib/pipeline/create.ts` (`CreateOpportunityInput.eventMeta?: Record<string, unknown>`; the `created` event's `meta` becomes `input.eventMeta ?? {}`), `lib/db/scoped/feed-item.ts` (`listDuplicatesOf(itemId)`, `linkToOpportunity(ids, opportunityId, now)`)
+- Modify: `lib/pipeline/create.ts` (`CreateOpportunityInput.eventMeta?: Record<string, unknown>`; the `created` event's `meta` becomes `{ ...eventMeta, pack }`), `lib/db/scoped/feed-item.ts` (`listDuplicatesOf(itemId)`, `linkToOpportunity(ids, opportunityId, now)`)
 - Test: `tests/integration/feed-save.test.ts`, `tests/integration/pipeline-create.test.ts`
 
 **Interfaces:**
@@ -156,8 +156,8 @@ git commit -m "feat(feed): score under a daily cap and the credit meter"
 // it("an item with no body gets one detail call first, 8 seconds at most") ATS item -> fetchAtsPosting called once; careers item -> readCareersDetail
 // it("a failed detail call continues with no posting text") job created with posting_md null
 // it("an active duplicate links the item, sets saved and returns already_on_board with the job's slug") no new job
-// it("creates the job with source feed, source_url, posting text, the company's ats and allowDuplicate")
-// it("the job lands in Saved with the seven stages") ; it("the created event meta is { via: 'feed', sourceKind: 'company' }")
+// it("creates the job with source feed, source_url, posting text and the company's ats, with `{ allowDuplicate: true }` as the fourth argument")
+// it("the job lands in Saved with the seven stages") ; it("the created event meta carries { via: 'feed', sourceKind: 'company' } next to the pack")
 // it("a closed duplicate does not block the add") 
 // it("sets the item saved with opportunity_id and its duplicates follow") duplicates inserted with duplicate_of_id
 // it("copies a done fit to the job with adoptFit") fit_status done, same score, same document

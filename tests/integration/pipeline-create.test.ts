@@ -26,6 +26,21 @@ afterEach(() => resetRegistry());
 const NOW = new Date("2026-09-19T12:00:00.000Z");
 
 describe("createOpportunity", () => {
+  it("writes eventMeta next to the pack on the created event, and only the pack when absent", async () => {
+    const { db, close } = await makeTestDb();
+    try {
+      const user = await createTestUser(db, "event-meta@example.com");
+      const s = scoped(db, user.id);
+      const withMeta = await createOpportunity(s, { companyName: "Acme", roleTitle: "Designer", eventMeta: { via: "feed", sourceKind: "company" } }, NOW);
+      const without = await createOpportunity(s, { companyName: "Acme", roleTitle: "Writer" }, NOW);
+      if (!withMeta.ok || !without.ok) throw new Error("create failed");
+      expect((await s.event.listForOpportunity(withMeta.data.id))[0].meta).toEqual({ via: "feed", sourceKind: "company", pack: "product-design@1" });
+      expect((await s.event.listForOpportunity(without.data.id))[0].meta).toEqual({ pack: "product-design@1" });
+    } finally {
+      await close();
+    }
+  });
+
   it("creates seven default stages with Saved current and writes one created event", async () => {
     const { db, close } = await makeTestDb();
     try {

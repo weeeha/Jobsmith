@@ -28,6 +28,8 @@ export type CreateOpportunityInput = {
   source?: OpportunitySource;
   needsReview?: boolean;
   ats?: { kind: AtsVendor; org: string; region: AtsRegion };
+  // Extra keys for the `created` event's meta (Feed adds `via` and `sourceKind`).
+  eventMeta?: Record<string, unknown>;
 };
 
 // The slug handed to insert() below is allocated from a pre-commit read
@@ -133,7 +135,7 @@ export async function createOpportunity(
       opportunityId: opportunity.id,
       kind: "created",
       occurredAt: resolvedNow,
-      meta: { pack: packRef(active.pack) },
+      meta: { ...(input.eventMeta ?? {}), pack: packRef(active.pack) },
     });
 
     return ok({ id: opportunity.id, slug: opportunity.slug });
