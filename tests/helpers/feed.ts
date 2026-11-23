@@ -147,3 +147,23 @@ export async function seedItems(s: Scoped, sourceId: string, n: number, override
   }
   return rows;
 }
+
+import type { NotificationFields, NotificationRow } from "@/lib/db/scoped/notification";
+
+let notificationCounter = 0;
+
+// One unread batch notification for the caller; `createdAt` may be set so a test controls ordering.
+export async function seedNotification(
+  s: Scoped,
+  overrides: Partial<NotificationFields> & { createdAt?: Date } = {},
+): Promise<NotificationRow> {
+  notificationCounter += 1;
+  return s.notification.insert({
+    kind: "feed_items",
+    title: `${notificationCounter} new roles at 1 company`,
+    body: "Product Designer · Northwind Traders",
+    href: "/feed",
+    itemIds: [],
+    ...overrides,
+  });
+}

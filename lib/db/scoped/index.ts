@@ -21,6 +21,10 @@ import { creditLedgerQueries } from "./credit-ledger";
 import { feedSourceQueries } from "./feed-source";
 import { feedItemQueries } from "./feed-item";
 import { scanRunQueries } from "./scan-run";
+import { notificationQueries } from "./notification";
+import { notificationDeliveryQueries } from "./notification-delivery";
+import { telegramLinkQueries } from "./telegram-link";
+import { notifyChannelQueries } from "./notify-channel";
 import { getDb } from "../client";
 
 export * from "./strip";
@@ -45,6 +49,10 @@ export * from "./credit-account";
 export * from "./credit-ledger";
 export * from "./feed-source";
 export * from "./feed-item";
+export * from "./notification";
+export * from "./notification-delivery";
+export * from "./telegram-link";
+export * from "./notify-channel";
 export * from "./scan-run";
 
 // Declared explicitly rather than as `ReturnType<typeof scoped>`. That
@@ -89,6 +97,10 @@ export type Scoped = {
   feedSource: ReturnType<typeof feedSourceQueries>;
   feedItem: ReturnType<typeof feedItemQueries>;
   scanRun: ReturnType<typeof scanRunQueries>;
+  notification: ReturnType<typeof notificationQueries>;
+  notificationDelivery: ReturnType<typeof notificationDeliveryQueries>;
+  telegramLink: ReturnType<typeof telegramLinkQueries>;
+  notifyChannel: ReturnType<typeof notifyChannelQueries>;
 };
 
 export function scoped(db: Db, userId: string): Scoped {
@@ -120,6 +132,10 @@ export function scoped(db: Db, userId: string): Scoped {
     feedSource: feedSourceQueries(db, userId),
     feedItem: feedItemQueries(db, userId),
     scanRun: scanRunQueries(db, userId),
+    notification: notificationQueries(db, userId),
+    notificationDelivery: notificationDeliveryQueries(db, userId),
+    telegramLink: telegramLinkQueries(db, userId),
+    notifyChannel: notifyChannelQueries(db, userId),
   };
 }
 

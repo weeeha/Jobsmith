@@ -161,6 +161,9 @@ Base is `build/core-plus-compare` (`51a8e64`), then `build/selfhost-m35`, then `
 - MCP (`list_feed_items`, from the Bridge two plan Task 11, wired in this milestone): `lib/bridge/feed.ts` (`listFeedForBridge`, `handleListFeed`), the tool `lib/mcp/tools/list-feed-items.ts`, `GET /api/bridge/feed` and `WireFeedItem`; the tool leaves `SKIPPED_TOOLS`. `state` new means items in state `new` only, `saved` means `saved`, `all` every state; duplicates are folded (primary items only), newest `first_seen_at` first. The tools/list snapshot in `mcp-endpoint.test.ts` was regenerated (one added tool). Not built from that task: the "Open roles at <company>" section of the context document (it reads `lib/companies/open-roles.ts` from Apply and Research, which is not in this tree) and the `jobsmith feed` CLI command (a later MCP task).
 - `tests/e2e/routes.ts` gained `/feed` (the axe sweep list requires every page, `a11y-routes.test.ts`).
 
+### Feed M18 (Alerts)
+- Task 28: migration is `0016_closed_katie_power.sql` (four tables only; no data change). `notification.insert` takes an optional `createdAt` (the pass's clock) because `sent_through` is the `created_at` of the newest batch and the hourly rule reads it; every other column of a notification is fixed at insert. `notification_delivery.notification_ids` is compared as one jsonb value by `countFailedForIds` (the "five failed attempts at one digest" rule), so callers pass the ids in one fixed order (oldest batch first). `telegram_link` also has an index on `code_hash` (the webhook looks a code up by hash). Schema check lists are written out in `lib/db/schema/notify.ts` and `lib/notify/values.ts` (Task 29) repeats them with a test.
+
 ## Postponed
 
 ### Hosted M11 (Accounts)
@@ -265,3 +268,6 @@ Base is `build/core-plus-compare` (`51a8e64`), then `build/selfhost-m35`, then `
 - Task 27 Step 6: a real score on a card needs a model key (`AI_PROVIDER` set) on a preview; the fake driver covers every test.
 - Task 27 Steps 5 and 7: the Playwright run (Chromium, WebKit, phone), axe in light and dark, the preview deployment and the Chrome and Safari hand check are not run: no push, no deploy, no Postgres for the suite in this build.
 - MCP: the "Open roles at <company>" context section waits for Apply and Research's `lib/companies/open-roles.ts`; `jobsmith feed` waits for the CLI task of Bridge two.
+
+### Feed M18 (Alerts)
+- Task 28: none.

@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { makeTestDb, createTestUser, seedOneOfEach, type SeededIds } from "../helpers/db";
 import { scoped, type Scoped } from "@/lib/db/scoped";
-import { seedFeedSource, seedFeedItem } from "../helpers/feed";
+import { seedFeedSource, seedFeedItem, seedNotification } from "../helpers/feed";
 
 type Case = {
   name: string;
@@ -697,6 +697,36 @@ const cases: Case[] = [
       const smuggled = await a.feedSource.insert({ kind: "rss", url: "https://x.test/f", userId: b.userId } as never);
       expect(smuggled.userId).toBe(a.userId);
       expect(await b.feedSource.list()).toEqual([]);
+    },
+  },
+  {
+    name: "notification, notificationDelivery, telegramLink and notifyChannel hide A's rows from B and ignore a smuggled userId",
+    run: async (a, b) => {
+      const note = await seedNotification(a);
+      await a.notificationDelivery.insert({ channel: "fake", kind: "digest", notificationIds: [note.id], status: "sent", sentAt: new Date() });
+      await a.telegramLink.upsert({ status: "pending", codeHash: "h".repeat(64) });
+      await a.notifyChannel.upsert("fake", { sentToday: 2 });
+      expect(await b.notification.getById(note.id)).toBeNull();
+      expect(await b.notification.listRecent(10)).toEqual([]);
+      expect(await b.notification.unreadCount()).toBe(0);
+      expect(await b.notification.markRead(note.id, new Date())).toBe(false);
+      expect(await b.notification.markAllRead(new Date())).toBe(0);
+      expect(await b.notification.listCreatedAfter(null, "feed_items")).toEqual([]);
+      expect(await b.notification.newestCreatedAt()).toBeNull();
+      expect(await b.notificationDelivery.listRecent("fake", 10)).toEqual([]);
+      expect(await b.notificationDelivery.countFailedForIds("fake", [note.id])).toBe(0);
+      expect(await b.notificationDelivery.deleteOlderThan(new Date("2100-01-01"))).toBe(0);
+      expect(await b.telegramLink.get()).toBeNull();
+      expect(await b.telegramLink.clearChat()).toBeNull();
+      expect(await b.notifyChannel.get("fake")).toBeNull();
+      expect(await b.notifyChannel.list()).toEqual([]);
+      expect(await b.notifyChannel.delete("fake")).toBe(false);
+      expect((await a.notification.unreadCount())).toBe(1);
+      expect((await a.telegramLink.get())?.status).toBe("pending");
+      expect((await a.notifyChannel.get("fake"))?.sentToday).toBe(2);
+      const smuggled = await a.notification.insert({ kind: "feed_items", title: "x", body: "", href: "/feed", itemIds: [], userId: b.userId } as never);
+      expect(smuggled.userId).toBe(a.userId);
+      expect(await b.notification.listRecent(10)).toEqual([]);
     },
   },
 ];

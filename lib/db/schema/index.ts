@@ -11,3 +11,4 @@ export * from "./generation";
 export * from "./credits";
 export * from "./subscription";
 export * from "./feed";
+export * from "./notify";

@@ -113,6 +113,13 @@
       "when": 1795397460426,
       "tag": "0015_magical_smasher",
       "breakpoints": true
+    },
+    {
+      "idx": 16,
+      "version": "7",
+      "when": 1795402828731,
+      "tag": "0016_closed_katie_power",
+      "breakpoints": true
     }
   ]
 }
