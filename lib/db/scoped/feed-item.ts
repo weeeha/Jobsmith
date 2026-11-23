@@ -1,4 +1,4 @@
-import { and, asc, count, eq, inArray, ne } from "drizzle-orm";
+import { and, asc, count, eq, inArray, isNotNull, lt, ne, or } from "drizzle-orm";
 import * as schema from "../schema";
 import type { Db } from "../client";
 import { stripScopedKeys } from "./strip";
@@ -82,6 +82,46 @@ export function feedItemQueries(db: Db, userId: string) {
         .where(and(eq(table.sourceId, sourceId), eq(table.userId, userId), ne(table.state, "expired")))
         .returning({ id: table.id });
       return rows.length;
+    },
+    // Expired and dismissed items last seen before the cutoff: the retention pass deletes them.
+    async listRetentionCandidates(cutoff: Date, limit: number): Promise<string[]> {
+      const rows = await db
+        .select({ id: table.id })
+        .from(table)
+        .where(and(eq(table.userId, userId), inArray(table.state, ["expired", "dismissed"]), lt(table.lastSeenAt, cutoff)))
+        .orderBy(asc(table.lastSeenAt))
+        .limit(limit);
+      return rows.map((r) => r.id);
+    },
+    async deleteByIds(ids: string[]): Promise<number> {
+      if (ids.length === 0) return 0;
+      const rows = await db
+        .delete(table)
+        .where(and(eq(table.userId, userId), inArray(table.id, ids)))
+        .returning({ id: table.id });
+      return rows.length;
+    },
+    // Posting text that no longer earns its space: saved items (the job keeps its own
+    // snapshot), expired items and items that miss the filters.
+    async clearPostingMd(limit: number): Promise<number> {
+      const rows = await db
+        .select({ id: table.id })
+        .from(table)
+        .where(
+          and(
+            eq(table.userId, userId),
+            isNotNull(table.postingMd),
+            or(inArray(table.state, ["saved", "expired"]), eq(table.filterPass, false)),
+          ),
+        )
+        .limit(limit);
+      if (rows.length === 0) return 0;
+      const cleared = await db
+        .update(table)
+        .set({ postingMd: null })
+        .where(and(eq(table.userId, userId), inArray(table.id, rows.map((r) => r.id))))
+        .returning({ id: table.id });
+      return cleared.length;
     },
     async insert(values: FeedItemFields): Promise<FeedItemRow> {
       const fields = stripScopedKeys(values) as Record<string, unknown>;

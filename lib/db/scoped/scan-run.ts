@@ -1,4 +1,4 @@
-import { and, desc, eq, inArray, max } from "drizzle-orm";
+import { and, asc, desc, eq, inArray, lt, max } from "drizzle-orm";
 import * as schema from "../schema";
 import type { Db } from "../client";
 import { stripScopedKeys } from "./strip";
@@ -28,6 +28,21 @@ export function scanRunQueries(db: Db, userId: string) {
         .where(and(eq(table.sourceId, sourceId), eq(table.userId, userId)))
         .orderBy(desc(table.startedAt))
         .limit(limit);
+    },
+    // At most `limit` rows per call, oldest first.
+    async deleteOlderThan(cutoff: Date, limit: number): Promise<number> {
+      const rows = await db
+        .select({ id: table.id })
+        .from(table)
+        .where(and(eq(table.userId, userId), lt(table.startedAt, cutoff)))
+        .orderBy(asc(table.startedAt))
+        .limit(limit);
+      if (rows.length === 0) return 0;
+      const deleted = await db
+        .delete(table)
+        .where(and(eq(table.userId, userId), inArray(table.id, rows.map((r) => r.id))))
+        .returning({ id: table.id });
+      return deleted.length;
     },
     async latestStartedAt(sourceId: string, triggers: readonly ScanRunRow["trigger"][]): Promise<Date | null> {
       if (triggers.length === 0) return null;
