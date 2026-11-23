@@ -27,10 +27,16 @@ export async function requestDeletion(
   if (!hosted && (await countUsers(db)) <= 1) {
     return fail("last_account", "This is the only account on this instance.");
   }
+  // The customer id outlives the user row, so the verifier can still ask the
+  // provider whether the customer is gone once the subscription row has cascaded away.
+  const [sub] = await db
+    .select({ customerId: schema.subscription.customerId })
+    .from(schema.subscription)
+    .where(eq(schema.subscription.userId, userId));
   const jobId = await db.transaction(async (tx) => {
     const [job] = await tx
       .insert(schema.deletionJob)
-      .values({ userId, userHash: userHash(userId), status: "pending", requestedAt: deps.now() })
+      .values({ userId, userHash: userHash(userId), customerId: sub?.customerId ?? null, status: "pending", requestedAt: deps.now() })
       .returning({ id: schema.deletionJob.id });
     await tx.delete(schema.session).where(eq(schema.session.userId, userId));
     return job.id;
@@ -69,10 +75,23 @@ export async function runDeletion(
         address = row?.email ?? null;
       }
 
+      // Billing goes first, before any data and before the user row: a failure
+      // stops the run with the account intact, so a customer is never orphaned.
       step = "billing";
-      if (deps.billing && job.customerId) {
-        const gone = await deps.billing.deleteCustomer(job.customerId);
-        if (!gone.ok) throw new DeletionStepError("billing_error");
+      if (deps.billing) {
+        const [sub] = await db
+          .select({ customerId: schema.subscription.customerId, subscriptionId: schema.subscription.subscriptionId })
+          .from(schema.subscription)
+          .where(eq(schema.subscription.userId, job.userId));
+        const customerId = sub?.customerId ?? job.customerId;
+        if (sub?.subscriptionId) {
+          const canceled = await deps.billing.cancelNow(sub.subscriptionId);
+          if (!canceled.ok) throw new DeletionStepError("billing_error");
+        }
+        if (customerId) {
+          const gone = await deps.billing.deleteCustomer(customerId);
+          if (!gone.ok) throw new DeletionStepError("billing_error");
+        }
       }
 
       step = "storage";

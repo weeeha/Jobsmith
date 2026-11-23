@@ -1,5 +1,5 @@
 import type { EmailDriver } from "@/lib/email/driver";
-import type { Result } from "@/lib/result";
+import type { BillingDriver } from "@/lib/billing/driver";
 
 // The slice of lib/storage a deletion needs.
 export type StoragePort = {
@@ -8,13 +8,9 @@ export type StoragePort = {
   delete(key: string): Promise<void>;
 };
 
-// The slice of the billing driver a deletion needs (a `Pick` of BillingDriver
-// once it exists). Null means billing is off and nothing is cancelled.
-export type BillingDeletionPort = {
-  cancelNow(subscriptionId: string): Promise<Result<null, "billing_error">>;
-  deleteCustomer(customerId: string): Promise<Result<null, "billing_error">>;
-  customerExists(customerId: string): Promise<Result<boolean, "billing_error">>;
-};
+// The slice of the billing driver a deletion needs. Null means billing is off
+// and nothing is cancelled.
+export type BillingDeletionPort = Pick<BillingDriver, "cancelNow" | "deleteCustomer" | "customerExists">;
 
 export type DeletionDeps = {
   storage: StoragePort | null;

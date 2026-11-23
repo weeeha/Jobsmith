@@ -324,7 +324,7 @@ git commit -m "feat(billing): trial and grace tick steps, payment emails and ban
 ### Task 57: Billing in account deletion
 
 **Files:**
-- Create: `lib/account/deps.ts` (`deletionDeps(): DeletionDeps` wiring `storage` (from `lib/storage` when it exists, else null), `billing: getBillingDriver()`, `email: getEmailDriver()`, `now`)
+- Modify: `lib/account/deps.ts` (it exists from Milestone 11; `deletionDeps(): DeletionDeps` wiring `storage` (from `lib/storage` when it exists, else null), `billing: getBillingDriver()`, `email: getEmailDriver()`, `now`)
 - Modify: `lib/account/delete.ts` (no signature change; make sure the billing branch is exercised), `app/(app)/settings/account-actions.ts` and `lib/jobs/tick.ts` (use `deletionDeps()`), `components/settings/delete-account-dialog.tsx` (paid-plan sentence driven by `effectivePlan`)
 - Test: `tests/integration/account-delete-billing.test.ts`
 
