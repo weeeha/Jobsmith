@@ -6,6 +6,7 @@ import { FailedRow, GenerationWarnings } from "@/components/generate/failed-row"
 import { PendingRow } from "@/components/generate/pending-row";
 import { useGenerationPolling } from "@/components/generate/use-generation-polling";
 import { WriteDialog } from "@/components/generate/write-dialog";
+import type { CreditsView } from "@/components/credits/write-paywall";
 import type { WriteFacts } from "@/lib/generate/facts";
 import type { GenerationView } from "@/lib/generate/status";
 import type { WriteTask } from "@/lib/generate/values";
@@ -29,11 +30,13 @@ export function GeneratePanel({
   entries,
   facts,
   initialViews,
+  credits,
 }: {
   opportunityId: string;
   entries: PanelEntry[];
   facts: WriteFacts;
   initialViews: GenerationView[];
+  credits?: CreditsView | null;
 }) {
   const router = useRouter();
   const [started, setStarted] = React.useState(0);
@@ -51,6 +54,7 @@ export function GeneratePanel({
             stageLabel={entry.stageLabel}
             documentKey={entry.documentKey}
             facts={facts}
+            credits={credits}
             onStarted={() => setStarted((n) => n + 1)}
           />
         ))}

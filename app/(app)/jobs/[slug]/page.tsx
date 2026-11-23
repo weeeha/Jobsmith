@@ -20,6 +20,8 @@ import { vocabularyOf } from "@/lib/packs/vocabulary";
 import { getAiDriver } from "@/lib/ai";
 import { fitCardModel } from "@/lib/fit/card";
 import { loadFitProfile } from "@/lib/fit/profile";
+import { getBalance, totalCredits } from "@/lib/credits/balance";
+import { TASK_COSTS } from "@/lib/credits/costs";
 
 // Sets the timeout of this page's own server actions (the Next 16 docs on
 // page-level maxDuration). Scoring a job from the fit card awaits one model
@@ -84,6 +86,8 @@ export default async function JobPage(props: PageProps<"/jobs/[slug]">) {
               profile: await loadFitProfile(s),
               aiOn: getAiDriver() !== null,
               now: new Date(),
+              // Worked out once from the balance: a job already scored keeps its score.
+              outOfCredits: await outOfCredits(s),
             })}
           />
         )}
@@ -131,4 +135,9 @@ export default async function JobPage(props: PageProps<"/jobs/[slug]">) {
       </div>
     </div>
   );
+}
+
+async function outOfCredits(s: ReturnType<typeof scopedFor>): Promise<boolean> {
+  const balance = await getBalance(s, new Date());
+  return balance !== null && totalCredits(balance) < TASK_COSTS.score_fit;
 }

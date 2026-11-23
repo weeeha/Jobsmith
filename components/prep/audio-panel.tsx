@@ -1,5 +1,6 @@
 "use client";
 
+import { refusalMessage } from "@/lib/credits/refusal";
 import * as React from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -67,7 +68,16 @@ export function AudioPanel(props: {
         setLive(null);
         return;
       }
-      const { done, total, paused } = result.data;
+      const { done, total, paused, refused } = result.data;
+      if (refused) {
+        // No credits, a limit or a full account: nothing was made and asking again
+        // would only be refused again, so stop and say that browser voices still work.
+        setLive(null);
+        const message = `${refusalMessage(refused)} Browser voices keep reading your questions aloud.`;
+        toast.error(message);
+        announce(message);
+        return;
+      }
       if (done >= total) {
         setLive({ phase: "finished", at: statusKey });
         announce(PREP_COPY.audio.readyAnnouncement);

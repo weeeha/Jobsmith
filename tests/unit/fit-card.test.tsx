@@ -152,4 +152,27 @@ describe("FitCard, other states", () => {
     expect(screen.getByText("Fit scoring needs AI, and AI is off on this server.")).toBeTruthy();
     expect(screen.queryByRole("button")).toBeNull();
   });
+
+  it("out of credits: says so, with no retry button, and a scored job is unchanged", () => {
+    const none = fitCardModel({
+      opportunity: { ...OPPORTUNITY, fitStatus: "none", fit: null, fitScore: null },
+      profile: { headline: null, resumeMd: "# Resume", preferences: DEFAULT_PREFERENCES },
+      aiOn: true,
+      now: NOW,
+      outOfCredits: true,
+    });
+    renderCard(none);
+    expect(screen.getByText("Out of credits")).toBeTruthy();
+    expect(screen.queryByRole("button")).toBeNull();
+    cleanup();
+    const scored = fitCardModel({
+      opportunity: OPPORTUNITY,
+      profile: { headline: null, resumeMd: "# Resume", preferences: DEFAULT_PREFERENCES },
+      aiOn: true,
+      now: NOW,
+      outOfCredits: true,
+    });
+    renderCard(scored);
+    expect(screen.queryByText("Out of credits")).toBeNull();
+  });
 });

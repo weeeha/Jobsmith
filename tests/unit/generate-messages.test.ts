@@ -14,14 +14,15 @@ describe("generation messages", () => {
   });
 
   it("holds no exclamation mark and no em dash, and ends in a sentence", () => {
-    for (const text of [...Object.values(START_MESSAGES), ...Object.values(RUN_MESSAGES)]) {
+    for (const [code, text] of [...Object.entries(START_MESSAGES), ...Object.entries(RUN_MESSAGES)]) {
       expect(text).not.toMatch(/[!—]/);
-      expect(text).toMatch(/\.$/);
+      // The global pause is the spec's own words, which carry no full stop.
+      if (code !== "cap_global") expect(text).toMatch(/\.$/);
     }
   });
 
   it("says the exact words the spec gives for a stalled run and a global pause", () => {
     expect(RUN_MESSAGES.gen_stalled).toBe("This run stopped before it finished. Try again.");
-    expect(START_MESSAGES.cap_global).toBe("Writing is paused for everyone until 00:00 UTC. Try again then.");
+    expect(START_MESSAGES.cap_global).toBe("Writing is paused for everyone until 00:00 UTC");
   });
 });

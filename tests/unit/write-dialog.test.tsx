@@ -94,4 +94,61 @@ describe("WriteDialog", () => {
     expect(screen.getByRole("alert").textContent).toContain("Two documents are already being written");
     expect(screen.getByRole("dialog")).toBeTruthy();
   });
+
+  describe("with credits", () => {
+    const credits = (over: Partial<import("@/components/credits/write-paywall").CreditsView> = {}) => ({
+      remaining: 412,
+      plan: "standard" as const,
+      periodEnd: "2026-11-14T12:00:00Z",
+      billing: true,
+      contactEmail: null,
+      dailyCap: 150,
+      ...over,
+    });
+
+    it("shows the cost line and keeps the primary button when the account can pay", async () => {
+      await open({ credits: credits() });
+      expect(screen.getByText("6 credits, 412 left")).toBeTruthy();
+      expect(screen.getByRole("button", { name: "Start writing" })).toBeTruthy();
+      expect(screen.queryByText("Out of credits")).toBeNull();
+    });
+
+    it("puts the credit amount on the fit brief first button", async () => {
+      await open({ facts: facts({ fitBriefVersion: null }), credits: credits() });
+      expect(screen.getByRole("button", { name: "Write a fit brief first (4 credits)" })).toBeTruthy();
+    });
+
+    it("on a trial with 4 credits replaces the primary button with Upgrade and announces the refusal", async () => {
+      await open({ credits: credits({ plan: "trial", remaining: 4, periodEnd: null }) });
+      expect(screen.queryByRole("button", { name: "Start writing" })).toBeNull();
+      expect(screen.getByText("Out of credits")).toBeTruthy();
+      expect(screen.getByRole("link", { name: "Upgrade" }).getAttribute("href")).toBe("/pricing");
+      await act(async () => {
+        await new Promise((resolve) => setTimeout(resolve, 80));
+      });
+      expect(screen.getByRole("status").textContent).toContain("out of credits");
+    });
+
+    it("on a paid plan says when credits renew and offers Plus on Standard", async () => {
+      await open({ credits: credits({ remaining: 4 }) });
+      expect(screen.getByText(/Credits renew on/)).toBeTruthy();
+      expect(screen.queryByRole("link", { name: "Upgrade" })).toBeNull();
+      expect(screen.getByRole("link", { name: "Get Plus" })).toBeTruthy();
+    });
+
+    it("with billing off offers no upgrade link", async () => {
+      await open({ credits: credits({ plan: "trial", remaining: 0, billing: false, periodEnd: null }) });
+      expect(screen.getByText("Out of credits")).toBeTruthy();
+      expect(screen.queryByRole("link", { name: "Upgrade" })).toBeNull();
+    });
+
+    it("shows the refusal words and announces them when the start is refused", async () => {
+      const start = vi.fn(async () => ({ ok: false as const, code: "cap_global" as const, message: "x" }));
+      await open({ credits: credits(), start });
+      await act(async () => {
+        fireEvent.click(screen.getByRole("button", { name: "Start writing" }));
+      });
+      expect(screen.getByRole("alert").textContent).toBe("Writing is paused for everyone until 00:00 UTC");
+    });
+  });
 });

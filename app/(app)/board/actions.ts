@@ -22,7 +22,13 @@ import type { AddJobState } from "@/lib/intake/state";
 import { fitDeps } from "@/lib/fit/deps";
 import { logFitError } from "@/lib/fit/log";
 import { queueFitScoring, scoreSafely } from "@/lib/fit/score-opportunity";
-import { NEEDS_TEXT_MESSAGES, NEEDS_DETAILS_MESSAGES, DUPLICATE_MESSAGE, POSTING_TEXT_HINT } from "@/lib/intake/messages";
+import {
+  NEEDS_TEXT_MESSAGES,
+  NEEDS_DETAILS_MESSAGES,
+  CREDITS_NEEDS_DETAILS_MESSAGE,
+  DUPLICATE_MESSAGE,
+  POSTING_TEXT_HINT,
+} from "@/lib/intake/messages";
 
 // Every board action concerns exactly one opportunity, which may also be
 // open as a job page in another tab, so both routes are revalidated. The
@@ -129,7 +135,7 @@ export async function addJobAction(_prev: AddJobState, formData: FormData): Prom
     return {
       ok: false,
       code: "needs_details",
-      message: NEEDS_DETAILS_MESSAGES[result.reason],
+      message: result.draft.aiRefusal ? CREDITS_NEEDS_DETAILS_MESSAGE : NEEDS_DETAILS_MESSAGES[result.reason],
       fieldErrors,
       draft: encodeDraft(result.draft),
     };
@@ -170,5 +176,8 @@ export async function addJobAction(_prev: AddJobState, formData: FormData): Prom
     return { ok: false, code: placement.code, message: messageFor(placement.code) };
   }
 
-  return { ok: true, data: { slug: result.slug, roleTitle: result.roleTitle, companyName: result.companyName, note: result.note } };
+  return {
+    ok: true,
+    data: { slug: result.slug, roleTitle: result.roleTitle, companyName: result.companyName, note: result.note, aiRefusal: result.aiRefusal },
+  };
 }

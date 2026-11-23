@@ -117,6 +117,19 @@ describe("AudioPanel", () => {
     expect(prepare).toHaveBeenCalledTimes(2);
   });
 
+  it("stops at once and says browser voices keep working when the batch is refused for credits", async () => {
+    prepare.mockResolvedValue({ ok: true as const, data: { done: 0, total: 40, paused: false, refused: "no_credits" as const } });
+    renderPanel({ state: "partial", done: 0, total: 40 });
+    fireEvent.click(screen.getByRole("button", { name: "Prepare audio" }));
+    await flush();
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(FIT_POLL_MS * 5);
+    });
+    expect(prepare).toHaveBeenCalledTimes(1);
+    expect(screen.queryByText("Paused, trying again in a minute")).toBeNull();
+    expect(screen.getByRole("button", { name: "Prepare audio" })).toBeTruthy();
+  });
+
   it("stops after 40 calls", async () => {
     prepare.mockResolvedValue(reply(1, 96));
     renderPanel({ state: "partial", done: 0, total: 96 });
