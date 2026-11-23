@@ -84,6 +84,8 @@ interface AccountMenuProps extends Omit<React.ComponentProps<"div">, "onSelect">
   onSignOut: () => void;
   signOutLabel?: string;
   signOutShortcut?: string[];
+  /** A credit balance line under the identity block; Jobsmith hosted only. */
+  balance?: { text: string; tone: "normal" | "warning" };
 }
 
 const DEFAULT_THEMES: AccountMenuThemeOption[] = [
@@ -168,6 +170,7 @@ function AccountMenu({
   onSignOut,
   signOutLabel = "Sign out",
   signOutShortcut,
+  balance,
   className,
   ...props
 }: AccountMenuProps) {
@@ -207,6 +210,19 @@ function AccountMenu({
               </span>
             </div>
           </div>
+
+          {balance ? (
+            <div
+              data-slot="account-menu-balance"
+              data-tone={balance.tone}
+              className={cn(
+                "px-1.5 pb-1 text-xs",
+                balance.tone === "warning" ? "text-destructive" : "text-muted-foreground",
+              )}
+            >
+              {balance.text}
+            </div>
+          ) : null}
 
           {items.length > 0 ? (
             <>

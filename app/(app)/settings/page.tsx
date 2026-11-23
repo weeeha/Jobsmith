@@ -11,6 +11,13 @@ import { VoiceSection } from "@/components/settings/voice-section";
 import { SourceLink } from "@/components/source-link";
 import { appVersion } from "@/lib/source-url";
 import { env } from "@/lib/env";
+import { features } from "@/lib/hosted/features";
+import { getBalance } from "@/lib/credits/balance";
+import { dailyQuotas, usageLines } from "@/lib/credits/usage";
+import { effectivePlan, PLANS } from "@/lib/billing/plans";
+import { storageUsed } from "@/lib/quota/storage";
+import { PlanSection } from "@/components/settings/plan-section";
+import { UsageSection } from "@/components/settings/usage-section";
 import { getPrepSettings } from "@/lib/prep/settings";
 import { getActivePack, packNotices } from "@/lib/packs/active";
 import { getRegistry } from "@/lib/packs/registry";
@@ -32,6 +39,9 @@ export default async function SettingsPage(props: PageProps<"/settings">) {
     getPreferences(s),
     loadAccountSummary(user.id),
   ]);
+  const on = features();
+  const now = new Date();
+  const credits = on.credits ? await loadCreditsView(s, now) : null;
   const packs = getRegistry()
     .list()
     .map(({ pack }) => {
@@ -54,6 +64,17 @@ export default async function SettingsPage(props: PageProps<"/settings">) {
         <ProfileSection profile={profile} timeZones={timeZoneOptions()} pack={{ packs, activeId: active.pack.id, notices: packNotices(active) }} />
         {/* No provider call here: the section loads the voice list itself, on demand. */}
         <VoiceSection provider={env().TTS?.provider ?? null} settings={prep} storage={storage} />
+        {credits && (
+          <PlanSection
+            plan={credits.plan}
+            balance={credits.balance}
+            trialEndsAt={credits.trialEndsAt}
+            quotas={credits.quotas}
+            storage={credits.storage}
+            billing={on.billing}
+          />
+        )}
+        {credits && <UsageSection lines={credits.lines} />}
         <ApiTokensSection tokens={tokens} />
         <ExportSection />
         <AccountSection email={user.email} summary={summary} pendingToken={pendingToken} />
@@ -64,4 +85,23 @@ export default async function SettingsPage(props: PageProps<"/settings">) {
       </footer>
     </div>
   );
+}
+
+async function loadCreditsView(s: ReturnType<typeof scopedFor>, now: Date) {
+  const [balance, sub, quotas, lines, used] = await Promise.all([
+    getBalance(s, now, { enabled: true }),
+    s.subscription.get(),
+    dailyQuotas(s, now),
+    usageLines(s, now),
+    storageUsed(s),
+  ]);
+  const plan = effectivePlan(sub, now);
+  return {
+    plan,
+    balance: balance!,
+    trialEndsAt: sub?.trialEndsAt ?? null,
+    quotas,
+    lines,
+    storage: { used, limit: PLANS[plan].storageBytes },
+  };
 }

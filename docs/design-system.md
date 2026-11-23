@@ -50,6 +50,7 @@ Other dependencies: `@dnd-kit/core` `6.3.1` (not a registry item; the board's dr
 - `hooks/use-mobile.ts` (Super AI Components, a dependency of `sidebar`): added one `eslint-disable-next-line react-hooks/set-state-in-effect` on the initial `setIsMobile` call, because the initial value needs `window.innerWidth`, which is only known once this effect runs client-side. No other change; safe to re-apply after a re-sync.
 - `components/super-ai/account-menu.tsx` (Super AI Components): made `background`/`onBackgroundChange` optional and render the Background heading, its radio group and the separator before it only when both are supplied, because Jobsmith Core has no persisted background preference to back that control and an unwired swatch group is a control with no effect. Should go upstream to the registry so consumers without a background preference don't ship a dead control.
 - `components/super-ai/account-menu.tsx`'s own doc comment (`Spec: docs/design-system/component-specs.md#b8-account-menu`) points to a spec file that lives in the Super AI Components registry's own source repository, not under this repo's `docs/`. Nothing is missing here; that path is simply not resolvable from Jobsmith.
+- `components/super-ai/account-menu.tsx` (Super AI Components): added an optional `balance` prop (`{ text, tone }`) that renders one line under the identity block (`data-slot="account-menu-balance"`, `text-destructive` in the warning tone), because the hosted build shows the credit balance there. With no prop the menu renders exactly as before. Re-apply after a re-sync; it could go upstream.
 - `components/job/job-tabs.tsx` passes `className="flex-wrap"` to the vendored `DetailTabs`
   (`components/super-ai/detail-tabs.tsx`) so five and then six tabs wrap to a second row at phone
   width instead of forcing the page wider. `DetailTabs` already accepts a `className` prop
@@ -57,6 +58,9 @@ Other dependencies: `@dnd-kit/core` `6.3.1` (not a registry item; the board's dr
   re-apply after a re-sync.
 
 ## New application code (no registry or primitive match)
+
+- `components/credits/credits.tsx`, `quota.tsx`, `paywall.tsx`: hand-written stand-ins for the Super AI registry items `credits`, `quota` and `paywall`. The registry could not be fetched when the credits milestone was built (no network), so they are plain markup on semantic tokens (a `role="progressbar"` bar on `bg-muted`, `bg-primary` filling to `bg-destructive` when full) and are subject to `pnpm check:tokens`. When the registry can be reached, install the three items into `components/super-ai/`, adapt the wrappers in `components/settings/plan-section.tsx` and `components/generate/write-dialog.tsx`, never the vendored files, and remove these.
+- `components/settings/plan-section.tsx`, `usage-section.tsx`: the Settings sections "Plan and credits" and "Usage", on the shared `SettingsSection`.
 
 - `components/markdown.tsx` and `components/copy-button.tsx`: hand-written, not vendored. The
   Super AI Components registry has chat/agent-output-shaped markdown renderers (`ai-doc-block`,

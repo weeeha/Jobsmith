@@ -39,9 +39,12 @@ export function AppShell({
   email,
   userHash,
   onSignOut,
+  balance,
   children,
 }: {
   email: string;
+  /** The credit balance line for the account menu; null or absent when credits are off. */
+  balance?: { text: string; tone: "normal" | "warning" } | null;
   /** The signed-in user's storage hash: what sign-out clears from this device. */
   userHash: string;
   onSignOut: () => void | Promise<void>;
@@ -75,6 +78,7 @@ export function AppShell({
             theme={theme ?? "system"}
             onThemeChange={setTheme}
             onSignOut={signOut}
+            balance={balance ?? undefined}
           />
         }
       />

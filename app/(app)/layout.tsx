@@ -9,6 +9,7 @@ import { WelcomeRedirect } from "@/components/onboarding/welcome-redirect";
 import { TermsGate } from "@/components/legal/terms-gate";
 import { needsTerms, utcDay } from "@/lib/legal/gate";
 import { userHash } from "@/lib/storage/keys";
+import { balanceTone, getBalance, totalCredits } from "@/lib/credits/balance";
 import { logout } from "./actions";
 import { acceptTermsAction } from "./legal-actions";
 
@@ -30,10 +31,19 @@ export default async function AppLayout({ children }: LayoutProps<"/">) {
       if (profile?.lastSeenOn !== today) await s.profile.touchLastSeen(today);
     }
   }
+  // One balance read per request, for the account menu. Null when credits are off.
+  let balance: { text: string; tone: "normal" | "warning" } | null = null;
+  if (on.credits) {
+    const b = await getBalance(scopedFor(user.id), new Date(), { enabled: true });
+    if (b) {
+      const total = totalCredits(b);
+      balance = { text: `${total} ${total === 1 ? "credit" : "credits"}`, tone: balanceTone(b) };
+    }
+  }
   return (
     <LiveAnnouncerProvider>
       <OfflineProvider userHash={hash} buildId={process.env.NEXT_PUBLIC_BUILD_ID ?? "dev"}>
-        <AppShell email={user.email} userHash={hash} onSignOut={logout}>
+        <AppShell email={user.email} userHash={hash} onSignOut={logout} balance={balance}>
           {children}
         </AppShell>
         <Toaster />
