@@ -1,0 +1,62 @@
+{
+  "jobs": [
+    {
+      "id": 4000000001,
+      "title": "Senior Product Designer",
+      "location": {
+        "name": "Rotterdam, Netherlands (Hybrid)"
+      },
+      "absolute_url": "https://job-boards.greenhouse.io/northwind/jobs/4000000001",
+      "first_published": "2026-11-02T09:00:00-05:00",
+      "updated_at": "2026-11-02T09:00:00-05:00",
+      "internal_job_id": 4000000002
+    },
+    {
+      "id": 4000000002,
+      "title": "Product Designer",
+      "location": {
+        "name": "Remote, Europe"
+      },
+      "absolute_url": "https://job-boards.greenhouse.io/northwind/jobs/4000000002",
+      "first_published": "2026-11-05T09:00:00-05:00",
+      "updated_at": "2026-11-05T09:00:00-05:00",
+      "internal_job_id": 4000000003
+    },
+    {
+      "id": 4000000003,
+      "title": "Design Systems Lead",
+      "location": {
+        "name": "Berlin, Germany"
+      },
+      "absolute_url": "https://job-boards.greenhouse.io/northwind/jobs/4000000003",
+      "first_published": "2026-11-08T09:00:00-05:00",
+      "updated_at": "2026-11-08T09:00:00-05:00",
+      "internal_job_id": 4000000004
+    },
+    {
+      "id": 4000000004,
+      "title": "Junior Product Designer",
+      "location": {
+        "name": "Rotterdam, Netherlands"
+      },
+      "absolute_url": "https://job-boards.greenhouse.io/northwind/jobs/4000000004",
+      "first_published": "2026-11-10T09:00:00-05:00",
+      "updated_at": "2026-11-10T09:00:00-05:00",
+      "internal_job_id": 4000000005
+    },
+    {
+      "id": 4000000005,
+      "title": "Staff Researcher",
+      "location": {
+        "name": "Remote"
+      },
+      "absolute_url": "https://job-boards.greenhouse.io/northwind/jobs/4000000005",
+      "first_published": "2026-11-12T09:00:00-05:00",
+      "updated_at": "2026-11-12T09:00:00-05:00",
+      "internal_job_id": 4000000006
+    }
+  ],
+  "meta": {
+    "total": 5
+  }
+}

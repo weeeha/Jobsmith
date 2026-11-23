@@ -1,0 +1,59 @@
+[
+  {
+    "id": "00000000-0000-4000-8000-000000000101",
+    "text": "Product Designer",
+    "hostedUrl": "https://jobs.lever.co/northwind/00000000-0000-4000-8000-000000000101",
+    "categories": {
+      "location": "Remote, Europe",
+      "commitment": "Full-time"
+    },
+    "description": "<div>Northwind Traders builds tools for warehouse teams.</div>",
+    "lists": [
+      {
+        "text": "What you will do",
+        "content": "<li>Run discovery.</li>"
+      }
+    ],
+    "additional": "",
+    "workplaceType": "remote",
+    "createdAt": 1767312000000
+  },
+  {
+    "id": "00000000-0000-4000-8000-000000000102",
+    "text": "Design Lead",
+    "hostedUrl": "https://jobs.lever.co/northwind/00000000-0000-4000-8000-000000000102",
+    "categories": {
+      "location": "Berlin",
+      "commitment": "Full-time"
+    },
+    "description": "<div>Northwind Traders builds tools for warehouse teams.</div>",
+    "lists": [
+      {
+        "text": "What you will do",
+        "content": "<li>Run discovery.</li>"
+      }
+    ],
+    "additional": "",
+    "workplaceType": "hybrid",
+    "createdAt": 1767398400000
+  },
+  {
+    "id": "00000000-0000-4000-8000-000000000103",
+    "text": "Researcher",
+    "hostedUrl": "https://jobs.lever.co/northwind/00000000-0000-4000-8000-000000000103",
+    "categories": {
+      "location": "Lisbon",
+      "commitment": "Full-time"
+    },
+    "description": "<div>Northwind Traders builds tools for warehouse teams.</div>",
+    "lists": [
+      {
+        "text": "What you will do",
+        "content": "<li>Run discovery.</li>"
+      }
+    ],
+    "additional": "",
+    "workplaceType": "onsite",
+    "createdAt": 1767484800000
+  }
+]

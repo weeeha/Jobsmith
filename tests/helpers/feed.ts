@@ -1,3 +1,5 @@
+import fs from "node:fs";
+import path from "node:path";
 import type { Scoped } from "@/lib/db/scoped";
 import type { FeedSourceFields, FeedSourceRow } from "@/lib/db/scoped/feed-source";
 import type { FeedItemFields, FeedItemRow } from "@/lib/db/scoped/feed-item";
@@ -48,4 +50,27 @@ export async function seedFeedItem(
     dedupeHash: dedupeHash({ companyName, roleTitle, location: overrides.location ?? null }),
     ...overrides,
   });
+}
+
+// One Lever listing page of `count` fictional postings, ids numbered from `offset`.
+export function leverPage(count: number, offset = 0): string {
+  const rows = Array.from({ length: count }, (_, n) => {
+    const id = `00000000-0000-4000-8000-${String(offset + n + 1).padStart(12, "0")}`;
+    return {
+      id,
+      text: `Product Designer ${offset + n + 1}`,
+      hostedUrl: `https://jobs.lever.co/northwind/${id}`,
+      categories: { location: "Remote, Europe", commitment: "Full-time" },
+      description: "<div>Northwind Traders builds tools for warehouse teams.</div>",
+      lists: [],
+      additional: "",
+      workplaceType: "remote",
+      createdAt: 1767225600000 + (offset + n) * 60_000,
+    };
+  });
+  return JSON.stringify(rows);
+}
+
+export function readFeedFixture(name: string): string {
+  return fs.readFileSync(path.join(process.cwd(), "tests/fixtures/feed", name), "utf-8");
 }
