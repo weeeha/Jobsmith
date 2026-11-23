@@ -16,6 +16,8 @@ export async function createDraft(
     outputTokens: number | null;
     ms: number;
     resumeHash: string;
+    // Credits the model call cost; 0 when none was spent.
+    credits?: number;
   },
   now: Date,
 ): Promise<string> {
@@ -30,6 +32,7 @@ export async function createDraft(
     inputTokens: meta.inputTokens,
     outputTokens: meta.outputTokens,
     ms: meta.ms,
+    credits: meta.credits ?? 0,
     output: draft,
     startedAt: now,
     finishedAt: now,

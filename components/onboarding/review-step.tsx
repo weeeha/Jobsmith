@@ -18,6 +18,8 @@ import { messageFor } from "@/lib/pipeline/messages";
 
 const AI_OFF_LINE =
   "The text was read from your file. The headline and the preferences below are yours to type; nothing was suggested.";
+const NO_CREDITS_LINE =
+  "Out of credits, so the text was not cleaned up. This is what was read from your file. Check it, then add a headline and your preferences.";
 const AI_FAILED_LINE =
   "We could not clean the text up, so this is what was read from your file. Check it, then add a headline and your preferences.";
 
@@ -73,9 +75,11 @@ export function ReviewStep({
         <p className="text-sm text-muted-foreground">
           {draft.reason === "ai_off"
             ? AI_OFF_LINE
-            : draft.reason === "ai_failed"
-              ? AI_FAILED_LINE
-              : "Nothing is saved until you press Save profile."}
+            : draft.reason === "no_credits"
+              ? NO_CREDITS_LINE
+              : draft.reason === "ai_failed"
+                ? AI_FAILED_LINE
+                : "Nothing is saved until you press Save profile."}
         </p>
       </div>
 

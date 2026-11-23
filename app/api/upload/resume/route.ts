@@ -2,6 +2,7 @@ import { getUser } from "@/lib/auth/session";
 import { getAiDriver } from "@/lib/ai";
 import { scopedFor } from "@/lib/db/scoped";
 import { env } from "@/lib/env";
+import { getMeter } from "@/lib/credits/meter";
 import { handleResumeUpload } from "@/lib/onboarding/upload";
 
 export const dynamic = "force-dynamic";
@@ -16,6 +17,7 @@ export async function POST(request: Request): Promise<Response> {
     scope: scopedFor,
     ai: getAiDriver(),
     trustedOrigins: env().TRUSTED_ORIGINS,
+    meter: getMeter(),
     now: () => new Date(),
   });
   return Response.json(outcome.body, {

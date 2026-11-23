@@ -8,7 +8,7 @@ export type ResumeSuggestions = {
   workModes: WorkMode[];
 };
 
-export type DraftReason = "ai_off" | "ai_failed" | "coverage";
+export type DraftReason = "ai_off" | "ai_failed" | "coverage" | "no_credits";
 
 // The reviewable result of reading an upload. It lives in the `output` column of
 // an extract_resume generation row until saved, discarded or 24 hours old.

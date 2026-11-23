@@ -8,6 +8,8 @@ import { UPLOAD_MESSAGES } from "./messages";
 import { sniffResume } from "./sniff";
 import { MAX_RESUME_CHARS, MAX_UPLOAD_BYTES, type UploadCode } from "./values";
 import type { ResumeDraft } from "./draft-types";
+import type { Meter } from "@/lib/credits/meter";
+import { refundFor, reserveFor } from "@/lib/credits/metered";
 
 /**
  * Reads the request body under a hard byte cap, like the bridge's reader but for
@@ -56,6 +58,8 @@ export type UploadDeps = {
   ai: AiDriver | null;
   trustedOrigins: string[];
   now: () => Date;
+  // Reads the resume for credits when set; a missing meter is free.
+  meter?: Meter;
 };
 
 export type UploadOutcome =
@@ -147,14 +151,35 @@ export async function handleResumeUpload(request: Request, deps: UploadDeps): Pr
   const s = deps.scope(deps.user.id);
   const now = deps.now();
   const hash = await sha256Hex(extracted);
-  const outcome = await extractResume(deps.ai, extracted, { userId: deps.user.id });
+  const metering = { meter: deps.meter, db: s.db };
+  // The model call is paid for before it runs. A refusal (no credits, a limit)
+  // gives the same draft as AI off, built from the text the parser already read.
+  const reserved = deps.ai ? await reserveFor(metering, { userId: deps.user.id, task: "extract_resume", now }) : null;
   let draft: ResumeDraft;
-  let meta = { modelId: null as string | null, inputTokens: null as number | null, outputTokens: null as number | null };
-  if (outcome.status === "extracted") {
-    draft = outcome.draft;
-    meta = { modelId: outcome.modelId, inputTokens: outcome.usage.inputTokens, outputTokens: outcome.usage.outputTokens };
+  let meta = { modelId: null as string | null, inputTokens: null as number | null, outputTokens: null as number | null, credits: 0 };
+  if (reserved?.kind === "refused") {
+    draft = plainDraft(extracted, "no_credits");
   } else {
-    draft = plainDraft(extracted, outcome.status === "ai_off" ? "ai_off" : "ai_failed");
+    let outcome: Awaited<ReturnType<typeof extractResume>>;
+    try {
+      outcome = await extractResume(deps.ai, extracted, { userId: deps.user.id });
+    } catch (error) {
+      await refundFor(metering, reserved?.reservation ?? null, { userId: deps.user.id, now });
+      throw error;
+    }
+    if (outcome.status === "extracted") {
+      draft = outcome.draft;
+      meta = {
+        modelId: outcome.modelId,
+        inputTokens: outcome.usage.inputTokens,
+        outputTokens: outcome.usage.outputTokens,
+        credits: reserved?.reservation?.credits ?? 0,
+      };
+    } else {
+      // A failed call is paid back; the text the parser read is shown instead.
+      if (outcome.status === "ai_failed") await refundFor(metering, reserved?.reservation ?? null, { userId: deps.user.id, now });
+      draft = plainDraft(extracted, outcome.status === "ai_off" ? "ai_off" : "ai_failed");
+    }
   }
   const generationId = await createDraft(s, draft, { ...meta, ms: Date.now() - started, resumeHash: hash }, now);
   return finish({ status: 200, body: { ok: true, generationId } });
