@@ -6,6 +6,12 @@ import { loadCompanyOverviews } from "@/lib/companies/load";
 import { formatDocRef } from "@/lib/artifacts/tabs";
 import { EmptyState } from "@/components/super-ai/empty-state";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { TrackCompanyDialog } from "@/components/feed/track-company-dialog";
+import { TrackingLine } from "@/components/feed/tracking-line";
+
+// The first scan of a newly tracked company runs inside the Track action (20 seconds), and
+// Check now and Edit link scan in the action too (docs on route segment config: maxDuration).
+export const maxDuration = 60;
 
 export default async function CompaniesPage() {
   const user = await requireUser();
@@ -14,7 +20,10 @@ export default async function CompaniesPage() {
 
   return (
     <div className="flex flex-col gap-6 p-6">
-      <h1 className="text-lg font-semibold">Companies</h1>
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <h1 className="text-lg font-semibold">Companies</h1>
+        <TrackCompanyDialog mode="track" triggerLabel="Track a company" triggerVariant="default" />
+      </div>
       {companies.length === 0 ? (
         <EmptyState
           size="page"
@@ -27,8 +36,11 @@ export default async function CompaniesPage() {
             <li key={company.id}>
               <Card>
                 <CardHeader>
-                  <CardTitle>
+                  <CardTitle className="flex flex-wrap items-center justify-between gap-2">
                     <h2 className="break-words text-base font-medium text-foreground">{company.name}</h2>
+                    {company.tracking ? null : (
+                      <TrackCompanyDialog mode="track" companyId={company.id} companyName={company.name} triggerLabel="Track" />
+                    )}
                   </CardTitle>
                 </CardHeader>
                 <CardContent className="flex flex-col gap-3">
@@ -66,6 +78,10 @@ export default async function CompaniesPage() {
                         ))}
                       </ul>
                     </div>
+                  ) : null}
+
+                  {company.tracking ? (
+                    <TrackingLine companyId={company.id} companyName={company.name} view={company.tracking} />
                   ) : null}
                 </CardContent>
               </Card>

@@ -276,3 +276,6 @@ Other dependencies: `@dnd-kit/core` `6.3.1` (not a registry item; the board's dr
 
 Written by hand on the base-nova primitives, because the registry could not be fetched: `components/billing/plan-cards.tsx` (the four plan cards on `/pricing`, numbers read from `lib/billing/plans.ts`), `billing-buttons.tsx` (Upgrade and Manage billing), `return-poller.tsx` (the status line on `/settings/plan?checkout=done`) and `payment-banner.tsx` (the grace-period banner above the page content). They use `Card`, `Button` and semantic token classes only, and `LocalTime` for dates. Stripe's Checkout and Customer Portal are Stripe's own pages, reached by a plain navigation; no Stripe script loads on any page.
 
+## Feed pieces (Milestone 16)
+
+Written by hand on the base-nova primitives, because no registry item matches them: `components/feed/tracking-line.tsx` (one line under a tracked company: reader, last check, open and matching roles, the health in words, and Check now, Edit link and Stop tracking; "Open careers page" is a plain link styled with `buttonVariants`) and `components/feed/track-company-dialog.tsx` (the Track a company and Edit link dialog, one form on `FieldRow` and `Input`). Health is never colour alone: each state has its own sentence. They use semantic token classes only, `LocalTime` for times and `useAnnounce` for the live region.

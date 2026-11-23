@@ -66,6 +66,22 @@ export function feedItemQueries(db: Db, userId: string) {
         .from(table)
         .where(and(eq(table.sourceId, sourceId), eq(table.userId, userId)));
     },
+    // Roles a tracking line calls matching (D6): not gone, new, seen or saved, and passing the filters.
+    async countMatchingBySource(): Promise<Map<string, number>> {
+      const rows = await db
+        .select({ sourceId: table.sourceId, n: count() })
+        .from(table)
+        .where(
+          and(
+            eq(table.userId, userId),
+            isNull(table.goneAt),
+            inArray(table.state, ["new", "seen", "saved"]),
+            eq(table.filterPass, true),
+          ),
+        )
+        .groupBy(table.sourceId);
+      return new Map(rows.map((r) => [r.sourceId, r.n]));
+    },
     // Items that count toward the per-user cap: everything except saved.
     async countKept(): Promise<number> {
       const [row] = await db

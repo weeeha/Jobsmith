@@ -1,5 +1,6 @@
 import { docsForTab } from "@/lib/artifacts/tabs";
 import type { ArtifactMeta, OpportunitySummary } from "@/lib/db/scoped";
+import type { TrackingView } from "@/lib/feed/tracking";
 
 export type CompanyOverviewJob = {
   slug: string;
@@ -20,6 +21,8 @@ export type CompanyOverview = {
   name: string;
   jobs: CompanyOverviewJob[];
   research: CompanyOverviewDoc[];
+  /** The tracking line of a company whose roles are watched; null when it is not tracked. */
+  tracking: TrackingView | null;
 };
 
 /**
@@ -38,6 +41,7 @@ export function buildCompanyOverviews(
   companies: { id: string; name: string }[],
   opportunities: OpportunitySummary[],
   companyDocuments: Map<string, ArtifactMeta[]>,
+  trackingByCompany: Map<string, TrackingView> = new Map(),
 ): CompanyOverview[] {
   const jobsByCompany = new Map<string, OpportunitySummary[]>();
   for (const opp of opportunities) {
@@ -77,6 +81,6 @@ export function buildCompanyOverviews(
           }))
         : [];
 
-      return { id: company.id, name: company.name, jobs, research };
+      return { id: company.id, name: company.name, jobs, research, tracking: trackingByCompany.get(company.id) ?? null };
     });
 }
