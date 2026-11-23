@@ -138,6 +138,12 @@ jobs:
       - name: Create the hosted test database
         run: PGPASSWORD=postgres psql -h localhost -U postgres -c "create database jobsmith_hosted"
       - run: pnpm test:e2e:hosted
+      # PGlite runs one transaction at a time, so only real Postgres can show that
+      # the credit reservation's row lock holds (Review Focus 1).
+      - name: Credit reservations on real Postgres
+        run: pnpm vitest run tests/integration/credits-concurrency.pg.test.ts
+        env:
+          JOBSMITH_PG_TEST_URL: postgres://postgres:postgres@localhost:5432/jobsmith
       - name: Upload Playwright report
         if: failure()
         uses: actions/upload-artifact@v4
