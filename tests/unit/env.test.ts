@@ -261,4 +261,10 @@ describe("parseEnv hosted switch", () => {
   it("rejects an unknown BILLING_PROVIDER", () => {
     expect(() => parseEnv({ ...validSource, BILLING_PROVIDER: "paypal" })).toThrow(/BILLING_PROVIDER/);
   });
+
+  it("a bad FEED_MAX_COMPANIES makes parseEnv throw, naming it", () => {
+    expect(() => parseEnv({ ...validSource, FEED_MAX_COMPANIES: "abc" })).toThrow(EnvError);
+    expect(() => parseEnv({ ...validSource, FEED_MAX_COMPANIES: "abc" })).toThrow(/FEED_MAX_COMPANIES/);
+    expect(parseEnv(validSource).FEED.maxCompanies).toBe(100);
+  });
 });

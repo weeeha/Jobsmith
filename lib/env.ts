@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { parseAiConfig, type AiConfig } from "@/lib/ai/config";
+import { parseFeedConfig, type FeedConfig } from "@/lib/feed/config";
 import { parseTtsConfig, type TtsConfig } from "@/lib/tts/config";
 import { parseStorageConfig, type StorageConfig } from "@/lib/storage/config";
 import { parseEmailConfig, type EmailConfig } from "@/lib/email/config";
@@ -75,6 +76,7 @@ export type Env = {
   BILLING: BillingProviderName | null;
   // The provider's full settings, or null when billing is off (lib/billing/config.ts).
   BILLING_CONFIG: BillingConfig | null;
+  FEED: FeedConfig;
 };
 
 export class EnvError extends Error {
@@ -120,6 +122,7 @@ export function parseEnv(source: Record<string, string | undefined>): Env {
   const billingResult = parseBillingProvider(source);
   const billingConfigResult = parseBillingConfig(source, { strict: !fakeDriversAllowed(source) });
   const emailResult = parseEmailConfig(source);
+  const feedResult = parseFeedConfig(source);
 
   if (
     !result.success ||
@@ -130,7 +133,8 @@ export function parseEnv(source: Record<string, string | undefined>): Env {
     !hostedResult.ok ||
     !billingResult.ok ||
     !billingConfigResult.ok ||
-    !emailResult.ok
+    !emailResult.ok ||
+    !feedResult.ok
   ) {
     const names = new Set<string>();
     if (!result.success) {
@@ -157,6 +161,9 @@ export function parseEnv(source: Record<string, string | undefined>): Env {
     }
     if (!emailResult.ok) {
       for (const name of emailResult.invalid) names.add(name);
+    }
+    if (!feedResult.ok) {
+      for (const name of feedResult.invalid) names.add(name);
     }
     throw new EnvError(`Invalid environment variables: ${[...names].join(", ")}`);
   }
@@ -186,6 +193,7 @@ export function parseEnv(source: Record<string, string | undefined>): Env {
     EMAIL: emailResult.config,
     BILLING: billingResult.provider,
     BILLING_CONFIG: billingConfigResult.ok ? billingConfigResult.config : null,
+    FEED: feedResult.config,
   };
 }
 
