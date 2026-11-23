@@ -256,3 +256,18 @@ export async function applyBillingEvent(
     }
   }
 }
+
+/**
+ * Remembers the provider's customer id on the account's subscription row as soon
+ * as Checkout is opened, so the webhook can find the account by customer. An
+ * account with no subscription row gets a Free one first. Does nothing when the
+ * row already holds this customer.
+ */
+export async function storeCustomerId(db: Db, userId: string, customerId: string, now: Date): Promise<void> {
+  await db.transaction(async (tx) => {
+    const s = scoped(tx, userId);
+    if (!(await s.subscription.get())) await ensureFreeAccount(s, now);
+    const sub = await s.subscription.get();
+    if (sub && sub.customerId !== customerId) await s.subscription.update({ customerId });
+  });
+}

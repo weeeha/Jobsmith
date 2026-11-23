@@ -6,6 +6,8 @@ import { buttonVariants } from "@/components/ui/button";
 import { PLAN_LABELS, type PlanName } from "@/lib/billing/plans";
 import { balanceTone, type Balance } from "@/lib/credits/balance";
 import type { DailyQuota } from "@/lib/credits/usage";
+import { BillingButtons } from "@/components/billing/billing-buttons";
+import type { UrlResult } from "@/lib/billing/action-result";
 import { cn } from "@/lib/utils";
 
 const MB = 1024 * 1024;
@@ -23,9 +25,14 @@ export type PlanSectionProps = {
   storage: { used: number; limit: number };
   // Whether a billing provider is set: Upgrade and Manage billing exist only then.
   billing: boolean;
+  // The billing server actions. Without them the section links to the plan page.
+  actions?: {
+    startCheckout: (plan: "standard" | "plus") => Promise<UrlResult>;
+    openPortal: () => Promise<UrlResult>;
+  };
 };
 
-export function PlanSection({ plan, balance, trialEndsAt, quotas, storage, billing }: PlanSectionProps) {
+export function PlanSection({ plan, balance, trialEndsAt, quotas, storage, billing, actions }: PlanSectionProps) {
   const paid = plan === "standard" || plan === "plus";
   return (
     <SettingsSection title="Plan and credits" intro="Your plan, the credits you have left and today's limits.">
@@ -48,7 +55,9 @@ export function PlanSection({ plan, balance, trialEndsAt, quotas, storage, billi
         bonus={balance.bonus}
         tone={balanceTone(balance)}
       />
-      {billing ? (
+      {billing && actions ? (
+        <BillingButtons paid={paid} startCheckout={actions.startCheckout} openPortal={actions.openPortal} />
+      ) : billing ? (
         <div>
           <a href={paid ? "/settings/plan" : "/pricing"} className={cn(buttonVariants({ variant: "outline" }))}>
             {paid ? "Manage billing" : "Upgrade"}

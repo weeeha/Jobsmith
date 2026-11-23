@@ -17,6 +17,7 @@ import { dailyQuotas, usageLines } from "@/lib/credits/usage";
 import { effectivePlan, PLANS } from "@/lib/billing/plans";
 import { storageUsed } from "@/lib/quota/storage";
 import { PlanSection } from "@/components/settings/plan-section";
+import { openPortalAction, startCheckoutAction } from "./plan/actions";
 import { UsageSection } from "@/components/settings/usage-section";
 import { getPrepSettings } from "@/lib/prep/settings";
 import { getActivePack, packNotices } from "@/lib/packs/active";
@@ -72,6 +73,7 @@ export default async function SettingsPage(props: PageProps<"/settings">) {
             quotas={credits.quotas}
             storage={credits.storage}
             billing={on.billing}
+            actions={on.billing ? { startCheckout: startCheckoutAction, openPortal: openPortalAction } : undefined}
           />
         )}
         {credits && <UsageSection lines={credits.lines} />}

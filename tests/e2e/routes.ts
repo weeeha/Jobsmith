@@ -42,6 +42,10 @@ export const ROUTES: Route[] = [
   { path: "/privacy", file: "app/(public)/privacy/page.tsx", public: true, requiresFlag: "HOSTED" },
   { path: "/terms", file: "app/(public)/terms/page.tsx", public: true, requiresFlag: "HOSTED" },
   { path: "/reset-password", file: "app/(auth)/reset-password/page.tsx", public: true, requiresFlag: "HOSTED" },
+  // Billing pages: present only with HOSTED on and a billing provider set.
+  { path: "/pricing", file: "app/(public)/pricing/page.tsx", public: true, requiresFlag: "HOSTED" },
+  { path: "/settings/plan", file: "app/(app)/settings/plan/page.tsx", requiresFlag: "HOSTED" },
+  { path: "/dev/billing/checkout", file: "app/dev/billing/checkout/page.tsx", query: "session=cs_fake_none", requiresFlag: "HOSTED" },
   { path: "/", file: "app/(app)/page.tsx" },
   { path: "/board", file: "app/(app)/board/page.tsx" },
   { path: "/companies", file: "app/(app)/companies/page.tsx" },
