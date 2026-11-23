@@ -1,4 +1,5 @@
 import { createHash } from "node:crypto";
+import { fail, ok, type Result } from "@/lib/result";
 import type { Scoped, FeedSourceRow, FeedItemApplyRow } from "@/lib/db/scoped";
 import { dedupeHash } from "@/lib/intake/dedupe";
 import type { Preferences } from "@/lib/preferences/schema";
@@ -217,4 +218,48 @@ export async function recordDetailFailure(s: Scoped, itemId: string): Promise<vo
   const item = await s.feedItem.getById(itemId);
   if (!item) return;
   await s.feedItem.update(itemId, { detailAttempts: item.detailAttempts + 1 });
+}
+
+// ---------- item actions (spec 5.3 and 5.6) ----------
+
+const OPEN_STATES = ["new", "seen"] as const;
+
+// Opening an item marks it seen; anything but a new item stays as it is.
+export async function markSeen(s: Scoped, itemId: string, now: Date): Promise<Result<void, "not_found">> {
+  const item = await s.feedItem.getById(itemId);
+  if (!item) return fail("not_found", "That role is no longer in your feed.");
+  if (item.state === "new") await s.feedItem.transition([itemId], ["new"], "seen", now);
+  return ok(undefined);
+}
+
+export async function markAllSeen(s: Scoped, now: Date): Promise<number> {
+  return (await s.feedItem.transition(await s.feedItem.listNewIds(null), ["new"], "seen", now)).length;
+}
+
+export async function markGroupSeen(
+  s: Scoped,
+  group: { companyId: string } | { sourceId: string },
+  now: Date,
+): Promise<number> {
+  return (await s.feedItem.transition(await s.feedItem.listNewIds(group), ["new"], "seen", now)).length;
+}
+
+// A primary's duplicates follow it, so a hidden twin cannot come back as new.
+export async function dismissItem(s: Scoped, itemId: string, now: Date): Promise<Result<void, "not_found" | "wrong_state">> {
+  const item = await s.feedItem.getById(itemId);
+  if (!item) return fail("not_found", "That role is no longer in your feed.");
+  if (item.state !== "new" && item.state !== "seen") return fail("wrong_state", "That role cannot be dismissed now.");
+  const duplicates = (await s.feedItem.listDuplicatesOf(itemId)).map((d) => d.id);
+  await s.feedItem.transition([itemId, ...duplicates], OPEN_STATES, "dismissed", now);
+  return ok(undefined);
+}
+
+// Undo and Restore both return a dismissed item to seen.
+export async function restoreItem(s: Scoped, itemId: string, now: Date): Promise<Result<void, "not_found" | "wrong_state">> {
+  const item = await s.feedItem.getById(itemId);
+  if (!item) return fail("not_found", "That role is no longer in your feed.");
+  if (item.state !== "dismissed") return fail("wrong_state", "That role is not dismissed.");
+  const duplicates = (await s.feedItem.listDuplicatesOf(itemId)).map((d) => d.id);
+  await s.feedItem.transition([itemId, ...duplicates], ["dismissed"], "seen", now);
+  return ok(undefined);
 }

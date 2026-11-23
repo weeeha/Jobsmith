@@ -211,6 +211,56 @@ export function feedItemQueries(db: Db, userId: string) {
         .returning({ id: table.id });
       return rows.length;
     },
+    // new and seen items with the columns the filters read (no posting text): refilter's input.
+    async listOpen(): Promise<
+      Pick<FeedItemRow, "id" | "roleTitle" | "location" | "workMode" | "compMin" | "compMax" | "compCurrency" | "filterPass" | "filterFailed">[]
+    > {
+      return db
+        .select({
+          id: table.id,
+          roleTitle: table.roleTitle,
+          location: table.location,
+          workMode: table.workMode,
+          compMin: table.compMin,
+          compMax: table.compMax,
+          compCurrency: table.compCurrency,
+          filterPass: table.filterPass,
+          filterFailed: table.filterFailed,
+        })
+        .from(table)
+        .where(and(eq(table.userId, userId), inArray(table.state, ["new", "seen"])));
+    },
+    // Moves items from one of `from` to `to` in one write; returns the ids that moved.
+    async transition(ids: string[], from: readonly FeedItemRow["state"][], to: FeedItemRow["state"], now: Date): Promise<string[]> {
+      if (ids.length === 0) return [];
+      const rows = await db
+        .update(table)
+        .set({ state: to, stateChangedAt: now, updatedAt: now })
+        .where(and(eq(table.userId, userId), inArray(table.id, ids), inArray(table.state, [...from])))
+        .returning({ id: table.id });
+      return rows.map((r) => r.id);
+    },
+    // New items of one company or one source, ids only.
+    async listNewIds(group: { companyId: string } | { sourceId: string } | null): Promise<string[]> {
+      const filter =
+        group === null
+          ? undefined
+          : "companyId" in group
+            ? eq(table.companyId, group.companyId)
+            : eq(table.sourceId, group.sourceId);
+      const rows = await db
+        .select({ id: table.id })
+        .from(table)
+        .where(and(eq(table.userId, userId), eq(table.state, "new"), filter));
+      return rows.map((r) => r.id);
+    },
+    // Several items, the same values: refilter's writer.
+    async updateFilterResult(id: string, pass: boolean, failed: string[]): Promise<void> {
+      await db
+        .update(table)
+        .set({ filterPass: pass, filterFailed: failed, updatedAt: new Date() })
+        .where(and(eq(table.userId, userId), eq(table.id, id)));
+    },
     async insert(values: FeedItemFields): Promise<FeedItemRow> {
       const fields = stripScopedKeys(values) as Record<string, unknown>;
       delete fields.id;

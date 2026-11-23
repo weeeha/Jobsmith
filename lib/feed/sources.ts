@@ -3,7 +3,7 @@ import { companyNameKey } from "@/lib/companies/name-key";
 import { MAX_FIELD_CHARS, MAX_LINK_CHARS, isLoginWalled } from "@/lib/intake/values";
 import { matchAtsBoardUrl, type AtsBoardRef } from "@/lib/intake/ats/match";
 import { type Result, ok, fail } from "@/lib/result";
-import { DEFAULT_INTERVAL_HOURS, TIMING } from "./values";
+import { DEFAULT_INTERVAL_HOURS, SNOOZE_DAYS, TIMING } from "./values";
 
 // The only writer of company.tracked and feed_source (plan README, Global Constraints).
 
@@ -161,4 +161,27 @@ export async function recordAtsFound(s: Scoped, companyId: string, ref: AtsBoard
   if (!company) return;
   if (company.atsKind !== null && company.atsKind !== "other") return;
   await s.company.update(companyId, { atsKind: ref.kind, atsOrg: ref.org, atsRegion: ref.region });
+}
+
+// ---------- snooze (spec 5.6) ----------
+
+export async function snoozeSource(
+  s: Scoped,
+  sourceId: string,
+  days: number,
+  now: Date,
+): Promise<Result<{ until: Date }, "not_found" | "invalid">> {
+  if (!(SNOOZE_DAYS as readonly number[]).includes(days)) return fail("invalid", "Choose 1, 7 or 30 days.");
+  const source = await s.feedSource.getById(sourceId);
+  if (!source) return fail("not_found", "That source is no longer tracked.");
+  const until = new Date(now.getTime() + days * 86_400_000);
+  await s.feedSource.update(sourceId, { snoozedUntil: until });
+  return ok({ until });
+}
+
+export async function unsnoozeSource(s: Scoped, sourceId: string): Promise<Result<void, "not_found">> {
+  const source = await s.feedSource.getById(sourceId);
+  if (!source) return fail("not_found", "That source is no longer tracked.");
+  await s.feedSource.update(sourceId, { snoozedUntil: null });
+  return ok(undefined);
 }
