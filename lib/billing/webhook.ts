@@ -7,7 +7,13 @@ export type ApplyResult = { outcome: BillingEventOutcome; userId: string | null 
 export type ApplyEvent = (tx: Db, event: BillingEvent, provider: ProviderSubscription | null, now: Date) => Promise<ApplyResult>;
 
 export type WebhookInput = { rawBody: string; headers: Headers };
-export type WebhookDeps = { now: () => Date; apply: ApplyEvent };
+export type WebhookDeps = {
+  now: () => Date;
+  apply: ApplyEvent;
+  // Runs only after the transaction committed, for a delivery that applied the
+  // event (never for a replay). A failure here is swallowed: the event is stored.
+  afterCommit?: (info: { event: BillingEvent; result: ApplyResult }) => Promise<void>;
+};
 
 /**
  * Handles one webhook delivery. The order matters:
@@ -45,6 +51,7 @@ export async function handleWebhook(
     }
 
     const now = deps.now();
+    let applied: ApplyResult | null = null;
     await db.transaction(async (tx) => {
       const claimed = await tx
         .insert(billingEvent)
@@ -65,7 +72,13 @@ export async function handleWebhook(
         .update(billingEvent)
         .set({ outcome: result.outcome, userId: result.userId })
         .where(eq(billingEvent.id, claimed[0].id));
+      applied = result;
     });
+    if (applied && deps.afterCommit) {
+      await deps.afterCommit({ event, result: applied }).catch(() => {
+        console.warn(`[billing] after_commit_failed type=${event.type}`);
+      });
+    }
     return { status: 200 };
   } catch (error) {
     // Constructor name and code only: no payloads, ids or addresses in the log.

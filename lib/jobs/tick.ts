@@ -4,10 +4,14 @@ import {
   clearExpiredResumeDrafts,
   compareLedgers,
   deleteUnverifiedAccounts,
+  endExpiredTrials,
+  endLapsedPlans,
+  purgeBillingEvents,
   purgeVerifiedDeletions,
   retryFailedDeletions,
   runPendingDeletions,
   sendGlobalCapAlert,
+  sendTrialEnding,
   settleStalledGenerations,
   type TickDeps,
 } from "./steps";
@@ -27,6 +31,10 @@ export const STEPS: { name: string; run: Step }[] = [
   { name: "settleStalledGenerations", run: settleStalledGenerations },
   { name: "compareLedgers", run: compareLedgers },
   { name: "sendGlobalCapAlert", run: sendGlobalCapAlert },
+  { name: "endExpiredTrials", run: endExpiredTrials },
+  { name: "endLapsedPlans", run: endLapsedPlans },
+  { name: "sendTrialEnding", run: sendTrialEnding },
+  { name: "purgeBillingEvents", run: purgeBillingEvents },
 ];
 
 // One failing step does not stop the others: it logs and counts as 0.

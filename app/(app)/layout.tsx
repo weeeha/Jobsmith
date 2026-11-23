@@ -11,7 +11,9 @@ import { needsTerms, utcDay } from "@/lib/legal/gate";
 import { userHash } from "@/lib/storage/keys";
 import { adminOn, configuredAdminEmails, isAdminUser } from "@/lib/admin/require-admin";
 import { balanceTone, getBalance, totalCredits } from "@/lib/credits/balance";
+import { PaymentBanner } from "@/components/billing/payment-banner";
 import { logout } from "./actions";
+import { openPortalAction } from "./settings/plan/actions";
 import { acceptTermsAction } from "./legal-actions";
 
 export default async function AppLayout({ children }: LayoutProps<"/">) {
@@ -41,6 +43,13 @@ export default async function AppLayout({ children }: LayoutProps<"/">) {
       balance = { text: `${total} ${total === 1 ? "credit" : "credits"}`, tone: balanceTone(b) };
     }
   }
+  // A failed renewal inside its grace period gets a banner with a way to fix the card.
+  let graceEndsAt: Date | null = null;
+  if (on.billing) {
+    const sub = await scopedFor(user.id).subscription.get();
+    const asOf = new Date();
+    if (sub?.status === "past_due" && sub.graceEndsAt && sub.graceEndsAt >= asOf) graceEndsAt = sub.graceEndsAt;
+  }
   return (
     <LiveAnnouncerProvider>
       <OfflineProvider userHash={hash} buildId={process.env.NEXT_PUBLIC_BUILD_ID ?? "dev"}>
@@ -48,6 +57,7 @@ export default async function AppLayout({ children }: LayoutProps<"/">) {
           balance={balance}
           isAdmin={on.admin && adminOn() && isAdminUser(user, configuredAdminEmails())}
         >
+          {graceEndsAt ? <PaymentBanner graceEndsAt={graceEndsAt} openPortal={openPortalAction} /> : null}
           {children}
         </AppShell>
         <Toaster />

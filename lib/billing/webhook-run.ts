@@ -1,4 +1,6 @@
 import { getDb } from "@/lib/db/client";
+import { getEmailDriver } from "@/lib/email";
+import { paymentFailedAfterCommit } from "./emails";
 import { applyBillingEvent } from "./webhook-apply";
 import { getBillingDriver } from "./index";
 import { handleWebhook } from "./webhook";
@@ -13,7 +15,18 @@ export async function runWebhook(request: Request): Promise<Response> {
   if (Number.isFinite(declared) && declared > WEBHOOK_MAX_BYTES) return new Response(null, { status: 413 });
   const rawBody = await readCapped(request);
   if (rawBody === null) return new Response(null, { status: 413 });
-  const { status } = await handleWebhook(getDb(), driver, { rawBody, headers: request.headers }, { now: () => new Date(), apply: applyBillingEvent });
+  const db = getDb();
+  const { status } = await handleWebhook(
+    db,
+    driver,
+    { rawBody, headers: request.headers },
+    {
+      now: () => new Date(),
+      apply: applyBillingEvent,
+      // The payment-failed mail goes out once the change is committed.
+      afterCommit: paymentFailedAfterCommit({ db, email: getEmailDriver(), now: () => new Date() }),
+    },
+  );
   return new Response(null, { status });
 }
 

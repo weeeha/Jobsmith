@@ -1,4 +1,9 @@
 import { and, eq, inArray, isNotNull, isNull, lt, or } from "drizzle-orm";
+import { takeToken } from "@/lib/auth/rate-key";
+import { BILLING_EVENT_RETENTION_DAYS } from "@/lib/billing/driver";
+import { mailDate } from "@/lib/billing/emails";
+import { endLapsedIfDue, endTrialIfDue } from "@/lib/billing/state";
+import { appLink } from "@/lib/email/links";
 import { DELETION_MAX_ATTEMPTS } from "@/lib/account/ports";
 import { requestDeletion, runDeletion } from "@/lib/account/delete";
 import type { DeletionDeps } from "@/lib/account/ports";
@@ -13,7 +18,7 @@ import { claimCapAlert, globalUsage } from "@/lib/credits/global-day";
 import { GLOBAL_ALERT_FRACTION } from "@/lib/credits/costs";
 import { utcDay } from "@/lib/credits/period";
 import type { EmailDriver } from "@/lib/email/driver";
-import { listRecentlyChangedAccounts, listStalledRunning } from "./cross-user";
+import { addressOf, listDueLapses, listDueTrials, listRecentlyChangedAccounts, listStalledRunning, listTrialsEndingBetween } from "./cross-user";
 
 export type TickDeps = {
   deletion: DeletionDeps;
@@ -206,4 +211,69 @@ export async function sendGlobalCapAlert(db: Db, deps: TickDeps, now: Date): Pro
     if (result.ok) sent += 1;
   }
   return sent;
+}
+
+export const TRIAL_ENDING_DAYS = 3;
+
+// A trial whose days are over becomes the Free plan, under the account's row lock
+// so a reservation cannot interleave.
+export async function endExpiredTrials(db: Db, deps: TickDeps, now: Date, limit = STEP_LIMIT): Promise<number> {
+  void deps;
+  let changed = 0;
+  for (const userId of await listDueTrials(db, now, limit)) {
+    const did = await db.transaction(async (tx) => {
+      const s = scoped(tx, userId);
+      await s.creditAccount.lockForUpdate();
+      return endTrialIfDue(s, now);
+    });
+    if (did) changed += 1;
+  }
+  return changed;
+}
+
+// A paid plan whose grace is over, or that was canceled and whose period has
+// ended, becomes Free. Bonus credits and data stay.
+export async function endLapsedPlans(db: Db, deps: TickDeps, now: Date, limit = STEP_LIMIT): Promise<number> {
+  void deps;
+  let changed = 0;
+  for (const userId of await listDueLapses(db, now, limit)) {
+    const did = await db.transaction(async (tx) => {
+      const s = scoped(tx, userId);
+      await s.creditAccount.lockForUpdate();
+      return endLapsedIfDue(s, now);
+    });
+    if (did) changed += 1;
+  }
+  return changed;
+}
+
+// One reminder per trial, when its end falls within the next 3 days. The token
+// makes it once-only across ticks and lazy runs. Sends nothing with no email driver.
+export async function sendTrialEnding(db: Db, deps: TickDeps, now: Date, limit = STEP_LIMIT): Promise<number> {
+  const email = deps.credits?.email ?? deps.deletion.email;
+  if (!email) return 0;
+  const until = new Date(now.getTime() + TRIAL_ENDING_DAYS * DAY_MS);
+  let sent = 0;
+  for (const { userId, endsAt } of await listTrialsEndingBetween(db, now, until, limit)) {
+    if (!(await takeToken(db, { key: `trial-ending:${userId}`, max: 1, windowMs: 14 * DAY_MS, now }))) continue;
+    const to = await addressOf(db, userId);
+    if (!to) continue;
+    const result = await email.send({ to, template: "trial_ending", data: { endsOn: mailDate(endsAt), pricingUrl: appLink("/pricing") } });
+    if (result.ok) sent += 1;
+  }
+  return sent;
+}
+
+// Event rows older than 90 days go; the provider keeps its own history.
+export async function purgeBillingEvents(db: Db, deps: TickDeps, now: Date, limit = STEP_LIMIT): Promise<number> {
+  void deps;
+  const cutoff = new Date(now.getTime() - BILLING_EVENT_RETENTION_DAYS * DAY_MS);
+  const old = await db
+    .select({ id: schema.billingEvent.id })
+    .from(schema.billingEvent)
+    .where(lt(schema.billingEvent.processedAt, cutoff))
+    .limit(limit);
+  if (old.length === 0) return 0;
+  await db.delete(schema.billingEvent).where(inArray(schema.billingEvent.id, old.map((r) => r.id)));
+  return old.length;
 }
