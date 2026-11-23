@@ -52,6 +52,10 @@ export function feedSourceQueries(db: Db, userId: string) {
         .where(and(eq(table.userId, userId), eq(table.kind, "company"), eq(table.enabled, true)));
       return row?.n ?? 0;
     },
+    // Everything the user owns in this table, for the export.
+    async listAll(): Promise<FeedSourceRow[]> {
+      return db.select().from(table).where(eq(table.userId, userId)).orderBy(asc(table.createdAt), asc(table.id));
+    },
     async insert(values: FeedSourceFields): Promise<FeedSourceRow> {
       const fields = stripScopedKeys(values) as Record<string, unknown>;
       delete fields.id;

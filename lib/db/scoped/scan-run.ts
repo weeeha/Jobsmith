@@ -12,6 +12,10 @@ export type ScanRunFields = Omit<
 export function scanRunQueries(db: Db, userId: string) {
   const table = schema.scanRun;
   return {
+    // Everything the user owns in this table, for the export.
+    async listAll(): Promise<ScanRunRow[]> {
+      return db.select().from(table).where(eq(table.userId, userId)).orderBy(asc(table.startedAt), asc(table.id));
+    },
     async insert(values: ScanRunFields): Promise<ScanRunRow> {
       const fields = stripScopedKeys(values) as Record<string, unknown>;
       delete fields.id;

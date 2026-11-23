@@ -321,6 +321,10 @@ export function feedItemQueries(db: Db, userId: string) {
         .innerJoin(schema.feedSource, and(eq(schema.feedSource.userId, userId), eq(schema.feedSource.id, table.sourceId)))
         .where(and(eq(table.userId, userId), inArray(table.state, [...states])));
     },
+    // Everything the user owns in this table, for the export.
+    async listAll(): Promise<FeedItemRow[]> {
+      return db.select().from(table).where(eq(table.userId, userId)).orderBy(asc(table.firstSeenAt), asc(table.id));
+    },
     async insert(values: FeedItemFields): Promise<FeedItemRow> {
       const fields = stripScopedKeys(values) as Record<string, unknown>;
       delete fields.id;

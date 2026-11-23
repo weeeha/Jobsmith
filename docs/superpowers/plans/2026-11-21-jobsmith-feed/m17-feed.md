@@ -476,7 +476,7 @@ Expected: FAIL, keys missing.
 
 - [ ] **Step 3: Implement**
 
-Extend the `Promise.all` and the returned object; keep `EXPORT_VERSION` at 1 (additive keys).
+Extend the `Promise.all` and the returned object; keep `EXPORT_VERSION` where it is (additive keys; it is 3 in this tree).
 
 - [ ] **Step 4: Run the tests and watch them pass**
 

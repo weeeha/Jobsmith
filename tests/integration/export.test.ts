@@ -236,3 +236,62 @@ describe("collectExport", () => {
     });
   });
 });
+
+describe("collectExport feed data", () => {
+  async function feedSeed(s: ReturnType<typeof scoped>) {
+    const { seedFeedSource, seedFeedItem } = await import("../helpers/feed");
+    const source = await seedFeedSource(s);
+    const item = await seedFeedItem(s, source.id, { postingMd: "About the job" });
+    const run = await s.scanRun.insert({ sourceId: source.id, trigger: "cron", outcome: "ok", startedAt: NOW, endedAt: NOW });
+    return { source, item, run };
+  }
+
+  it("exports the user's feed sources, items and scan runs without userId, with every column", async () => {
+    const { db, close } = await makeTestDb();
+    try {
+      const alice = await createTestUser(db, ACCOUNT.email);
+      const s = scoped(db, alice.id);
+      const { source, item, run } = await feedSeed(s);
+      const doc = await collectExport(s, ACCOUNT, NOW);
+      expect(doc.feedSources.map((r) => r.id)).toEqual([source.id]);
+      expect(doc.feedItems.map((r) => r.id)).toEqual([item.id]);
+      expect(doc.scanRuns.map((r) => r.id)).toEqual([run.id]);
+      const columns = (table: Parameters<typeof getTableColumns>[0]) => Object.keys(getTableColumns(table)).filter((k) => k !== "userId").sort();
+      expect(Object.keys(doc.feedSources[0]).sort()).toEqual(columns(schema.feedSource));
+      expect(Object.keys(doc.feedItems[0]).sort()).toEqual(columns(schema.feedItem));
+      expect(Object.keys(doc.scanRuns[0]).sort()).toEqual(columns(schema.scanRun));
+      expect(JSON.stringify(doc)).not.toContain(alice.id);
+    } finally {
+      await close();
+    }
+  });
+
+  it("exports profile.feed as a parsed document with defaults filled", async () => {
+    const { db, close } = await makeTestDb();
+    try {
+      const alice = await createTestUser(db, ACCOUNT.email);
+      const s = scoped(db, alice.id);
+      await s.profile.upsert({ headline: "Designer", feed: { scoresPerDay: 12, alerts: { emailMode: "digest" } } });
+      const doc = await collectExport(s, ACCOUNT, NOW);
+      expect(doc.profile?.feed).toMatchObject({ version: 1, scoresPerDay: 12, alerts: { emailMode: "digest", telegramMode: "digest", digestHours: [9, 17] } });
+    } finally {
+      await close();
+    }
+  });
+
+  it("exports nothing of another user, and empty arrays for an account with no feed data", async () => {
+    const { db, close } = await makeTestDb();
+    try {
+      const alice = await createTestUser(db, ACCOUNT.email);
+      const bob = await createTestUser(db, "export-bob-feed@example.com");
+      const bobSeed = await feedSeed(scoped(db, bob.id));
+      const doc = await collectExport(scoped(db, alice.id), ACCOUNT, NOW);
+      expect(doc.feedSources).toEqual([]);
+      expect(doc.feedItems).toEqual([]);
+      expect(doc.scanRuns).toEqual([]);
+      expect(JSON.stringify(doc)).not.toContain(bobSeed.item.id);
+    } finally {
+      await close();
+    }
+  });
+});

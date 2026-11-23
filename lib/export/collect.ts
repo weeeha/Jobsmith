@@ -1,4 +1,5 @@
 import type { Scoped } from "@/lib/db/scoped";
+import { parseFeedSettings } from "@/lib/feed/settings";
 import { parsePreferences } from "@/lib/preferences/schema";
 
 export const EXPORT_FORMAT = "jobsmith-export";
@@ -39,6 +40,9 @@ export async function collectExport(s: Scoped, account: ExportAccount, now: Date
     subscription,
     creditLedger,
     generations,
+    feedSources,
+    feedItems,
+    scanRuns,
   ] = await Promise.all([
       s.profile.get(),
       s.company.list(),
@@ -58,6 +62,9 @@ export async function collectExport(s: Scoped, account: ExportAccount, now: Date
       s.subscription.get(),
       s.creditLedger.listAll(),
       s.generation.listAll(),
+      s.feedSource.listAll(),
+      s.feedItem.listAll(),
+      s.scanRun.listAll(),
     ]);
 
   return {
@@ -72,6 +79,7 @@ export async function collectExport(s: Scoped, account: ExportAccount, now: Date
           resumeMd: profile.resumeMd,
           searchStartedOn: profile.searchStartedOn,
           preferences: parsePreferences(profile.preferences),
+          feed: parseFeedSettings(profile.feed),
           // Stored, not resolved: a pack that is not installed still reads as itself.
           pack: { id: profile.packId, version: profile.packVersion },
           updatedAt: profile.updatedAt.toISOString(),
@@ -105,6 +113,10 @@ export async function collectExport(s: Scoped, account: ExportAccount, now: Date
         }
       : null,
     creditLedger: withoutUserId(creditLedger),
+    // Feed: what the user tracks, every role found (with its posting text and score) and the scan history.
+    feedSources: withoutUserId(feedSources),
+    feedItems: withoutUserId(feedItems),
+    scanRuns: withoutUserId(scanRuns),
     // Metadata of every model run: never the stored draft and never the inputs.
     generations: generations.map((g) => ({
       id: g.id,
