@@ -116,6 +116,11 @@ export function profileQueries(db: Db, userId: string) {
         .where(eq(schema.profile.userId, userId));
       return { day: row?.day ?? null, count: row?.count ?? 0 };
     },
+    // The account's own address (the one row of `user` that is the caller's), for the email digest.
+    async accountEmail(): Promise<string | null> {
+      const [row] = await db.select({ email: schema.user.email }).from(schema.user).where(eq(schema.user.id, userId));
+      return row?.email ?? null;
+    },
     // Writes only when the day changed, so a busy account costs one write a day.
     async touchLastSeen(day: string): Promise<boolean> {
       const rows = await db

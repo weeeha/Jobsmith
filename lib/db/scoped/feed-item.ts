@@ -403,6 +403,26 @@ export function feedItemQueries(db: Db, userId: string) {
         .returning({ id: table.id });
       return rows.length;
     },
+    // The columns a digest line needs for these ids (the caller keeps the ones still open).
+    async getManyByIds(
+      ids: string[],
+    ): Promise<Pick<FeedItemRow, "id" | "roleTitle" | "companyName" | "location" | "fitScore" | "state" | "duplicateOfId" | "firstSeenAt">[]> {
+      if (ids.length === 0) return [];
+      return db
+        .select({
+          id: table.id,
+          roleTitle: table.roleTitle,
+          companyName: table.companyName,
+          location: table.location,
+          fitScore: table.fitScore,
+          state: table.state,
+          duplicateOfId: table.duplicateOfId,
+          firstSeenAt: table.firstSeenAt,
+        })
+        .from(table)
+        .where(and(eq(table.userId, userId), inArray(table.id, ids)))
+        .orderBy(sql`${table.fitScore} desc nulls last`, desc(table.firstSeenAt), asc(table.id));
+    },
     async insert(values: FeedItemFields): Promise<FeedItemRow> {
       const fields = stripScopedKeys(values) as Record<string, unknown>;
       delete fields.id;

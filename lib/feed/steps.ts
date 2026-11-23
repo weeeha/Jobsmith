@@ -4,6 +4,7 @@ import { fitDeps } from "@/lib/fit/deps";
 import { runRetention } from "./retention";
 import { scoreEligibleItems } from "./score";
 import { createInAppBatch } from "@/lib/notify/batch";
+import { deliverAsFound, sendDigests } from "@/lib/notify/digest";
 import { notifyDeps } from "@/lib/notify/deps";
 import type { PassLimits, PassReport, RunDueScansInput, ScheduleDeps } from "./schedule";
 import type { ScanTrigger } from "./values";
@@ -45,9 +46,16 @@ export const scoringStep: UserStep = async (s, ctx) => {
 // Not for the Home fallback, which only keeps the list fresh.
 export const notifyStep: UserStep = async (s, ctx) => {
   if (ctx.trigger === "home") return;
-  await createInAppBatch(s, ctx.now, ctx.deps.notify ?? notifyDeps());
+  const deps = ctx.deps.notify ?? notifyDeps();
+  await createInAppBatch(s, ctx.now, deps);
+  await deliverAsFound(s, ctx.now, deps);
+};
+
+// After every user's work: the digests that have come due, one message per channel.
+export const digestStep: PassStep = async (db, input, deps) => {
+  await sendDigests(db, input.now, deps.notify ?? notifyDeps());
 };
 
 export function defaultSteps(): PassSteps {
-  return { preSteps: [], userSteps: [retentionStep, scoringStep, notifyStep], postSteps: [] };
+  return { preSteps: [], userSteps: [retentionStep, scoringStep, notifyStep], postSteps: [digestStep] };
 }

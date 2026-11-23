@@ -42,3 +42,13 @@ export async function dueSources(
     .limit(limit);
   return rows;
 }
+
+// The (user, channel) pairs whose digest is due: next_digest_at has passed. Ids only.
+export async function dueDigests(db: Db, now: Date): Promise<{ userId: string; channel: "telegram" | "email" | "fake" }[]> {
+  const t = schema.notifyChannel;
+  return db
+    .select({ userId: t.userId, channel: t.channel })
+    .from(t)
+    .where(lte(t.nextDigestAt, now))
+    .orderBy(t.nextDigestAt, t.userId, t.channel);
+}
