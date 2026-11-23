@@ -49,6 +49,7 @@ export const ROUTES: Route[] = [
   { path: "/", file: "app/(app)/page.tsx" },
   { path: "/board", file: "app/(app)/board/page.tsx" },
   { path: "/companies", file: "app/(app)/companies/page.tsx" },
+  { path: "/feed", file: "app/(app)/feed/page.tsx" },
   { path: "/funnel", file: "app/(app)/funnel/page.tsx" },
   { path: "/preferences", file: "app/(app)/preferences/page.tsx" },
   { path: "/settings", file: "app/(app)/settings/page.tsx" },

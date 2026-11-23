@@ -40,9 +40,8 @@ export const ALLOWED_TOOL_NAMES: readonly string[] = [
 // - get_prep: lib/prep/parse.ts does not exist (no prep-ok).
 // - list_documents, read_document: no document read route under app/api/bridge
 //   (no document-routes-ok).
-// - list_feed_items: lib/notify/write.ts and lib/feed/items.ts do not exist
-//   (no feed-ok); Task 11 adds it when Feed exists.
-export const SKIPPED_TOOLS: readonly string[] = ["get_prep", "list_documents", "read_document", "list_feed_items"];
+// list_feed_items was skipped until Feed existed; Feed milestone 17 registers it.
+export const SKIPPED_TOOLS: readonly string[] = ["get_prep", "list_documents", "read_document"];
 
 export function toolByName(name: string): ToolDefinition | undefined {
   return TOOLS.find((t) => t.name === name);

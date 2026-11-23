@@ -281,7 +281,7 @@ is refused by its own preflight check before the request reaches the server at a
 | `PUT` | `/api/bridge/opportunities/:slug/artifacts` | Upsert up to 50 documents; add `?dry_run=true` to preview with nothing saved. |
 | `GET` | `/api/bridge/events` | Recent events across your jobs, newest page after a cursor (`after`, `limit`), for a runner that polls. |
 | `POST` | `/api/bridge/mcp` | The MCP endpoint (stateless Streamable HTTP, POST only). See the MCP section. |
-| `GET` | `/api/bridge/feed` | Later, not built yet. |
+| `GET` | `/api/bridge/feed` | Roles the feed found, newest first: `?state=new\|saved\|all` and `?limit=1..50`. |
 
 The push body:
 
@@ -376,13 +376,14 @@ Tools:
 | `get_job` | One job as structured data: company, stages, people, fit, documents, prep counts and open requests. The posting text is in the context document. |
 | `get_job_context` | The job's context document (`context/v1`), the same text `jobsmith pull` writes. |
 | `get_profile` | Your headline, time zone and preferences; pass `include_resume` for the resume text. |
+| `list_feed_items` | Roles your feed found, newest first: `state` new (default), saved or all, `limit` 1 to 50 (default 20). The same list is at `GET /api/bridge/feed`. |
 | `write_document` | Adds a version of a document under a key. |
 
 `write_document` follows the push rules: a repeat with the same body reports `unchanged` and changes
 nothing; a new body adds a version; it never deletes a document, never marks one sent and never
 moves a stage. A write shows on the job page as pushed. `dry_run: true` previews without saving.
 Clients that list resources can also read `jobsmith://jobs/{slug}` and `jobsmith://jobs/{slug}/context`.
-Later, not built yet: `list_feed_items`, `get_prep`, `list_documents`, `read_document` and the
+Later, not built yet: `get_prep`, `list_documents`, `read_document` and the
 document resource template.
 
 ## Deploying
@@ -613,7 +614,9 @@ Track a company on the Companies page and Jobsmith watches its open roles. Give 
 ```
 
   `pnpm feed:scan` takes `--budget-seconds N` (default 600, at most 3600), `--user <email>` and `--source <id>`, prints one line per source and exits 0 when the pass ran.
-- **Switches.** `FEED_SCAN=off` stops every scan. `FEED_SCORES_PER_DAY_MAX` is the instance ceiling for scoring found roles (used from the next Feed milestone).
+- **The Feed page.** `/feed` lists what the scans found: To review, Saved, Dismissed and Expired, grouped by company or by source, with filters for source, minimum score, work mode and a search over title and company. A role you do not want is dismissed (with Undo); "Add to board" puts it on the board in one tap, already carrying its score when it has one. Jobs that miss your Preferences are hidden until you ask for them. A source can be snoozed for 1, 7 or 30 days, and Home shows the five best new roles in a "New roles" card.
+- **Scoring and the cap.** At the end of a scheduled or command scan, Jobsmith scores the new roles that pass your filters, tracked companies first, then newest, so a score is waiting when you look. A role that misses your filters is scored only when you open it and tap "Score this job". Scoring is capped per person per day (30 by default, set in the profile's feed settings) and every score also spends one credit on a hosted copy; a role refused by the cap is offered again the next day for a week and its sheet says "Scoring resumes tomorrow." With the cap at 2, a scan of 5 passing roles makes exactly 2 model calls. Adding a role to the board never spends the cap.
+- **Switches.** `FEED_SCAN=off` stops every scan. `FEED_SCORES_PER_DAY_MAX` is the instance ceiling on feed scores per day (default 100; `0` turns feed scoring off).
 - **Politeness and privacy.** Requests carry the user agent `Jobsmith/<version> (job feed; +https://github.com/weeeha/Jobsmith)`, no cookies and nothing about you, at most 4 at a time and one per host, and every address goes through the same guard as Add job. A list of tracked companies reveals a job search, so it stays in your own database.
 
 ## Scripts

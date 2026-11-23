@@ -74,12 +74,12 @@ describe("MCP endpoint through the SDK client", () => {
     }
   });
 
-  it("tools/list returns exactly the milestone 30 tools with their schemas (snapshot)", async () => {
+  it("tools/list returns exactly the registered tools with their schemas (snapshot)", async () => {
     const { close, deps, tokenA } = await setup();
     try {
       const client = await connectClient(deps, tokenA);
       const { tools } = await client.listTools();
-      expect(tools.map((t) => t.name).sort()).toEqual(["get_job", "get_job_context", "get_profile", "list_jobs", "write_document"]);
+      expect(tools.map((t) => t.name).sort()).toEqual(["get_job", "get_job_context", "get_profile", "list_feed_items", "list_jobs", "write_document"]);
       expect(tools.sort((x, y) => x.name.localeCompare(y.name))).toMatchSnapshot();
       await client.close();
     } finally {

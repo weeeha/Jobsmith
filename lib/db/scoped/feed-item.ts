@@ -325,6 +325,39 @@ export function feedItemQueries(db: Db, userId: string) {
     async listAll(): Promise<FeedItemRow[]> {
       return db.select().from(table).where(eq(table.userId, userId)).orderBy(asc(table.firstSeenAt), asc(table.id));
     },
+    // Newest first by first_seen_at, primary items only: what the bridge and the MCP tool list.
+    async listForBridge(
+      states: readonly FeedItemRow["state"][] | null,
+      limit: number,
+    ): Promise<
+      Pick<
+        FeedItemRow,
+        "id" | "companyName" | "roleTitle" | "location" | "workMode" | "fitScore" | "state" | "firstSeenAt" | "url"
+      >[]
+    > {
+      return db
+        .select({
+          id: table.id,
+          companyName: table.companyName,
+          roleTitle: table.roleTitle,
+          location: table.location,
+          workMode: table.workMode,
+          fitScore: table.fitScore,
+          state: table.state,
+          firstSeenAt: table.firstSeenAt,
+          url: table.url,
+        })
+        .from(table)
+        .where(
+          and(
+            eq(table.userId, userId),
+            isNull(table.duplicateOfId),
+            states === null ? undefined : inArray(table.state, [...states]),
+          ),
+        )
+        .orderBy(desc(table.firstSeenAt), asc(table.id))
+        .limit(limit);
+    },
     async insert(values: FeedItemFields): Promise<FeedItemRow> {
       const fields = stripScopedKeys(values) as Record<string, unknown>;
       delete fields.id;

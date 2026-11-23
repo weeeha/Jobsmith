@@ -56,6 +56,22 @@ export type WireEvent = {
 
 export type WireEventsResponse = { events: WireEvent[]; next: string | null; requestId: string };
 
+export type WireFeedItem = {
+  id: string;
+  company: string;
+  role: string;
+  location: string | null;
+  work_mode: string | null;
+  fit_score: number | null;
+  state: string;
+  first_seen_at: string;
+  url: string;
+};
+export type WireFeedResponse = { items: WireFeedItem[]; requestId: string };
+export const FEED_STATES = ["new", "saved", "all"] as const;
+export const FEED_LIMIT_DEFAULT = 20;
+export const FEED_LIMIT_MAX = 50;
+
 export type WireError = { error: { code: string; message: string }; requestId: string };
 
 // Audio for the CLI (spec 5.5): the plan lists the clips still to make, the
