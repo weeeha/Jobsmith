@@ -3,7 +3,9 @@ import { parseAiConfig, type AiConfig } from "@/lib/ai/config";
 import { parseTtsConfig, type TtsConfig } from "@/lib/tts/config";
 import { parseStorageConfig, type StorageConfig } from "@/lib/storage/config";
 import { parseEmailConfig, type EmailConfig } from "@/lib/email/config";
+import { parseBillingConfig, type BillingConfig } from "@/lib/billing/config";
 import {
+  fakeDriversAllowed,
   missingForHostedBoot,
   parseBillingProvider,
   parseHostedConfig,
@@ -71,6 +73,8 @@ export type Env = {
   CRON_SECRET: string | undefined;
   EMAIL: EmailConfig | null;
   BILLING: BillingProviderName | null;
+  // The provider's full settings, or null when billing is off (lib/billing/config.ts).
+  BILLING_CONFIG: BillingConfig | null;
 };
 
 export class EnvError extends Error {
@@ -114,6 +118,7 @@ export function parseEnv(source: Record<string, string | undefined>): Env {
   const ttsResult = parseTtsConfig(source);
   const hostedResult = parseHostedConfig(source);
   const billingResult = parseBillingProvider(source);
+  const billingConfigResult = parseBillingConfig(source, { strict: !fakeDriversAllowed(source) });
   const emailResult = parseEmailConfig(source);
 
   if (
@@ -124,6 +129,7 @@ export function parseEnv(source: Record<string, string | undefined>): Env {
     !ttsResult.ok ||
     !hostedResult.ok ||
     !billingResult.ok ||
+    !billingConfigResult.ok ||
     !emailResult.ok
   ) {
     const names = new Set<string>();
@@ -145,6 +151,9 @@ export function parseEnv(source: Record<string, string | undefined>): Env {
     }
     if (!billingResult.ok) {
       for (const name of billingResult.invalid) names.add(name);
+    }
+    if (!billingConfigResult.ok) {
+      for (const name of billingConfigResult.invalid) names.add(name);
     }
     if (!emailResult.ok) {
       for (const name of emailResult.invalid) names.add(name);
@@ -176,6 +185,7 @@ export function parseEnv(source: Record<string, string | undefined>): Env {
     CRON_SECRET: hostedResult.config?.cronSecret ?? (source.CRON_SECRET?.trim() || undefined),
     EMAIL: emailResult.config,
     BILLING: billingResult.provider,
+    BILLING_CONFIG: billingConfigResult.ok ? billingConfigResult.config : null,
   };
 }
 
