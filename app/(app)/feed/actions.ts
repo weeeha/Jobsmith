@@ -16,6 +16,7 @@ import {
   type FeedActionResult,
 } from "@/lib/feed/item-actions";
 import { loadFeed, type FeedPage } from "@/lib/feed/list";
+import { openItem, runQueuedScore, scoreThisJob } from "@/lib/feed/open";
 import { logFeedError } from "@/lib/feed/log";
 import { FEED_COPY } from "@/lib/feed/messages";
 import { parseFeedQuery } from "@/lib/feed/query";
@@ -129,5 +130,37 @@ export async function loadMoreAction(search: string): Promise<FeedPage | null> {
   } catch (error) {
     logFeedError(null, error);
     return null;
+  }
+}
+
+// Opening the sheet: marks the item seen, fetches a missing body, and queues scoring after the
+// response for an eligible unscored item (the sheet then polls at the fit card's rhythm).
+export async function openItemAction(itemId: string): Promise<FeedActionResult<{ queued: boolean }>> {
+  const user = await requireUser();
+  try {
+    const fit = fitDeps();
+    const result = await openItem(scopedFor(user.id), itemId, { fetch: feedFetch(), fit, now: () => new Date() });
+    if (!result.ok) return { ok: false, message: result.message };
+    if (result.data.queued) after(() => runQueuedScore(scopedFor(user.id), itemId, fit, scopedFor(user.id).db));
+    refresh(["/"]);
+    return { ok: true, message: "", data: { queued: result.data.queued } };
+  } catch (error) {
+    logFeedError(itemId, error);
+    return { ok: false, message: FEED_COPY.somethingWrong };
+  }
+}
+
+// "Score this job": awaited, because the button shows the result.
+export async function scoreThisJobAction(itemId: string): Promise<FeedActionResult<{ status: string; reason: string | null }>> {
+  const user = await requireUser();
+  try {
+    const s = scopedFor(user.id);
+    const result = await scoreThisJob(s, itemId, fitDeps(), s.db);
+    if (!result.ok) return { ok: false, message: result.message };
+    revalidatePath("/feed");
+    return { ok: true, message: "", data: { status: result.data.status, reason: result.data.reason } };
+  } catch (error) {
+    logFeedError(itemId, error);
+    return { ok: false, message: FEED_COPY.somethingWrong };
   }
 }

@@ -23,7 +23,7 @@ const ATS_VENDORS = ["greenhouse", "ashby", "lever"] as const;
 
 // One detail call for an item that has no posting text yet. A failure continues with no
 // text, as Core's manual add does.
-async function fetchBody(s: Scoped, item: FeedItemRow, deps: SaveDeps): Promise<void> {
+export async function fetchBody(s: Scoped, item: FeedItemRow, deps: SaveDeps): Promise<void> {
   const signal = AbortSignal.timeout(DETAIL_TIMEOUT_MS);
   try {
     const company = item.companyId ? await s.company.getById(item.companyId) : null;

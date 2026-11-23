@@ -88,6 +88,13 @@ function checkEligible(item: FeedItemRow, ready: ReturnType<typeof fitReadiness>
   return null;
 }
 
+// Why an item cannot be scored now, or null when it can (spec 5.5). `force` is the user's tap on
+// "Score this job", which lets an item that misses the filters through.
+export async function itemScoreBlock(s: Scoped, item: FeedItemRow, ai: FitDeps["ai"], force: boolean): Promise<ScoreReason | null> {
+  const profile = await loadFitProfile(s);
+  return checkEligible(item, fitReadiness({ aiOn: ai !== null, postingMd: item.postingMd, resumeMd: profile.resumeMd }), force);
+}
+
 /**
  * Scores one feed item under the daily cap and the credit meter. The feed count and the
  * Meter reservation are taken in one transaction before the call: a refusal from either, or
