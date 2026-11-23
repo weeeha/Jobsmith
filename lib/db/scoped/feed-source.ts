@@ -1,4 +1,4 @@
-import { and, asc, eq, isNull, lt, or } from "drizzle-orm";
+import { and, asc, count, eq, isNull, lt, or } from "drizzle-orm";
 import * as schema from "../schema";
 import type { Db } from "../client";
 import { stripScopedKeys } from "./strip";
@@ -26,6 +26,14 @@ export function feedSourceQueries(db: Db, userId: string) {
     },
     async list(): Promise<FeedSourceRow[]> {
       return db.select().from(table).where(eq(table.userId, userId)).orderBy(asc(table.createdAt), asc(table.id));
+    },
+    // Company sources that are switched on: what counts against the tracked-company limit.
+    async countCompanySources(): Promise<number> {
+      const [row] = await db
+        .select({ n: count() })
+        .from(table)
+        .where(and(eq(table.userId, userId), eq(table.kind, "company"), eq(table.enabled, true)));
+      return row?.n ?? 0;
     },
     async insert(values: FeedSourceFields): Promise<FeedSourceRow> {
       const fields = stripScopedKeys(values) as Record<string, unknown>;

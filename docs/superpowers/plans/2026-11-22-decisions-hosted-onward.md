@@ -139,6 +139,7 @@ Base is `build/core-plus-compare` (`51a8e64`), then `build/selfhost-m35`, then `
 - Task 8: `applyListing` reads the board once (`boardIndex`: active jobs by dedupe hash and by source link) instead of one query per entry; `boardMatch` is the single-item form and agrees with it. A 304 listing returns all-zero counts and only touches `last_seen_at`. A listing with `skipped` entries still counts missing roles when it is `complete` (a role the reader could not parse looks missing for that scan; two such scans expire it). A saved or dismissed item that is missing keeps counting `missing_scans` past 2; `posting_gone` is written only at exactly 2. Items already on the board are born `saved` with no `posting_md`, and do not count toward the 3,000 cap.
 - Task 9: each retention query takes at most 500 rows, oldest first, so a backlog drains over several passes; the body-clearing query is separate from the delete (a body-clear never needs the item to be old).
 - Task 10: `readerLabel` takes `{ atsKind, embedFound }` and cannot know which vendor an embed was when `atsKind` is `other`, so the "Careers page, Greenhouse board found" form needs the company's `ats_kind` to be the vendor with `embedFound` true (the scan writes it, spec 5.2 step 3); Task 15 passes `embedFound` as "the company has a careers link and a vendor kind". `nextScanAt` caps the whole interval part (jitter included) at 48 hours. Log lines are `key=value` text, one line each; a host with a path or query in it is cut to the host.
+- Task 11: the tracked-company limit counts company sources that are enabled; a stopped company needs a slot again when tracked again. A typed link overrides the company's stored reader (a board link sets vendor, org and region; any other link sets `careers_url` with `ats_kind` other and clears `ats_org`). `trackCompany` with no link needs a vendor kind or a careers link on the company, else `no_link`. `updateCompanyLink` does not enable a disabled source. `stopTracking` also clears the lease.
 
 ## Postponed
 
@@ -222,3 +223,4 @@ Base is `build/core-plus-compare` (`51a8e64`), then `build/selfhost-m35`, then `
 - Task 8: none.
 - Task 9: none.
 - Task 10: none.
+- Task 11: none.
