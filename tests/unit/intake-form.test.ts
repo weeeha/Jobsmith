@@ -52,7 +52,7 @@ const posting: ResolvedPosting = {
   fields: { companyName: "Northwind Traders", roleTitle: "Senior Product Designer", location: "Rotterdam, Netherlands (Hybrid)", workMode: "hybrid", compMin: null, compMax: null, compCurrency: null },
   extraction: "ats",
   needsReview: false,
-  ats: { kind: "greenhouse", org: "northwindtraders" },
+  ats: { kind: "greenhouse", org: "northwindtraders", region: "us" },
 };
 
 describe("encodeDraft / decodeDraft", () => {
@@ -90,6 +90,16 @@ describe("encodeDraft / decodeDraft", () => {
     expect(
       decodeDraft(JSON.stringify({ ...posting, v: 1, fields: { ...posting.fields, companyName: "A".repeat(201) } })),
     ).toBeNull();
+  });
+
+  it("reads a draft with no ats.region as us", () => {
+    const old = { ...posting, v: 1, ats: { kind: "greenhouse", org: "northwindtraders" } };
+    expect(decodeDraft(JSON.stringify(old))?.ats).toEqual({ kind: "greenhouse", org: "northwindtraders", region: "us" });
+  });
+
+  it("round-trips region eu through encodeDraft and decodeDraft", () => {
+    const eu = { ...posting, ats: { kind: "greenhouse" as const, org: "northwindtraders", region: "eu" as const } };
+    expect(decodeDraft(encodeDraft(eu))?.ats?.region).toBe("eu");
   });
 
   it("gives null when a draft's ats.org is over 200 characters", () => {

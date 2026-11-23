@@ -10,7 +10,7 @@ import { vocabularyOf } from "@/lib/packs/vocabulary";
 import { createOpportunitySchema } from "@/lib/pipeline/create-schema";
 import { dedupeHash } from "@/lib/intake/dedupe";
 import { findActiveDuplicate } from "@/lib/pipeline/duplicates";
-import type { WorkMode, OpportunitySource } from "@/lib/pipeline/values";
+import type { WorkMode, OpportunitySource, AtsRegion } from "@/lib/pipeline/values";
 import type { AtsVendor } from "@/lib/intake/values";
 
 export type CreateOpportunityInput = {
@@ -27,7 +27,7 @@ export type CreateOpportunityInput = {
   myAsk?: string;
   source?: OpportunitySource;
   needsReview?: boolean;
-  ats?: { kind: AtsVendor; org: string };
+  ats?: { kind: AtsVendor; org: string; region: AtsRegion };
 };
 
 // The slug handed to insert() below is allocated from a pre-commit read
@@ -69,12 +69,12 @@ export async function createOpportunity(
         name: input.companyName.trim(),
         nameKey: key,
         tracked: false,
-        ...(input.ats ? { atsKind: input.ats.kind, atsOrg: input.ats.org } : {}),
+        ...(input.ats ? { atsKind: input.ats.kind, atsOrg: input.ats.org, atsRegion: input.ats.region } : {}),
       });
     } else if (input.ats && !company.atsKind) {
       // An ATS link tags the company only when it does not already
       // carry one - an earlier ATS or a manual edit is never overwritten.
-      company = (await tx.company.update(company.id, { atsKind: input.ats.kind, atsOrg: input.ats.org })) ?? company;
+      company = (await tx.company.update(company.id, { atsKind: input.ats.kind, atsOrg: input.ats.org, atsRegion: input.ats.region })) ?? company;
     }
 
     if (!options?.allowDuplicate) {

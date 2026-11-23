@@ -306,13 +306,77 @@ describe("createOpportunity", () => {
       const created = expectOk(
         await createOpportunity(
           s,
-          { companyName: "Northwind Traders", roleTitle: "Product Designer", ats: { kind: "greenhouse", org: "northwindtraders" } },
+          { companyName: "Northwind Traders", roleTitle: "Product Designer", ats: { kind: "greenhouse", org: "northwindtraders", region: "us" } },
           NOW,
         ),
       );
       const opportunity = await s.opportunity.getById(created.id);
       const company = await s.company.getById(opportunity!.companyId);
       expect(company).toMatchObject({ atsKind: "greenhouse", atsOrg: "northwindtraders" });
+    } finally {
+      await close();
+    }
+  });
+
+  it("writes ats_region on a new company", async () => {
+    const { db, close } = await makeTestDb();
+    try {
+      const user = await createTestUser(db, "ats-eu@example.com");
+      const s = scoped(db, user.id);
+      const created = expectOk(
+        await createOpportunity(
+          s,
+          { companyName: "Northwind Traders", roleTitle: "Product Designer", ats: { kind: "greenhouse", org: "northwindtraders", region: "eu" } },
+          NOW,
+        ),
+      );
+      const opportunity = await s.opportunity.getById(created.id);
+      const company = await s.company.getById(opportunity!.companyId);
+      expect(company).toMatchObject({ atsKind: "greenhouse", atsRegion: "eu" });
+    } finally {
+      await close();
+    }
+  });
+
+  it("fills ats_region when an existing company has no ats_kind yet", async () => {
+    const { db, close } = await makeTestDb();
+    try {
+      const user = await createTestUser(db, "ats-eu2@example.com");
+      const s = scoped(db, user.id);
+      await createOpportunity(s, { companyName: "Northwind Traders", roleTitle: "Product Designer" }, NOW);
+      const second = expectOk(
+        await createOpportunity(
+          s,
+          { companyName: "Northwind Traders", roleTitle: "Design Lead", ats: { kind: "lever", org: "northwind", region: "eu" } },
+          NOW,
+        ),
+      );
+      const company = await s.company.getById((await s.opportunity.getById(second.id))!.companyId);
+      expect(company).toMatchObject({ atsKind: "lever", atsRegion: "eu" });
+    } finally {
+      await close();
+    }
+  });
+
+  it("never overwrites an existing ats_kind, org or region", async () => {
+    const { db, close } = await makeTestDb();
+    try {
+      const user = await createTestUser(db, "ats-eu3@example.com");
+      const s = scoped(db, user.id);
+      await createOpportunity(
+        s,
+        { companyName: "Northwind Traders", roleTitle: "Product Designer", ats: { kind: "lever", org: "northwind", region: "us" } },
+        NOW,
+      );
+      const second = expectOk(
+        await createOpportunity(
+          s,
+          { companyName: "Northwind Traders", roleTitle: "Design Lead", ats: { kind: "greenhouse", org: "northwindtraders", region: "eu" } },
+          NOW,
+        ),
+      );
+      const company = await s.company.getById((await s.opportunity.getById(second.id))!.companyId);
+      expect(company).toMatchObject({ atsKind: "lever", atsOrg: "northwind", atsRegion: "us" });
     } finally {
       await close();
     }
@@ -327,7 +391,7 @@ describe("createOpportunity", () => {
       const second = expectOk(
         await createOpportunity(
           s,
-          { companyName: "Northwind Traders", roleTitle: "Design Lead", ats: { kind: "lever", org: "northwind-traders" } },
+          { companyName: "Northwind Traders", roleTitle: "Design Lead", ats: { kind: "lever", org: "northwind-traders", region: "us" } },
           NOW,
         ),
       );
@@ -346,13 +410,13 @@ describe("createOpportunity", () => {
       const s = scoped(db, user.id);
       await createOpportunity(
         s,
-        { companyName: "Northwind Traders", roleTitle: "Product Designer", ats: { kind: "greenhouse", org: "northwindtraders" } },
+        { companyName: "Northwind Traders", roleTitle: "Product Designer", ats: { kind: "greenhouse", org: "northwindtraders", region: "us" } },
         NOW,
       );
       const second = expectOk(
         await createOpportunity(
           s,
-          { companyName: "Northwind Traders", roleTitle: "Design Lead", ats: { kind: "lever", org: "northwind-traders" } },
+          { companyName: "Northwind Traders", roleTitle: "Design Lead", ats: { kind: "lever", org: "northwind-traders", region: "us" } },
           NOW,
         ),
       );

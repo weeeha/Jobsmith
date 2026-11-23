@@ -4,7 +4,6 @@ import dns from "node:dns";
 import net from "node:net";
 import zlib from "node:zlib";
 import type { Readable } from "node:stream";
-import type { Result } from "@/lib/result";
 import { ok, fail } from "@/lib/result";
 import { DEFAULT_POLICY, type AddressPolicy } from "./address-policy";
 

@@ -132,6 +132,7 @@ Base is `build/core-plus-compare` (`51a8e64`), then `build/selfhost-m35`, then `
 - Task 1: migration is `0015_magical_smasher.sql`; `event_kind_check` is built from `EVENT_KINDS` (which now ends with `posting_gone`), so list and constraint cannot drift. `feed_item.dedupe_hash` is not null (the writer computes it at insert, D27) and `listing_hash` is not null. `eventText` gained a line for `posting_gone`. `profile.upsert` drops `feed_score_day` and `feed_score_count` (their one writer arrives with Task 19 of the plan); `profile.feed` is writable through upsert like `preferences`. The table check lists in `lib/db/schema/feed.ts` are written as local lists; Task 4 adds `lib/feed/values.ts` and a test comparing both.
 - Task 3: `GuardFailure` is built by hand (not `fail()`) so it can carry `status` and `retryAfterSeconds`; a 304 without a `conditional` option stays `http_error`, and a 304 success returns the stored validators when the server sent none. `fakeGuardedFetch` routes accept `etag`, `lastModified` and `retryAfterSeconds`.
 - Task 4: `FEED_MAX_COMPANIES`, `FEED_FETCH` and `FEED_FIXTURES` are parsed in `lib/feed/config.ts` but kept out of `ENV_NAMES` (the inventory test fixes the documented operator list at `FEED_SCAN` and `FEED_SCORES_PER_DAY_MAX`); `FEED_MAX_COMPANIES` joined the fixture list of non-operator names. `.env.example` gained the two documented Feed names. `Env.FEED` carries the parsed config. `matchAtsBoardUrl` accepts a job link first (it returns the same board as `matchAtsUrl`), then board forms with exactly one path segment.
+- Task 2: `createOpportunity`'s `ats` input requires `region`; the existing tests that pass `ats` now say `region: "us"` (no change in meaning). The draft schema defaults a missing region to `us`.
 
 ## Postponed
 
@@ -208,3 +209,4 @@ Base is `build/core-plus-compare` (`51a8e64`), then `build/selfhost-m35`, then `
 - Task 1: none.
 - Task 3: none.
 - Task 4: none.
+- Task 2: none.

@@ -65,6 +65,26 @@ describe("addJob", () => {
     }
   });
 
+  it("a Greenhouse EU link adds a job and tags the company eu", async () => {
+    const { db, close } = await makeTestDb();
+    try {
+      const user = await createTestUser(db, "gh-eu@example.com");
+      const s = scoped(db, user.id);
+      const ghJson = readFixture("greenhouse-job.json");
+      const euUrl = "https://job-boards.eu.greenhouse.io/northwindtraders/jobs/4000000001";
+      const request = atsApiRequest(matchAtsUrl(euUrl)!);
+      const fetch = fakeGuardedFetch({ [request.url]: { contentType: "json", body: ghJson } });
+      const result = await addJob(s, user.id, { sourceUrl: euUrl }, deps({ fetch }));
+      expect(result.kind).toBe("added");
+      if (result.kind !== "added") throw new Error("expected added");
+      const opportunity = await s.opportunity.getById(result.id);
+      const company = await s.company.getById(opportunity!.companyId);
+      expect(company).toMatchObject({ atsKind: "greenhouse", atsOrg: "northwindtraders", atsRegion: "eu" });
+    } finally {
+      await close();
+    }
+  });
+
   it("creates a job from the labeled pasted-posting fixture through the fake driver, with no review flag", async () => {
     const { db, close } = await makeTestDb();
     try {

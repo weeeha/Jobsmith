@@ -12,6 +12,7 @@ import {
   type NeedsTextReason,
 } from "./values";
 import type { GuardedFetch, FetchFailure } from "./fetch-guard";
+import type { AtsRegion } from "@/lib/pipeline/values";
 import { extractPosting, type ExtractOutcome } from "@/lib/ai/extract-posting";
 import type { AiDriver } from "@/lib/ai/driver";
 import type { Db } from "@/lib/db/client";
@@ -26,7 +27,7 @@ export type ResolvedPosting = {
   fields: PostingFields;
   extraction: Extraction;
   needsReview: boolean;
-  ats: { kind: AtsVendor; org: string } | null;
+  ats: { kind: AtsVendor; org: string; region: AtsRegion } | null;
   // Set when the model was not called because credits ran out or a limit hit:
   // the posting then reads as if the driver were off.
   aiRefusal?: MeterError | null;
@@ -147,7 +148,7 @@ export async function resolvePosting(
           },
           extraction: "ats",
           needsReview: false,
-          ats: { kind: ref.kind, org: ref.org },
+          ats: { kind: ref.kind, org: ref.org, region: ref.region },
         };
         return { kind: "resolved", posting, fetchFailure: null };
       }
