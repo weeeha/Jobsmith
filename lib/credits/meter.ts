@@ -3,6 +3,7 @@ import { fail, ok, type Result } from "@/lib/result";
 import { scoped } from "@/lib/db/scoped";
 import { effectivePlan, PLANS } from "@/lib/billing/plans";
 import { env } from "@/lib/env";
+import { features } from "@/lib/hosted/features";
 import {
   costOf,
   DEFAULT_GLOBAL_DAILY_CAP,
@@ -205,7 +206,12 @@ export function dbMeter(options: DbMeterOptions = {}): Meter {
   };
 }
 
-// The database meter replaces freeMeter when the switch is on (credits milestone).
+let cachedDbMeter: Meter | undefined;
+
+// The database meter when the credits switch is on, otherwise freeMeter: a
+// self-hosted copy never reserves, never writes a credit row.
 export function getMeter(): Meter {
-  return freeMeter;
+  if (!features().credits) return freeMeter;
+  cachedDbMeter ??= dbMeter();
+  return cachedDbMeter;
 }

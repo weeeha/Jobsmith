@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import type { Db } from "@/lib/db/client";
 import { freeMeter, getMeter } from "@/lib/credits/meter";
 
@@ -14,6 +14,8 @@ const untouchable = new Proxy(
 
 const now = new Date("2026-11-22T10:00:00Z");
 
+afterEach(() => vi.unstubAllEnvs());
+
 describe("freeMeter", () => {
   it("reserves nothing and never touches the database", async () => {
     const result = await freeMeter.reserve(untouchable, { userId: "u1", task: "fit_brief", now });
@@ -25,7 +27,11 @@ describe("freeMeter", () => {
     expect(result).toEqual({ ok: true, data: { refunded: 0 } });
   });
 
-  it("is what getMeter returns", () => {
+  it("is what getMeter returns with HOSTED unset", () => {
+    vi.stubEnv("DATABASE_URL", "postgres://postgres:postgres@localhost:5432/jobsmith");
+    vi.stubEnv("BETTER_AUTH_SECRET", "x".repeat(32));
+    vi.stubEnv("APP_URL", "http://localhost:3000");
+    vi.stubEnv("HOSTED", "");
     expect(getMeter()).toBe(freeMeter);
   });
 });

@@ -143,7 +143,7 @@ export function buildAuth(deps: AuthDeps) {
               if (!sent) throw new Error("email_send_failed");
             },
             afterEmailVerification: async (user: { id: string }) => {
-              await afterVerified(deps.db, user.id, now());
+              await afterVerified(deps.db, user.id, now(), { credits: deps.hosted });
             },
           },
         }
@@ -197,7 +197,7 @@ export function buildAuth(deps: AuthDeps) {
               await deps.db.delete(schema.user).where(eq(schema.user.id, user.id));
               throw new APIError("FORBIDDEN", { message: "This address already has an account." });
             }
-            if (user.emailVerified) await afterVerified(deps.db, user.id, now());
+            if (user.emailVerified) await afterVerified(deps.db, user.id, now(), { credits: deps.hosted });
           },
         },
       },
