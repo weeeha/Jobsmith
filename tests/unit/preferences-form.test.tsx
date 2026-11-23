@@ -15,6 +15,7 @@ const mockedAction = vi.mocked(savePreferencesAction);
 const saved: Preferences = {
   ...DEFAULT_PREFERENCES,
   titles: ["Product designer", "Design lead"],
+  titlesExclude: ["junior"],
   workModes: ["remote", "hybrid"],
   seniority: ["senior"],
   compFloor: 120000,
@@ -53,6 +54,8 @@ describe("PreferencesForm", () => {
     const values = (name: string) =>
       Array.from(container.querySelectorAll<HTMLInputElement>(`input[type="hidden"][name="${name}"]`)).map((i) => i.value);
     expect(values("titles")).toEqual(["Product designer", "Design lead"]);
+    expect(values("titlesExclude")).toEqual(["junior"]);
+    expect(screen.getByText("Title keywords to skip")).toBeTruthy();
     expect(values("workModes")).toEqual(["remote", "hybrid"]);
     expect(values("seniority")).toEqual(["senior"]);
     expect(screen.getByText("New and rescored jobs use the saved version.")).toBeTruthy();

@@ -39,6 +39,8 @@ describe("filterDetail", () => {
 
   it.each([
     [check({ filter: "title", outcome: "fails", value: "Staff Engineer" }), "Staff Engineer has none of your title keywords."],
+    [check({ filter: "title", outcome: "fails", reason: "excluded", value: "Junior Designer", wanted: "junior" }), 'The title contains "junior", which you excluded.'],
+    [check({ filter: "title", outcome: "passes", value: "Designer" }), "The title has none of your skipped keywords."],
     [check({ filter: "title", outcome: "not_checked", reason: "missing" }), "The posting states no title."],
     [check({ filter: "title", outcome: "not_set" }), "No title keywords set."],
     [check({ filter: "location", outcome: "passes", value: "Rotterdam, Netherlands" }), "Rotterdam, Netherlands is in your locations."],

@@ -40,6 +40,8 @@ export const ATTENTION_DAYS_MAX = 60;
 export type Preferences = {
   version: typeof PREFERENCES_VERSION;
   titles: string[];
+  // A title containing one of these fails the title filter, even when a wanted phrase matches.
+  titlesExclude: string[];
   seniority: Seniority[];
   locations: string[];
   workModes: WorkMode[];
@@ -57,6 +59,7 @@ export type Preferences = {
 export const DEFAULT_PREFERENCES: Preferences = {
   version: PREFERENCES_VERSION,
   titles: [],
+  titlesExclude: [],
   seniority: [],
   locations: [],
   workModes: [],
@@ -113,6 +116,7 @@ function storedEnumList<T extends string>(allowed: readonly T[]) {
 const storedDocumentSchema = z.object({
   version: z.literal(PREFERENCES_VERSION).catch(PREFERENCES_VERSION),
   titles: storedList.catch([]),
+  titlesExclude: storedList.catch([]),
   seniority: storedEnumList(SENIORITY_VALUES).catch([]),
   locations: storedList.catch([]),
   workModes: storedEnumList(WORK_MODES).catch([]),
@@ -163,6 +167,7 @@ function inputInt(min: number, max: number, message: string) {
 export const preferencesInputSchema = z
   .object({
     titles: inputList,
+    titlesExclude: inputList.default([]),
     seniority: z.array(z.enum(SENIORITY_VALUES, { error: "Pick from the listed levels." })),
     locations: inputList,
     workModes: z.array(z.enum(WORK_MODES, { error: "Pick from the listed work modes." })),
@@ -197,6 +202,7 @@ export function toPreferencesDocument(input: PreferencesInput): Preferences {
   return {
     version: PREFERENCES_VERSION,
     titles: input.titles,
+    titlesExclude: input.titlesExclude,
     seniority: input.seniority,
     locations: input.locations,
     workModes: input.workModes,

@@ -12,6 +12,7 @@ import { fieldErrorsFromZod } from "@/lib/forms/state";
 
 const validInput = {
   titles: ["Product designer"],
+  titlesExclude: [],
   seniority: ["senior"],
   locations: ["Remote"],
   workModes: ["remote"],
@@ -47,6 +48,40 @@ describe("parsePreferences", () => {
     expect(parsed.scoreThreshold).toBe(70);
     expect(parsed.workModes).toEqual(["remote"]);
     expect(parsed.attention).toEqual({ followUpDays: 10, savedDays: 3 });
+  });
+});
+
+describe("titlesExclude", () => {
+  it("an absent titlesExclude reads as [] and the document version stays 1", () => {
+    expect(parsePreferences({ titles: ["Designer"] }).titlesExclude).toEqual([]);
+    expect(parsePreferences({}).version).toBe(1);
+    expect(PREFERENCES_VERSION).toBe(1);
+    expect(DEFAULT_PREFERENCES.titlesExclude).toEqual([]);
+  });
+
+  it("an old stored document with no titlesExclude still parses every other field", () => {
+    const parsed = parsePreferences({ version: 1, titles: ["Design lead"], scoreThreshold: 80 });
+    expect(parsed.titles).toEqual(["Design lead"]);
+    expect(parsed.scoreThreshold).toBe(80);
+  });
+
+  it("follows the list rules of titles: trims, drops blanks, dedupes without case, max 20 entries of 80 characters", () => {
+    const parsed = preferencesInputSchema.parse({ ...validInput, titlesExclude: ["  Junior ", "", "junior", "Intern"] });
+    expect(parsed.titlesExclude).toEqual(["Junior", "Intern"]);
+    expect(preferencesInputSchema.safeParse({ ...validInput, titlesExclude: Array.from({ length: 21 }, (_, n) => `skip ${n}`) }).success).toBe(false);
+    expect(preferencesInputSchema.safeParse({ ...validInput, titlesExclude: ["x".repeat(81)] }).success).toBe(false);
+    expect(toPreferencesDocument(parsed).titlesExclude).toEqual(["Junior", "Intern"]);
+  });
+
+  it("reads repeated titlesExclude form fields", () => {
+    const form = new FormData();
+    form.append("titlesExclude", "junior");
+    form.append("titlesExclude", "intern");
+    expect(preferencesFromForm(form).titlesExclude).toEqual(["junior", "intern"]);
+  });
+
+  it("stored entries that are too long or not strings are dropped one by one", () => {
+    expect(parsePreferences({ titlesExclude: ["junior", 3, "x".repeat(200)] }).titlesExclude).toEqual(["junior"]);
   });
 });
 

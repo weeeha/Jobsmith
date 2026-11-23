@@ -75,9 +75,11 @@ const modeLabel = (value: string | null): string => WORK_MODE_LABELS[value as Wo
 function titleDetail(c: HardFilterCheck): string {
   switch (c.outcome) {
     case "passes":
-      return `${capitalized(c.wanted ?? "")} matches.`;
+      return c.wanted === null ? "The title has none of your skipped keywords." : `${capitalized(c.wanted)} matches.`;
     case "fails":
-      return `${c.value} has none of your title keywords.`;
+      return c.reason === "excluded"
+        ? `The title contains "${c.wanted}", which you excluded.`
+        : `${c.value} has none of your title keywords.`;
     case "not_checked":
       return "The posting states no title.";
     case "not_set":

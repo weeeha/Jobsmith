@@ -136,6 +136,22 @@ export function PreferencesForm({
             />
           )}
         </Field>
+        <Field
+          label="Title keywords to skip"
+          hint="A title that contains one of these fails the title check."
+          errors={[e("titlesExclude")]}
+        >
+          {({ controlId, describedBy, invalid }) => (
+            <ChipField
+              id={controlId}
+              name="titlesExclude"
+              defaultValues={preferences.titlesExclude}
+              placeholder="Add a keyword to skip"
+              aria-describedby={describedBy}
+              invalid={invalid}
+            />
+          )}
+        </Field>
         <Field label="Locations" hint="Matched against the posting location." errors={[e("locations")]}>
           {({ controlId, describedBy, invalid }) => (
             <ChipField

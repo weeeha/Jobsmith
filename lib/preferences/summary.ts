@@ -21,6 +21,7 @@ function payLine(label: string, amount: number | null, currency: string): string
 export function preferencesSummaryLines(p: Preferences): string[] {
   const lines: (string | null)[] = [
     p.titles.length > 0 ? `Job titles: ${p.titles.join(", ")}` : null,
+    p.titlesExclude.length > 0 ? `Titles to skip: ${p.titlesExclude.join(", ")}` : null,
     p.seniority.length > 0 ? `Seniority: ${p.seniority.map((level) => GENERIC_SENIORITY_LABELS[level]).join(", ")}` : null,
     p.locations.length > 0 ? `Locations: ${p.locations.join(", ")}` : null,
     p.workModes.length > 0 ? `Work modes: ${p.workModes.map((mode) => WORK_MODE_LABELS[mode]).join(", ")}` : null,

@@ -19,6 +19,7 @@ describe("preferencesSummaryLines", () => {
         prefs({
           industriesAvoid: ["Gambling"],
           titles: ["Product Designer", "UX Lead"],
+          titlesExclude: ["junior", "intern"],
           companySize: { min: 50, max: 500 },
           dealbreakers: ["On call"],
           seniority: ["senior", "staff"],
@@ -32,6 +33,7 @@ describe("preferencesSummaryLines", () => {
       ),
     ).toEqual([
       "Job titles: Product Designer, UX Lead",
+      "Titles to skip: junior, intern",
       "Seniority: Senior, Staff",
       "Locations: Rotterdam, Remote EU",
       "Work modes: Remote, On site",
