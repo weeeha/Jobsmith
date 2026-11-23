@@ -166,6 +166,7 @@ Base is `build/core-plus-compare` (`51a8e64`), then `build/selfhost-m35`, then `
 - Task 29: D20 taken as the plan says (the fake channel's `providerId` is the message text). `notify` only inserts the in-app batch (it clips title, body and ids and refuses a bad href) and never sends: a digest is computed from items at send time (Task 33), so `NotifyDeps` is accepted for the plan's signature and unused here. `Env.NOTIFY` holds the parsed config. `NOTIFY_CHANNELS=fake` needs nothing, also on a hosted copy (it sends nothing). The names were already in `.env.example`'s inventory fixtures and `docs/self-hosting.md`; the example file gained the commented block.
 - Task 30: the in-app batch is written inside one transaction with its `markNotified`, at the pass's clock. `ScheduleDeps` gained `notify?: NotifyDeps` (default `notifyDeps()` in `lib/notify/deps.ts`, which builds the drivers the environment configures; Telegram and email join it in their own tasks). An item that fits no batch (more than 50 eligible) is left unmarked and waits an hour. The step skips the Home fallback only; a manual "Check now" pass notifies.
 - Task 31: `components/ui/popover.tsx` is written by hand in the `base-nova` shape (no network for the shadcn CLI), recorded in `docs/design-system.md`. The bell has no new route: three server actions in `app/(app)/notify-actions.ts` (`bellStateAction`, `markReadAction`, `markAllReadAction`), each calling `requireUser`, return the last 20 and the unread count; the read is `lib/notify/bell-state.ts`. An entry is a link; following it marks it read. The count badge is `aria-hidden` and the label carries the number. The app shell tests mock the bell (it needs the live announcer and server actions).
+- Task 32: a new channel row starts with `sent_through` at the newest feed batch that exists, so turning a channel on never replays old alerts (the plan leaves the first value open); later syncs keep it. `lib/time/zone.ts` gained `zonedParts` for the quiet-hour tests. A digest hour that does not exist on a spring-forward day resolves through `zonedAt` (it lands just after the gap) and the result is always strictly after now. Under fake-only configuration the Telegram row is the `fake` row (D13).
 
 ## Postponed
 
@@ -277,3 +278,4 @@ Base is `build/core-plus-compare` (`51a8e64`), then `build/selfhost-m35`, then `
 - Task 29: none.
 - Task 30: none.
 - Task 31: focus return to the bell on close, the popover at phone width and axe are not run in a browser.
+- Task 32: none.
