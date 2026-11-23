@@ -6,6 +6,7 @@ import type { Scoped } from "@/lib/db/scoped";
 import { RECORDING_MAX_BYTES } from "@/lib/prep/values";
 import { storeRecording } from "./recordings";
 import type { Storage } from "@/lib/storage/driver";
+import { checkStorageQuota } from "@/lib/quota/storage";
 
 // Room for the multipart framing around a file of RECORDING_MAX_BYTES.
 const BODY_CAP = RECORDING_MAX_BYTES + 65_536;
@@ -69,6 +70,10 @@ export async function handleRecordingUpload(
   });
   if (!(file instanceof Blob) || !fields.success) return json({ error: "The upload is missing a field." }, 400);
   if (file.size > RECORDING_MAX_BYTES) return tooLarge();
+
+  // A recording adds its bytes to the account.
+  const quota = await checkStorageQuota(s, { addBytes: file.size, now: new Date() });
+  if (!quota.ok) return json({ error: quota.message }, 403);
 
   const result = await storeRecording(s, deps, {
     ...fields.data,

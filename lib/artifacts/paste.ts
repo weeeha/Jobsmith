@@ -6,6 +6,7 @@ import { keyFromTitle, normalizeBody, utf8Bytes } from "@/lib/artifacts/normaliz
 import { applyUpserts, type IncomingArtifact, type UpsertResult } from "./upsert";
 import type { ArtifactScope, ArtifactWarning } from "./values";
 import { KEY_PATTERN, MAX_ARTIFACT_BYTES } from "@/lib/bridge/wire";
+import { checkStorageQuota } from "@/lib/quota/storage";
 
 export type PasteTarget = { mode: "new" } | { mode: "version"; scope: ArtifactScope; key: string };
 export type PasteInput = { target: PasteTarget; title: string; kind: ArtifactKind; stageId: string | null; bodyMd: string };
@@ -16,9 +17,13 @@ export async function pasteArtifact(
   input: PasteInput,
   now?: Date,
 ): Promise<
-  Result<UpsertResult & { title: string; tab: ArtifactTab; warnings: ArtifactWarning[] }, "not_found" | "artifact_not_found" | "invalid">
+  Result<UpsertResult & { title: string; tab: ArtifactTab; warnings: ArtifactWarning[] }, "not_found" | "artifact_not_found" | "invalid" | "quota_storage">
 > {
   const resolvedNow = now ?? new Date();
+
+  // First, before any lock: a paste adds its bytes to the account.
+  const quota = await checkStorageQuota(s, { addBytes: utf8Bytes(input.bodyMd), now: resolvedNow });
+  if (!quota.ok) return fail(quota.code, quota.message);
 
   return s.transaction(async (tx) => {
     const opportunity = await tx.opportunity.lockById(opportunityId);

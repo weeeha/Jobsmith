@@ -17,6 +17,7 @@ import { prepareClip, type PreparedClip } from "./normalize";
 import type { AudioDeps } from "./deps";
 import { costOf } from "@/lib/credits/costs";
 import type { MeterError } from "@/lib/credits/meter";
+import { checkStorageQuota } from "@/lib/quota/storage";
 
 export type { Speaker } from "@/lib/prep/plan";
 export type { AudioDeps } from "./deps";
@@ -320,7 +321,7 @@ async function runBatch(s: Scoped, deps: AudioDeps, input: BatchInput): Promise<
 export type MeteredBatch = BatchResult & {
   chars: number;
   // Why nothing was synthesized, when the meter said no: the player then falls back to browser voices.
-  refused: MeterError | null;
+  refused: MeterError | "quota_storage" | null;
   credits: number;
 };
 
@@ -336,6 +337,11 @@ export async function generateMissingMetered(
   deps: AudioDeps,
   input: BatchInput,
 ): Promise<MeteredBatch> {
+  // A full account makes no clips: they would add bytes it has no room for.
+  if (deps.tts) {
+    const quota = await checkStorageQuota(s, { addBytes: null, now: deps.now() });
+    if (!quota.ok) return { generated: 0, failed: 0, paused: false, chars: 0, refused: "quota_storage", credits: 0 };
+  }
   if (!deps.tts || !deps.meter) return { ...(await runBatch(s, deps, input)), refused: null, credits: 0 };
   const planned = input.needs.slice(0, input.limit);
   const plannedChars = planned.reduce((n, need) => n + need.text.length, 0);

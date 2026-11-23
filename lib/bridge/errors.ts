@@ -1,3 +1,5 @@
+import { QUOTA_MESSAGE } from "@/lib/quota/messages";
+
 export type BridgeErrorCode =
   | "unauthorized"
   | "origin_refused"
@@ -11,6 +13,8 @@ export type BridgeErrorCode =
   | "too_many_artifacts"
   | "too_many_segments"
   | "artifact_too_large"
+  | "quota_storage"
+  | "suspended"
   | "server_error";
 
 // text carries the already-composed message for the two codes whose wording
@@ -71,6 +75,14 @@ export const BRIDGE_ERRORS: Record<
   artifact_too_large: {
     status: 413,
     message: (d) => `${d.key} is larger than 1 MB.`,
+  },
+  quota_storage: {
+    status: 403,
+    message: () => QUOTA_MESSAGE,
+  },
+  suspended: {
+    status: 403,
+    message: () => "This account is suspended. Writes are paused.",
   },
   server_error: {
     status: 500,

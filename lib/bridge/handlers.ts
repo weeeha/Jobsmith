@@ -161,6 +161,7 @@ export async function handlePushArtifacts(deps: BridgeDeps, request: Request, sl
       if (outcome.code === "not_found") {
         return bridgeError("not_found", requestId, { slug });
       }
+      if (outcome.code === "quota_storage") return bridgeError("quota_storage", requestId);
       return bridgeError("invalid_payload", requestId, { text: outcome.message });
     }
     const { results } = outcome.data;

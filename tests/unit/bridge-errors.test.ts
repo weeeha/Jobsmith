@@ -79,4 +79,13 @@ describe("BRIDGE_ERRORS", () => {
       expect(allowed).toContain(entry.status);
     }
   });
+
+  it("quota_storage and suspended are 403 with their own messages", () => {
+    expect(BRIDGE_ERRORS.quota_storage.status).toBe(403);
+    expect(BRIDGE_ERRORS.quota_storage.message({ requestId })).toBe(
+      "You have used all of your storage. Delete documents or audio, or upgrade your plan.",
+    );
+    expect(BRIDGE_ERRORS.suspended.status).toBe(403);
+    expect(BRIDGE_ERRORS.suspended.message({ requestId })).toBe("This account is suspended. Writes are paused.");
+  });
 });

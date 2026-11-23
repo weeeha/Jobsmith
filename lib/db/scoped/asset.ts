@@ -47,6 +47,9 @@ export function assetQueries(db: Db, userId: string) {
         .where(eq(table.userId, userId));
       return { bytes: Number(row?.bytes ?? 0), clips: Number(row?.clips ?? 0) };
     },
+    async sumBytes(): Promise<number> {
+      return (await this.totals()).bytes;
+    },
     async listAll(): Promise<AssetRow[]> {
       return db
         .select()

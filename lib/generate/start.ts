@@ -2,6 +2,7 @@ import type { AiDriver } from "@/lib/ai/driver";
 import type { Meter } from "@/lib/credits/meter";
 import type { Scoped } from "@/lib/db/scoped";
 import { fail, ok, type Result } from "@/lib/result";
+import { checkStorageQuota } from "@/lib/quota/storage";
 import { inputHash } from "./hash";
 import { loadGenerationInputs, type StoredInputs } from "./inputs";
 import { taskSpecFor } from "./tasks";
@@ -55,6 +56,10 @@ export async function startGeneration(
   if (deps.ai === null) return fail("ai_off", "AI is not set up on this copy.");
   if (!(WRITE_TASK_VALUES as readonly string[]).includes(input.task)) return fail("invalid", "Unknown document.");
   if (input.note !== undefined && input.note.length > NOTE_MAX) return fail("invalid", "Keep the note under 500 characters.");
+
+  // Before any lock or reservation: a full account writes nothing and pays nothing.
+  const quota = await checkStorageQuota(s, { addBytes: null, now: deps.now() });
+  if (!quota.ok) return fail("quota_storage", quota.message);
 
   const loaded = await loadGenerationInputs(s, input.task, input);
   if (!loaded.ok) return fail(loaded.code, loaded.message);

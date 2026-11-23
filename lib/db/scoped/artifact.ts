@@ -106,6 +106,14 @@ export function artifactQueries(db: Db, userId: string) {
       return row ?? null;
     },
     // Every version of every document, bodies included, for "Export my data".
+    // Octets of every stored version's markdown body, for the storage quota.
+    async sumBodyBytes(): Promise<number> {
+      const [row] = await db
+        .select({ bytes: sql<string>`coalesce(sum(octet_length(${schema.artifact.bodyMd})), 0)` })
+        .from(schema.artifact)
+        .where(eq(schema.artifact.userId, userId));
+      return Number(row?.bytes ?? 0);
+    },
     async listAll(): Promise<ArtifactRow[]> {
       return db
         .select()

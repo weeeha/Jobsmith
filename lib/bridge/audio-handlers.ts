@@ -7,6 +7,7 @@ import type { Scoped } from "@/lib/db/scoped";
 import { sourcesForJob } from "@/lib/prep/audio-status";
 import { getPrepSettings, resolveVoices } from "@/lib/prep/settings";
 import { SEGMENT_MAX_BYTES } from "@/lib/prep/values";
+import { checkStorageQuota } from "@/lib/quota/storage";
 import { ttsIdentity } from "@/lib/tts/config";
 import { TTS_STYLE_ID } from "@/lib/tts/driver";
 
@@ -96,6 +97,13 @@ export async function handleAudioUpload(deps: BridgeDeps, request: Request, slug
         continue;
       }
       uploads.push({ hash: item.hash, contentType: item.contentType, durationMs: item.durationMs, bytes: new Uint8Array(Buffer.from(item.base64, "base64")) });
+    }
+
+    // Audio adds bytes: refused up front when the clips that would be stored do
+    // not fit, with the same code a push gets. The CLI spends no credits.
+    if (uploads.length > 0) {
+      const quota = await checkStorageQuota(auth.s, { addBytes: uploads.reduce((n, u) => n + u.bytes.length, 0), now });
+      if (!quota.ok) return bridgeError("quota_storage", requestId);
     }
 
     const identity = ttsIdentity(deps.audio.ttsConfig);

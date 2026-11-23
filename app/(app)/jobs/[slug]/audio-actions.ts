@@ -23,7 +23,7 @@ const TTS_OFF_MESSAGE = "Voice generation is off. Set it up in the server settin
 export async function prepareAudioAction(
   opportunityId: string,
   docKey: string | null,
-): Promise<Result<{ done: number; total: number; paused: boolean; refused?: MeterError | null }, string>> {
+): Promise<Result<{ done: number; total: number; paused: boolean; refused?: MeterError | "quota_storage" | null }, string>> {
   const user = await requireUser();
   const parsed = opportunityIdSchema.safeParse(opportunityId);
   if (!parsed.success) return fail("not_found", messageFor("not_found"));
