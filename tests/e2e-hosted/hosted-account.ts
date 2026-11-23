@@ -49,13 +49,17 @@ export async function signUpStranger(
   await page.getByRole("button", { name: "Create account" }).click();
 }
 
-export async function signOut(page: Page): Promise<void> {
-  // A not-yet-onboarded account is redirected to /welcome, which WebKit reports as an
-  // interrupted goto; the page it lands on is the one to wait for.
-  await page.goto("/board").catch((error: Error) => {
+// A not-yet-onboarded account is redirected to /welcome, which WebKit reports as an
+// interrupted goto; the page it lands on is the one to wait for.
+export async function gotoSettled(page: Page, path: string): Promise<void> {
+  await page.goto(path).catch((error: Error) => {
     if (!/interrupted by another navigation/.test(error.message)) throw error;
   });
   await page.waitForLoadState("load");
+}
+
+export async function signOut(page: Page): Promise<void> {
+  await gotoSettled(page, "/board");
   await page.getByRole("button", { name: /Account menu/i }).click();
   await page.getByRole("menuitem", { name: "Sign out" }).click();
   await expect(page).toHaveURL(/\/login$/);

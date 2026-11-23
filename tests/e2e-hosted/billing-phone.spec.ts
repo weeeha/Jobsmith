@@ -14,6 +14,6 @@ test("on a phone the pricing cards and the plan section fit without sideways scr
   await expect(page.getByRole("button", { name: "Upgrade" })).toBeVisible();
   expect(await overflow()).toBe(false);
   await page.goto("/settings/plan?checkout=done");
-  await expect(page.getByRole("status")).toBeVisible();
+  await expect(page.getByRole("status").filter({ hasText: /\S/ })).toBeVisible();
   expect(await overflow()).toBe(false);
 });

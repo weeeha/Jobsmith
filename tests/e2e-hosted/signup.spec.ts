@@ -3,6 +3,7 @@ import { latestLink, readOutbox } from "../helpers/outbox";
 import {
   CRON_SECRET,
   OUTBOX,
+  gotoSettled,
   STRANGER_PASSWORD,
   query,
   signIn,
@@ -42,7 +43,7 @@ test("a stranger signs up, verifies from the email, resets the password and dele
   await expect(page).toHaveURL(/\/(board|welcome)$/);
 
   // Delete the account: password, then the emailed link, then one click.
-  await page.goto("/settings");
+  await gotoSettled(page, "/settings");
   await page.getByRole("button", { name: "Delete account" }).click();
   await page.getByRole("dialog").getByLabel("Current password").fill(NEW_PASSWORD);
   await page.getByRole("button", { name: "Continue" }).click();
