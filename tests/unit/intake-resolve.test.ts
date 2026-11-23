@@ -30,6 +30,7 @@ describe("needsTextReasonFor", () => {
     ["too_many_redirects", "fetch_failed"],
     ["http_error", "fetch_failed"],
     ["network_error", "fetch_failed"],
+    ["rate_limited", "fetch_failed"],
   ];
   it.each(cases)("%s -> %s", (failure, expected) => {
     expect(needsTextReasonFor(failure)).toBe(expected);

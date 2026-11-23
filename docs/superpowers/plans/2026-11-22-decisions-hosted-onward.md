@@ -130,6 +130,7 @@ Base is `build/core-plus-compare` (`51a8e64`), then `build/selfhost-m35`, then `
 
 ### Feed M16 (Scanner)
 - Task 1: migration is `0015_magical_smasher.sql`; `event_kind_check` is built from `EVENT_KINDS` (which now ends with `posting_gone`), so list and constraint cannot drift. `feed_item.dedupe_hash` is not null (the writer computes it at insert, D27) and `listing_hash` is not null. `eventText` gained a line for `posting_gone`. `profile.upsert` drops `feed_score_day` and `feed_score_count` (their one writer arrives with Task 19 of the plan); `profile.feed` is writable through upsert like `preferences`. The table check lists in `lib/db/schema/feed.ts` are written as local lists; Task 4 adds `lib/feed/values.ts` and a test comparing both.
+- Task 3: `GuardFailure` is built by hand (not `fail()`) so it can carry `status` and `retryAfterSeconds`; a 304 without a `conditional` option stays `http_error`, and a 304 success returns the stored validators when the server sent none. `fakeGuardedFetch` routes accept `etag`, `lastModified` and `retryAfterSeconds`.
 
 ## Postponed
 
@@ -204,3 +205,4 @@ Base is `build/core-plus-compare` (`51a8e64`), then `build/selfhost-m35`, then `
 
 ### Feed M16 (Scanner)
 - Task 1: none.
+- Task 3: none.
