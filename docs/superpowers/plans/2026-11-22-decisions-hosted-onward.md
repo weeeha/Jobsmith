@@ -138,6 +138,7 @@ Base is `build/core-plus-compare` (`51a8e64`), then `build/selfhost-m35`, then `
 - Task 7: with only exclusions set (no wanted titles) a title with no excluded phrase is a `passes` check with no `wanted` value, whose line reads "The title has none of your skipped keywords." The field label is "Title keywords to skip". `titlesExclude` is optional in the strict input schema (defaults to `[]`) so an older form post still saves.
 - Task 8: `applyListing` reads the board once (`boardIndex`: active jobs by dedupe hash and by source link) instead of one query per entry; `boardMatch` is the single-item form and agrees with it. A 304 listing returns all-zero counts and only touches `last_seen_at`. A listing with `skipped` entries still counts missing roles when it is `complete` (a role the reader could not parse looks missing for that scan; two such scans expire it). A saved or dismissed item that is missing keeps counting `missing_scans` past 2; `posting_gone` is written only at exactly 2. Items already on the board are born `saved` with no `posting_md`, and do not count toward the 3,000 cap.
 - Task 9: each retention query takes at most 500 rows, oldest first, so a backlog drains over several passes; the body-clearing query is separate from the delete (a body-clear never needs the item to be old).
+- Task 10: `readerLabel` takes `{ atsKind, embedFound }` and cannot know which vendor an embed was when `atsKind` is `other`, so the "Careers page, Greenhouse board found" form needs the company's `ats_kind` to be the vendor with `embedFound` true (the scan writes it, spec 5.2 step 3); Task 15 passes `embedFound` as "the company has a careers link and a vendor kind". `nextScanAt` caps the whole interval part (jitter included) at 48 hours. Log lines are `key=value` text, one line each; a host with a path or query in it is cut to the host.
 
 ## Postponed
 
@@ -220,3 +221,4 @@ Base is `build/core-plus-compare` (`51a8e64`), then `build/selfhost-m35`, then `
 - Task 7: none.
 - Task 8: none.
 - Task 9: none.
+- Task 10: none.
