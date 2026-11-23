@@ -49,7 +49,12 @@ export type ReaderSource = {
 };
 
 export type ReaderDeps = { fetch: GuardedFetch; now: () => Date; signal?: AbortSignal };
-export type ReaderResult = Result<Listing, ScanErrorCode> & { retryAfterSeconds?: number };
+// A failure may still say what robots.txt answered and how many requests were spent, so the scan can store both.
+export type ReaderResult = Result<Listing, ScanErrorCode> & {
+  retryAfterSeconds?: number;
+  robots?: { checkedAt: Date; allowed: boolean } | null;
+  requests?: number;
+};
 export type ListingReader = (source: ReaderSource, deps: ReaderDeps) => Promise<ReaderResult>;
 
 const sha256Hex = (text: string): string => createHash("sha256").update(text, "utf8").digest("hex");

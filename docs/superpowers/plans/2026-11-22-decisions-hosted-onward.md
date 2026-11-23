@@ -134,6 +134,7 @@ Base is `build/core-plus-compare` (`51a8e64`), then `build/selfhost-m35`, then `
 - Task 4: `FEED_MAX_COMPANIES`, `FEED_FETCH` and `FEED_FIXTURES` are parsed in `lib/feed/config.ts` but kept out of `ENV_NAMES` (the inventory test fixes the documented operator list at `FEED_SCAN` and `FEED_SCORES_PER_DAY_MAX`); `FEED_MAX_COMPANIES` joined the fixture list of non-operator names. `.env.example` gained the two documented Feed names. `Env.FEED` carries the parsed config. `matchAtsBoardUrl` accepts a job link first (it returns the same board as `matchAtsUrl`), then board forms with exactly one path segment.
 - Task 2: `createOpportunity`'s `ats` input requires `region`; the existing tests that pass `ats` now say `region: "us"` (no change in meaning). The draft schema defaults a missing region to `us`.
 - Task 5: the readers share `lib/feed/listing/shared.ts` (guard failure to `ReaderResult`, the 500-entry cut, JSON and date helpers). A cut sorts by `postedAt` descending with undated entries last. Ashby answers `not_found` for a null `jobBoard`. A Lever page that is not an array on page 1 fails `unreadable`, on a later page it is a partial listing. The Lever company name is `source.companyName`, else the title-cased org slug.
+- Task 6: `robots-parser` 3.1.1 (MIT, pinned exactly). A robots 429 reads as unreachable (retry), not as a 4xx that allows everything: the site is asking to be left alone. A robots body served as a non-text type reads as no rules. `ReaderResult` failures may carry `robots` and `requests`, so a `robots_disallowed` scan can still store `robots_checked_at` and the limiter can count what was spent (additive to the README type). A Lever, Greenhouse or Ashby job link on a careers page counts as an embed (it matches `matchAtsBoardUrl`), so the job-link fixture uses a Workable link as its known job host. `readCareersDetail` returns the JSON-LD location and work mode when the page has them.
 
 ## Postponed
 
@@ -212,3 +213,4 @@ Base is `build/core-plus-compare` (`51a8e64`), then `build/selfhost-m35`, then `
 - Task 4: none.
 - Task 2: none.
 - Task 5: none.
+- Task 6: none.

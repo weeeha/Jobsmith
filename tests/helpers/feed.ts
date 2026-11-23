@@ -74,3 +74,34 @@ export function leverPage(count: number, offset = 0): string {
 export function readFeedFixture(name: string): string {
   return fs.readFileSync(path.join(process.cwd(), "tests/fixtures/feed", name), "utf-8");
 }
+
+import type { GuardedFetch, GuardOptions, GuardResult } from "@/lib/intake/fetch-guard";
+
+export type StubRoute = GuardResult | { text: string; contentType?: "html" | "json" | "xml" | "text" };
+
+// A fetch that answers from a table of exact URLs with ready-made guard results, so a test can
+// script failures that carry a status or a Retry-After. An unknown URL is a network error.
+export function stubFetch(routes: Record<string, StubRoute>): GuardedFetch & { calls: { url: string; options: GuardOptions }[] } {
+  const calls: { url: string; options: GuardOptions }[] = [];
+  const fn = (async (url: string, options: GuardOptions): Promise<GuardResult> => {
+    calls.push({ url, options });
+    const route = routes[url];
+    if (route === undefined) return { ok: false, code: "network_error", message: "network_error" };
+    if ("ok" in route) return route;
+    return {
+      ok: true,
+      data: {
+        url,
+        status: 200,
+        contentType: route.contentType ?? options.accept,
+        body: route.text,
+        redirects: 0,
+        etag: null,
+        lastModified: null,
+        retryAfterSeconds: null,
+      },
+    };
+  }) as GuardedFetch & { calls: typeof calls };
+  fn.calls = calls;
+  return fn;
+}
