@@ -36,10 +36,10 @@ describe("tests/e2e/routes.ts", () => {
     expect(new Set(paths).size).toBe(paths.length);
   });
 
-  it("a route with a [slug] needs the job and one with an [id] needs a library item or a company document", () => {
+  it("a route with a [slug] needs the job and one with an [id] needs a library item, a company document or an account", () => {
     for (const r of ROUTES) {
       if (r.path.includes("[slug]")) expect(r.needsJob, r.path).toBe(true);
-      if (r.path.includes("[id]")) expect(Boolean(r.needsLibraryItem || r.needsCompanyDocVersions), r.path).toBe(true);
+      if (r.path.includes("[id]")) expect(Boolean(r.needsLibraryItem || r.needsCompanyDocVersions || r.needsAccount), r.path).toBe(true);
     }
   });
 });

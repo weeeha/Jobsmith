@@ -23,6 +23,8 @@ export type Route = {
   needsJobDocVersions?: boolean;
   /** Needs a company document with two versions (its company id fills `[id]`). */
   needsCompanyDocVersions?: boolean;
+  /** Needs another account's id (the admin detail page); only the hosted suite visits it. */
+  needsAccount?: boolean;
   /** Reachable without a session. */
   public?: boolean;
   /** Only exists with this env flag on: the sweep on the unhosted server skips it, the hosted suite covers it. */
@@ -50,7 +52,7 @@ export const ROUTES: Route[] = [
   // The owner's pages: a 404 for everyone else, and absent when HOSTED is off.
   { path: "/admin", file: "app/(app)/admin/page.tsx", requiresFlag: "HOSTED" },
   { path: "/admin/users", file: "app/(app)/admin/users/page.tsx", requiresFlag: "HOSTED" },
-  { path: "/admin/users/[id]", file: "app/(app)/admin/users/[id]/page.tsx", requiresFlag: "HOSTED" },
+  { path: "/admin/users/[id]", file: "app/(app)/admin/users/[id]/page.tsx", needsAccount: true, requiresFlag: "HOSTED" },
   { path: "/library", file: "app/(app)/library/page.tsx" },
   { path: "/library/[id]", file: "app/(app)/library/[id]/page.tsx", needsLibraryItem: true },
   { path: "/library/drill", file: "app/(app)/library/drill/page.tsx" },
