@@ -136,6 +136,7 @@ Base is `build/core-plus-compare` (`51a8e64`), then `build/selfhost-m35`, then `
 - Task 5: the readers share `lib/feed/listing/shared.ts` (guard failure to `ReaderResult`, the 500-entry cut, JSON and date helpers). A cut sorts by `postedAt` descending with undated entries last. Ashby answers `not_found` for a null `jobBoard`. A Lever page that is not an array on page 1 fails `unreadable`, on a later page it is a partial listing. The Lever company name is `source.companyName`, else the title-cased org slug.
 - Task 6: `robots-parser` 3.1.1 (MIT, pinned exactly). A robots 429 reads as unreachable (retry), not as a 4xx that allows everything: the site is asking to be left alone. A robots body served as a non-text type reads as no rules. `ReaderResult` failures may carry `robots` and `requests`, so a `robots_disallowed` scan can still store `robots_checked_at` and the limiter can count what was spent (additive to the README type). A Lever, Greenhouse or Ashby job link on a careers page counts as an embed (it matches `matchAtsBoardUrl`), so the job-link fixture uses a Workable link as its known job host. `readCareersDetail` returns the JSON-LD location and work mode when the page has them.
 - Task 7: with only exclusions set (no wanted titles) a title with no excluded phrase is a `passes` check with no `wanted` value, whose line reads "The title has none of your skipped keywords." The field label is "Title keywords to skip". `titlesExclude` is optional in the strict input schema (defaults to `[]`) so an older form post still saves.
+- Task 8: `applyListing` reads the board once (`boardIndex`: active jobs by dedupe hash and by source link) instead of one query per entry; `boardMatch` is the single-item form and agrees with it. A 304 listing returns all-zero counts and only touches `last_seen_at`. A listing with `skipped` entries still counts missing roles when it is `complete` (a role the reader could not parse looks missing for that scan; two such scans expire it). A saved or dismissed item that is missing keeps counting `missing_scans` past 2; `posting_gone` is written only at exactly 2. Items already on the board are born `saved` with no `posting_md`, and do not count toward the 3,000 cap.
 
 ## Postponed
 
@@ -216,3 +217,4 @@ Base is `build/core-plus-compare` (`51a8e64`), then `build/selfhost-m35`, then `
 - Task 5: none.
 - Task 6: none.
 - Task 7: none.
+- Task 8: none.

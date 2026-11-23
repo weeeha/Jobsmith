@@ -1,4 +1,4 @@
-import { and, asc, eq, inArray } from "drizzle-orm";
+import { and, asc, count, eq, inArray, ne } from "drizzle-orm";
 import * as schema from "../schema";
 import type { Db } from "../client";
 import { stripScopedKeys } from "./strip";
@@ -7,6 +7,21 @@ export type FeedItemRow = typeof schema.feedItem.$inferSelect;
 export type FeedItemFields = Omit<
   typeof schema.feedItem.$inferInsert,
   "id" | "userId" | "createdAt" | "updatedAt"
+>;
+
+export type FeedItemApplyRow = Pick<
+  FeedItemRow,
+  | "id"
+  | "externalId"
+  | "state"
+  | "listingHash"
+  | "bodyHash"
+  | "missingScans"
+  | "goneAt"
+  | "opportunityId"
+  | "roleTitle"
+  | "location"
+  | "workMode"
 >;
 
 export function feedItemQueries(db: Db, userId: string) {
@@ -30,6 +45,43 @@ export function feedItemQueries(db: Db, userId: string) {
         .from(table)
         .where(and(eq(table.sourceId, sourceId), eq(table.userId, userId)))
         .orderBy(asc(table.firstSeenAt), asc(table.id));
+    },
+    // What applyListing needs per item: no posting text and no fit document, so
+    // 500 items stay light.
+    async listBySourceForApply(sourceId: string): Promise<FeedItemApplyRow[]> {
+      return db
+        .select({
+          id: table.id,
+          externalId: table.externalId,
+          state: table.state,
+          listingHash: table.listingHash,
+          bodyHash: table.bodyHash,
+          missingScans: table.missingScans,
+          goneAt: table.goneAt,
+          opportunityId: table.opportunityId,
+          roleTitle: table.roleTitle,
+          location: table.location,
+          workMode: table.workMode,
+        })
+        .from(table)
+        .where(and(eq(table.sourceId, sourceId), eq(table.userId, userId)));
+    },
+    // Items that count toward the per-user cap: everything except saved.
+    async countKept(): Promise<number> {
+      const [row] = await db
+        .select({ n: count() })
+        .from(table)
+        .where(and(eq(table.userId, userId), ne(table.state, "saved")));
+      return row?.n ?? 0;
+    },
+    // A 304 answer: the listing is unchanged, so every non-expired item was seen again.
+    async touchSeen(sourceId: string, now: Date): Promise<number> {
+      const rows = await db
+        .update(table)
+        .set({ lastSeenAt: now, updatedAt: now })
+        .where(and(eq(table.sourceId, sourceId), eq(table.userId, userId), ne(table.state, "expired")))
+        .returning({ id: table.id });
+      return rows.length;
     },
     async insert(values: FeedItemFields): Promise<FeedItemRow> {
       const fields = stripScopedKeys(values) as Record<string, unknown>;

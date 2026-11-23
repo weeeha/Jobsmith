@@ -105,3 +105,45 @@ export function stubFetch(routes: Record<string, StubRoute>): GuardedFetch & { c
   fn.calls = calls;
   return fn;
 }
+
+import type { Listing, ListingEntry } from "@/lib/feed/listing/types";
+import { emptyListing } from "@/lib/feed/listing/types";
+
+let entryCounter = 0;
+
+export function entry(overrides: Partial<ListingEntry> = {}): ListingEntry {
+  entryCounter += 1;
+  const id = overrides.externalId ?? `ext-${String(entryCounter).padStart(6, "0")}`;
+  return {
+    externalId: id,
+    url: `https://boards.greenhouse.io/northwind/jobs/${id}`,
+    companyName: "Northwind Traders",
+    roleTitle: "Product Designer",
+    location: "Berlin, Germany",
+    workMode: null,
+    compMin: null,
+    compMax: null,
+    compCurrency: null,
+    postedAt: null,
+    ...overrides,
+  };
+}
+
+export function listing(entries: ListingEntry[], overrides: Partial<Listing> = {}): Listing {
+  return emptyListing({ entries, requests: 1, ...overrides });
+}
+
+// n items on a source, ids ext-seed-000001 and up.
+export async function seedItems(s: Scoped, sourceId: string, n: number, overrides: Partial<FeedItemFields> = {}): Promise<FeedItemRow[]> {
+  const rows: FeedItemRow[] = [];
+  for (let i = 1; i <= n; i += 1) {
+    rows.push(
+      await seedFeedItem(s, sourceId, {
+        externalId: `ext-seed-${String(i).padStart(6, "0")}`,
+        roleTitle: `Seeded Role ${i}`,
+        ...overrides,
+      }),
+    );
+  }
+  return rows;
+}

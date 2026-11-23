@@ -199,6 +199,37 @@ export function opportunityQueries(db: Db, userId: string) {
         .orderBy(desc(schema.opportunity.createdAt));
       return rows;
     },
+    // The active job whose source_url is this link, newest first.
+    async findActiveBySourceUrl(url: string): Promise<{ id: string; slug: string } | null> {
+      const [row] = await db
+        .select({ id: schema.opportunity.id, slug: schema.opportunity.slug })
+        .from(schema.opportunity)
+        .where(
+          and(
+            eq(schema.opportunity.userId, userId),
+            eq(schema.opportunity.status, "active"),
+            eq(schema.opportunity.sourceUrl, url),
+          ),
+        )
+        .orderBy(desc(schema.opportunity.createdAt))
+        .limit(1);
+      return row ?? null;
+    },
+    // Active jobs that carry a link, for matching a batch of items without a query each.
+    async listActiveSourceUrls(): Promise<{ id: string; slug: string; sourceUrl: string }[]> {
+      const rows = await db
+        .select({ id: schema.opportunity.id, slug: schema.opportunity.slug, sourceUrl: schema.opportunity.sourceUrl })
+        .from(schema.opportunity)
+        .where(
+          and(
+            eq(schema.opportunity.userId, userId),
+            eq(schema.opportunity.status, "active"),
+            sql`${schema.opportunity.sourceUrl} is not null`,
+          ),
+        )
+        .orderBy(desc(schema.opportunity.createdAt));
+      return rows.flatMap((r) => (r.sourceUrl ? [{ id: r.id, slug: r.slug, sourceUrl: r.sourceUrl }] : []));
+    },
     async listClosed(): Promise<ClosedCard[]> {
       const rows = await db
         .select({
