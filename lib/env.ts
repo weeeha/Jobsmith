@@ -1,6 +1,7 @@
 import { z } from "zod";
 import { parseAiConfig, type AiConfig } from "@/lib/ai/config";
 import { parseFeedConfig, type FeedConfig } from "@/lib/feed/config";
+import { parseNotifyConfig, type NotifyConfig } from "@/lib/notify/config";
 import { parseTtsConfig, type TtsConfig } from "@/lib/tts/config";
 import { parseStorageConfig, type StorageConfig } from "@/lib/storage/config";
 import { parseEmailConfig, type EmailConfig } from "@/lib/email/config";
@@ -77,6 +78,7 @@ export type Env = {
   // The provider's full settings, or null when billing is off (lib/billing/config.ts).
   BILLING_CONFIG: BillingConfig | null;
   FEED: FeedConfig;
+  NOTIFY: NotifyConfig;
 };
 
 export class EnvError extends Error {
@@ -123,6 +125,7 @@ export function parseEnv(source: Record<string, string | undefined>): Env {
   const billingConfigResult = parseBillingConfig(source, { strict: !fakeDriversAllowed(source) });
   const emailResult = parseEmailConfig(source);
   const feedResult = parseFeedConfig(source);
+  const notifyResult = parseNotifyConfig(source);
 
   if (
     !result.success ||
@@ -134,7 +137,8 @@ export function parseEnv(source: Record<string, string | undefined>): Env {
     !billingResult.ok ||
     !billingConfigResult.ok ||
     !emailResult.ok ||
-    !feedResult.ok
+    !feedResult.ok ||
+    !notifyResult.ok
   ) {
     const names = new Set<string>();
     if (!result.success) {
@@ -165,6 +169,9 @@ export function parseEnv(source: Record<string, string | undefined>): Env {
     if (!feedResult.ok) {
       for (const name of feedResult.invalid) names.add(name);
     }
+    if (!notifyResult.ok) {
+      for (const name of notifyResult.invalid) names.add(name);
+    }
     throw new EnvError(`Invalid environment variables: ${[...names].join(", ")}`);
   }
 
@@ -194,6 +201,7 @@ export function parseEnv(source: Record<string, string | undefined>): Env {
     BILLING: billingResult.provider,
     BILLING_CONFIG: billingConfigResult.ok ? billingConfigResult.config : null,
     FEED: feedResult.config,
+    NOTIFY: notifyResult.config,
   };
 }
 

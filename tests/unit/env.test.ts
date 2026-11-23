@@ -268,3 +268,15 @@ describe("parseEnv hosted switch", () => {
     expect(parseEnv(validSource).FEED.maxCompanies).toBe(100);
   });
 });
+
+describe("alerts configuration", () => {
+  const base = { DATABASE_URL: "postgres://x/y", BETTER_AUTH_SECRET: "s".repeat(32), APP_URL: "http://localhost:3000" };
+  it("boot fails with the variable's name", () => {
+    expect(() => parseEnv({ ...base, NOTIFY_CHANNELS: "telegram" })).toThrow(/TELEGRAM_BOT_TOKEN/);
+    expect(() => parseEnv({ ...base, NOTIFY_CHANNELS: "bogus" })).toThrow(/NOTIFY_CHANNELS/);
+  });
+  it("unset means in-app only and fake needs nothing", () => {
+    expect(parseEnv(base).NOTIFY).toEqual({ channels: [], telegram: null });
+    expect(parseEnv({ ...base, NOTIFY_CHANNELS: "fake" }).NOTIFY.channels).toEqual(["fake"]);
+  });
+});
