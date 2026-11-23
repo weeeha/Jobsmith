@@ -1,6 +1,7 @@
 import { env } from "@/lib/env";
 import { createFakeBillingDriver } from "./fake";
 import { createFileBillingStore } from "./fake-store";
+import { createStripeClient, createStripeDriver } from "./stripe";
 import type { BillingConfig } from "./config";
 import type { BillingDriver } from "./driver";
 
@@ -10,9 +11,7 @@ export function driverFromBillingConfig(config: BillingConfig): BillingDriver {
   if (config.provider === "fake") {
     return createFakeBillingDriver({ store: createFileBillingStore(config.dir), config });
   }
-  // The Stripe driver arrives with its own task; until then a configured
-  // `stripe` provider has no driver and billing stays unavailable.
-  throw new Error("The Stripe billing driver is not built yet.");
+  return createStripeDriver({ client: createStripeClient(config.secretKey), config });
 }
 
 let cached: BillingDriver | null | undefined;

@@ -19,6 +19,8 @@ export default defineConfig({
       "tests/unit/**/*.test.ts",
       "tests/unit/**/*.test.tsx",
       "tests/integration/**/*.test.ts",
+      // Opt-in checks against a real test-mode account; each file skips itself.
+      "tests/live/**/*.test.ts",
     ],
     // Each test file boots its own PGlite (WASM Postgres), and Vitest's
     // default is roughly one worker per CPU core. On a loaded machine that
