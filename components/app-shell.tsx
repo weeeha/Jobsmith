@@ -19,6 +19,7 @@ export const NAV_ITEMS = [
   { id: "board", label: "Board", href: "/board" },
   { id: "funnel", label: "Funnel", href: "/funnel" },
   { id: "companies", label: "Companies", href: "/companies" },
+  { id: "feed", label: "Feed", href: "/feed" },
   { id: "library", label: "Library", href: "/library" },
   { id: "preferences", label: "Preferences", href: "/preferences" },
   { id: "settings", label: "Settings", href: "/settings" },

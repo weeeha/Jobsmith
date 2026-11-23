@@ -54,7 +54,8 @@ export function parseFeedQuery(params: Params): FeedQuery {
     group: oneOf(FEED_GROUPS, one(params.group), "company"),
     sources: [...new Set(many(params.source).filter((id) => UUID.test(id)))],
     min: oneOf(FEED_MINS, one(params.min), "any"),
-    misses: one(params.misses) === "show" ? "show" : "hide",
+    // The form sends "show" first and "hide" after it when the box is ticked: the last value wins.
+    misses: many(params.misses).at(-1) === "show" ? "show" : "hide",
     modes: [...new Set(many(params.mode).filter((m): m is WorkMode => (WORK_MODES as readonly string[]).includes(m)))],
     q: (one(params.q) ?? "").trim().slice(0, QUERY_MAX_CHARS),
     item: item !== undefined && UUID.test(item) ? item : null,

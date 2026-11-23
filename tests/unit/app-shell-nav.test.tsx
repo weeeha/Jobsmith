@@ -32,6 +32,20 @@ describe("navigation", () => {
     expect(within(sheet).getByRole("link", { name: "Funnel" }).getAttribute("href")).toBe("/funnel");
   });
 
+  it("NAV_ITEMS lists Feed after Companies, and Feed is in the More sheet, not on the phone bar", () => {
+    const ids = NAV_ITEMS.map((i) => i.id);
+    expect(ids.indexOf("feed")).toBe(ids.indexOf("companies") + 1);
+    expect(PHONE_TAB_IDS).not.toContain("feed");
+    render(
+      <AppShell email="a@example.test" userHash="aaaa" onSignOut={vi.fn()}>
+        <p>page</p>
+      </AppShell>,
+    );
+    const bar = screen.getByRole("navigation", { name: "Primary" });
+    fireEvent.click(within(bar).getByRole("button", { name: "More" }));
+    expect(within(screen.getByRole("dialog")).getByRole("link", { name: "Feed" }).getAttribute("href")).toBe("/feed");
+  });
+
   it("an unknown ?window value falls back to the default and never throws", () => {
     expect(resolveWindow("nonsense", null)).toBe("90d");
     expect(resolveWindow("nonsense", "2026-09-01")).toBe("search");

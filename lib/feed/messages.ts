@@ -61,3 +61,58 @@ export function readerLabel(input: { atsKind: string | null; embedFound: boolean
   if (!vendor) return "Careers page";
   return input.embedFound ? `Careers page, ${vendor} board found` : `${vendor} board`;
 }
+
+// ---------- the Feed page (Milestone 17) ----------
+
+export const FEED_COPY = {
+  heading: "Feed",
+  empty: "Track a company to see its new roles here.",
+  emptyLink: "Companies",
+  nothingHere: "Nothing here.",
+  addToBoard: "Add to board",
+  dismiss: "Dismiss",
+  restore: "Restore",
+  undo: "Undo",
+  openIt: "Open it",
+  added: "Added to your board.",
+  alreadyOnBoard: "This job is already on your board.",
+  dismissed: "Dismissed.",
+  restored: "Restored.",
+  somethingWrong: "Something went wrong. Nothing was changed.",
+  showMore: "Show more",
+  onYourBoard: "On your board",
+  hadBefore: "You had this job before",
+  scoreThisJob: "Score this job",
+  scoringResumes: "Scoring resumes tomorrow.",
+  scoring: "Scoring.",
+  scoreFailed: "Could not score this job.",
+  aiOff: "Scoring is off because no AI provider is set up.",
+  noResume: "Add your resume to Profile to score roles.",
+  noBody: "This role has no posting text to score yet.",
+  openOriginal: "Open original",
+  snoozeSource: "Snooze source",
+  markGroupSeen: "Mark group seen",
+  stopTracking: "Stop tracking",
+} as const;
+
+export const VIEW_LABELS = { review: "To review", saved: "Saved", dismissed: "Dismissed", expired: "Expired" } as const;
+export const GROUP_LABELS = { company: "By company", source: "By source" } as const;
+export const MIN_LABELS = { any: "Any score", "40": "40 and up", threshold: "At my threshold" } as const;
+export const MODE_LABELS = { remote: "Remote", hybrid: "Hybrid", onsite: "On-site" } as const;
+export const FILTER_NAMES: Record<string, string> = { title: "title", location: "location", work_mode: "work mode", pay: "pay" };
+
+export function alsoOnLine(n: number): string {
+  return `Also on ${n} ${n === 1 ? "source" : "sources"}`;
+}
+export function missesLine(failed: readonly string[]): string {
+  return `Misses: ${failed.map((f) => FILTER_NAMES[f] ?? f).join(", ")}`;
+}
+export function snoozeDaysLabel(days: number): string {
+  return days === 1 ? "1 day" : `${days} days`;
+}
+export function groupAnnouncement(label: string, n: number): string {
+  return `${label}, ${n} ${n === 1 ? "role" : "roles"}.`;
+}
+export function markedSeenLine(n: number): string {
+  return n === 0 ? "Nothing new to mark." : `Marked ${n} ${n === 1 ? "role" : "roles"} seen.`;
+}
