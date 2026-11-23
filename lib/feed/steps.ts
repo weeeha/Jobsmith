@@ -1,6 +1,8 @@
 import type { Db } from "@/lib/db/client";
 import type { Scoped } from "@/lib/db/scoped";
+import { fitDeps } from "@/lib/fit/deps";
 import { runRetention } from "./retention";
+import { scoreEligibleItems } from "./score";
 import type { PassLimits, PassReport, RunDueScansInput, ScheduleDeps } from "./schedule";
 import type { ScanTrigger } from "./values";
 
@@ -12,6 +14,8 @@ export type UserStepContext = {
   trigger: ScanTrigger;
   deps: ScheduleDeps;
   touchedSourceIds: string[];
+  // When the pass budget runs out (epoch ms): scoring stops there.
+  budgetEndsAt?: number;
 };
 export type UserStep = (s: Scoped, ctx: UserStepContext) => Promise<Partial<Pick<PassReport, "scoresReserved" | "scoresRefused">> | void>;
 export type PassStep = (db: Db, input: RunDueScansInput, deps: ScheduleDeps) => Promise<void>;
@@ -21,6 +25,20 @@ const retentionStep: UserStep = async (s, ctx) => {
   await runRetention(s, ctx.now);
 };
 
+// Scoring runs at the end of a cron or command pass only (spec 5.5): the Home fallback never scores.
+const SCORING_LIMIT = 60;
+export const scoringStep: UserStep = async (s, ctx) => {
+  if (!ctx.limits.score || (ctx.trigger !== "cron" && ctx.trigger !== "command")) return;
+  const fit = ctx.deps.fit ?? fitDeps();
+  const result = await scoreEligibleItems(s, fit, {
+    now: ctx.now,
+    limit: SCORING_LIMIT,
+    db: s.db,
+    shouldStop: ctx.budgetEndsAt === undefined ? undefined : () => ctx.deps.now().getTime() >= ctx.budgetEndsAt!,
+  });
+  return { scoresReserved: result.reserved, scoresRefused: result.refused };
+};
+
 export function defaultSteps(): PassSteps {
-  return { preSteps: [], userSteps: [retentionStep], postSteps: [] };
+  return { preSteps: [], userSteps: [retentionStep, scoringStep], postSteps: [] };
 }

@@ -2,6 +2,7 @@ import type { Db } from "@/lib/db/client";
 import { dueSources } from "@/lib/db/system";
 import { scoped } from "@/lib/db/scoped";
 import { env } from "@/lib/env";
+import type { FitDeps } from "@/lib/fit/deps";
 import { createHostLimiter } from "./limiter";
 import { logFeedError, logPass } from "./log";
 import { scanSource, type ScanDeps, type ScanReport } from "./scan";
@@ -46,6 +47,8 @@ export type ScheduleDeps = ScanDeps & {
   steps?: PassSteps;
   // Overrides FEED_SCAN (tests); the default reads the environment.
   scanOff?: boolean;
+  // What scoring needs (the model driver, the Meter); the default is fitDeps().
+  fit?: FitDeps;
 };
 
 const emptyReport = (status: PassReport["status"]): PassReport => ({
@@ -160,7 +163,7 @@ export async function runDueScans(db: Db, input: RunDueScansInput, deps: Schedul
     const s = scoped(db, userId);
     for (const step of steps.userSteps) {
       try {
-        const result = await step(s, { now: input.now, limits: input.limits, trigger: input.trigger, deps, touchedSourceIds });
+        const result = await step(s, { now: input.now, limits: input.limits, trigger: input.trigger, deps, touchedSourceIds, budgetEndsAt: startedAt + input.budgetMs });
         if (result) {
           report.scoresReserved += result.scoresReserved ?? 0;
           report.scoresRefused += result.scoresRefused ?? 0;

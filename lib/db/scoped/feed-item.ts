@@ -158,6 +158,42 @@ export function feedItemQueries(db: Db, userId: string) {
         .returning({ id: table.id });
       return cleared.length;
     },
+    // Items the scoring pass may offer: a primary, new or seen item with a body that passes the
+    // filters, never scored (none), capped, or failed. Source kind rides along so the caller can
+    // put tracked companies first. Light columns only; the caller filters capped and failed ones.
+    async listScoringCandidates(): Promise<
+      {
+        id: string;
+        fitStatus: FeedItemRow["fitStatus"];
+        fit: unknown;
+        firstSeenAt: Date;
+        updatedAt: Date;
+        sourceKind: string;
+      }[]
+    > {
+      return db
+        .select({
+          id: table.id,
+          fitStatus: table.fitStatus,
+          fit: table.fit,
+          firstSeenAt: table.firstSeenAt,
+          updatedAt: table.updatedAt,
+          sourceKind: schema.feedSource.kind,
+        })
+        .from(table)
+        .innerJoin(schema.feedSource, and(eq(schema.feedSource.userId, userId), eq(schema.feedSource.id, table.sourceId)))
+        .where(
+          and(
+            eq(table.userId, userId),
+            inArray(table.state, ["new", "seen"]),
+            isNull(table.duplicateOfId),
+            eq(table.filterPass, true),
+            isNotNull(table.postingMd),
+            inArray(table.fitStatus, ["none", "capped", "failed"]),
+          ),
+        )
+        .orderBy(sql`(${schema.feedSource.kind} = 'company') desc`, desc(table.firstSeenAt), asc(table.id));
+    },
     async insert(values: FeedItemFields): Promise<FeedItemRow> {
       const fields = stripScopedKeys(values) as Record<string, unknown>;
       delete fields.id;
