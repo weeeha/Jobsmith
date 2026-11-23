@@ -5,6 +5,7 @@ import { runRetention } from "./retention";
 import { scoreEligibleItems } from "./score";
 import { createInAppBatch } from "@/lib/notify/batch";
 import { deliverAsFound, sendDigests } from "@/lib/notify/digest";
+import { telegramPollStep } from "@/lib/notify/telegram/updates";
 import { notifyDeps } from "@/lib/notify/deps";
 import type { PassLimits, PassReport, RunDueScansInput, ScheduleDeps } from "./schedule";
 import type { ScanTrigger } from "./values";
@@ -57,5 +58,5 @@ export const digestStep: PassStep = async (db, input, deps) => {
 };
 
 export function defaultSteps(): PassSteps {
-  return { preSteps: [], userSteps: [retentionStep, scoringStep, notifyStep], postSteps: [digestStep] };
+  return { preSteps: [telegramPollStep], userSteps: [retentionStep, scoringStep, notifyStep], postSteps: [digestStep] };
 }

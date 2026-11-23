@@ -1,5 +1,7 @@
 import type { Scoped } from "@/lib/db/scoped";
-import type { FeedSettings } from "@/lib/feed/settings";
+import { parseFeedSettings, type FeedSettings } from "@/lib/feed/settings";
+import { DEFAULT_TIME_ZONE } from "@/lib/profile";
+import { isTimeZone } from "@/lib/time/zone";
 import { nextDigestAt } from "./rules";
 import type { NotifyChannelName } from "./values";
 
@@ -60,4 +62,18 @@ export async function recomputeNextDigest(
       ? nextDigestAt({ now: input.now, digestHours: input.settings.alerts.digestHours, quietHours: input.settings.alerts.quietHours, timeZone: input.timeZone })
       : null;
   await s.notifyChannel.upsert(channel, { nextDigestAt: next });
+}
+
+// Reads the user's settings and link and brings their channel rows in line: what Settings, the link
+// flow and /stop all call after a change.
+export async function syncForUser(s: Scoped, configured: readonly NotifyChannelName[], now: Date): Promise<void> {
+  const profile = await s.profile.get();
+  const link = await s.telegramLink.get();
+  await syncNotifyChannels(s, {
+    settings: parseFeedSettings(profile?.feed),
+    telegramLinked: link?.status === "linked",
+    configured,
+    timeZone: profile?.timezone && isTimeZone(profile.timezone) ? profile.timezone : DEFAULT_TIME_ZONE,
+    now,
+  });
 }

@@ -52,3 +52,21 @@ export async function dueDigests(db: Db, now: Date): Promise<{ userId: string; c
     .where(lte(t.nextDigestAt, now))
     .orderBy(t.nextDigestAt, t.userId, t.channel);
 }
+
+// Telegram linking: the bot learns a user from a one-time code or a chat id, never from the text of
+// a message. Both answer ids only.
+export async function linkByCodeHash(db: Db, codeHash: string, now: Date): Promise<{ userId: string } | null> {
+  const t = schema.telegramLink;
+  const [row] = await db
+    .select({ userId: t.userId })
+    .from(t)
+    .where(and(eq(t.codeHash, codeHash), sql`${t.codeExpiresAt} > ${now}`))
+    .limit(1);
+  return row ?? null;
+}
+
+export async function linkByChatId(db: Db, chatId: string): Promise<{ userId: string } | null> {
+  const t = schema.telegramLink;
+  const [row] = await db.select({ userId: t.userId }).from(t).where(eq(t.chatId, chatId)).limit(1);
+  return row ?? null;
+}
