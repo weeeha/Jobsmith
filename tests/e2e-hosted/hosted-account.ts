@@ -50,7 +50,12 @@ export async function signUpStranger(
 }
 
 export async function signOut(page: Page): Promise<void> {
-  await page.goto("/board");
+  // A not-yet-onboarded account is redirected to /welcome, which WebKit reports as an
+  // interrupted goto; the page it lands on is the one to wait for.
+  await page.goto("/board").catch((error: Error) => {
+    if (!/interrupted by another navigation/.test(error.message)) throw error;
+  });
+  await page.waitForLoadState("load");
   await page.getByRole("button", { name: /Account menu/i }).click();
   await page.getByRole("menuitem", { name: "Sign out" }).click();
   await expect(page).toHaveURL(/\/login$/);

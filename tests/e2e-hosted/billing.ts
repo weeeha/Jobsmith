@@ -111,7 +111,7 @@ export async function snapshot(email: string): Promise<{ plan: string; allowance
   const [row] = await query<{ plan: string; allowance: number; bonus: number; ledger: string; events: string }>(
     `SELECT s.plan, a.allowance, a.bonus,
             (SELECT count(*) FROM credit_ledger l WHERE l.user_id = s.user_id) AS ledger,
-            (SELECT count(*) FROM billing_event) AS events
+            (SELECT count(*) FROM billing_event b WHERE b.user_id = s.user_id) AS events
        FROM subscription s JOIN credit_account a ON a.user_id = s.user_id JOIN "user" u ON u.id = s.user_id
       WHERE u.email = $1`,
     [email],
