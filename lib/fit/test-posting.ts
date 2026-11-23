@@ -9,6 +9,7 @@ import { hardFilters, type HardFilterResult } from "./hard-filters";
 import { logFit } from "./log";
 import type { FitProfile } from "./profile";
 import { fitReadiness } from "./readiness";
+import { refundFor, reserveFor } from "@/lib/credits/metered";
 import { toStoredFit, type StoredFit } from "./stored";
 
 export type TestPostingResult = {
@@ -19,7 +20,7 @@ export type TestPostingResult = {
   /** The score's band against the saved threshold, when there is a score. */
   band: FitBand | null;
   /** Why there is no fit, when there is none. */
-  note: "ai_off" | "no_resume" | "failed" | null;
+  note: "ai_off" | "no_resume" | "out_of_credits" | "failed" | null;
 };
 
 export type TestPostingState =
@@ -72,25 +73,40 @@ export async function testPosting(
     return { kind: "result", result: { ...base, fit: null, band: null, note } };
   }
 
-  const outcome = await scoreFit(
-    deps.ai,
-    {
-      posting: {
-        roleTitle: fields.roleTitle ?? "Untitled posting",
-        companyName: fields.companyName ?? "Unknown company",
-        location: fields.location,
-        workMode: fields.workMode,
-        compMin: fields.compMin,
-        compMax: fields.compMax,
-        compCurrency: fields.compCurrency,
-        bodyMd,
+  // The box spends one credit like a real score, and gives it back on failure.
+  const reserved = await reserveFor(deps, { userId: context.userId, task: "score_fit", now: deps.now() });
+  if (reserved.kind === "refused") {
+    logFit({ ...line, reason: reserved.code, modelId: null, ms: elapsed() });
+    return { kind: "result", result: { ...base, fit: null, band: null, note: "out_of_credits" } };
+  }
+  let outcome: Awaited<ReturnType<typeof scoreFit>>;
+  try {
+    outcome = await scoreFit(
+      deps.ai,
+      {
+        posting: {
+          roleTitle: fields.roleTitle ?? "Untitled posting",
+          companyName: fields.companyName ?? "Unknown company",
+          location: fields.location,
+          workMode: fields.workMode,
+          compMin: fields.compMin,
+          compMax: fields.compMax,
+          compCurrency: fields.compCurrency,
+          bodyMd,
+        },
+        headline: profile.headline,
+        resumeMd: profile.resumeMd,
+        preferences: profile.preferences,
       },
-      headline: profile.headline,
-      resumeMd: profile.resumeMd,
-      preferences: profile.preferences,
-    },
-    { userId: context.userId, addendum: context.addenda?.scoreFit },
-  );
+      { userId: context.userId, addendum: context.addenda?.scoreFit },
+    );
+  } catch (error) {
+    await refundFor(deps, reserved.reservation, { userId: context.userId, now: deps.now() });
+    throw error;
+  }
+  if (outcome.status !== "scored" || outcome.fit === null) {
+    await refundFor(deps, reserved.reservation, { userId: context.userId, now: deps.now() });
+  }
 
   logFit({
     ...line,

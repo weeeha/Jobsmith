@@ -13,6 +13,8 @@ import { resetRegistry, withRegistry } from "../helpers/packs";
 import { parsePack } from "@/lib/packs/schema";
 import validMinimal from "../fixtures/packs/valid-minimal.json";
 import { readResumeFixture, seedProfile } from "../helpers/profile";
+import { dbMeter } from "@/lib/credits/meter";
+import { assertLedgerMatchesBalance, seedCreditsFor } from "../helpers/ledger";
 
 const NOW = new Date("2026-10-11T20:30:00.000Z");
 const POSTING = "About the job\nWe are looking for a designer who enjoys internal tools.";
@@ -543,6 +545,66 @@ describe("scoreOpportunity and packs", () => {
       await scoreOpportunity(s, id, depsWith(second));
       expect(second.calls[0].instructions.endsWith("\n\nWeigh X.")).toBe(true);
       expect(parseStoredFit((await stored(s, id)).fit)?.pack).toBe("valid-minimal@1");
+    } finally {
+      await close();
+    }
+  });
+});
+
+describe("scoreOpportunity with the credit meter", () => {
+  const metered = (ai: AiDriver | null): FitDeps => ({ ai, now: () => NOW, meter: dbMeter({ globalCap: () => 100_000 }) });
+
+  it("spends one credit and writes the score", async () => {
+    const { db, s, id, close } = await setup();
+    try {
+      await seedCreditsFor(db, s.userId, { allowance: 1, now: NOW });
+      expect(await scoreOpportunity(s, id, metered(createFakeDriver()))).toEqual({ ok: true, data: { status: "done", score: 64 } });
+      const account = await s.creditAccount.get();
+      expect([account?.allowance, account?.bonus]).toEqual([0, 0]);
+      expect((await s.creditLedger.listAll()).filter((r) => r.kind === "debit")).toHaveLength(1);
+      await assertLedgerMatchesBalance(db);
+    } finally {
+      await close();
+    }
+  });
+
+  it("ends fit_status none with no model call and no ledger row at a zero balance", async () => {
+    const { db, s, id, close } = await setup();
+    try {
+      await seedCreditsFor(db, s.userId, { now: NOW });
+      const ai = createFakeDriver();
+      const spy = vi.spyOn(ai, "generate");
+      await queueFitScoring(s, id, depsWith(ai));
+      expect(await scoreOpportunity(s, id, metered(ai))).toEqual({ ok: true, data: { status: "none", score: null } });
+      expect(spy).not.toHaveBeenCalled();
+      expect((await stored(s, id)).fitStatus).toBe("none");
+      expect(await s.creditLedger.listAll()).toHaveLength(0);
+      await assertLedgerMatchesBalance(db);
+    } finally {
+      await close();
+    }
+  });
+
+  it("refunds the credit when the driver fails and keeps an earlier score through a refused retry", async () => {
+    const { db, s, id, close } = await setup({ posting: `${POSTING}\nFit score: fail` });
+    try {
+      await seedCreditsFor(db, s.userId, { allowance: 1, now: NOW });
+      await queueFitScoring(s, id, depsWith(createFakeDriver()));
+      expect(await scoreOpportunity(s, id, metered(createFakeDriver()))).toEqual({ ok: true, data: { status: "failed", score: null } });
+      const account = await s.creditAccount.get();
+      expect(account?.allowance).toBe(1);
+      await assertLedgerMatchesBalance(db);
+
+      // An earlier good score survives a retry the meter refuses.
+      await s.opportunity.update(id, { fitStatus: "done", fitScore: 77, fit: { v: 1 } as never });
+      await s.creditAccount.update({ allowance: 0 });
+      await s.creditLedger.insertMany([{ kind: "expire", bucket: "allowance", delta: -1, periodId: account!.periodId, balanceAfter: 0, actor: "system" }]);
+      await s.opportunity.update(id, { fitStatus: "pending" });
+      await scoreOpportunity(s, id, metered(createFakeDriver()));
+      const row = await stored(s, id);
+      expect(row.fitScore).toBe(77);
+      expect(row.fitStatus).toBe("none");
+      await assertLedgerMatchesBalance(db);
     } finally {
       await close();
     }

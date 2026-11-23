@@ -16,7 +16,7 @@ export const FIT_POLL_MAX = 40;
  * failed, no resume), plus the lines a job reaches before it can be scored:
  * AI off, no posting text, or ready with no score yet.
  */
-export type FitCardView = "scored" | "scoring" | "failed" | "unscored" | "ai_off" | "no_posting" | "no_resume";
+export type FitCardView = "scored" | "scoring" | "failed" | "unscored" | "ai_off" | "no_posting" | "no_resume" | "out_of_credits";
 
 export type FitCardModel = {
   opportunityId: string;
@@ -51,10 +51,17 @@ export function fitCardModel(input: {
   profile: FitProfile;
   aiOn: boolean;
   now: Date;
+  // True when the account cannot pay for a score now; the page works it out once from the balance.
+  outOfCredits?: boolean;
 }): FitCardModel {
   const { opportunity, profile } = input;
   const fit = parseStoredFit(opportunity.fit);
-  const readiness = fitReadiness({ aiOn: input.aiOn, postingMd: opportunity.postingMd, resumeMd: profile.resumeMd });
+  const readiness = fitReadiness({
+    aiOn: input.aiOn,
+    postingMd: opportunity.postingMd,
+    resumeMd: profile.resumeMd,
+    outOfCredits: input.outOfCredits,
+  });
 
   let view: FitCardView;
   if (opportunity.fitStatus === "pending") {

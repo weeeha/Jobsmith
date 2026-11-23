@@ -16,6 +16,7 @@ export const FIT_MESSAGES = {
   ai_off: "Fit scoring needs AI, and AI is off on this server.",
   no_posting: "This job has no posting text to score.",
   no_resume: "Add your resume in Settings to get a fit score for this job.",
+  out_of_credits: "Out of credits",
   openSettings: "Open Settings",
   scoreThisJob: "Score this job",
   scoreAgain: "Score again",
@@ -33,6 +34,7 @@ export const TEST_BOX_MESSAGES = {
   ai_off: "Fit scoring needs AI, and AI is off on this server. The hard filters still ran.",
   no_resume: "Add your resume in Settings to get a fit score. The hard filters still ran.",
   failed: "The fit score didn't come back. The hard filters still ran.",
+  out_of_credits: "Out of credits, so the fit score was not run. The hard filters still ran.",
 } as const;
 
 export const FILTER_ROW_LABELS: Record<HardFilter, string> = {

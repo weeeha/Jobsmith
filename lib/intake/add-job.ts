@@ -9,9 +9,10 @@ import type { AddJobDeps } from "./deps";
 import { logIntake } from "./log";
 import type { AddedJob } from "./state";
 import type { FetchFailure } from "./fetch-guard";
+import type { MeterError } from "@/lib/credits/meter";
 
 export type AddJobResult =
-  | { kind: "added"; id: string; slug: string; roleTitle: string; companyName: string; note: AddedJob["note"] }
+  | { kind: "added"; id: string; slug: string; roleTitle: string; companyName: string; note: AddedJob["note"]; aiRefusal: MeterError | null }
   | { kind: "invalid"; fieldErrors: Record<string, string>; message?: string }
   | { kind: "needs_text"; reason: NeedsTextReason }
   | { kind: "needs_details"; reason: "ai_off" | "ai_failed"; missing: ("companyName" | "roleTitle")[]; draft: ResolvedPosting }
@@ -85,7 +86,8 @@ export async function addJob(s: Scoped, userId: string, form: AddJobForm, deps: 
   if (!resolved && (form.sourceUrl || form.postingText)) {
     const outcome = await resolvePosting(
       { url: form.sourceUrl, text: form.postingText, userId, addendum: (await getActivePack(s)).pack.prompts.extractPosting },
-      deps,
+      // The meter reads this person's balance through the scope's own handle.
+      { ...deps, db: deps.db ?? s.db },
     );
     if (outcome.kind === "needs_text") {
       fetchFailure = outcome.fetchFailure;
@@ -170,5 +172,5 @@ export async function addJob(s: Scoped, userId: string, form: AddJobForm, deps: 
 
   const note: AddedJob["note"] = resolved?.needsReview ? "review" : linkOnly ? "link_only" : "none";
   record("added", resolved, fetchFailure, linkOnly);
-  return { kind: "added", id: created.data.id, slug: created.data.slug, roleTitle: merged.roleTitle, companyName: merged.companyName, note };
+  return { kind: "added", id: created.data.id, slug: created.data.slug, roleTitle: merged.roleTitle, companyName: merged.companyName, note, aiRefusal: resolved?.aiRefusal ?? null };
 }

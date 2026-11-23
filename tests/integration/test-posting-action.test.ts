@@ -9,11 +9,18 @@ import { parsePreferences } from "@/lib/preferences/schema";
 import { makeTestDb, createTestUser } from "../helpers/db";
 import { fakeGuardedFetch } from "../helpers/intake";
 import { seedProfile } from "../helpers/profile";
+import { dbMeter } from "@/lib/credits/meter";
+import { assertLedgerMatchesBalance, seedCreditsFor } from "../helpers/ledger";
 
 // Same harness as board-actions.test.ts: the signed-in user needs a live
 // Next.js request, so it is stubbed; scopedFor is pointed at a real PGlite
 // database; intakeDeps gets a fake fetch and the driver the test chooses.
-const harness = vi.hoisted(() => ({ db: undefined as Db | undefined, userId: "", ai: null as AiDriver | null }));
+const harness = vi.hoisted(() => ({
+  db: undefined as Db | undefined,
+  userId: "",
+  ai: null as AiDriver | null,
+  meter: undefined as import("@/lib/credits/meter").Meter | undefined,
+}));
 
 vi.mock("@/lib/auth/session", () => ({
   requireUser: async () => ({ id: harness.userId }),
@@ -29,11 +36,18 @@ vi.mock("@/lib/db/scoped", async (importOriginal) => {
 });
 
 vi.mock("@/lib/intake/deps", () => ({
-  intakeDeps: () => ({ fetch: fakeGuardedFetch({}), ai: harness.ai, now: () => new Date("2026-10-15T09:00:00.000Z"), requestId: "test" }),
+  intakeDeps: () => ({
+    fetch: fakeGuardedFetch({}),
+    ai: harness.ai,
+    now: () => new Date("2026-10-15T09:00:00.000Z"),
+    requestId: "test",
+    ...(harness.meter ? { meter: harness.meter, db: harness.db } : {}),
+  }),
 }));
 
 afterEach(() => {
   harness.ai = null;
+  harness.meter = undefined;
   vi.restoreAllMocks();
 });
 
@@ -129,5 +143,49 @@ describe("testPostingAction", () => {
     } finally {
       await close();
     }
+  });
+
+  describe("with the credit meter", () => {
+    it("spends one credit on a score and gives it back when the driver fails", async () => {
+      const { db, close } = await makeTestDb();
+      try {
+        const s = await signIn(db);
+        await seedProfile(s);
+        await seedCreditsFor(db, harness.userId, { allowance: 4, now: new Date("2026-10-15T09:00:00.000Z") });
+        harness.meter = dbMeter({ globalCap: () => 100_000 });
+        harness.ai = createFakeDriver();
+        const good = await testPostingAction(undefined, form({ sourceUrl: LINKEDIN, postingText: POSTING }));
+        expect(good).toMatchObject({ ok: true });
+        // One credit to read the pasted text and one for the score.
+        expect((await s.creditAccount.get())?.allowance).toBe(2);
+
+        const failing = `${POSTING.replace("Fit score: 64", "Fit score: fail")}`;
+        const bad = await testPostingAction(undefined, form({ sourceUrl: LINKEDIN, postingText: failing }));
+        expect(bad).toMatchObject({ ok: true, result: { note: "failed" } });
+        // Reading the text kept its credit; the failed score came back.
+        expect((await s.creditAccount.get())?.allowance).toBe(1);
+        await assertLedgerMatchesBalance(db);
+      } finally {
+        await close();
+      }
+    });
+
+    it("shows the fit as unavailable with the reason at zero credits", async () => {
+      const { db, close } = await makeTestDb();
+      try {
+        const s = await signIn(db);
+        await seedProfile(s);
+        await seedCreditsFor(db, harness.userId, { now: new Date("2026-10-15T09:00:00.000Z") });
+        harness.meter = dbMeter({ globalCap: () => 100_000 });
+        harness.ai = createFakeDriver();
+        const spy = vi.spyOn(harness.ai, "generate");
+        const result = await testPostingAction(undefined, form({ sourceUrl: LINKEDIN, postingText: POSTING }));
+        expect(result).toMatchObject({ ok: true, result: { fit: null, band: null, note: "out_of_credits" } });
+        expect(spy).not.toHaveBeenCalled();
+        expect((await s.creditLedger.listAll())).toHaveLength(0);
+      } finally {
+        await close();
+      }
+    });
   });
 });

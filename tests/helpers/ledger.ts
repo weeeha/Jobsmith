@@ -37,15 +37,27 @@ export const T0 = new Date("2026-11-10T10:00:00Z");
 
 // A user with a subscription and a credit account holding exactly these balances,
 // built through the real writers so the ledger sum matches.
+type SeedOptions = { allowance?: number; bonus?: number; plan?: "trial" | "free" | "standard" | "plus"; now?: Date };
+
 export async function seedCredits(
   db: Db,
   email: string,
-  opts: { allowance?: number; bonus?: number; plan?: "trial" | "free" | "standard" | "plus"; now?: Date } = {},
+  opts: SeedOptions = {},
 ): Promise<{ userId: string; s: ReturnType<typeof scoped> }> {
   const { createTestUser } = await import("./db");
+  const user = await createTestUser(db, email);
+  return seedCreditsFor(db, user.id, opts);
+}
+
+// The same for a user that already exists.
+export async function seedCreditsFor(
+  db: Db,
+  userId: string,
+  opts: SeedOptions = {},
+): Promise<{ userId: string; s: ReturnType<typeof scoped> }> {
   const { grantCredits } = await import("@/lib/credits/ledger");
   const now = opts.now ?? T0;
-  const user = await createTestUser(db, email);
+  const user = { id: userId };
   const s = scoped(db, user.id);
   const plan = opts.plan ?? "trial";
   await s.subscription.insert({
