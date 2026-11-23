@@ -11,6 +11,7 @@ test("every cookie after sign-up, sign-in and sign-out is on the allowlist", asy
   };
 
   await signUpStranger(page, email);
+  await expect(page.getByText("Check your email.").first()).toBeVisible();
   await collect();
   await page.goto(latestLink(OUTBOX, email, "verify_email"));
   await collect();

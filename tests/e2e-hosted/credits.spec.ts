@@ -1,7 +1,7 @@
 import { test, expect, type Page } from "@playwright/test";
 import { scanForViolations } from "../e2e/axe";
 import { northwindResume } from "../helpers/resume-fixtures";
-import { completeOnboarding, giveResume, seedJobWithPosting, signUpAndVerify } from "./hosted-account";
+import { completeOnboarding, giveResume, query, seedJobWithPosting, signUpAndVerify } from "./hosted-account";
 import { spendDownTo } from "./db";
 
 async function ready(page: Page, testInfo: Parameters<typeof signUpAndVerify>[1], tag: string, extra: string[] = []) {
@@ -9,6 +9,9 @@ async function ready(page: Page, testInfo: Parameters<typeof signUpAndVerify>[1]
   await completeOnboarding(page);
   await giveResume(page, northwindResume());
   const job = await seedJobWithPosting(page, extra);
+  // Adding a job scores its fit in the background and that costs a credit, so let it
+  // land before a test sets the balance.
+  await expect.poll(async () => (await query(`SELECT 1 FROM credit_ledger l JOIN "user" u ON u.id = l.user_id WHERE u.email = $1 AND l.kind = 'debit'`, [email])).length, { timeout: 20_000 }).toBeGreaterThan(0);
   return { email, job };
 }
 

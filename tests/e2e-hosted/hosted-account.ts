@@ -36,6 +36,10 @@ export async function signUpStranger(
   email: string,
   options: { password?: string; invite?: string; accept?: boolean } = {},
 ): Promise<void> {
+  // The sign-up limit is 3 an hour per client address and the suite signs up
+  // dozens of strangers, so each one arrives from its own made-up address.
+  const octet = () => 1 + Math.floor(Math.random() * 253);
+  await page.context().setExtraHTTPHeaders({ "x-forwarded-for": `10.${octet()}.${octet()}.${octet()}` });
   await page.goto("/signup");
   await page.getByLabel("Name").fill("Riley Example");
   await page.getByLabel("Email").fill(email);
@@ -80,7 +84,7 @@ export async function completeOnboarding(page: Page): Promise<void> {
 // Puts a resume on the profile through Settings, the way a person would.
 export async function giveResume(page: Page, resume: string): Promise<void> {
   await page.goto("/settings");
-  await page.getByLabel("Resume").fill(resume);
+  await page.getByLabel("Resume", { exact: true }).fill(resume);
   await page.getByRole("button", { name: "Save profile" }).click();
   await expect(page.getByText("Profile saved.").first()).toBeVisible();
 }

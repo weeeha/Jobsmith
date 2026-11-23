@@ -43,7 +43,7 @@ for (const fixture of FIXTURES) {
     await saveAndLand(page);
 
     await page.goto("/settings");
-    await expect(page.getByLabel("Resume")).toHaveValue(/Riley Example/);
+    await expect(page.getByLabel("Resume", { exact: true })).toHaveValue(/Riley Example/);
     // Saving cleared this account's draft text.
     const rows = await query<{ n: string }>(
       `select count(*) as n from generation g join "user" u on u.id = g.user_id
@@ -75,7 +75,7 @@ test("when the model fails the page says so and the parsed text still saves", as
   await page.getByRole("button", { name: "Continue" }).click();
   await expect(page).toHaveURL(/\/welcome\?draft=/);
   await expect(page.getByText(/could not clean the text up/)).toBeVisible();
-  await expect(page.getByLabel("Resume")).toHaveValue(/Riley Example/);
+  await expect(page.getByLabel("Resume", { exact: true })).toHaveValue(/Riley Example/);
   await saveAndLand(page);
 });
 

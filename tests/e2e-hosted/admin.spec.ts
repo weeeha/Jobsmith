@@ -12,6 +12,10 @@ test("the owner sees sign-ups and credits, comps and suspends a stranger, and a 
   await signOut(page);
 
   await signIn(page, OWNER_EMAIL, OWNER_PASSWORD);
+  await expect(page).not.toHaveURL(/\/login/);
+  // The owner made through /setup has not seen the welcome page yet.
+  if (page.url().endsWith("/welcome")) await page.getByRole("button", { name: "Skip for now" }).click();
+  await expect(page).toHaveURL(/\/board$/);
   await page.goto("/admin");
   await expect(page.getByRole("heading", { name: "Admin" })).toBeVisible();
   await expect(page.getByText(/Credits spent today/)).toBeVisible();
@@ -20,6 +24,7 @@ test("the owner sees sign-ups and credits, comps and suspends a stranger, and a 
   await page.goto(`/admin/users?q=${encodeURIComponent(stranger)}`);
   await scanForViolations(page, "admin users", testInfo);
   await page.getByRole("link", { name: stranger }).click();
+  await expect(page).toHaveURL(/\/admin\/users\/[^?]+$/);
   await scanForViolations(page, "admin user detail", testInfo);
   // No resume text on the page.
   const body = await page.locator("body").innerText();
@@ -34,8 +39,9 @@ test("the owner sees sign-ups and credits, comps and suspends a stranger, and a 
   await expect(page.getByText("Suspended.")).toBeVisible();
 
   // The stranger now meets the suspended message, and can still read and export.
-  const other = await browser.newPage();
+  const other = await (await browser.newContext()).newPage();
   await signIn(other, stranger, "an equally long passphrase");
+  await expect(other).not.toHaveURL(/\/login/);
   await other.goto("/board");
   await other.goto("/settings");
   await expect(other.getByRole("link", { name: "Export my data" })).toBeVisible();

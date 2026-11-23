@@ -19,7 +19,7 @@ async function buyStandard(page: Page): Promise<void> {
   await page.goto("/pricing");
   await page.getByRole("button", { name: "Choose Standard" }).click();
   await expect(page).toHaveURL(/\/dev\/billing\/checkout\?session=cs_fake_/);
-  await page.getByRole("button", { name: "Pay" }).click();
+  await page.getByRole("button", { name: "Pay", exact: true }).click();
   await expect(page).toHaveURL(/\/settings\/plan\?checkout=done$/);
 }
 
@@ -37,7 +37,7 @@ test("a trial user buys Standard and gets 600 credits", async ({ page }, testInf
   await page.goto("/settings");
   await expect(page.getByText("600 of 600 left")).toBeVisible();
   await openMenu(page);
-  await expect(page.getByText("600 credits")).toBeVisible();
+  await expect(page.getByText("600 credits", { exact: true })).toBeVisible();
 });
 
 test("an upgrade grants 1,200 at once and a renewal restores the plan's credits", async ({ page }, testInfo) => {
@@ -77,6 +77,8 @@ test("a failed renewal shows grace, metered work continues, then the plan drops 
   await page.goto("/settings");
   await expect(page.getByText("Free", { exact: true }).first()).toBeVisible();
   await expect(banner).toHaveCount(0);
+  // Bonus credits stay on Free by design, so spend them to meet the paywall.
+  await spendDownTo(email, 0);
   await page.goto(`${job}?tab=documents`);
   await page.getByRole("button", { name: "Write CV" }).click();
   await expect(page.getByText("Out of credits").first()).toBeVisible();
@@ -130,7 +132,7 @@ test("deleting a paid account cancels the subscription and removes the customer"
   await page.goto("/settings");
   await page.getByRole("button", { name: "Delete account" }).click();
   await expect(page.getByText("Your subscription ends now, with no refund for the rest of the period.")).toBeVisible();
-  await page.getByLabel("Current password").fill(STRANGER_PASSWORD);
+  await page.getByRole("dialog").getByLabel("Current password").fill(STRANGER_PASSWORD);
   await page.getByRole("button", { name: "Continue" }).click();
   await expect(page.getByText(/We sent a confirmation link/)).toBeVisible();
   await page.goto(latestLink(OUTBOX, email, "delete_confirm"));
@@ -148,10 +150,10 @@ test("deleting a paid account cancels the subscription and removes the customer"
 
 test("axe finds nothing on the billing pages, light and dark, and the keyboard reaches Pay", async ({ page, browser }, testInfo) => {
   // Signed out.
-  const bare = await browser.newPage({ baseURL: testInfo.project.use.baseURL });
+  const bare = await (await browser.newContext({ baseURL: testInfo.project.use.baseURL })).newPage();
   await bare.goto("/pricing");
   await scanForViolations(bare, "pricing signed out", testInfo);
-  await bare.close();
+  await bare.context().close();
 
   await account(page, testInfo, "axe");
   await page.goto("/pricing");
@@ -165,7 +167,7 @@ test("axe finds nothing on the billing pages, light and dark, and the keyboard r
   await page.keyboard.press("Enter");
   await expect(page).toHaveURL(/\/dev\/billing\/checkout\?session=/);
   await scanForViolations(page, "fake checkout", testInfo);
-  const pay = page.getByRole("button", { name: "Pay" });
+  const pay = page.getByRole("button", { name: "Pay", exact: true });
   for (let i = 0; i < 10 && !(await pay.evaluate((el) => el === document.activeElement)); i += 1) await page.keyboard.press("Tab");
   await expect(pay).toBeFocused();
   await page.keyboard.press("Enter");

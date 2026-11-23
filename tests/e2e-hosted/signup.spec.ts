@@ -44,7 +44,7 @@ test("a stranger signs up, verifies from the email, resets the password and dele
   // Delete the account: password, then the emailed link, then one click.
   await page.goto("/settings");
   await page.getByRole("button", { name: "Delete account" }).click();
-  await page.getByLabel("Current password").fill(NEW_PASSWORD);
+  await page.getByRole("dialog").getByLabel("Current password").fill(NEW_PASSWORD);
   await page.getByRole("button", { name: "Continue" }).click();
   await expect(page.getByText(/We sent a confirmation link/)).toBeVisible();
   await page.goto(latestLink(OUTBOX, email, "delete_confirm"));

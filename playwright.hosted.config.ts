@@ -48,7 +48,7 @@ const serverEnv = {
 };
 
 const envPrefix = Object.entries(serverEnv)
-  .map(([key, value]) => `${key}=${value}`)
+  .map(([key, value]) => `${key}='${value}'`)
   .join(" ");
 
 export default defineConfig({

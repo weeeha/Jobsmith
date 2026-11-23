@@ -12,6 +12,6 @@ test("on a phone the Write dialog and the pending row fit without sideways scrol
   const overflow = () => page.evaluate(() => document.documentElement.scrollWidth > document.documentElement.clientWidth);
   expect(await overflow()).toBe(false);
   await page.getByRole("button", { name: "Start writing" }).click();
-  await expect(page.getByText(/Writing your CV/)).toBeVisible();
+  await expect(page.getByText(/Writing your CV/).first()).toBeVisible();
   expect(await overflow()).toBe(false);
 });

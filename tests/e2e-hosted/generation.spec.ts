@@ -16,7 +16,7 @@ test("a fit brief is written from the Research tab", async ({ page }, testInfo) 
   await page.goto(`${job}?tab=research`);
   await page.getByRole("button", { name: "Write fit brief" }).click();
   await page.getByRole("button", { name: "Start writing" }).click();
-  await expect(page.getByText(/Writing your fit brief/)).toBeVisible();
+  await expect(page.getByText(/Writing your fit brief/).first()).toBeVisible();
   for (const heading of ["What they need", "Where you match", "Gaps and how to address them", "Angle for the application", "Questions to ask them"]) {
     await expect(page.getByRole("heading", { name: heading })).toBeVisible({ timeout: 30_000 });
   }
@@ -31,8 +31,8 @@ test("a CV is written, edited, regenerated, and the edit stays in the list", asy
   await expect(page.getByRole("listitem").filter({ hasText: "Version 1" })).toContainText("Generated", { timeout: 30_000 });
 
   // Edit it in the app, then write again.
-  await page.getByRole("button", { name: /^Edit / }).click();
-  await page.getByLabel("Markdown").fill("# My own edit\n\nHand-written.");
+  await page.locator("[data-document-edit]").click();
+  await page.getByLabel("Markdown", { exact: true }).fill("# My own edit\n\nHand-written.");
   await page.getByRole("button", { name: "Save", exact: true }).click();
   // A different resume line, so the new CV is not identical to the first.
   await giveResume(page, northwindResume().replace("Senior Product Designer, Northwind Traders", "Lead Designer, Lumen Freight"));
@@ -40,8 +40,8 @@ test("a CV is written, edited, regenerated, and the edit stays in the list", asy
   await page.getByRole("button", { name: "Write CV" }).click();
   await expect(page.getByText("This adds version 2. Your edits to version 1 stay in the list.")).toBeVisible();
   await page.getByRole("button", { name: "Start writing" }).click();
-  await expect(page.getByText("Generated after you edited version 1.")).toBeVisible({ timeout: 30_000 });
-  await expect(page.getByRole("link", { name: "Version 1" })).toBeVisible();
+  await expect(page.getByText("Generated after you edited version 1.").first()).toBeVisible({ timeout: 30_000 });
+  await expect(page.getByRole("link", { name: "Version 1", exact: true })).toBeVisible();
 });
 
 test("a long cover letter shows its warning, and a double click makes one run", async ({ page }, testInfo) => {
@@ -63,7 +63,7 @@ test("a failed run shows its reason and Try again starts a new run", async ({ pa
   // The posting still holds the failing line, so a second run fails the same way:
   // what this proves is that Try again starts a run and the row comes back.
   await page.getByRole("button", { name: "Try again" }).click();
-  await expect(page.getByText(/Writing your CV/)).toBeVisible();
+  await expect(page.getByText(/Writing your CV/).first()).toBeVisible();
   await expect(page.getByText(/The model took too long to answer/)).toBeVisible({ timeout: 30_000 });
 });
 
@@ -73,7 +73,7 @@ test("the Prep tab writes a question bank for an interview stage", async ({ page
   const write = page.getByRole("button", { name: /^Write question bank for / }).first();
   await write.click();
   await page.getByRole("button", { name: "Start writing" }).click();
-  await expect(page.getByText(/Writing your question bank/)).toBeVisible();
+  await expect(page.getByText(/Writing your question bank/).first()).toBeVisible();
   await expect(page.getByText(/Tell me about a project/).first()).toBeVisible({ timeout: 60_000 });
 });
 

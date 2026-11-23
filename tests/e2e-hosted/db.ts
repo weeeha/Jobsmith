@@ -2,7 +2,7 @@ import { query } from "./hosted-account";
 
 /**
  * Spends a stranger's credits down to `credits` the way the ledger records it:
- * one debit row for the difference, the account's allowance and the row's
+ * one debit row for the difference dated two days back (so the daily cap does not see it), the account's allowance and the row's
  * balance_after adjusted together, so the ledger still sums to the balance.
  * Takes the allowance first, then bonus, like the real writer.
  */
@@ -22,16 +22,16 @@ export async function spendDownTo(email: string, credits: number): Promise<void>
   if (fromAllowance > 0) {
     running -= fromAllowance;
     await query(
-      `INSERT INTO credit_ledger (user_id, kind, bucket, delta, task, reservation_id, period_id, balance_after, actor)
-       VALUES ($1, 'debit', 'allowance', $2, 'score_fit', $3, $4, $5, 'system')`,
+      `INSERT INTO credit_ledger (user_id, kind, bucket, delta, task, reservation_id, period_id, balance_after, actor, created_at)
+       VALUES ($1, 'debit', 'allowance', $2, 'score_fit', $3, $4, $5, 'system', now() - interval '2 days')`,
       [account.user_id, -fromAllowance, reservation, account.period_id, running],
     );
   }
   if (fromBonus > 0) {
     running -= fromBonus;
     await query(
-      `INSERT INTO credit_ledger (user_id, kind, bucket, delta, task, reservation_id, period_id, balance_after, actor)
-       VALUES ($1, 'debit', 'bonus', $2, 'score_fit', $3, $4, $5, 'system')`,
+      `INSERT INTO credit_ledger (user_id, kind, bucket, delta, task, reservation_id, period_id, balance_after, actor, created_at)
+       VALUES ($1, 'debit', 'bonus', $2, 'score_fit', $3, $4, $5, 'system', now() - interval '2 days')`,
       [account.user_id, -fromBonus, reservation, account.period_id, running],
     );
   }
