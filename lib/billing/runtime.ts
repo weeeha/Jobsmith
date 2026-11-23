@@ -1,3 +1,5 @@
+import fs from "node:fs";
+import path from "node:path";
 import { getDb } from "@/lib/db/client";
 import { scoped } from "@/lib/db/scoped";
 import { env } from "@/lib/env";
@@ -33,6 +35,8 @@ export async function readPlanForUser(userId: string): Promise<{ plan: PlanName;
   return { plan: effectivePlan(sub, new Date()), status: sub?.status ?? "none" };
 }
 
+export const WEBHOOK_LOG = "webhook-log.jsonl";
+
 // The development checkout exists only on the fake driver and only where fake
 // drivers are allowed (never a production deployment).
 export function fakeCheckoutDeps(): FakeCheckoutDeps | null {
@@ -43,8 +47,12 @@ export function fakeCheckoutDeps(): FakeCheckoutDeps | null {
     webhookSecret: config.webhookSecret,
     now: () => new Date(),
     // In process, through the same handler the route calls.
-    post: async (body, headers) =>
-      (await runWebhook(new Request(appLink("/api/billing/webhook"), { method: "POST", body, headers }))).status,
+    post: async (body, headers) => {
+      // The fake provider keeps what it sent, so a test can replay every delivery.
+      fs.mkdirSync(config.dir, { recursive: true });
+      fs.appendFileSync(path.join(config.dir, WEBHOOK_LOG), `${body}\n`);
+      return (await runWebhook(new Request(appLink("/api/billing/webhook"), { method: "POST", body, headers }))).status;
+    },
   };
 }
 

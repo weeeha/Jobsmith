@@ -64,3 +64,6 @@ THIRD_PARTY_LICENSES.txt
 
 # Self-host backups
 deploy/backups/
+
+# Files the fake drivers write while the hosted suite runs.
+/.jobsmith/

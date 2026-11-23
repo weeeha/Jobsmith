@@ -25,6 +25,7 @@ async function globalSetup() {
   }
 
   await rm(".jobsmith/e2e-outbox", { recursive: true, force: true });
+  await rm(".jobsmith/e2e-billing", { recursive: true, force: true });
   await rm(".data/e2e-hosted-storage", { recursive: true, force: true });
   execSync("pnpm reset-db", {
     stdio: "inherit",

@@ -448,6 +448,17 @@ Setting `HOSTED=true` turns one copy of Jobsmith into a public service: sign-up 
 - **Onboarding.** A new hosted account is sent to `/welcome` after it verifies its address. It takes a PDF (up to 10 pages), a DOCX, a markdown or a text file of up to 5 MB, or pasted text of up to 60,000 characters, reads the text in memory, and shows a cleaned-up version with a suggested headline and job titles to check before anything is saved. The original file is never stored, and the reviewed draft is deleted on save, on discard or after 24 hours. A scanned PDF, an encrypted one or a macro-enabled document is refused with a message that points to the paste box. With no model configured, or when the model fails, the text read from the file is shown as it is and the headline and preferences are typed by hand. "Skip for now" works at every step. A self-hosted copy is never sent there; it reaches the page from "Fill my profile from a resume" in Settings.
 - **Tests.** `pnpm test:e2e:hosted` starts its own server (port 3100, database `jobsmith_hosted`, both overridable with `HOSTED_E2E_PORT` and `HOSTED_E2E_DATABASE`) and runs on fake drivers.
 
+### Stripe test mode
+
+Nothing in the repository holds a key. To try billing against Stripe with no real money:
+
+1. Create a Stripe account and stay in test mode. Make two Products with a monthly Price each (Standard and Plus) and note the two Price ids.
+2. Set up the Customer Portal as `docs/billing-notes.md` says (card, invoices, plan change with a downgrade at period end, cancel).
+3. Install the Stripe CLI, sign in, and run `stripe listen --forward-to http://localhost:3000/api/billing/webhook`. It prints a signing secret for the forwarder.
+4. Set `BILLING_PROVIDER=stripe`, `STRIPE_SECRET_KEY` (a test key), `STRIPE_WEBHOOK_SECRET` (the forwarder's secret), `STRIPE_PRICE_STANDARD` and `STRIPE_PRICE_PLUS` in your environment, not in a committed file, and start the app with `HOSTED=true`.
+5. Buy Standard on `/pricing` with Stripe's test card, upgrade and cancel from Manage billing, and trigger the rest with `stripe trigger invoice.payment_failed`.
+6. Run the live checks: `JOBSMITH_LIVE_STRIPE=1 pnpm vitest run tests/live` (the second file also needs `DATABASE_URL` of the running app).
+
 ### Credits and plans
 
 A hosted account runs on credits. Every model call and every in-app audio batch costs some: reading a posting or scoring a fit is 1, a fit brief 4, a cover letter 3, a CV 6, a question bank 12, reading a resume 3, and voice audio 3 per 1,000 characters. A 14-day trial starts when the address is verified and holds 100 credits; the Free plan holds none. The plans, their prices, their monthly credits and daily limits, and what each task costs are placeholders the operator edits in `lib/billing/plans.ts` and `lib/credits/costs.ts` (nothing else repeats a number). One credit is about one US cent of provider cost. A global daily cap (`CREDITS_GLOBAL_DAILY_CAP`, 20,000 by default) stops spending for everyone until 00:00 UTC and mails the admin addresses at 80 percent.

@@ -271,3 +271,8 @@ Other dependencies: `@dnd-kit/core` `6.3.1` (not a registry item; the board's dr
 
 - `components/auth/auth-shell.tsx`: hand-written, not the registry's `auth-shell` item. The item could not be fetched without network access when this was built, so the signed-out frame (centered card, one real `h1`, the AGPL source link) is app code under `pnpm check:tokens`. Swap it for `shadcn add https://super-ai-components.vercel.app/r/auth-shell.json` when the registry is reachable, and move the file to `components/super-ai/`.
 - The sign-up terms checkbox is a native `input type="checkbox"` with `accent-primary`: `base-nova` has no checkbox primitive installed and none is needed for one box.
+
+## Billing pieces (Milestone 15)
+
+Written by hand on the base-nova primitives, because the registry could not be fetched: `components/billing/plan-cards.tsx` (the four plan cards on `/pricing`, numbers read from `lib/billing/plans.ts`), `billing-buttons.tsx` (Upgrade and Manage billing), `return-poller.tsx` (the status line on `/settings/plan?checkout=done`) and `payment-banner.tsx` (the grace-period banner above the page content). They use `Card`, `Button` and semantic token classes only, and `LocalTime` for dates. Stripe's Checkout and Customer Portal are Stripe's own pages, reached by a plain navigation; no Stripe script loads on any page.
+
