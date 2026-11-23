@@ -144,6 +144,18 @@
     ]
   },
   {
+    "id": "hosted-posts",
+    "ships": "Hosted",
+    "path": "/api/billing/webhook",
+    "method": "POST",
+    "mechanism": "matcher",
+    "why": "the payment provider posts a signed body with no cookie",
+    "check": "path is outside the proxy matcher, so the proxy never runs",
+    "existsAny": [
+      "app/api/billing/webhook/route.ts"
+    ]
+  },
+  {
     "id": "feed-posts",
     "ships": "Feed",
     "path": "/api/telegram/webhook",

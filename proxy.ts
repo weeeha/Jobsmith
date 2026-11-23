@@ -59,6 +59,10 @@ export const config = {
   // api/jobs/tick is excluded too: the scheduler calls it with a bearer secret
   // and no cookie, and the route's own check is its only guard.
   //
+  // api/billing/webhook is excluded for the same reason as the bridge: the
+  // provider signs the exact raw body, which the proxy would buffer, and the
+  // provider sends no cookie. The handler's own signature check is its only guard.
+  //
   // manifest.webmanifest, sw.js, icons/ and offline are excluded for a
   // different reason: a browser fetches the manifest, the worker script and
   // the icons without the session cookie, and the worker's offline fallback
@@ -66,6 +70,6 @@ export const config = {
   // and offline. The `$` anchors keep near-miss paths such as /swx.js or
   // /offline-notes behind the proxy.
   matcher: [
-    "/((?!_next/static|_next/image|favicon.ico|api/bridge/|manifest\\.webmanifest$|sw\\.js$|icons/|icon\\.svg$|apple-icon\\.png$|offline$|api/health(?:/|$)|api/jobs/tick(?:/|$)).*)",
+    "/((?!_next/static|_next/image|favicon.ico|api/bridge/|manifest\\.webmanifest$|sw\\.js$|icons/|icon\\.svg$|apple-icon\\.png$|offline$|api/health(?:/|$)|api/jobs/tick(?:/|$)|api/billing/webhook(?:/|$)).*)",
   ],
 };

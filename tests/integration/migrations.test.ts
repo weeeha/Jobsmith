@@ -241,5 +241,19 @@ describe("migrations", () => {
       }
     });
   });
-});
 
+  describe("billing event migration", () => {
+    it("billing_event is unique on provider and event id and refuses an unknown outcome", async () => {
+      const { db, close } = await makeTestDb();
+      try {
+        const base = { provider: "fake", eventId: "evt_1", type: "invoice_paid", providerCreatedAt: new Date("2026-11-22T10:00:00Z"), outcome: "applied" as const };
+        await db.insert(schema.billingEvent).values(base);
+        await expect(db.insert(schema.billingEvent).values(base)).rejects.toThrow();
+        await db.insert(schema.billingEvent).values({ ...base, provider: "stripe" });
+        await expect(db.insert(schema.billingEvent).values({ ...base, eventId: "evt_2", outcome: "bogus" } as never)).rejects.toThrow();
+      } finally {
+        await close();
+      }
+    });
+  });
+});

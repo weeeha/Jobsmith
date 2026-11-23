@@ -53,4 +53,17 @@ describe("proxy matcher", () => {
     expect(matches("/api/jobs")).toBe(true);
     expect(matches("/board")).toBe(true);
   });
+
+  it("does not run the proxy for /api/billing/webhook, but still does for a near-miss and for pages", async () => {
+    (globalThis as { AsyncLocalStorage?: unknown }).AsyncLocalStorage ??= AsyncLocalStorage;
+    const { unstable_doesMiddlewareMatch } = await import("next/experimental/testing/server");
+    const { config } = await import("@/proxy");
+    const matches = (url: string) => unstable_doesMiddlewareMatch({ config, url });
+
+    expect(matches("/api/billing/webhook")).toBe(false);
+    expect(matches("/api/billing/webhook/")).toBe(false);
+    expect(matches("/api/billing/webhooks")).toBe(true);
+    expect(matches("/api/billing")).toBe(true);
+    expect(matches("/settings/plan")).toBe(true);
+  });
 });

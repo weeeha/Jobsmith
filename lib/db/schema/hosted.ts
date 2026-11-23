@@ -1,5 +1,5 @@
 import { sql } from "drizzle-orm";
-import { pgTable, text, timestamp, integer, jsonb, uuid, check, index, date } from "drizzle-orm/pg-core";
+import { pgTable, text, timestamp, integer, jsonb, uuid, check, index, date, unique } from "drizzle-orm/pg-core";
 import { user } from "./auth";
 
 export const DELETION_STATUSES = ["pending", "deleting", "verifying", "verified", "failed"] as const;
@@ -76,5 +76,31 @@ export const adminAction = pgTable(
       sql`${t.reason} in ('support', 'beta', 'refund', 'abuse', 'payment_dispute', 'other')`,
     ),
     check("admin_action_note_check", sql`${t.note} is null or char_length(${t.note}) <= 200`),
+  ],
+);
+
+export const BILLING_EVENT_OUTCOMES = ["applied", "ignored", "unknown_customer"] as const;
+export type BillingEventOutcome = (typeof BILLING_EVENT_OUTCOMES)[number];
+
+// Global table: one row per provider event the webhook has handled, so a replay
+// changes nothing. Only the type, ids and outcome are kept, never the payload.
+// user_id cascades so an account's rows go with it. lib/billing is its only
+// reader and writer.
+export const billingEvent = pgTable(
+  "billing_event",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    provider: text("provider").notNull(),
+    eventId: text("event_id").notNull(),
+    type: text("type").notNull(),
+    userId: text("user_id").references(() => user.id, { onDelete: "cascade" }),
+    providerCreatedAt: timestamp("provider_created_at", { withTimezone: true }).notNull(),
+    outcome: text("outcome", { enum: BILLING_EVENT_OUTCOMES }).notNull(),
+    processedAt: timestamp("processed_at", { withTimezone: true }).defaultNow().notNull(),
+  },
+  (t) => [
+    unique("billing_event_provider_event_unique").on(t.provider, t.eventId),
+    index("billing_event_processed_idx").on(t.processedAt),
+    check("billing_event_outcome_check", sql`${t.outcome} in ('applied', 'ignored', 'unknown_customer')`),
   ],
 );
