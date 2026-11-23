@@ -15,6 +15,8 @@ import { passesGate } from "@/lib/tts/gate";
 import { userPrefix } from "@/lib/storage/keys";
 import { prepareClip, type PreparedClip } from "./normalize";
 import type { AudioDeps } from "./deps";
+import { costOf } from "@/lib/credits/costs";
+import type { MeterError } from "@/lib/credits/meter";
 
 export type { Speaker } from "@/lib/prep/plan";
 export type { AudioDeps } from "./deps";
@@ -243,12 +245,19 @@ async function writeFailed(
   });
 }
 
-export async function generateMissing(
-  s: Scoped,
-  deps: AudioDeps,
-  input: { needs: SegmentNeed[]; limit: number; identity: TtsIdentity; voices: Voices },
-): Promise<{ generated: number; failed: number; paused: boolean }> {
-  const result = { generated: 0, failed: 0, paused: false };
+type BatchInput = { needs: SegmentNeed[]; limit: number; identity: TtsIdentity; voices: Voices };
+type BatchResult = { generated: number; failed: number; paused: boolean };
+
+export async function generateMissing(s: Scoped, deps: AudioDeps, input: BatchInput): Promise<BatchResult> {
+  const { chars: _chars, ...result } = await runBatch(s, deps, input);
+  void _chars;
+  return result;
+}
+
+// The batch itself. `chars` is the text of the clips that were stored: what the
+// batch used, which the metered wrapper keeps credits for.
+async function runBatch(s: Scoped, deps: AudioDeps, input: BatchInput): Promise<BatchResult & { chars: number }> {
+  const result = { generated: 0, failed: 0, paused: false, chars: 0 };
   if (!deps.tts) return result;
   const startedAt = deps.now().getTime();
   const existing = new Map((await s.ttsSegment.listByHashes(input.needs.map((n) => n.hash))).map((r) => [r.hash, r]));
@@ -291,6 +300,7 @@ export async function generateMissing(
     if (stored.ok) {
       log({ ...line, code: null, ms: elapsed(), bytes: synthesized.clip.bytes.length });
       result.generated += 1;
+      result.chars += need.text.length;
     } else if (stored.reason === "storage_error") {
       log({ ...line, code: "storage_error", ms: elapsed(), bytes: synthesized.clip.bytes.length });
       await writeFailed(s, { need, voice, identity: input.identity, code: "storage_error", attempts: synthesized.attempts, existing: row });
@@ -305,6 +315,52 @@ export async function generateMissing(
     }
   }
   return result;
+}
+
+export type MeteredBatch = BatchResult & {
+  chars: number;
+  // Why nothing was synthesized, when the meter said no: the player then falls back to browser voices.
+  refused: MeterError | null;
+  credits: number;
+};
+
+/**
+ * generateMissing paid for in credits: reserves the cost of the characters it is
+ * about to speak, runs, and gives back the part that was not spoken (a failed or
+ * skipped clip), bonus credits first. Settling sits in a finally, so a thrown
+ * error still returns the unused part. A deps with no meter is free. The spoken
+ * text is never logged.
+ */
+export async function generateMissingMetered(
+  s: Scoped,
+  deps: AudioDeps,
+  input: BatchInput,
+): Promise<MeteredBatch> {
+  if (!deps.tts || !deps.meter) return { ...(await runBatch(s, deps, input)), refused: null, credits: 0 };
+  const planned = input.needs.slice(0, input.limit);
+  const plannedChars = planned.reduce((n, need) => n + need.text.length, 0);
+  if (plannedChars === 0) return { ...(await runBatch(s, deps, input)), refused: null, credits: 0 };
+
+  const reserved = await deps.meter.reserve(s.db, { userId: s.userId, task: "tts", units: plannedChars, now: deps.now() });
+  if (!reserved.ok) return { generated: 0, failed: 0, paused: false, chars: 0, refused: reserved.code, credits: 0 };
+
+  let spoken = 0;
+  try {
+    const result = await runBatch(s, deps, input);
+    spoken = result.chars;
+    return { ...result, refused: null, credits: costOf("tts", spoken) };
+  } finally {
+    try {
+      await deps.meter.refund(s.db, {
+        userId: s.userId,
+        ref: { reservationId: reserved.data.reservationId },
+        keepCredits: costOf("tts", spoken),
+        now: deps.now(),
+      });
+    } catch (error) {
+      console.error("[credits]", JSON.stringify({ event: "refund_failed", error: error instanceof Error ? error.constructor.name : "UnknownError" }));
+    }
+  }
 }
 
 const UPLOAD_TYPES: Record<string, "mp3" | "wav" | "ogg"> = { "audio/mpeg": "mp3", "audio/wav": "wav", "audio/ogg": "ogg" };

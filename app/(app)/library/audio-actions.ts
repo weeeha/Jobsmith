@@ -3,7 +3,7 @@
 import { z } from "zod";
 
 import { audioDeps } from "@/lib/audio/deps";
-import { generateMissing, lookupSegments, planSegments, segmentHash } from "@/lib/audio/segments";
+import { generateMissingMetered, lookupSegments, planSegments, segmentHash } from "@/lib/audio/segments";
 import { requireUser } from "@/lib/auth/session";
 import { scopedFor } from "@/lib/db/scoped";
 import { env } from "@/lib/env";
@@ -46,7 +46,7 @@ export async function ensureLibraryAudioAction(questionKeys: string[]): Promise<
 
   const sources = picked.map(({ key, item }, i) => itemPlanSource(item, i + 1, key));
   const before = await planSegments(s, { sources, identity: context.identity, voices: context.voices });
-  await generateMissing(s, deps, {
+  await generateMissingMetered(s, deps, {
     needs: before.missing,
     limit: SEGMENT_BATCH_LIMIT,
     identity: context.identity,
