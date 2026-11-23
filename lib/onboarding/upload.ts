@@ -10,6 +10,7 @@ import { MAX_RESUME_CHARS, MAX_UPLOAD_BYTES, type UploadCode } from "./values";
 import type { ResumeDraft } from "./draft-types";
 import type { Meter } from "@/lib/credits/meter";
 import { refundFor, reserveFor } from "@/lib/credits/metered";
+import { assertNotSuspended } from "@/lib/credits/suspension";
 
 /**
  * Reads the request body under a hard byte cap, like the bridge's reader but for
@@ -64,11 +65,11 @@ export type UploadDeps = {
 
 export type UploadOutcome =
   | { status: 200; body: { ok: true; generationId: string } }
-  | { status: 400 | 401 | 403 | 413 | 422; body: { ok: false; code: UploadCode | "bad_request" | "unauthorized" | "forbidden"; message: string } };
+  | { status: 400 | 401 | 403 | 413 | 422; body: { ok: false; code: UploadCode | "bad_request" | "unauthorized" | "forbidden" | "suspended"; message: string } };
 
 function refused(
   status: 400 | 401 | 403 | 413 | 422,
-  code: UploadCode | "bad_request" | "unauthorized" | "forbidden",
+  code: UploadCode | "bad_request" | "unauthorized" | "forbidden" | "suspended",
   message: string,
 ): UploadOutcome {
   return { status, body: { ok: false, code, message } };
@@ -150,6 +151,8 @@ export async function handleResumeUpload(request: Request, deps: UploadDeps): Pr
 
   const s = deps.scope(deps.user.id);
   const now = deps.now();
+  // A suspended account's upload is refused; nothing was written yet.
+  if (!(await assertNotSuspended(s)).ok) return finish(refused(403, "suspended", "This account is suspended. Writes are paused."));
   const hash = await sha256Hex(extracted);
   const metering = { meter: deps.meter, db: s.db };
   // The model call is paid for before it runs. A refusal (no credits, a limit)

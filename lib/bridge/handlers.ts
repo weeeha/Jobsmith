@@ -162,6 +162,7 @@ export async function handlePushArtifacts(deps: BridgeDeps, request: Request, sl
         return bridgeError("not_found", requestId, { slug });
       }
       if (outcome.code === "quota_storage") return bridgeError("quota_storage", requestId);
+      if (outcome.code === "suspended") return bridgeError("suspended", requestId);
       return bridgeError("invalid_payload", requestId, { text: outcome.message });
     }
     const { results } = outcome.data;

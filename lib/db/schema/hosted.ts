@@ -1,5 +1,6 @@
 import { sql } from "drizzle-orm";
 import { pgTable, text, timestamp, integer, jsonb, uuid, check, index, date } from "drizzle-orm/pg-core";
+import { user } from "./auth";
 
 export const DELETION_STATUSES = ["pending", "deleting", "verifying", "verified", "failed"] as const;
 export type DeletionStatus = (typeof DELETION_STATUSES)[number];
@@ -41,3 +42,39 @@ export const usageDay = pgTable("usage_day", {
   credits: integer("credits").notNull().default(0),
   alertedAt: timestamp("alerted_at", { withTimezone: true }),
 });
+
+export const ADMIN_ACTIONS = ["comp", "suspend", "unsuspend"] as const;
+export const ADMIN_REASONS = ["support", "beta", "refund", "abuse", "payment_dispute", "other"] as const;
+export type AdminReason = (typeof ADMIN_REASONS)[number];
+export const ADMIN_NOTE_MAX = 200;
+
+// Global table: one row per owner action on an account. The admin keeps their
+// own history when an account goes (admin_user_id is set null), and an account
+// takes its rows with it (target_user_id cascades). lib/admin is its only
+// reader and writer. The column is target_user_id, not user_id, on purpose: it
+// is the subject of the action, and the deletion verifier's catalog check for
+// user_id columns must not see this table as owned data.
+export const adminAction = pgTable(
+  "admin_action",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    adminUserId: text("admin_user_id").references(() => user.id, { onDelete: "set null" }),
+    targetUserId: text("target_user_id")
+      .notNull()
+      .references(() => user.id, { onDelete: "cascade" }),
+    action: text("action", { enum: ADMIN_ACTIONS }).notNull(),
+    amount: integer("amount"),
+    reason: text("reason", { enum: ADMIN_REASONS }).notNull(),
+    note: text("note"),
+    createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
+  },
+  (t) => [
+    index("admin_action_target_idx").on(t.targetUserId, t.createdAt),
+    check("admin_action_action_check", sql`${t.action} in ('comp', 'suspend', 'unsuspend')`),
+    check(
+      "admin_action_reason_check",
+      sql`${t.reason} in ('support', 'beta', 'refund', 'abuse', 'payment_dispute', 'other')`,
+    ),
+    check("admin_action_note_check", sql`${t.note} is null or char_length(${t.note}) <= 200`),
+  ],
+);

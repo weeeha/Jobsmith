@@ -40,21 +40,26 @@ export function AppShell({
   userHash,
   onSignOut,
   balance,
+  isAdmin,
   children,
 }: {
   email: string;
   /** The credit balance line for the account menu; null or absent when credits are off. */
   balance?: { text: string; tone: "normal" | "warning" } | null;
+  /** Shows the Admin entry; only the owner's verified address gets it. */
+  isAdmin?: boolean;
   /** The signed-in user's storage hash: what sign-out clears from this device. */
   userHash: string;
   onSignOut: () => void | Promise<void>;
   children: React.ReactNode;
 }) {
   const pathname = usePathname();
-  const activeId = NAV_ITEMS.find((item) => item.href === pathname)?.id;
+  const navItems = isAdmin ? [...NAV_ITEMS, { id: "admin", label: "Admin", href: "/admin" }] : NAV_ITEMS;
+  const activeId = navItems.find((item) => pathname === item.href || (item.href !== "/" && pathname.startsWith(`${item.href}/`)))?.id;
+  const moreItems = isAdmin ? [...MORE_ITEMS, { id: "admin", label: "Admin", href: "/admin" }] : MORE_ITEMS;
   const { theme, setTheme } = useTheme();
   const [moreOpen, setMoreOpen] = React.useState(false);
-  const isMoreActive = MORE_ITEMS.some((item) => item.href === pathname);
+  const isMoreActive = moreItems.some((item) => item.href === pathname || (item.id === "admin" && pathname.startsWith("/admin")));
 
   // Saved jobs and queued marks leave this device before the session ends.
   // A failure to clear must never keep anyone signed in.
@@ -68,7 +73,7 @@ export function AppShell({
       <AppSidebar
         nav={
           <SidebarNav
-            sections={[{ label: "Jobsmith", items: NAV_ITEMS }]}
+            sections={[{ label: "Jobsmith", items: navItems }]}
             activeId={activeId}
           />
         }
@@ -140,7 +145,7 @@ export function AppShell({
             <SheetTitle>More</SheetTitle>
           </SheetHeader>
           <div className="flex flex-col gap-1 px-4 pb-4">
-            {MORE_ITEMS.map((item) => (
+            {moreItems.map((item) => (
               <Link
                 key={item.id}
                 href={item.href}

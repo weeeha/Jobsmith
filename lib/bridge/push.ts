@@ -5,6 +5,7 @@ import type { ArtifactWarning } from "@/lib/artifacts/values";
 import type { BridgeDeps } from "./auth";
 import type { WirePushResponse, WireStatus } from "./wire";
 import { checkStorageQuota } from "@/lib/quota/storage";
+import { assertNotSuspended } from "@/lib/credits/suspension";
 import { utf8Bytes } from "@/lib/artifacts/normalize";
 
 export type PushInput = { opportunity: OpportunityRow; inputs: IncomingArtifact[]; dryRun: boolean; now: Date };
@@ -17,10 +18,12 @@ export async function applyPush(
   deps: BridgeDeps,
   s: Scoped,
   input: PushInput,
-): Promise<Result<{ results: WirePushResponse["results"]; warnings: ArtifactWarning[] }, "not_found" | "invalid" | "quota_storage">> {
+): Promise<Result<{ results: WirePushResponse["results"]; warnings: ArtifactWarning[] }, "not_found" | "invalid" | "quota_storage" | "suspended">> {
   const { opportunity, inputs, dryRun, now } = input;
   // A dry run writes nothing, so it adds no bytes. The check comes before any lock.
   if (!dryRun) {
+    const suspended = await assertNotSuspended(s);
+    if (!suspended.ok) return fail(suspended.code, suspended.message);
     const quota = await checkStorageQuota(s, { addBytes: inputs.reduce((n, i) => n + utf8Bytes(i.bodyMd), 0), now });
     if (!quota.ok) return fail(quota.code, quota.message);
   }

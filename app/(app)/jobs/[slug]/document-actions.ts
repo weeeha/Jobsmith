@@ -70,7 +70,7 @@ export async function pasteDocumentAction(
     return {
       ok: false,
       code: result.code,
-      message: result.code === "quota_storage" ? result.message : messageFor(result.code),
+      message: result.code === "quota_storage" || result.code === "suspended" ? result.message : messageFor(result.code),
     };
   }
   await revalidateDocuments(s, opportunityId, result.data.scope);

@@ -9,6 +9,7 @@ import { WelcomeRedirect } from "@/components/onboarding/welcome-redirect";
 import { TermsGate } from "@/components/legal/terms-gate";
 import { needsTerms, utcDay } from "@/lib/legal/gate";
 import { userHash } from "@/lib/storage/keys";
+import { adminOn, configuredAdminEmails, isAdminUser } from "@/lib/admin/require-admin";
 import { balanceTone, getBalance, totalCredits } from "@/lib/credits/balance";
 import { logout } from "./actions";
 import { acceptTermsAction } from "./legal-actions";
@@ -43,7 +44,10 @@ export default async function AppLayout({ children }: LayoutProps<"/">) {
   return (
     <LiveAnnouncerProvider>
       <OfflineProvider userHash={hash} buildId={process.env.NEXT_PUBLIC_BUILD_ID ?? "dev"}>
-        <AppShell email={user.email} userHash={hash} onSignOut={logout} balance={balance}>
+        <AppShell email={user.email} userHash={hash} onSignOut={logout}
+          balance={balance}
+          isAdmin={on.admin && adminOn() && isAdminUser(user, configuredAdminEmails())}
+        >
           {children}
         </AppShell>
         <Toaster />
