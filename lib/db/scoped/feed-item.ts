@@ -9,6 +9,31 @@ export type FeedItemFields = Omit<
   "id" | "userId" | "createdAt" | "updatedAt"
 >;
 
+export type FeedListRow = Pick<
+  FeedItemRow,
+  | "id"
+  | "sourceId"
+  | "companyId"
+  | "companyName"
+  | "roleTitle"
+  | "location"
+  | "workMode"
+  | "compMin"
+  | "compMax"
+  | "compCurrency"
+  | "postedAt"
+  | "firstSeenAt"
+  | "state"
+  | "changedAt"
+  | "fitScore"
+  | "fitStatus"
+  | "attribution"
+  | "duplicateOfId"
+  | "opportunityId"
+  | "url"
+  | "goneAt"
+> & { sourceKind: string; sourceLabel: string | null; sourceUrl: string | null; snoozedUntil: Date | null };
+
 export type FeedItemApplyRow = Pick<
   FeedItemRow,
   | "id"
@@ -260,6 +285,41 @@ export function feedItemQueries(db: Db, userId: string) {
         .update(table)
         .set({ filterPass: pass, filterFailed: failed, updatedAt: new Date() })
         .where(and(eq(table.userId, userId), eq(table.id, id)));
+    },
+    // The light rows a Feed view reads: no posting text, no fit document, plus the source's own
+    // columns for grouping and snooze. Duplicates are included; the loader folds them.
+    async listForFeed(states: readonly FeedItemRow["state"][]): Promise<FeedListRow[]> {
+      return db
+        .select({
+          id: table.id,
+          sourceId: table.sourceId,
+          companyId: table.companyId,
+          companyName: table.companyName,
+          roleTitle: table.roleTitle,
+          location: table.location,
+          workMode: table.workMode,
+          compMin: table.compMin,
+          compMax: table.compMax,
+          compCurrency: table.compCurrency,
+          postedAt: table.postedAt,
+          firstSeenAt: table.firstSeenAt,
+          state: table.state,
+          changedAt: table.changedAt,
+          fitScore: table.fitScore,
+          fitStatus: table.fitStatus,
+          attribution: table.attribution,
+          duplicateOfId: table.duplicateOfId,
+          opportunityId: table.opportunityId,
+          url: table.url,
+          goneAt: table.goneAt,
+          sourceKind: schema.feedSource.kind,
+          sourceLabel: schema.feedSource.label,
+          sourceUrl: schema.feedSource.url,
+          snoozedUntil: schema.feedSource.snoozedUntil,
+        })
+        .from(table)
+        .innerJoin(schema.feedSource, and(eq(schema.feedSource.userId, userId), eq(schema.feedSource.id, table.sourceId)))
+        .where(and(eq(table.userId, userId), inArray(table.state, [...states])));
     },
     async insert(values: FeedItemFields): Promise<FeedItemRow> {
       const fields = stripScopedKeys(values) as Record<string, unknown>;
