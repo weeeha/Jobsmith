@@ -7,6 +7,7 @@ import { loadHome } from "@/lib/attention/load";
 import { homeSubline } from "@/lib/attention/copy";
 import { AttentionList } from "@/components/home/attention-list";
 import { HomeSkeleton } from "@/components/home/home-skeleton";
+import { NewRolesCardView } from "@/components/home/new-roles-card";
 import { PipelineCard } from "@/components/home/pipeline-card";
 import { RecentPushes } from "@/components/home/recent-pushes";
 import { RefreshOnFocus } from "@/components/refresh-on-focus";
@@ -42,7 +43,7 @@ export default async function HomePage() {
 }
 
 async function HomeContent({ userId }: { userId: string }) {
-  const { items, columns, pushes } = await loadHome(scopedFor(userId), new Date());
+  const { items, columns, pushes, newRoles } = await loadHome(scopedFor(userId), new Date());
   const subline = homeSubline(items.length);
 
   return (
@@ -51,6 +52,7 @@ async function HomeContent({ userId }: { userId: string }) {
       <div className="mt-6 flex flex-col gap-6 lg:flex-row lg:items-start">
         <div className="min-w-0 flex-1">
           <AttentionList items={items} />
+          {newRoles ? <NewRolesCardView card={newRoles} /> : null}
         </div>
         <aside className="flex flex-col gap-6 lg:w-80 lg:shrink-0">
           <PipelineCard columns={columns} />

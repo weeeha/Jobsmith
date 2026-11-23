@@ -7,12 +7,13 @@ import type { MarkLevel } from "@/lib/prep/values";
 import { parsePreferences } from "@/lib/preferences/schema";
 import { DEFAULT_TIME_ZONE } from "@/lib/profile";
 import { isTimeZone } from "@/lib/time/zone";
+import { loadNewRoles, type NewRolesCard } from "./new-roles";
 import { attentionItems, INTERVIEW_RESEARCH_KINDS, type AttentionItem } from "./items";
 
 export const RECENT_PUSHES = 5;
 
 export type ColumnCount = { kind: StageKind; title: string; count: number };
-export type HomeData = { items: AttentionItem[]; columns: ColumnCount[]; pushes: RecentPush[]; timeZone: string };
+export type HomeData = { items: AttentionItem[]; columns: ColumnCount[]; pushes: RecentPush[]; timeZone: string; newRoles: NewRolesCard | null };
 
 // Solid over total, by the job's own rows: a mark on a question the job no
 // longer holds, or another job's mark on the same key, counts for nothing.
@@ -37,6 +38,7 @@ export async function loadHome(s: Scoped, now: Date): Promise<HomeData> {
   // they did it themselves. A fit brief alone never does.
   const researched = new Set([...researchDocs, ...acknowledged]);
   const preferences = parsePreferences(profile?.preferences);
+  const newRoles = await loadNewRoles(s, now, preferences);
   const timeZone = profile?.timezone && isTimeZone(profile.timezone) ? profile.timezone : DEFAULT_TIME_ZONE;
 
   const items = attentionItems({
@@ -70,5 +72,5 @@ export async function loadHome(s: Scoped, now: Date): Promise<HomeData> {
     count: board.filter((card) => card.stage.kind === kind).length,
   }));
 
-  return { items, columns, pushes, timeZone };
+  return { items, columns, pushes, timeZone, newRoles };
 }
