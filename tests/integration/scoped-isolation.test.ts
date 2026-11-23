@@ -631,6 +631,7 @@ const cases: Case[] = [
       expect(await b.generation.countRunning()).toBe(0);
       expect(await b.generation.listForOpportunity(ids.opportunityId, 10)).toEqual([]);
       expect(await b.generation.listRunningOlderThan(new Date(Date.now() + 86_400_000), 10)).toEqual([]);
+      expect(await b.generation.listAll()).toEqual([]);
       expect(await b.generation.settleIfRunning(row.id, { status: "done" })).toBeNull();
       const still = await a.generation.getById(row.id);
       expect(still?.status).toBe("running");

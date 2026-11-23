@@ -48,6 +48,13 @@ export function generationQueries(db: Db, userId: string) {
         .returning({ id: table.id });
       return rows.length > 0;
     },
+    async listAll(): Promise<GenerationRow[]> {
+      return db
+        .select()
+        .from(table)
+        .where(eq(table.userId, userId))
+        .orderBy(table.startedAt);
+    },
     // A run of the same request that is still going: the double click answer.
     async findRunningByHash(hash: string): Promise<GenerationRow | null> {
       const [row] = await db

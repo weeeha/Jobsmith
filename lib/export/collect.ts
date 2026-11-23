@@ -2,7 +2,7 @@ import type { Scoped } from "@/lib/db/scoped";
 import { parsePreferences } from "@/lib/preferences/schema";
 
 export const EXPORT_FORMAT = "jobsmith-export";
-export const EXPORT_VERSION = 2;
+export const EXPORT_VERSION = 3;
 
 export type ExportAccount = { email: string; name: string; createdAt: Date };
 
@@ -36,6 +36,9 @@ export async function collectExport(s: Scoped, account: ExportAccount, now: Date
     prepSessions,
     assets,
     ttsSegments,
+    subscription,
+    creditLedger,
+    generations,
   ] = await Promise.all([
       s.profile.get(),
       s.company.list(),
@@ -52,6 +55,9 @@ export async function collectExport(s: Scoped, account: ExportAccount, now: Date
       s.prepSession.listAll(),
       s.asset.listAll(),
       s.ttsSegment.listAll(),
+      s.subscription.get(),
+      s.creditLedger.listAll(),
+      s.generation.listAll(),
     ]);
 
   return {
@@ -85,6 +91,37 @@ export async function collectExport(s: Scoped, account: ExportAccount, now: Date
     // Metadata only: the table holds a storage key, a size and a hash, never the audio.
     assets: withoutUserId(assets),
     ttsSegments: withoutUserId(ttsSegments),
+    // The plan as it stands, without the payment provider's ids. Null on a copy
+    // that never made one (self-hosted, or an account from before credits).
+    subscription: subscription
+      ? {
+          plan: subscription.plan,
+          status: subscription.status,
+          trialEndsAt: subscription.trialEndsAt,
+          currentPeriodStart: subscription.currentPeriodStart,
+          currentPeriodEnd: subscription.currentPeriodEnd,
+          cancelAtPeriodEnd: subscription.cancelAtPeriodEnd,
+          graceEndsAt: subscription.graceEndsAt,
+        }
+      : null,
+    creditLedger: withoutUserId(creditLedger),
+    // Metadata of every model run: never the stored draft and never the inputs.
+    generations: generations.map((g) => ({
+      id: g.id,
+      task: g.task,
+      status: g.status,
+      credits: g.credits,
+      modelId: g.modelId,
+      inputTokens: g.inputTokens,
+      outputTokens: g.outputTokens,
+      ms: g.ms,
+      errorCode: g.errorCode,
+      warnings: g.warnings,
+      startedAt: g.startedAt,
+      finishedAt: g.finishedAt,
+      artifactKey: g.artifactKey,
+      retryOf: g.retryOf,
+    })),
     apiTokens: apiTokens.map((t) => ({
       name: t.name,
       prefix: t.prefix,

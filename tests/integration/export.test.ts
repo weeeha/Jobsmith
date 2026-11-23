@@ -1,3 +1,4 @@
+import { startTrial } from "@/lib/billing/state";
 import { getTableColumns } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
 import * as schema from "@/lib/db/schema";
@@ -91,8 +92,8 @@ describe("collectExport", () => {
         expect(JSON.stringify(rows)).not.toContain(alice.id);
         expect("userId" in rows[0]).toBe(false);
       }
-      // One above the value before the pack columns joined the profile (1).
-      expect(doc.version).toBe(1 + 1);
+      // One above the value before the credit tables joined the export (2).
+      expect(doc.version).toBe(2 + 1);
     } finally {
       await close();
     }
@@ -185,5 +186,53 @@ describe("collectExport", () => {
     } finally {
       await close();
     }
+  });
+
+  describe("subscription, ledger and generation metadata", () => {
+    it("holds the plan without provider ids, the ledger without a user id and runs without text", async () => {
+      const { db, close } = await makeTestDb();
+      try {
+        const user = await createTestUser(db, "export-credits@example.com");
+        const s = scoped(db, user.id);
+        await startTrial(db, user.id, new Date("2026-11-01T10:00:00Z"));
+        await s.subscription.update({ customerId: "cus_123", subscriptionId: "sub_456" });
+        await s.generation.insert({
+          task: "fit_brief",
+          status: "done",
+          credits: 4,
+          modelId: "fake-writer",
+          inputs: { note: "private note text" },
+          output: { text: "stored draft text" },
+          warnings: [{ code: "letter_too_long", detail: "x" }],
+        });
+        const doc = await collectExport(s, { email: "export-credits@example.com", name: "E", createdAt: new Date() }, new Date());
+        expect(doc.subscription).toMatchObject({ plan: "trial", status: "trialing", cancelAtPeriodEnd: false });
+        expect(Object.keys(doc.subscription!)).not.toContain("customerId");
+        expect(JSON.stringify(doc.subscription)).not.toMatch(/cus_123|sub_456/);
+        expect(doc.creditLedger).toHaveLength(1);
+        expect("userId" in doc.creditLedger[0]).toBe(false);
+        expect(doc.creditLedger[0]).toMatchObject({ kind: "grant", delta: 100, balanceAfter: 100 });
+        expect(doc.generations).toHaveLength(1);
+        expect(Object.keys(doc.generations[0])).not.toContain("output");
+        expect(Object.keys(doc.generations[0])).not.toContain("inputs");
+        expect(JSON.stringify(doc.generations)).not.toMatch(/private note text|stored draft text/);
+        expect(doc.generations[0]).toMatchObject({ task: "fit_brief", credits: 4, modelId: "fake-writer" });
+      } finally {
+        await close();
+      }
+    });
+
+    it("an account with none of them exports an empty subscription and empty lists", async () => {
+      const { db, close } = await makeTestDb();
+      try {
+        const user = await createTestUser(db, "export-none@example.com");
+        const doc = await collectExport(scoped(db, user.id), { email: "export-none@example.com", name: "E", createdAt: new Date() }, new Date());
+        expect(doc.subscription).toBeNull();
+        expect(doc.creditLedger).toEqual([]);
+        expect(doc.generations).toEqual([]);
+      } finally {
+        await close();
+      }
+    });
   });
 });

@@ -2,10 +2,13 @@ import type { Db } from "@/lib/db/client";
 import { logJobs } from "./log";
 import {
   clearExpiredResumeDrafts,
+  compareLedgers,
   deleteUnverifiedAccounts,
   purgeVerifiedDeletions,
   retryFailedDeletions,
   runPendingDeletions,
+  sendGlobalCapAlert,
+  settleStalledGenerations,
   type TickDeps,
 } from "./steps";
 
@@ -21,6 +24,9 @@ export const STEPS: { name: string; run: Step }[] = [
   { name: "retryFailedDeletions", run: retryFailedDeletions },
   { name: "purgeVerifiedDeletions", run: purgeVerifiedDeletions },
   { name: "clearExpiredResumeDrafts", run: clearExpiredResumeDrafts },
+  { name: "settleStalledGenerations", run: settleStalledGenerations },
+  { name: "compareLedgers", run: compareLedgers },
+  { name: "sendGlobalCapAlert", run: sendGlobalCapAlert },
 ];
 
 // One failing step does not stop the others: it logs and counts as 0.

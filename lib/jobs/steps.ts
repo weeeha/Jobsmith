@@ -5,8 +5,21 @@ import type { DeletionDeps } from "@/lib/account/ports";
 import type { Db } from "@/lib/db/client";
 import * as schema from "@/lib/db/schema";
 import { DRAFT_TTL_MS } from "@/lib/onboarding/draft";
+import { scoped } from "@/lib/db/scoped";
+import { settleStalled } from "@/lib/generate/run";
+import { STALE_RUN_MS } from "@/lib/generate/values";
+import { freeMeter, type Meter } from "@/lib/credits/meter";
+import { claimCapAlert, globalUsage } from "@/lib/credits/global-day";
+import { GLOBAL_ALERT_FRACTION } from "@/lib/credits/costs";
+import { utcDay } from "@/lib/credits/period";
+import type { EmailDriver } from "@/lib/email/driver";
+import { listRecentlyChangedAccounts, listStalledRunning } from "./cross-user";
 
-export type TickDeps = { deletion: DeletionDeps };
+export type TickDeps = {
+  deletion: DeletionDeps;
+  // The credit steps' own needs; without it they run on the free meter and send no mail.
+  credits?: { meter: Meter; email: EmailDriver | null; adminEmails: string[]; globalCap: number };
+};
 
 export const UNVERIFIED_DAYS = 7;
 export const RETRY_GAP_MS = 60 * 60 * 1000;
@@ -127,4 +140,70 @@ export async function clearExpiredResumeDrafts(
     )
     .returning({ id: schema.generation.id });
   return rows.length;
+}
+
+// A run that sat in `running` past the stale limit (its function instance was
+// lost) is failed as gen_stalled and refunded, through the same settle a page
+// load uses. Across accounts, bounded to 50 runs.
+export async function settleStalledGenerations(
+  db: Db,
+  deps: TickDeps,
+  now: Date,
+  limit = STEP_LIMIT,
+): Promise<number> {
+  const stalled = await listStalledRunning(db, new Date(now.getTime() - STALE_RUN_MS), limit);
+  const users = [...new Set(stalled.map((row) => row.userId))];
+  const meter = deps.credits?.meter ?? freeMeter;
+  let settled = 0;
+  for (const userId of users) {
+    settled += await settleStalled(
+      scoped(db, userId),
+      { ai: null, meter, now: () => now, modelWrite: undefined, gate: async () => ({ ok: true }) },
+      limit - settled,
+    );
+    if (settled >= limit) break;
+  }
+  return settled;
+}
+
+// The ledger is the record and the account is its sum. For the 50 accounts
+// touched most recently, a difference is logged by id and both numbers (never
+// text) and counted, so an edit by hand or a bug shows up within a tick.
+export async function compareLedgers(db: Db, deps: TickDeps, now: Date, limit = STEP_LIMIT): Promise<number> {
+  void deps;
+  void now;
+  let mismatches = 0;
+  for (const account of await listRecentlyChangedAccounts(db, limit)) {
+    const sums = await scoped(db, account.userId).creditLedger.sumDeltas();
+    if (sums.allowance !== account.allowance || sums.bonus !== account.bonus) {
+      mismatches += 1;
+      console.error(
+        "[credits]",
+        JSON.stringify({
+          event: "credits_mismatch",
+          userId: account.userId,
+          account: { allowance: account.allowance, bonus: account.bonus },
+          ledger: sums,
+        }),
+      );
+    }
+  }
+  return mismatches;
+}
+
+// One mail per admin per day, when the day's global spend reaches 80 percent of
+// the cap. claimCapAlert is true only for the first caller of the day.
+export async function sendGlobalCapAlert(db: Db, deps: TickDeps, now: Date): Promise<number> {
+  const credits = deps.credits;
+  if (!credits || !credits.email || credits.adminEmails.length === 0) return 0;
+  const day = utcDay(now);
+  const used = await globalUsage(db, day);
+  if (used < credits.globalCap * GLOBAL_ALERT_FRACTION) return 0;
+  if (!(await claimCapAlert(db, day))) return 0;
+  let sent = 0;
+  for (const to of credits.adminEmails) {
+    const result = await credits.email.send({ to, template: "global_cap_alert", data: { used, cap: credits.globalCap } });
+    if (result.ok) sent += 1;
+  }
+  return sent;
 }
