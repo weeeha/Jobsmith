@@ -1,5 +1,6 @@
 import type { Db } from "@/lib/db/client";
 import { logJobs } from "./log";
+import { feedTickStep } from "./feed";
 import {
   clearExpiredResumeDrafts,
   compareLedgers,
@@ -35,6 +36,8 @@ export const STEPS: { name: string; run: Step }[] = [
   { name: "endLapsedPlans", run: endLapsedPlans },
   { name: "sendTrialEnding", run: sendTrialEnding },
   { name: "purgeBillingEvents", run: purgeBillingEvents },
+  // Feed registers its scan last, after the Hosted steps, with what the tick has left (decision D28).
+  { name: "feedTickStep", run: feedTickStep },
 ];
 
 // One failing step does not stop the others: it logs and counts as 0.

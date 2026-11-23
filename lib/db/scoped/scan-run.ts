@@ -44,6 +44,15 @@ export function scanRunQueries(db: Db, userId: string) {
         .returning({ id: table.id });
       return deleted.length;
     },
+    // The newest start among this user's runs of the named triggers, over every source.
+    async latestStartedAtForUser(triggers: readonly ScanRunRow["trigger"][]): Promise<Date | null> {
+      if (triggers.length === 0) return null;
+      const [row] = await db
+        .select({ at: max(table.startedAt) })
+        .from(table)
+        .where(and(eq(table.userId, userId), inArray(table.trigger, [...triggers])));
+      return row?.at ?? null;
+    },
     async latestStartedAt(sourceId: string, triggers: readonly ScanRunRow["trigger"][]): Promise<Date | null> {
       if (triggers.length === 0) return null;
       const [row] = await db

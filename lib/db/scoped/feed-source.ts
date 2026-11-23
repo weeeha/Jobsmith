@@ -1,4 +1,4 @@
-import { and, asc, count, eq, isNull, lt, or } from "drizzle-orm";
+import { and, asc, count, eq, isNull, lt, ne, or } from "drizzle-orm";
 import * as schema from "../schema";
 import type { Db } from "../client";
 import { stripScopedKeys } from "./strip";
@@ -75,6 +75,25 @@ export function feedSourceQueries(db: Db, userId: string) {
     // The scan result columns, written in one update; the lease is left alone.
     async recordScan(id: string, fields: FeedSourceScanFields): Promise<FeedSourceRow | null> {
       return this.update(id, fields);
+    },
+    // True when an enabled, readable source of this user is more than `minutes` past its next scan
+    // (not snoozed, not unsupported): the Home fallback's trigger.
+    async overdueFor(now: Date, minutes: number): Promise<boolean> {
+      const cutoff = new Date(now.getTime() - minutes * 60_000);
+      const rows = await db
+        .select({ id: table.id })
+        .from(table)
+        .where(
+          and(
+            eq(table.userId, userId),
+            eq(table.enabled, true),
+            ne(table.health, "unsupported"),
+            or(isNull(table.snoozedUntil), lt(table.snoozedUntil, now)),
+            lt(table.nextScanAt, cutoff),
+          ),
+        )
+        .limit(1);
+      return rows.length > 0;
     },
     async delete(id: string): Promise<boolean> {
       const rows = await db.delete(table).where(mine(id)).returning({ id: table.id });

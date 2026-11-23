@@ -1,4 +1,5 @@
 import { Suspense } from "react";
+import { after } from "next/server";
 
 import { requireUser } from "@/lib/auth/session";
 import { scopedFor } from "@/lib/db/scoped";
@@ -9,9 +10,20 @@ import { HomeSkeleton } from "@/components/home/home-skeleton";
 import { PipelineCard } from "@/components/home/pipeline-card";
 import { RecentPushes } from "@/components/home/recent-pushes";
 import { RefreshOnFocus } from "@/components/refresh-on-focus";
+import { scanOnHome, shouldScanOnHome } from "@/lib/feed/home-fallback";
+
+// The Home fallback scan runs in after() for up to 20 seconds (docs on route segment config: maxDuration).
+export const maxDuration = 60;
 
 export default async function HomePage() {
   const user = await requireUser();
+
+  // Scans run on a schedule; Home only steps in when none has (a source over 90 minutes overdue).
+  // The check is one small query, the scan itself runs after the page is sent and is never awaited.
+  const now = new Date();
+  if (await shouldScanOnHome(scopedFor(user.id), now)) {
+    after(() => scanOnHome(user.id, now));
+  }
 
   return (
     <div className="p-6">
