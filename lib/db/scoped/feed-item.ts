@@ -1,4 +1,4 @@
-import { and, asc, count, eq, inArray, isNotNull, lt, ne, or } from "drizzle-orm";
+import { and, asc, count, desc, eq, inArray, isNotNull, isNull, lt, ne, or, sql } from "drizzle-orm";
 import * as schema from "../schema";
 import type { Db } from "../client";
 import { stripScopedKeys } from "./strip";
@@ -82,6 +82,25 @@ export function feedItemQueries(db: Db, userId: string) {
         .where(and(eq(table.sourceId, sourceId), eq(table.userId, userId), ne(table.state, "expired")))
         .returning({ id: table.id });
       return rows.length;
+    },
+    // New items that pass the filters and have no body yet, newest first: the detail-call queue.
+    async listDetailCandidates(sourceId: string, maxAttempts: number, limit: number): Promise<FeedItemRow[]> {
+      return db
+        .select()
+        .from(table)
+        .where(
+          and(
+            eq(table.sourceId, sourceId),
+            eq(table.userId, userId),
+            eq(table.state, "new"),
+            eq(table.filterPass, true),
+            isNull(table.bodyHash),
+            isNull(table.duplicateOfId),
+            lt(table.detailAttempts, maxAttempts),
+          ),
+        )
+        .orderBy(sql`${table.postedAt} desc nulls last`, desc(table.firstSeenAt), asc(table.id))
+        .limit(limit);
     },
     // Expired and dismissed items last seen before the cutoff: the retention pass deletes them.
     async listRetentionCandidates(cutoff: Date, limit: number): Promise<string[]> {

@@ -211,3 +211,10 @@ export async function applyDetail(
     ...(item.bodyHash !== null && item.bodyHash !== next ? { changedAt: ctx.now } : {}),
   });
 }
+
+// A detail call that failed: the item stops trying after FEED_LIMITS.detailAttempts.
+export async function recordDetailFailure(s: Scoped, itemId: string): Promise<void> {
+  const item = await s.feedItem.getById(itemId);
+  if (!item) return;
+  await s.feedItem.update(itemId, { detailAttempts: item.detailAttempts + 1 });
+}

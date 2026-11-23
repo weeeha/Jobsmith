@@ -9,6 +9,23 @@ export type FeedSourceFields = Omit<
   "id" | "userId" | "createdAt" | "updatedAt"
 >;
 
+export type FeedSourceScanFields = Partial<
+  Pick<
+    FeedSourceFields,
+    | "lastScanAt"
+    | "lastSuccessAt"
+    | "health"
+    | "errorCode"
+    | "consecutiveFailures"
+    | "etag"
+    | "lastModified"
+    | "robotsCheckedAt"
+    | "robotsAllowed"
+    | "listedCount"
+    | "nextScanAt"
+  >
+>;
+
 export function feedSourceQueries(db: Db, userId: string) {
   const table = schema.feedSource;
   const mine = (id: string) => and(eq(table.id, id), eq(table.userId, userId));
@@ -54,6 +71,10 @@ export function feedSourceQueries(db: Db, userId: string) {
         .where(mine(id))
         .returning();
       return row ?? null;
+    },
+    // The scan result columns, written in one update; the lease is left alone.
+    async recordScan(id: string, fields: FeedSourceScanFields): Promise<FeedSourceRow | null> {
+      return this.update(id, fields);
     },
     async delete(id: string): Promise<boolean> {
       const rows = await db.delete(table).where(mine(id)).returning({ id: table.id });

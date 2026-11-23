@@ -140,6 +140,7 @@ Base is `build/core-plus-compare` (`51a8e64`), then `build/selfhost-m35`, then `
 - Task 9: each retention query takes at most 500 rows, oldest first, so a backlog drains over several passes; the body-clearing query is separate from the delete (a body-clear never needs the item to be old).
 - Task 10: `readerLabel` takes `{ atsKind, embedFound }` and cannot know which vendor an embed was when `atsKind` is `other`, so the "Careers page, Greenhouse board found" form needs the company's `ats_kind` to be the vendor with `embedFound` true (the scan writes it, spec 5.2 step 3); Task 15 passes `embedFound` as "the company has a careers link and a vendor kind". `nextScanAt` caps the whole interval part (jitter included) at 48 hours. Log lines are `key=value` text, one line each; a host with a path or query in it is cut to the host.
 - Task 11: the tracked-company limit counts company sources that are enabled; a stopped company needs a slot again when tracked again. A typed link overrides the company's stored reader (a board link sets vendor, org and region; any other link sets `careers_url` with `ats_kind` other and clears `ats_org`). `trackCompany` with no link needs a vendor kind or a careers link on the company, else `no_link`. `updateCompanyLink` does not enable a disabled source. `stopTracking` also clears the lease.
+- Task 12: the scan tests use `stubFetch` (helpers/feed.ts) instead of a `fixtureFetch` over `fakeGuardedFetch`, because they script statuses, validators and Retry-After. A kind with no reader yet (rss and the presets until Milestone 19) ends as `skipped` and leaves health alone. `unsupported` and `skipped` scans still get a `next_scan_at` one interval out; `dueSources` (Task 14) leaves `unsupported` sources out, which is what "stops scans until the link changes" means in code. `source.error_code` keeps the part that failed on a partial scan. A detail call that is rate limited stops the rest of that source's detail calls. `recordDetailFailure` is in `lib/feed/items.ts`; `detail_attempts` is the one item column written outside the upsert paths.
 
 ## Postponed
 
@@ -224,3 +225,4 @@ Base is `build/core-plus-compare` (`51a8e64`), then `build/selfhost-m35`, then `
 - Task 9: none.
 - Task 10: none.
 - Task 11: none.
+- Task 12: none.
