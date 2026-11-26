@@ -66,4 +66,26 @@ describe("proxy matcher", () => {
     expect(matches("/api/billing")).toBe(true);
     expect(matches("/settings/plan")).toBe(true);
   });
+
+  it("excludes /api/telegram/webhook and /api/notify/unsubscribe, keeps checking near-misses and every earlier exclusion", async () => {
+    (globalThis as { AsyncLocalStorage?: unknown }).AsyncLocalStorage ??= AsyncLocalStorage;
+    const { unstable_doesMiddlewareMatch } = await import("next/experimental/testing/server");
+    const { config } = await import("@/proxy");
+    const matches = (url: string) => unstable_doesMiddlewareMatch({ config, url });
+
+    expect(matches("/api/telegram/webhook")).toBe(false);
+    expect(matches("/api/telegram/webhook/")).toBe(false);
+    expect(matches("/api/notify/unsubscribe")).toBe(false);
+    expect(matches("/api/notify/unsubscribe?t=abc")).toBe(false);
+    expect(matches("/api/telegram/webhooks-other")).toBe(true);
+    expect(matches("/api/telegram")).toBe(true);
+    expect(matches("/api/notify/other")).toBe(true);
+    expect(matches("/api/notify")).toBe(true);
+    expect(matches("/api/bridge/opportunities")).toBe(false);
+    expect(matches("/api/billing/webhook")).toBe(false);
+    expect(matches("/api/jobs/tick")).toBe(false);
+    expect(matches("/api/health")).toBe(false);
+    expect(matches("/manifest.webmanifest")).toBe(false);
+    expect(matches("/settings")).toBe(true);
+  });
 });

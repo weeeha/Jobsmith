@@ -29,6 +29,7 @@
     "import:applications": "tsx --env-file-if-exists=.env scripts/import-applications.ts",
     "prep:backfill": "tsx --env-file-if-exists=.env scripts/prep-backfill.ts",
     "feed:scan": "tsx --env-file-if-exists=.env scripts/feed-scan.ts",
+    "telegram:webhook": "tsx --env-file-if-exists=.env scripts/telegram-webhook.ts",
     "jobs:tick": "tsx --env-file-if-exists=.env scripts/tick.ts",
     "refresh:disposable": "tsx scripts/refresh-disposable.ts",
     "icons": "tsx scripts/make-icons.ts",

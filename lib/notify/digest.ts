@@ -9,6 +9,7 @@ import type { ChannelMessage, ChannelTarget } from "./channels/driver";
 import { recomputeNextDigest } from "./channel-state";
 import { asFoundAllowance, inQuietHours, nextDigestAt, quietEnd } from "./rules";
 import { NOTIFY_LIMITS, type NotifyChannelName } from "./values";
+import { turnEmailDigestsOff } from "./unsubscribe";
 import { recordDelivery, type NotifyDeps } from "./write";
 
 export type DigestItem = { id: string; roleTitle: string; companyName: string; location: string | null; fitScore: number | null };
@@ -166,11 +167,11 @@ export async function sendChannelDigest(
   if (result.code === "notify_blocked") {
     // The user blocked the bot, or the address was rejected: stop sending and say why.
     if (channel === "email") {
-      await s.profile.upsert({ feed: { ...settings, alerts: { ...settings.alerts, emailMode: "off" } } });
+      await turnEmailDigestsOff(s);
     } else {
       await s.telegramLink.upsert({ status: "blocked", lastErrorCode: result.code });
     }
-    await s.notifyChannel.delete(channel);
+    if (channel !== "email") await s.notifyChannel.delete(channel);
     return "failed";
   }
   if (result.code === "notify_rate_limited") {
