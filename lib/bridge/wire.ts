@@ -24,6 +24,17 @@ export type WireArtifact = {
   body_md: string;
 };
 
+// Documents (Milestone 23): the index of a job's documents and one document's file.
+export type WireDocumentEntry = {
+  key: string;
+  kind: string;
+  scope: WireScope;
+  version: number;
+  updated_at: string;
+  refresh_request: { requested_at: string; note: string } | null;
+};
+export type WireDocumentIndex = { documents: WireDocumentEntry[]; requestId: string };
+
 export type WireStatus = "created" | "versioned" | "updated" | "unchanged";
 
 export type WirePushResponse = {

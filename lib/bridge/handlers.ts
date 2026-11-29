@@ -12,6 +12,7 @@ export type { BridgeDeps } from "./auth";
 export { authenticate } from "./auth";
 export { logBridgeError } from "./log";
 export { handleListEvents } from "./events";
+export { handleListDocuments, handleGetDocument } from "./documents-handlers";
 
 // Matches what lib/pipeline/slug.ts actually produces: letters and digits
 // from any script (a company or role name is not always ASCII), plus

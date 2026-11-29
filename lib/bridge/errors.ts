@@ -42,7 +42,7 @@ export const BRIDGE_ERRORS: Record<
   },
   not_found: {
     status: 404,
-    message: (d) => `No job with the slug ${d.slug}.`,
+    message: (d) => (d.key ? `No document with the key ${d.key} on this job.` : `No job with the slug ${d.slug}.`),
   },
   invalid_query: {
     status: 400,

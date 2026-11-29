@@ -23,6 +23,12 @@ describe("BRIDGE_ERRORS", () => {
     );
   });
 
+  it("not_found names the key when one is given", () => {
+    expect(BRIDGE_ERRORS.not_found.message({ requestId, slug: "acme-designer", key: "recon" })).toBe(
+      "No document with the key recon on this job.",
+    );
+  });
+
   it("invalid_query and invalid_payload are 400 and pass the given text straight through", () => {
     expect(BRIDGE_ERRORS.invalid_query.status).toBe(400);
     expect(BRIDGE_ERRORS.invalid_query.message({ requestId, text: "status must be active, closed or all." })).toBe(
