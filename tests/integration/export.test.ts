@@ -92,8 +92,8 @@ describe("collectExport", () => {
         expect(JSON.stringify(rows)).not.toContain(alice.id);
         expect("userId" in rows[0]).toBe(false);
       }
-      // One above the value before the credit tables joined the export (2).
-      expect(doc.version).toBe(2 + 1);
+      // 3 once the credit tables joined the export, 4 once company aliases did (Milestone 24).
+      expect(doc.version).toBe(3 + 1);
     } finally {
       await close();
     }
@@ -290,6 +290,25 @@ describe("collectExport feed data", () => {
       expect(doc.feedItems).toEqual([]);
       expect(doc.scanRuns).toEqual([]);
       expect(JSON.stringify(doc)).not.toContain(bobSeed.item.id);
+    } finally {
+      await close();
+    }
+  });
+});
+
+describe("collectExport company aliases", () => {
+  it("exports companyAliases without userId, with every column", async () => {
+    const { db, close } = await makeTestDb();
+    try {
+      const alice = await createTestUser(db, ACCOUNT.email);
+      const s = scoped(db, alice.id);
+      const nw = await s.company.insert({ name: "Northwind", nameKey: "northwind" });
+      const alias = await s.companyAlias.insert({ companyId: nw.id, name: "Northwind Labs", nameKey: "northwindlabs", source: "rename" });
+      const doc = await collectExport(s, ACCOUNT, NOW);
+      expect(doc.companyAliases.map((r) => r.id)).toEqual([alias.id]);
+      const columns = Object.keys(getTableColumns(schema.companyAlias)).filter((k) => k !== "userId").sort();
+      expect(Object.keys(doc.companyAliases[0]).sort()).toEqual(columns);
+      expect(JSON.stringify(doc.companyAliases)).not.toContain(alice.id);
     } finally {
       await close();
     }

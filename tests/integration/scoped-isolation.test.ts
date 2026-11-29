@@ -729,6 +729,21 @@ const cases: Case[] = [
       expect(await b.notification.listRecent(10)).toEqual([]);
     },
   },
+  {
+    name: "companyAlias: B cannot read, delete or reassign A's aliases; insert ignores a smuggled userId",
+    run: async (a, b, ids) => {
+      const alias = await a.companyAlias.insert({ companyId: ids.companyId, name: "Acme Labs", nameKey: "acmelabs", source: "rename" });
+      expect(await b.companyAlias.findByNameKey("acmelabs")).toBeNull();
+      expect(await b.companyAlias.listForCompany(ids.companyId)).toEqual([]);
+      expect(await b.companyAlias.listAll()).toEqual([]);
+      expect(await b.companyAlias.deleteById(alias.id)).toBeNull();
+      expect(await b.companyAlias.reassign(ids.companyId, ids.companyId, ids.companyId)).toBe(0);
+      expect((await a.companyAlias.findByNameKey("acmelabs"))?.source).toBe("rename");
+      const other = await a.company.insert({ name: "Acme Two", nameKey: "acmetwo" });
+      const smuggled = await a.companyAlias.insert({ companyId: other.id, name: "Acme 2", nameKey: "acme2", source: "rename", userId: b.userId } as never);
+      expect(smuggled.userId).toBe(a.userId);
+    },
+  },
 ];
 
 describe("scoped tenant isolation", () => {

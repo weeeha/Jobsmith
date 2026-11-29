@@ -49,5 +49,32 @@ export function eventText(event: EventRow): string {
       return "Marked as researched.";
     case "posting_gone":
       return "The posting is no longer listed.";
+    case "company_merged":
+      return mergedText(metaRecord(event.meta));
   }
+}
+
+function count(n: number, one: string, many: string): string {
+  return `${n} ${n === 1 ? one : many}`;
+}
+
+function joinAnd(parts: string[]): string {
+  if (parts.length <= 1) return parts.join("");
+  return `${parts.slice(0, -1).join(", ")} and ${parts[parts.length - 1]}`;
+}
+
+// "Merged Northwind Labs into Northwind: 3 jobs, 4 people and 2 documents moved. research became research-2."
+function mergedText(meta: Record<string, unknown>): string {
+  const counts = metaRecord(meta.counts);
+  const num = (key: string) => (typeof counts[key] === "number" ? (counts[key] as number) : 0);
+  const moved = joinAnd([
+    count(num("jobs"), "job", "jobs"),
+    count(num("people"), "person", "people"),
+    count(num("documents"), "document", "documents"),
+  ]);
+  const renamed = Array.isArray(meta.renamedKeys)
+    ? meta.renamedKeys.map(metaRecord).map((r) => `${metaString(r, "from")} became ${metaString(r, "to")}`)
+    : [];
+  const head = `Merged ${metaString(meta, "fromName")} into ${metaString(meta, "toName")}: ${moved} moved.`;
+  return renamed.length > 0 ? `${head} ${joinAnd(renamed)}.` : head;
 }

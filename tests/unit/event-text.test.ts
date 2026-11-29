@@ -88,5 +88,44 @@ describe("eventText", () => {
   it("research_acknowledged: Marked as researched.", () => {
     expect(eventText(makeEvent({ kind: "research_acknowledged" }))).toBe("Marked as researched.");
   });
-});
 
+  describe("company_merged", () => {
+    const meta = (over: Record<string, unknown> = {}) => ({
+      fromCompanyId: "c1",
+      fromName: "Northwind Labs",
+      toCompanyId: "c2",
+      toName: "Northwind",
+      counts: { jobs: 3, people: 4, documents: 2 },
+      renamedKeys: [{ from: "research", to: "research-2" }],
+      ...over,
+    });
+
+    it("reads the counts and the renamed keys", () => {
+      expect(eventText(makeEvent({ kind: "company_merged", meta: meta() }))).toBe(
+        "Merged Northwind Labs into Northwind: 3 jobs, 4 people and 2 documents moved. research became research-2.",
+      );
+    });
+
+    it("1 job, 1 person and 1 document read singular", () => {
+      expect(
+        eventText(makeEvent({ kind: "company_merged", meta: meta({ counts: { jobs: 1, people: 1, documents: 1 }, renamedKeys: [] }) })),
+      ).toBe("Merged Northwind Labs into Northwind: 1 job, 1 person and 1 document moved.");
+    });
+
+    it("no renames drops the last sentence; two renames join with 'and'", () => {
+      expect(eventText(makeEvent({ kind: "company_merged", meta: meta({ renamedKeys: [] }) }))).toBe(
+        "Merged Northwind Labs into Northwind: 3 jobs, 4 people and 2 documents moved.",
+      );
+      expect(
+        eventText(
+          makeEvent({
+            kind: "company_merged",
+            meta: meta({ renamedKeys: [{ from: "research", to: "research-2" }, { from: "people-notes", to: "people-notes-2" }] }),
+          }),
+        ),
+      ).toBe(
+        "Merged Northwind Labs into Northwind: 3 jobs, 4 people and 2 documents moved. research became research-2 and people-notes became people-notes-2.",
+      );
+    });
+  });
+});

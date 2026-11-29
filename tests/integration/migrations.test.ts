@@ -170,6 +170,26 @@ describe("migrations", () => {
     }
   });
 
+  it("the event check accepts every entry of EVENT_KINDS, including company_merged and each kind earlier cycles added, and rejects 'bogus'", async () => {
+    const { db, close } = await makeTestDb();
+    try {
+      const { EVENT_KINDS } = await import("@/lib/pipeline/values");
+      expect(EVENT_KINDS).toContain("company_merged");
+      expect(EVENT_KINDS[EVENT_KINDS.length - 1]).toBe("company_merged");
+      const user = await createTestUser(db, "all-kinds@example.com");
+      const s = scoped(db, user.id);
+      const company = await s.company.insert({ name: "Northwind", nameKey: "northwind" });
+      const opp = await s.opportunity.insert({ companyId: company.id, slug: "nw-all-kinds", roleTitle: "Designer" });
+      for (const kind of EVENT_KINDS) {
+        const row = await s.event.insert({ opportunityId: opp.id, kind });
+        expect(row.kind).toBe(kind);
+      }
+      await expect(s.event.insert({ opportunityId: opp.id, kind: "bogus" as never })).rejects.toThrow();
+    } finally {
+      await close();
+    }
+  });
+
   it("the event kind check accepts artifact_generated and research_acknowledged and refuses others", async () => {
     const { db, close } = await makeTestDb();
     try {
