@@ -14,6 +14,7 @@ const ALLOWED = [
   "lib/research/refresh.ts",
   "tests/unit/refresh-columns-boundary.test.ts",
   "tests/integration/refresh-columns.test.ts",
+  "tests/integration/research-refresh.test.ts",
   "tests/integration/migrations.test.ts",
 ];
 const SKIP_DIRS = new Set(["node_modules", ".next", "__snapshots__"]);
