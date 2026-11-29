@@ -3,6 +3,7 @@ import { makeTestDb, createTestUser } from "../helpers/db";
 import fs from "node:fs";
 import { scoped } from "@/lib/db/scoped";
 import path from "node:path";
+import { eq } from "drizzle-orm";
 import * as schema from "@/lib/db/schema";
 
 describe("migrations", () => {
@@ -251,6 +252,38 @@ describe("migrations", () => {
         await expect(db.insert(schema.billingEvent).values(base)).rejects.toThrow();
         await db.insert(schema.billingEvent).values({ ...base, provider: "stripe" });
         await expect(db.insert(schema.billingEvent).values({ ...base, eventId: "evt_2", outcome: "bogus" } as never)).rejects.toThrow();
+      } finally {
+        await close();
+      }
+    });
+  });
+  describe("refresh columns migration", () => {
+    it("refresh_requested_at and refresh_note are nullable; a 501 character note violates artifact_refresh_note_check and a 500 character note passes", async () => {
+      const { db, client, close } = await makeTestDb();
+      try {
+        const cols = await client.query<{ column_name: string; is_nullable: string }>(
+          "select column_name, is_nullable from information_schema.columns where table_name = 'artifact' and column_name in ('refresh_requested_at', 'refresh_note')",
+        );
+        expect(cols.rows.map((c) => c.column_name).sort()).toEqual(["refresh_note", "refresh_requested_at"]);
+        expect(cols.rows.every((c) => c.is_nullable === "YES")).toBe(true);
+
+        const user = await createTestUser(db, "rcm1@example.com");
+        const s = scoped(db, user.id);
+        const { createOpportunity } = await import("@/lib/pipeline/create");
+        const { upsertArtifacts } = await import("@/lib/artifacts/upsert");
+        const created = await createOpportunity(s, { companyName: "Northwind Labs", roleTitle: "Designer" });
+        if (!created.ok) throw new Error("setup failed");
+        await upsertArtifacts(
+          s,
+          created.data.id,
+          [{ key: "research", kind: "research", title: "Research", scope: "opportunity", stage: null, bodyMd: "# R" }],
+          { origin: "pushed" },
+        );
+        const row = (await s.artifact.getLatest({ opportunityId: created.data.id }, "research"))!;
+        await expect(
+          db.update(schema.artifact).set({ refreshNote: "x".repeat(501) }).where(eq(schema.artifact.id, row.id)),
+        ).rejects.toThrow();
+        await db.update(schema.artifact).set({ refreshNote: "x".repeat(500) }).where(eq(schema.artifact.id, row.id));
       } finally {
         await close();
       }

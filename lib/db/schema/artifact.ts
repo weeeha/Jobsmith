@@ -24,6 +24,8 @@ export const artifact = pgTable(
     origin: text("origin", { enum: ARTIFACT_ORIGINS }).notNull(),
     editedAt: timestamp("edited_at", { withTimezone: true }),
     sentAt: timestamp("sent_at", { withTimezone: true }),
+    refreshRequestedAt: timestamp("refresh_requested_at", { withTimezone: true }),
+    refreshNote: text("refresh_note"),
     createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
     updatedAt: timestamp("updated_at", { withTimezone: true }).defaultNow().notNull(),
   },
@@ -52,6 +54,7 @@ export const artifact = pgTable(
       "artifact_kind_check",
       sql`${t.kind} in ('research', 'fit_brief', 'people_notes', 'cv', 'cover_letter', 'message_draft', 'question_bank', 'call_card', 'pitch', 'glossary', 'debrief', 'other')`,
     ),
+    check("artifact_refresh_note_check", sql`${t.refreshNote} is null or char_length(${t.refreshNote}) <= 500`),
     check("artifact_origin_check", sql`${t.origin} in ('pushed', 'pasted', 'manual', 'generated')`),
   ],
 );
