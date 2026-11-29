@@ -1,5 +1,7 @@
 # Milestone 24: Company pages
 
+> **Superseded on 2026-11-29** by `docs/superpowers/plans/2026-11-29-jobsmith-m24-company-pages/README.md`, which keeps these task numbers and names and corrects them against the local build stack. Build from that file.
+
 > Done when: "Renaming a fictional company to a duplicate's name offers a merge, after which one page shows both companies' jobs, people, research and tracked roles, each moved job's timeline records it, and a new posting under the old name lands on the merged company" (spec section 9).
 
 **Branch:** `feat/m24-company-pages`, cut from `main` after Milestones 20, 21 and 23 have merged.
