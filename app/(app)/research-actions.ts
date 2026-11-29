@@ -1,6 +1,7 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { after } from "next/server";
 import { z } from "zod";
 
 import { requireUser } from "@/lib/auth/session";
@@ -9,7 +10,11 @@ import type { FormState, FormStateWith } from "@/lib/forms/state";
 import { loadContextDocument } from "@/lib/bridge/context-load";
 import { REFRESH_NOTE_MAX } from "@/lib/artifacts/refresh-columns";
 import { isRefreshKind } from "@/lib/research/kinds";
-import { requestRefresh, cancelRefresh } from "@/lib/research/refresh";
+import { requestRefresh, cancelRefresh, startFitBriefRefresh } from "@/lib/research/refresh";
+import { generateDeps } from "@/lib/generate/deps";
+import { runGeneration } from "@/lib/generate/run";
+import { START_MESSAGES } from "@/lib/generate/messages";
+import type { StartError } from "@/lib/generate/values";
 import { buildRefreshPrompt } from "@/lib/research/refresh-prompt";
 import { docKeySchema, refreshTargetSchema, type RefreshTarget } from "@/lib/research/target";
 import { fail, ok, type Result } from "@/lib/result";
@@ -134,4 +139,29 @@ export async function refreshPromptAction(
       document: { title: latest.title, key: latest.key, version: latest.version, bodyMd: latest.bodyMd },
     }),
   });
+}
+
+// The third way to refresh a fit brief: Hosted's run writes a new generated
+// version. The slug is the only input; the job's own posting and resume are
+// what the run reads, and the request's note is not passed.
+export async function writeNewVersionAction(slug: string): Promise<Result<{ runId: string }, StartError>> {
+  const user = await requireUser();
+  const parsed = z.string().min(1).max(200).safeParse(slug);
+  if (!parsed.success) return fail("invalid", START_MESSAGES.invalid);
+
+  const s = scopedFor(user.id);
+  const opportunity = await s.opportunity.getBySlug(parsed.data);
+  if (!opportunity) return fail("not_found", START_MESSAGES.not_found);
+
+  const deps = generateDeps();
+  const started = await startFitBriefRefresh(s, deps, opportunity.id);
+  if (!started.ok) return fail(started.code, started.message);
+  // The run continues after the response; a second click on the same request
+  // is `reused` and the first run is already going.
+  if (!started.data.reused) {
+    const runId = started.data.runId;
+    after(() => runGeneration(scopedFor(user.id), runId, deps));
+  }
+  revalidatePath(`/jobs/${opportunity.slug}`);
+  return ok({ runId: started.data.runId });
 }

@@ -4,6 +4,9 @@ import type { ArtifactScope } from "@/lib/artifacts/values";
 import { kindInfo } from "@/lib/artifacts/kinds";
 import { REFRESH_KINDS, isRefreshKind, type RefreshKind } from "@/lib/research/kinds";
 import { REFRESH_NOTE_MAX, setRefreshRequest, clearRefreshRequest } from "@/lib/artifacts/refresh-columns";
+import { startGeneration, type GenerateDeps } from "@/lib/generate/start";
+import { START_MESSAGES } from "@/lib/generate/messages";
+import type { StartError } from "@/lib/generate/values";
 
 // The only reader of the two refresh columns (through ArtifactMeta). The
 // context document, the index, the CLI, Home and components get requests
@@ -100,4 +103,20 @@ export async function listRefreshRequests(
       })
       .sort((a, b) => (a.key < b.key ? -1 : a.key > b.key ? 1 : 0));
   return [...collect(job, "opportunity"), ...collect(company, "company")];
+}
+
+/**
+ * Starts Hosted's fit_brief run for a job: the run, its credits, polling and
+ * the generated version are Hosted's. The note a person wrote for a request is
+ * not passed, since the run reads the job's own inputs. `reused` is true when
+ * the same run was already going, so the caller queues the work once.
+ */
+export async function startFitBriefRefresh(
+  s: Scoped,
+  deps: GenerateDeps,
+  opportunityId: string,
+): Promise<Result<{ runId: string; reused: boolean }, StartError>> {
+  const started = await startGeneration(s, { task: REFRESH_TASKS.fit_brief, opportunityId }, deps);
+  if (!started.ok) return fail(started.code, START_MESSAGES[started.code]);
+  return ok({ runId: started.data.generationId, reused: started.data.reused });
 }

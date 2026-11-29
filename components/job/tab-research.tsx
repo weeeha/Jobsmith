@@ -14,6 +14,10 @@ import { EmptyState } from "@/components/super-ai/empty-state";
 import { MarkResearchedButton } from "@/components/job/mark-researched-button";
 import { GenerateSection } from "@/components/generate/generate-section";
 import { ARTIFACT_KEYS } from "@/lib/generate/values";
+import { generateDeps } from "@/lib/generate/deps";
+import { creditsView } from "@/lib/credits/view";
+import { TASK_COSTS } from "@/lib/credits/costs";
+import { REFRESH_TASKS } from "@/lib/research/refresh";
 import type { Scoped, ArtifactMeta } from "@/lib/db/scoped";
 
 export async function TabResearch(props: {
@@ -82,6 +86,8 @@ export async function TabResearch(props: {
   const whatsNew = await loadWhatsNew(props.s, scopeRef, props.companyId, selected.key, doc.current.version);
   const openRequest = refreshRequestOf(doc.current);
   const refreshAt = openRequest?.at ?? null;
+  const aiOn = generateDeps().ai !== null;
+  const credits = aiOn ? await creditsView(props.s, now) : null;
   const stageLabel = props.stages.find((st) => st.id === doc.current.stageId)?.label ?? null;
 
   return (
@@ -153,7 +159,8 @@ export async function TabResearch(props: {
                 latest
                 stageOptions={props.stages}
                 open={openRequest}
-                aiFitBrief={false}
+                aiFitBrief={aiOn}
+                fitBriefCost={credits ? { credits: TASK_COSTS[REFRESH_TASKS.fit_brief], balance: credits.remaining } : null}
               />
               <CompareVersionsLink
                   key={`compare:${formatDocRef(selectedRef)}`}

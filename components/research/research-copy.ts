@@ -21,6 +21,8 @@ export const REFRESH_COPY = {
   request: "Request a refresh",
   copyPrompt: "Copy refresh prompt",
   paste: "Paste a new version",
+  writeNew: "Write a new version",
+  announceWriting: "Writing your fit brief.",
   close: "Close",
   requested: "Refresh requested",
   cancel: "Cancel",

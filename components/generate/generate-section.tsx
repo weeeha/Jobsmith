@@ -17,5 +17,9 @@ export async function GenerateSection(props: {
     loadGenerations(props.s, props.opportunityId, deps, new Date()),
     creditsView(props.s, new Date()),
   ]);
-  return <GeneratePanel opportunityId={props.opportunityId} entries={props.entries} facts={facts} initialViews={views} credits={credits} />;
+  // Keyed by the runs and their states: a run started from outside the panel (the
+  // refresh dialog) arrives with the next server render, and remounting hands
+  // the panel that run so it starts polling.
+  const runsKey = views.map((v) => `${v.id}:${v.status}`).join(",");
+  return <GeneratePanel key={runsKey} opportunityId={props.opportunityId} entries={props.entries} facts={facts} initialViews={views} credits={credits} />;
 }

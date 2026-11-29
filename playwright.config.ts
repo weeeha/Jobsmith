@@ -72,7 +72,8 @@ export default defineConfig({
     {
       name: "fit-chromium",
       testMatch: /fit\.spec\.ts$/,
-      dependencies: ["chromium", "webkit", "phone"],
+      // The apply projects (refresh-in-app) save the same resume the fit specs own.
+      dependencies: ["chromium", "webkit", "phone", "apply-chromium", "apply-webkit", "apply-phone"],
       use: { ...devices["Desktop Chrome"] },
     },
     {
@@ -207,23 +208,23 @@ export default defineConfig({
         viewport: { width: 390, height: 844 },
       },
     },
-    // Compare specs: one project per engine, after the first-run account exists.
+    // Compare and refresh specs: one project per engine, after the first-run account exists.
     // Milestone 20 owns these names too; whichever merges second keeps one copy.
     {
       name: "apply-chromium",
-      testMatch: /compare\.spec\.ts$/,
+      testMatch: /(compare|refresh|refresh-in-app)\.spec\.ts$/,
       dependencies: ["first-run"],
       use: { ...devices["Desktop Chrome"] },
     },
     {
       name: "apply-webkit",
-      testMatch: /compare\.spec\.ts$/,
+      testMatch: /(compare|refresh|refresh-in-app)\.spec\.ts$/,
       dependencies: ["first-run"],
       use: { ...devices["Desktop Safari"] },
     },
     {
       name: "apply-phone",
-      testMatch: /compare\.spec\.ts$/,
+      testMatch: /(compare|refresh|refresh-in-app)\.spec\.ts$/,
       dependencies: ["first-run"],
       use: {
         ...devices["iPhone 13"],

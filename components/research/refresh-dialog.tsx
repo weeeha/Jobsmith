@@ -11,9 +11,10 @@ import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "
 import { Textarea } from "@/components/ui/textarea";
 import { correctFocusOnceLost } from "@/lib/dom/focus";
 import type { ArtifactKind } from "@/lib/artifacts/kinds";
-import { refreshOffered } from "@/lib/research/kinds";
+import { refreshOffered, writeNewVersionOffered } from "@/lib/research/kinds";
 import type { RefreshTarget } from "@/lib/research/target";
 import { RefreshNotice } from "./refresh-notice";
+import { WriteNewVersion } from "./write-new-version";
 import { REFRESH_COPY } from "./research-copy";
 
 const NOTE_MAX = 500;
@@ -33,8 +34,10 @@ export function RefreshDialogTrigger(props: {
   latest: boolean;
   stageOptions: { id: string; label: string }[];
   open: OpenRequest | null;
-  /** Task 42: "Write a new version" for a fit brief when AI is on. Not rendered yet. */
+  /** An AI provider is set up, so a fit brief can be written in the app. */
   aiFitBrief: boolean;
+  /** What a fit brief run costs and what the account holds; null when credits are off. */
+  fitBriefCost?: { credits: number; balance: number } | null;
 }): React.ReactElement | null {
   const [dialogOpen, setDialogOpen] = React.useState(false);
   // The server's request is the starting point; a request or cancel made here
@@ -111,6 +114,7 @@ function RefreshForm(
   const countId = `${noteId}-count`;
 
   const scope = "companyId" in props.target ? "company" : props.target.scope;
+  const writeNew = writeNewVersionOffered({ kind: props.kind, key: props.docKey, latest: props.latest, aiOn: props.aiFitBrief });
 
   function request() {
     setError(null);
@@ -201,6 +205,9 @@ function RefreshForm(
           variant="outline"
         />
       </div>
+      {writeNew && "slug" in props.target ? (
+        <WriteNewVersion slug={props.target.slug} cost={props.fitBriefCost ?? null} onStarted={props.onClose} />
+      ) : null}
       <DialogFooter>
         <Button type="button" variant="outline" onClick={props.onClose}>
           {REFRESH_COPY.close}
