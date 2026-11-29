@@ -1,3 +1,6 @@
+import { diffUnits, sectionOf, type DiffRow } from "./diff";
+import { unitsForDiff } from "./units";
+
 export type WhatsNewLine = {
   rule: "new_section" | "removed_section" | "people" | "number" | "sources" | "changed_section";
   text: string;
@@ -147,4 +150,166 @@ export function peopleLines(previousBody: string, nextBody: string, personNames:
     ...newNames.sort(byAppearance).map((c): WhatsNewLine => ({ rule: "people", text: `Now mentions ${c.name}.` })),
     ...goneNames.sort(byAppearance).map((c): WhatsNewLine => ({ rule: "people", text: `No longer mentions ${c.name}.` })),
   ];
+}
+
+// Rule 4: numbers inside changed pairs
+
+const NUMBER_RE =
+  /(?<![\p{L}\p{N}]|\d[.,])([$€£¥]?)(\d{1,3}(?:,\d{3})+(?:\.\d+)?|\d+\.\d+|\d+)(%|[kMB])?(?![\p{L}\p{N}]|\.\d)/gu;
+
+type Token = { token: string; index: number };
+
+function tokensWithIndex(text: string): Token[] {
+  const out: Token[] = [];
+  for (const m of text.matchAll(NUMBER_RE)) {
+    const [token, prefix, core, suffix] = m;
+    const year = !prefix && !suffix && /^(19|20)\d{2}$/.test(core);
+    const shaped = /[,.]/.test(core) || prefix !== "" || (suffix ?? "") !== "";
+    if (year || shaped) out.push({ token, index: m.index });
+  }
+  return out;
+}
+
+/** Number tokens: `1,200`, `3.5`, `12%`, `$40k`, `3.5M` and plain years 1900 to 2099. */
+export function numberTokens(text: string): string[] {
+  return tokensWithIndex(text).map((t) => t.token);
+}
+
+type UnitToken = Token & { unit: string };
+
+function unitTokens(units: string[]): UnitToken[] {
+  return units.flatMap((unit) => tokensWithIndex(unit).map((t) => ({ ...t, unit })));
+}
+
+const MAX_LABEL_CHARS = 60;
+
+/** Text before a colon that precedes the token on its line, markdown stripped; null when there is none. */
+function colonLabel(unit: string, tokenIndex: number): string | null {
+  const prefix = unit
+    .slice(0, tokenIndex)
+    .replace(/^\s*(?:[-*+]|\d+[.)])\s+/, "")
+    .replace(/^#+\s+/, "")
+    .replace(/[*_`~]/g, "");
+  const m = /^([^:]+?)\s*:(?!\/\/)/.exec(prefix);
+  const label = m?.[1].trim();
+  return label && label.length <= MAX_LABEL_CHARS ? label : null;
+}
+
+function sectionLabel(rows: DiffRow[], index: number): string | null {
+  const heading = sectionOf(rows, index).replace(/^##\s+/, "");
+  return heading ? headingLabel(heading) : null;
+}
+
+function diffRows(previousBody: string, nextBody: string): DiffRow[] | null {
+  const diff = diffUnits(unitsForDiff(previousBody), unitsForDiff(nextBody));
+  return diff.ok ? diff.rows : null;
+}
+
+/** Rule 4: at most 4 lines. */
+export function numberLines(previousBody: string, nextBody: string): WhatsNewLine[] {
+  const rows = diffRows(previousBody, nextBody);
+  if (!rows) return [];
+  const out: WhatsNewLine[] = [];
+  const seen = new Set<string>();
+  for (let i = 0; i < rows.length && out.length < WHATS_NEW_MAX_NUMBERS; i++) {
+    const row = rows[i];
+    if (row.type !== "change") continue;
+    const before = unitTokens(row.removed);
+    const after = unitTokens(row.added);
+    if (before.length === 0 || before.length !== after.length) continue;
+    for (let k = 0; k < after.length && out.length < WHATS_NEW_MAX_NUMBERS; k++) {
+      if (before[k].token === after[k].token) continue;
+      const label = colonLabel(after[k].unit, after[k].index) ?? sectionLabel(rows, i);
+      const text = `${label ? `${label}: ` : ""}${before[k].token} to ${after[k].token}.`;
+      if (seen.has(text)) continue;
+      seen.add(text);
+      out.push({ rule: "number", text });
+    }
+  }
+  return out;
+}
+
+// Rule 5: sources
+
+const LINK_RE = /https?:\/\/[^\s<>"'\])]+/gi;
+const MAX_SOURCES_SHOWN = 5;
+
+function hostsOf(text: string): string[] {
+  const hosts: string[] = [];
+  for (const m of text.matchAll(LINK_RE)) {
+    try {
+      const host = new URL(m[0].replace(/[.,;:!?]+$/, "")).hostname.toLowerCase().replace(/^www\./, "");
+      if (host && !hosts.includes(host)) hosts.push(host);
+    } catch {
+      // not a URL; skip
+    }
+  }
+  return hosts;
+}
+
+export function sourceLines(previousBody: string, nextBody: string): WhatsNewLine[] {
+  const old = new Set(hostsOf(previousBody));
+  const fresh = hostsOf(nextBody).filter((h) => !old.has(h));
+  if (fresh.length === 0) return [];
+  const shown = fresh.slice(0, MAX_SOURCES_SHOWN).join(", ");
+  const more = fresh.length > MAX_SOURCES_SHOWN ? ` and ${fresh.length - MAX_SOURCES_SHOWN} more` : "";
+  const noun = fresh.length === 1 ? "source" : "sources";
+  return [{ rule: "sources", text: `${fresh.length} new ${noun}: ${shown}${more}.` }];
+}
+
+// Rule 6: changed sections
+
+function wordCount(text: string): number {
+  return text.split(/\s+/).filter(Boolean).length;
+}
+
+function rowWords(row: Extract<DiffRow, { type: "change" }>): { added: number; removed: number } {
+  if (!row.words) return { added: wordCount(row.added.join("")), removed: wordCount(row.removed.join("")) };
+  let added = 0;
+  let removed = 0;
+  for (const w of row.words.left) if (w.kind === "removed") removed += wordCount(w.text);
+  for (const w of row.words.right) if (w.kind === "added") added += wordCount(w.text);
+  return { added, removed };
+}
+
+const plural = (n: number) => `${n} ${n === 1 ? "word" : "words"}`;
+
+/** Rule 6: largest total first; `exclude` holds normalized headings of new and removed sections. */
+export function changedSectionLines(previousBody: string, nextBody: string, exclude: Set<string>): WhatsNewLine[] {
+  const rows = diffRows(previousBody, nextBody);
+  if (!rows) return [];
+  const sections = new Map<string, { label: string; added: number; removed: number }>();
+  for (let i = 0; i < rows.length; i++) {
+    const row = rows[i];
+    if (row.type !== "change") continue;
+    const heading = sectionOf(rows, i).replace(/^##\s+/, "");
+    const key = normalizeHeading(heading);
+    if (exclude.has(key)) continue;
+    const { added, removed } = rowWords(row);
+    if (added + removed === 0) continue;
+    const entry = sections.get(key) ?? { label: heading ? headingLabel(heading) : "Opening", added: 0, removed: 0 };
+    entry.added += added;
+    entry.removed += removed;
+    sections.set(key, entry);
+  }
+  return [...sections.values()]
+    .sort((a, b) => b.added + b.removed - (a.added + a.removed))
+    .map((s): WhatsNewLine => {
+      const parts = [s.added > 0 ? `${plural(s.added)} added` : "", s.removed > 0 ? (s.added > 0 ? `${s.removed} removed` : `${plural(s.removed)} removed`) : ""];
+      return { rule: "changed_section", text: `${s.label}: ${parts.filter(Boolean).join(", ")}.` };
+    });
+}
+
+/** The six rules in order, at most 12 lines. */
+export function whatsNew(input: { previousBody: string; nextBody: string; personNames: string[] }): WhatsNewLine[] {
+  const { previousBody, nextBody, personNames } = input;
+  const changes = sectionChanges(previousBody, nextBody);
+  const exclude = new Set([...changes.added, ...changes.removed].map((h) => h.key));
+  return [
+    ...sectionLines(previousBody, nextBody),
+    ...peopleLines(previousBody, nextBody, personNames),
+    ...numberLines(previousBody, nextBody),
+    ...sourceLines(previousBody, nextBody),
+    ...changedSectionLines(previousBody, nextBody, exclude),
+  ].slice(0, WHATS_NEW_MAX_LINES);
 }
