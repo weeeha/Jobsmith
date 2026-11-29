@@ -1,4 +1,4 @@
-import { describe, expect, it, vi } from "vitest";
+import { describe, expect, it } from "vitest";
 import { makeTestDb, createTestUser } from "../helpers/db";
 import { scoped, type Scoped } from "@/lib/db/scoped";
 import { createOpportunity } from "@/lib/pipeline/create";

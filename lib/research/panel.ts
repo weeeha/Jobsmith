@@ -1,16 +1,12 @@
 import type { Scoped, ArtifactScopeRef } from "@/lib/db/scoped";
-import { REFRESH_KINDS } from "@/lib/research/refresh";
+import { isRefreshKind } from "@/lib/research/kinds";
 import { ageDays, ageText, isStale } from "@/lib/research/stale";
 import { whatsNew, WHATS_NEW_OPEN_DAYS, type WhatsNewLine } from "@/lib/compare/whats-new";
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 
-function isResearchKind(kind: string): boolean {
-  return (REFRESH_KINDS as readonly string[]).includes(kind);
-}
-
 /** True for research, fit brief and people notes; the kinds that get a panel, an age and a refresh. */
-export { isResearchKind };
+export const isResearchKind = isRefreshKind;
 
 /** "41 days old" for a research-kind document whose newest date is over 30 days back; null otherwise. */
 export function staleNote(meta: { kind: string; createdAt: Date; editedAt: Date | null }, now: Date): string | null {

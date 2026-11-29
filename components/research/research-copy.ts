@@ -6,3 +6,30 @@ export const RESEARCH_COPY = {
   seeWhatChanged: "See what changed",
   nothingNew: "Nothing new that the app can list.",
 } as const;
+
+// Refresh dialog and notice. Fixed by the spec or the plan Contract: "Request a
+// refresh", "Copy refresh prompt", "Paste a new version", "Refresh requested
+// <date>", "Applied to the latest version, N.", "Copied". Proposed, to be read
+// by the owner: the rest.
+export const REFRESH_COPY = {
+  trigger: "Refresh",
+  triggerLabel: (title: string) => `Refresh ${title}`,
+  dialogTitle: (title: string) => `Refresh ${title}`,
+  dialogIntro: "Ask for a new version of this document. Add a note for what to look at.",
+  noteLabel: "Note (optional)",
+  noteCount: (n: number, max: number) => `${n} / ${max} characters`,
+  request: "Request a refresh",
+  copyPrompt: "Copy refresh prompt",
+  paste: "Paste a new version",
+  close: "Close",
+  requested: "Refresh requested",
+  cancel: "Cancel",
+  cancelLabel: "Cancel refresh request",
+  appliedToLatest: (version: number) => `Applied to the latest version, ${version}.`,
+  announceRequested: "Refresh requested.",
+  announceCanceled: "Refresh request canceled.",
+  announceCopied: "Copied.",
+  copyFailed: "Could not copy. Try again.",
+  cancelFailed: "Could not cancel the request.",
+  failed: "Something went wrong. Try again.",
+} as const;

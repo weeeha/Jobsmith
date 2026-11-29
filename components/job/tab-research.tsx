@@ -6,6 +6,8 @@ import { CompareVersionsLink } from "@/components/compare/compare-links";
 import { WhatsNewPanel } from "@/components/research/whats-new-panel";
 import { loadWhatsNew, panelOpen } from "@/lib/research/panel";
 import { formatCompareHref } from "@/lib/compare/pair";
+import { RefreshDialogTrigger } from "@/components/research/refresh-dialog";
+import { refreshRequestOf } from "@/lib/research/refresh";
 import { DocumentView } from "@/components/job/document-view";
 import { PasteDialogTrigger } from "@/components/job/paste-dialog";
 import { EmptyState } from "@/components/super-ai/empty-state";
@@ -16,6 +18,7 @@ import type { Scoped, ArtifactMeta } from "@/lib/db/scoped";
 
 export async function TabResearch(props: {
   s: Scoped;
+  slug: string;
   opportunityId: string;
   companyId: string;
   companyName: string;
@@ -77,6 +80,8 @@ export async function TabResearch(props: {
   ))!;
   const scopeRef = scope === "company" ? { companyId: props.companyId } : { opportunityId: props.opportunityId };
   const whatsNew = await loadWhatsNew(props.s, scopeRef, props.companyId, selected.key, doc.current.version);
+  const openRequest = refreshRequestOf(doc.current);
+  const refreshAt = openRequest?.at ?? null;
   const stageLabel = props.stages.find((st) => st.id === doc.current.stageId)?.label ?? null;
 
   return (
@@ -135,6 +140,20 @@ export async function TabResearch(props: {
                 label="Paste a new version"
                 ariaLabel={`Paste a new version of ${doc.current.title}`}
                 variant="outline"
+              />
+              <RefreshDialogTrigger
+                key={`refresh:${formatDocRef(selectedRef)}:${refreshAt?.getTime() ?? "none"}`}
+                target={{ slug: props.slug, scope }}
+                opportunityId={props.opportunityId}
+                docKey={selected.key}
+                title={doc.current.title}
+                kind={doc.current.kind}
+                stageId={doc.current.stageId}
+                version={doc.current.version}
+                latest
+                stageOptions={props.stages}
+                open={openRequest}
+                aiFitBrief={false}
               />
               <CompareVersionsLink
                   key={`compare:${formatDocRef(selectedRef)}`}

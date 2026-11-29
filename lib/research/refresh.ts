@@ -2,14 +2,14 @@ import { type Result, ok, fail } from "@/lib/result";
 import type { Scoped, ArtifactScopeRef, ArtifactMeta } from "@/lib/db/scoped";
 import type { ArtifactScope } from "@/lib/artifacts/values";
 import { kindInfo } from "@/lib/artifacts/kinds";
+import { REFRESH_KINDS, isRefreshKind, type RefreshKind } from "@/lib/research/kinds";
 import { REFRESH_NOTE_MAX, setRefreshRequest, clearRefreshRequest } from "@/lib/artifacts/refresh-columns";
 
 // The only reader of the two refresh columns (through ArtifactMeta). The
 // context document, the index, the CLI, Home and components get requests
 // from listRefreshRequests and refreshRequestOf, so Bridge part two repoints
 // this one module.
-export const REFRESH_KINDS = ["research", "fit_brief", "people_notes"] as const;
-export type RefreshKind = (typeof REFRESH_KINDS)[number];
+export { REFRESH_KINDS, type RefreshKind };
 
 // Kinds Hosted can write in the app; one entry per task added after the beta.
 export const REFRESH_TASKS = { fit_brief: "fit_brief" } as const;
@@ -22,10 +22,6 @@ export type RefreshRequest = {
   requestedAt: Date;
   note: string;
 };
-
-function isRefreshKind(kind: string): kind is RefreshKind {
-  return (REFRESH_KINDS as readonly string[]).includes(kind);
-}
 
 export function refreshRequestOf(meta: ArtifactMeta): { at: Date; note: string } | null {
   if (!meta.refreshRequestedAt) return null;

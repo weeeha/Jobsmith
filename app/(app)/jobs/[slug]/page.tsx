@@ -94,6 +94,7 @@ export default async function JobPage(props: PageProps<"/jobs/[slug]">) {
         {tab === "research" && (
           <TabResearch
             s={s}
+            slug={view.opportunity.slug}
             opportunityId={view.opportunity.id}
             companyId={view.company.id}
             companyName={view.company.name}
