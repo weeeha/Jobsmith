@@ -178,12 +178,14 @@ either variable on its own or both together.
 
 `jobsmith list` prints your active jobs and their slugs.
 
-`jobsmith pull <slug> [--out <dir>]` writes `<slug>-context.md`: the posting, stages, people, a
-preferences summary, an index of existing documents, a `## Prep` section and a `## Library` section, as
+`jobsmith pull <slug> [--out <dir>] [--doc <key>]... [--requested]` writes `<slug>-context.md`: the posting, stages, people, a
+preferences summary, an index of existing documents, a `## Refresh requests` section, a `## Prep` section and a `## Library` section, as
 one markdown file with frontmatter (`jobsmith: context/v1`). `## Prep` has a heading per question bank and
 one line per question: its number, section, mark (`solid`, `okay`, `shaky` or `none`) and last drilled
 date, so a skill can start from the shaky answers. `## Library` lists each item's title, kind and tags.
-Neither section carries an answer, a Spine, audio or a recording.
+Neither section carries an answer, a Spine, audio or a recording. `--doc <key>` also writes
+`<slug>-<key>.md` for that document (latest version, with the `jobsmith: document/v1` frontmatter),
+and `--requested` writes one for every document with an open refresh request (see Refresh research).
 
 `jobsmith push <slug> [--dir <dir>] [--prefix <file-prefix>] [--dry-run]` reads every
 `<prefix>-*.md` file in `--dir` (default the current directory; the prefix defaults to the slug),
@@ -255,6 +257,28 @@ pnpm prep:backfill
 ```
 
 It is safe to run twice: it rebuilds the rows from the stored documents and never touches marks.
+## Refresh research
+
+A research document, a fit brief or a people note can be refreshed from its Research tab: the
+"Refresh" button opens a dialog with an optional note of up to 500 characters and three ways to get a
+new version.
+
+- **Request a refresh** marks the latest version "Refresh requested <date>", with a Cancel button.
+  The request appears in the context document's `## Refresh requests` section (key, kind, scope,
+  version, date and note), so `jobsmith pull <slug> --requested` writes each requested document
+  to `<slug>-<key>.md` next to the context file. Write the complete new version and `jobsmith push`
+  it under the same key: the new version clears the request. An edit made in the app keeps it open.
+- **Copy refresh prompt** copies a prompt built from the document and the context to the clipboard.
+  Nothing is sent anywhere.
+- **Paste a new version** adds a version from markdown you paste.
+- **Write a new version** appears on a fit brief only, when an AI provider is set up. It uses the same
+  run, credits and cost line as "Write fit brief" and does not pass the note.
+
+A new version of a research document shows "What changed in version N" on its Research tab for a week:
+sections added or removed, changed numbers, new links and newly named people. The same list sits above
+the diff on the compare page. A document older than 30 days shows its age, and Home notes research that
+is 31 days old or more on an interview.
+
 ## Compare versions
 
 A document with two or more versions has a "Compare versions" link on its Research, Documents and

@@ -41,7 +41,16 @@
 - Task 42: proposed copy in `REFRESH_COPY`: the button "Write a new version" (matches the plan's test name) and the announcement "Writing your fit brief."
 - Task 42: tests were written before the implementation but the red run was not observed separately (the implementation was written in the same sitting before the first run). The failing side is covered by the refusal and AI-off cases.
 - Task 42: the e2e (`tests/e2e/refresh-in-app.spec.ts`) saves the shared account's resume (the same text `fit.spec.ts` uses), because the fit brief needs one. `fit-chromium` now also depends on the three apply projects so the two never run at once. Other specs that run beside the apply projects do not read the resume.
+- Task 43: `tests/e2e/refresh.spec.ts` uses `research-refresh` (job scope, kind research) as the document key, fed by the Task 37 fixtures. `apply-*` `testMatch` is now `(compare|refresh|refresh-in-app)`. `.env.example` is unchanged.
+- Task 43: the plan's "an in-place edit of the document keeps the request open" cannot be driven from a browser: a research document has no editor in the app (the Documents tab lists the other kinds). The in-place case stays covered by Task 32's integration test. The e2e instead proves the other way a document stays put: a push of the same text reports "1 unchanged", writes no version and leaves the request open.
+- Task 43: the Chromium clipboard check reads `navigator.clipboard` after granting the permission; WebKit and the phone project check the "Copied." announcement. Axe runs on the open dialog (`scanOpenOverlay`) and, with the panel open, on the Research tab (`scanForViolations`), each in light and dark.
+- Task 43: the plan's Step 3 says staleness at 41 days is not asserted in the browser; it is not.
+- Task 43: the Playwright `webServer` runs `pnpm build` and then `pnpm start` inside 180 seconds, and `next start` reads `PORT`, which the command does not set. Under load the build alone used the budget. The e2e here ran against a server started by hand from a finished `pnpm build` with the config's environment and `PORT=3623`, with `E2E_EXTERNAL_SERVER=1`.
+
 
 ## Postponed
 
-- Nothing yet.
+- Task 42: the live check with a real AI key and a credit balance on a preview (the plan's "needs the owner's AI key"). Only the fake driver ran.
+- Task 43 Step 5: push the branch, open the pull request, deploy the preview, request a refresh there, pull it with the installed CLI, push a rewrite and check the Research tab in Chrome and Safari by hand. Not done: nothing was pushed.
+- Task 43 Step 4 `pnpm test:e2e` over every project: only first-run, the three apply projects, and the bridge and mcp specs on chromium and webkit were run.
+- The `webServer` timeout and missing `PORT` in `playwright.config.ts` (see Task 43 above) are left as they are.
