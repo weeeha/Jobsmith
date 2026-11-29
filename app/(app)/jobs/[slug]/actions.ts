@@ -8,7 +8,8 @@ import type { Scoped } from "@/lib/db/scoped";
 import { addStage, renameStage, reorderStages, skipStage, unskipStage, removeStage } from "@/lib/pipeline/stages";
 import { scheduleStage, setStageOutcome } from "@/lib/pipeline/schedule";
 import { setNextAction, setNextActionSchema, completeNextAction } from "@/lib/pipeline/next-action";
-import { updateOpportunityDetails, updateOpportunityDetailsSchema, updateCompanyDetails, updateCompanyDetailsSchema, markOpportunityReviewed } from "@/lib/pipeline/details";
+import { updateOpportunityDetails, updateOpportunityDetailsSchema, markOpportunityReviewed } from "@/lib/pipeline/details";
+import { updateCompany, updateCompanySchema } from "@/lib/companies/edit";
 import { addPersonToOpportunity, updateLinkedPerson, unlinkPerson, personInputSchema } from "@/lib/people";
 import { addNote, addNoteSchema } from "@/lib/pipeline/notes";
 import { opportunityIdSchema, stageIdSchema } from "@/lib/pipeline/action-schemas";
@@ -240,9 +241,9 @@ const opportunityAndCompanyIdSchema = z.object({ opportunityId: opportunityIdSch
 
 // The Edit company dialog has no separate "clear" control either, same as
 // Edit details above - every field is blankToNull, not `|| undefined`, so a
-// blanked field actually clears the column (lib/pipeline/details.ts's
-// updateCompanyDetailsSchema accepts null for exactly that reason).
-export async function updateCompanyDetailsAction(
+// blanked field actually clears the column (lib/companies/edit.ts's
+// updateCompanySchema accepts null for exactly that reason).
+export async function updateCompanyAction(
   companyId: string,
   opportunityId: string,
   _prev: FormState,
@@ -263,18 +264,22 @@ export async function updateCompanyDetailsAction(
     hq: blankToNull(formData.get("hq")),
     notesMd: blankToNull(formData.get("notesMd")),
   };
-  const parsed = updateCompanyDetailsSchema.safeParse(raw);
+  const parsed = updateCompanySchema.safeParse(raw);
   if (!parsed.success) {
     return { ok: false, code: "invalid", message: messageFor("invalid"), fieldErrors: fieldErrorsFromZod(parsed.error) };
   }
   const s = scopedFor(user.id);
-  const result = await updateCompanyDetails(s, companyId, parsed.data);
-  if (!result.ok) return { ok: false, code: result.code, message: messageFor(result.code) };
+  const result = await updateCompany(s, companyId, parsed.data);
+  if (!result.ok) {
+    // link_locked (a tracked company's link) and name_taken carry their own sentence.
+    const message = result.code === "link_locked" || result.code === "name_taken" ? result.message : messageFor(result.code);
+    return { ok: false, code: result.code, message };
+  }
   await revalidateJob(s, opportunityId);
   return { ok: true };
 }
 
-// Same reasoning as updateCompanyDetailsAction above - title, linkedinUrl,
+// Same reasoning as updateCompanyAction above - title, linkedinUrl,
 // email and notesMd are blankToNull, not `|| undefined`, so
 // editing a person can actually clear a previously-set field. name and role
 // are read as plain strings (no clearing gesture, both required); stageId's

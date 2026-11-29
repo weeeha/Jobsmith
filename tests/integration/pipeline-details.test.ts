@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { makeTestDb, createTestUser } from "../helpers/db";
 import { scoped } from "@/lib/db/scoped";
 import { seedOpportunity } from "../helpers/opportunity-fixture";
-import { updateOpportunityDetails, updateCompanyDetails, markOpportunityReviewed } from "@/lib/pipeline/details";
+import { updateOpportunityDetails, markOpportunityReviewed } from "@/lib/pipeline/details";
 import { expectOk, expectFail } from "../helpers/result";
 import { dedupeHash } from "@/lib/intake/dedupe";
 
@@ -161,72 +161,6 @@ describe("updateOpportunityDetails", () => {
       expectOk(await updateOpportunityDetails(s, id, { compMin: 100000 }));
       const after = await s.opportunity.getById(id);
       expect(after?.dedupeHash).toBe(before?.dedupeHash);
-    } finally {
-      await close();
-    }
-  });
-});
-
-describe("updateCompanyDetails", () => {
-  it("updates the given fields", async () => {
-    const { db, close } = await makeTestDb();
-    try {
-      const user = await createTestUser(db, "owner2@example.com");
-      const s = scoped(db, user.id);
-      const { id } = await seedOpportunity(s);
-      const opportunity = await s.opportunity.getById(id);
-      expectOk(
-        await updateCompanyDetails(s, opportunity!.companyId, {
-          domain: "acme.example",
-          industry: "Robotics",
-        }),
-      );
-      const company = await s.company.getById(opportunity!.companyId);
-      expect(company?.domain).toBe("acme.example");
-      expect(company?.industry).toBe("Robotics");
-    } finally {
-      await close();
-    }
-  });
-
-  it("rejects invalid input and a wrong-tenant company", async () => {
-    const { db, close } = await makeTestDb();
-    try {
-      const alice = await createTestUser(db, "alice2@example.com");
-      const bob = await createTestUser(db, "bob2@example.com");
-      const a = scoped(db, alice.id);
-      const b = scoped(db, bob.id);
-      const { id } = await seedOpportunity(a);
-      const opportunity = await a.opportunity.getById(id);
-      expectFail(await updateCompanyDetails(a, opportunity!.companyId, { careersUrl: "not-a-url" }), "invalid");
-      expectFail(await updateCompanyDetails(b, opportunity!.companyId, { domain: "hacked.example" }), "not_found");
-    } finally {
-      await close();
-    }
-  });
-
-  // The Edit company dialog has no separate "clear" control either, same
-  // as Edit details above - a blank optional field is sent as `null` and
-  // clears the column, not silently ignored. Every field here (domain,
-  // careersUrl, size, industry, hq, notesMd) accepts `null` for exactly
-  // that reason.
-  it("stores null for careersUrl and hq when sent as null, clearing them", async () => {
-    const { db, close } = await makeTestDb();
-    try {
-      const user = await createTestUser(db, "clearer2@example.com");
-      const s = scoped(db, user.id);
-      const { id } = await seedOpportunity(s);
-      const opportunity = await s.opportunity.getById(id);
-      expectOk(
-        await updateCompanyDetails(s, opportunity!.companyId, {
-          careersUrl: "https://example.com/careers",
-          hq: "Remote",
-        }),
-      );
-      expectOk(await updateCompanyDetails(s, opportunity!.companyId, { careersUrl: null, hq: null }));
-      const company = await s.company.getById(opportunity!.companyId);
-      expect(company?.careersUrl).toBeNull();
-      expect(company?.hq).toBeNull();
     } finally {
       await close();
     }
