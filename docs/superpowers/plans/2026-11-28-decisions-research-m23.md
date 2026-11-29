@@ -23,6 +23,9 @@
 - Task 39: the panel is open when the version is at most 7 days old (7 days exactly is open). It is keyed on its open state so a changed default remounts the native `<details>`.
 - Task 39: copy lives in `components/research/research-copy.ts`. Fixed by spec or plan: "What changed in version N", "See what changed", "Nothing new that the app can list." No proposed copy in this task.
 - Task 39: `tests/unit/bridge-documents.test.ts` (Task 35) builds `ArtifactMeta` fixtures with the two column names, which made the boundary test fail since Task 35; it is now in the boundary test's allowlist.
+- Task 40: the age is computed in `loadHome` with `ageDays` from the scoped query's newest date (over every version of the kind, since any new version or edit is newer), so `attentionItems` stays pure and only copies `researchAgeDays` onto interview items. A job whose research is only an acknowledgement ("I did it myself") has age null and no note.
+- Task 40: the item's line order is stage line, job line, meta line, `note`, then Prep's confidence line (`prepLine`, which already exists in this repo); `note` is the new `ItemCopy` field. The note shows at 31 days or more and not at 30.
+- Task 40: the integration test moves `createdAt` back with a direct update, because `upsertArtifacts` takes `now` for the event time and not for the row's `createdAt` (the database clock sets that).
 
 ## Postponed
 

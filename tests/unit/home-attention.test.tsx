@@ -18,7 +18,7 @@ vi.mock("sonner", () => ({ toast: { error: vi.fn(), success: vi.fn() } }));
 const at = new Date("2026-10-16T10:30:00Z");
 const j = (n: number, role: string) => ({ id: `job-${n}`, slug: `job-${n}`, roleTitle: role, companyName: "Acme", nextAction: null });
 const items: AttentionItem[] = [
-  { kind: "interview", job: j(1, "Role 1"), stage: { id: "s1", label: "Recruiter screen", scheduledAt: at, format: "video" }, researched: true, prep: { questions: 30, solid: 12 } },
+  { kind: "interview", job: j(1, "Role 1"), stage: { id: "s1", label: "Recruiter screen", scheduledAt: at, format: "video" }, researched: true, prep: { questions: 30, solid: 12 }, researchAgeDays: null },
   { kind: "due", job: j(2, "Role 2"), nextAction: "Send link", at, overdue: true },
   { kind: "follow_up", job: j(3, "Role 3"), quietDays: 9, appliedAt: at },
   { kind: "saved", job: j(4, "Role 4"), days: 4, savedAt: at },
@@ -40,7 +40,7 @@ describe("AttentionList prep line", () => {
   });
 
   it("links 'No prep yet' to the hub", () => {
-    const empty: AttentionItem[] = [{ ...(items[0] as Extract<AttentionItem, { kind: "interview" }>), prep: { questions: 0, solid: 0 } }];
+    const empty: AttentionItem[] = [{ ...(items[0] as Extract<AttentionItem, { kind: "interview" }>), prep: { questions: 0, solid: 0 }, researchAgeDays: null }];
     renderList(empty);
     const link = screen.getByRole("link", { name: "No prep yet" });
     expect(link.getAttribute("href")).toBe("/jobs/job-1?tab=prep");
@@ -114,3 +114,20 @@ describe("AttentionList", () => {
   });
 });
 
+describe("AttentionList research age note", () => {
+  const interview = items[0] as Extract<AttentionItem, { kind: "interview" }>;
+
+  it("renders the note under the meta line and before the prep line, in that order", () => {
+    const { container } = renderList([{ ...interview, researchAgeDays: 41 }]);
+    const lines = [...container.querySelectorAll("li p")].map((p) => p.textContent);
+    const note = lines.indexOf("Research is 41 days old");
+    expect(note).toBeGreaterThan(2);
+    expect(lines.indexOf("12 of 30 solid")).toBe(note + 1);
+    expect(lines[note - 1]).toContain("Video");
+  });
+
+  it("shows no note when the research is not stale", () => {
+    renderList([{ ...interview, researchAgeDays: 12 }]);
+    expect(screen.queryByText(/Research is/)).toBeNull();
+  });
+});

@@ -2,6 +2,7 @@ import type { StageFormat } from "@/lib/pipeline/values";
 import { STAGE_FORMAT_LABELS } from "@/lib/pipeline/labels";
 import { homeLine } from "@/lib/prep/summary";
 import { PREP_COPY } from "@/lib/prep/copy";
+import { STALE_DAYS } from "@/lib/research/stale";
 import type { AttentionItem, AttentionKind } from "./items";
 
 // Home's binding copy (plan, Copy section), kept pure and client-safe so the
@@ -44,7 +45,9 @@ export type ItemCopy = {
   reason: string;
   jobLine: string;
   meta: MetaLine;
-  // Interview items only: the confidence line under the meta line.
+  // Interview items only: "Research is 41 days old", under the meta line and above the confidence line.
+  note: string | null;
+  // Interview items only: the confidence line under the note.
   prepLine: { text: string; href: string | null } | null;
 };
 
@@ -60,6 +63,12 @@ function prepLine(item: Extract<AttentionItem, { kind: "interview" }>): ItemCopy
   return { text: homeLine({ solid, okay: 0, shaky: 0, unmarked: questions - solid, total: questions }), href: null };
 }
 
+// Only a researched job gets it; "No research yet" keeps priority in the meta line.
+function researchNote(item: Extract<AttentionItem, { kind: "interview" }>): string | null {
+  if (!item.researched || item.researchAgeDays === null || item.researchAgeDays <= STALE_DAYS) return null;
+  return `Research is ${item.researchAgeDays} days old`;
+}
+
 export function itemCopy(item: AttentionItem): ItemCopy {
   const jobLine = `${item.job.roleTitle} at ${item.job.companyName}`;
   switch (item.kind) {
@@ -70,6 +79,7 @@ export function itemCopy(item: AttentionItem): ItemCopy {
         reason: item.stage.label,
         jobLine,
         meta: { prefix: "", time: { at: item.stage.scheduledAt, mode: "datetime" }, suffix },
+        note: researchNote(item),
         prepLine: prepLine(item),
       };
     }
@@ -78,6 +88,7 @@ export function itemCopy(item: AttentionItem): ItemCopy {
         reason: item.nextAction,
         jobLine,
         meta: { prefix: item.overdue ? "Overdue · " : "Due today · ", time: { at: item.at, mode: "datetime" }, suffix: "" },
+        note: null,
         prepLine: null,
       };
     case "follow_up":
@@ -87,6 +98,7 @@ export function itemCopy(item: AttentionItem): ItemCopy {
         meta: item.appliedAt
           ? { prefix: "In Applied since ", time: { at: item.appliedAt, mode: "date" }, suffix: ". No next action set." }
           : { prefix: "In Applied. No next action set.", time: null, suffix: "" },
+        note: null,
         prepLine: null,
       };
     case "saved":
@@ -94,6 +106,7 @@ export function itemCopy(item: AttentionItem): ItemCopy {
         reason: `In Saved for ${item.days} ${item.days === 1 ? "day" : "days"}`,
         jobLine,
         meta: { prefix: "Saved ", time: { at: item.savedAt, mode: "date" }, suffix: "." },
+        note: null,
         prepLine: null,
       };
     case "passed":
@@ -101,6 +114,7 @@ export function itemCopy(item: AttentionItem): ItemCopy {
         reason: item.stage.label,
         jobLine,
         meta: { prefix: "Was ", time: { at: item.stage.scheduledAt, mode: "datetime" }, suffix: ". Still marked as scheduled." },
+        note: null,
         prepLine: null,
       };
   }

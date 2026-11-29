@@ -8,6 +8,7 @@ import { parsePreferences } from "@/lib/preferences/schema";
 import { DEFAULT_TIME_ZONE } from "@/lib/profile";
 import { isTimeZone } from "@/lib/time/zone";
 import { loadNewRoles, type NewRolesCard } from "./new-roles";
+import { ageDays } from "@/lib/research/stale";
 import { attentionItems, INTERVIEW_RESEARCH_KINDS, type AttentionItem } from "./items";
 
 export const RECENT_PUSHES = 5;
@@ -23,13 +24,14 @@ function prepCounts(keys: string[], levels: Map<string, MarkLevel> | undefined) 
 }
 
 export async function loadHome(s: Scoped, now: Date): Promise<HomeData> {
-  const [profile, board, scheduled, lastEvents, pushes, researchDocs, acknowledged, questionKeys, markLevels] = await Promise.all([
+  const [profile, board, scheduled, lastEvents, pushes, researchDocs, researchAt, acknowledged, questionKeys, markLevels] = await Promise.all([
     s.profile.get(),
     s.opportunity.listBoard(),
     s.stage.listScheduledForActive(),
     s.event.lastOccurredByOpportunity(),
     s.artifact.listRecentPushed(RECENT_PUSHES),
     s.artifact.opportunityIdsWithKinds(INTERVIEW_RESEARCH_KINDS),
+    s.artifact.newestResearchAtByOpportunity(INTERVIEW_RESEARCH_KINDS),
     s.event.opportunityIdsWithKind("research_acknowledged"),
     s.prepQuestion.keysByOpportunity(),
     s.prepMark.levelsByOpportunity(),
@@ -56,6 +58,7 @@ export async function loadHome(s: Scoped, now: Date): Promise<HomeData> {
       stage: { kind: card.stage.kind, label: card.stage.label, enteredAt: card.stage.enteredAt },
       lastEventAt: lastEvents.get(card.id) ?? null,
       researched: researched.has(card.id),
+      researchAgeDays: researchAt.has(card.id) ? ageDays({ createdAt: researchAt.get(card.id)!, editedAt: null }, now) : null,
       prep: prepCounts(questionKeys.get(card.id) ?? [], markLevels.get(card.id)),
     })),
     scheduled,

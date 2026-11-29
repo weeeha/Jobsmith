@@ -8,7 +8,11 @@ import { scheduleStage } from "@/lib/pipeline/schedule";
 import { closeOpportunity } from "@/lib/pipeline/close";
 import { loadHome } from "@/lib/attention/load";
 import { INTERVIEW_RESEARCH_KINDS } from "@/lib/attention/items";
+import { eq } from "drizzle-orm";
+import * as schema from "@/lib/db/schema";
 import { snoozeItem } from "@/lib/attention/snooze";
+import { upsertArtifacts } from "@/lib/artifacts/upsert";
+import { saveArtifactEdit } from "@/lib/artifacts/edit";
 import { expectOk, expectFail } from "../helpers/result";
 import { resetRegistry, withRegistry } from "../helpers/packs";
 import { parsePack } from "@/lib/packs/schema";
@@ -216,6 +220,72 @@ describe("snoozeItem", () => {
       const stranger = scoped(db, (await createTestUser(db, "prep-line-stranger@example.com")).id);
       expect((await stranger.prepQuestion.keysByOpportunity()).size).toBe(0);
       expect((await s.prepQuestion.keysByOpportunity()).get(mine.id)).toHaveLength(3);
+    } finally {
+      await close();
+    }
+  });
+});
+
+describe("research age for Home", () => {
+  async function setup(email: string) {
+    const { db, close } = await makeTestDb();
+    const user = await createTestUser(db, email);
+    const s = scoped(db, user.id);
+    await s.profile.upsert({ timezone: "America/New_York" });
+    const job = await seedOpportunity(s, { companyName: "Lumen Health", roleTitle: "Design Lead" }, ago(60));
+    expectOk(await moveOpportunity(s, job.id, { kind: "recruiter_screen" }, ago(50)));
+    const stage = (await stageIdsByKind(s, job.id)).recruiter_screen;
+    expectOk(await scheduleStage(s, job.id, stage, { scheduledAt: new Date(NOW.getTime() + 20 * 3_600_000), format: "phone" }, ago(50)));
+    // createdAt comes from the database clock, so the pushed row is moved back to the date under test.
+    const push = async (key: string, kind: string, scope: "opportunity" | "company", at: Date) => {
+      const out = await upsertArtifacts(s, job.id, [{ key, kind, title: key, scope, stage: null, bodyMd: `# ${key}` }], { origin: "pushed", now: at });
+      await db.update(schema.artifact).set({ createdAt: at }).where(eq(schema.artifact.key, key));
+      return out;
+    };
+    const interview = async () => {
+      const item = (await loadHome(s, NOW)).items.find((i) => i.kind === "interview");
+      if (item?.kind !== "interview") throw new Error("no interview item");
+      return item;
+    };
+    return { s, close, job, push, interview };
+  }
+
+  it("newest research or people notes 41 days old gives researchAgeDays 41; a fit brief alone does not count", async () => {
+    const { close, push, interview } = await setup("age1@example.com");
+    try {
+      expectOk(await push("fit", "fit_brief", "opportunity", ago(2)));
+      expect((await interview()).researchAgeDays).toBeNull();
+      expect((await interview()).researched).toBe(false);
+      expectOk(await push("recon", "research", "opportunity", ago(41)));
+      const item = await interview();
+      expect(item.researched).toBe(true);
+      expect(item.researchAgeDays).toBe(41);
+    } finally {
+      await close();
+    }
+  });
+
+  it("a company-wide people notes document counts for every job at that company, and the newest document wins", async () => {
+    const { s, close, push, interview } = await setup("age2@example.com");
+    try {
+      expectOk(await push("recon", "research", "opportunity", ago(90)));
+      expectOk(await push("people", "people_notes", "company", ago(35)));
+      expect((await interview()).researchAgeDays).toBe(35);
+      const other = await seedOpportunity(s, { companyName: "Lumen Health", roleTitle: "Staff Designer" }, ago(5));
+      const ages = await s.artifact.newestResearchAtByOpportunity(INTERVIEW_RESEARCH_KINDS);
+      expect(ages.get(other.id)).toEqual(ago(35));
+    } finally {
+      await close();
+    }
+  });
+
+  it("an in-place edit of the research document resets the age", async () => {
+    const { s, close, job, push, interview } = await setup("age3@example.com");
+    try {
+      expectOk(await push("recon", "research", "opportunity", ago(41)));
+      expect((await interview()).researchAgeDays).toBe(41);
+      expectOk(await saveArtifactEdit(s, job.id, { scope: "opportunity", key: "recon" }, "# recon\nEdited today", 1, ago(2)));
+      expect((await interview()).researchAgeDays).toBe(2);
     } finally {
       await close();
     }

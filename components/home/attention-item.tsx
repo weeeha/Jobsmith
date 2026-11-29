@@ -84,6 +84,7 @@ export function AttentionItemRow({
           {meta.time ? <LocalTime value={meta.time.at} mode={meta.time.mode} /> : null}
           {meta.suffix}
         </p>
+        {copy.note ? <p className="mt-0.5 text-xs text-muted-foreground">{copy.note}</p> : null}
         {copy.prepLine ? (
           <p className="mt-0.5 text-xs text-muted-foreground">
             {copy.prepLine.href ? (

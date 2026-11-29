@@ -15,7 +15,7 @@ describe("homeSubline", () => {
 
 describe("itemCopy and primaryAction", () => {
   it("interview", () => {
-    const item: AttentionItem = { kind: "interview", job, stage: { id: "s1", label: "Recruiter screen", scheduledAt: at, format: "phone" }, researched: true, prep: { questions: 0, solid: 0 } };
+    const item: AttentionItem = { kind: "interview", job, stage: { id: "s1", label: "Recruiter screen", scheduledAt: at, format: "phone" }, researched: true, prep: { questions: 0, solid: 0 }, researchAgeDays: null };
     const c = itemCopy(item);
     expect(c.reason).toBe("Recruiter screen");
     expect(c.jobLine).toBe("Design Lead at Northwind Labs");
@@ -24,12 +24,12 @@ describe("itemCopy and primaryAction", () => {
   });
 
   it("interview without a format leaves the format out", () => {
-    const item: AttentionItem = { kind: "interview", job, stage: { id: "s1", label: "Panel", scheduledAt: at, format: null }, researched: true, prep: { questions: 0, solid: 0 } };
+    const item: AttentionItem = { kind: "interview", job, stage: { id: "s1", label: "Panel", scheduledAt: at, format: null }, researched: true, prep: { questions: 0, solid: 0 }, researchAgeDays: null };
     expect(itemCopy(item).meta.suffix).toBe("");
   });
 
   it("interview with no research says so and opens Research instead of Prep", () => {
-    const item: AttentionItem = { kind: "interview", job, stage: { id: "s1", label: "Recruiter screen", scheduledAt: at, format: "phone" }, researched: false, prep: { questions: 0, solid: 0 } };
+    const item: AttentionItem = { kind: "interview", job, stage: { id: "s1", label: "Recruiter screen", scheduledAt: at, format: "phone" }, researched: false, prep: { questions: 0, solid: 0 }, researchAgeDays: null };
     expect(itemCopy(item).meta.suffix).toBe(" · Phone · No research yet");
     expect(primaryAction(item)).toEqual({ type: "link", label: "Open research", href: "/jobs/lead-at-northwind?tab=research" });
     const noFormat: AttentionItem = { ...item, stage: { ...item.stage, format: null } };
@@ -37,24 +37,24 @@ describe("itemCopy and primaryAction", () => {
   });
 
   it("an interview with research and no question rows shows 'No prep yet' linking to the hub", () => {
-    const item: AttentionItem = { kind: "interview", job, stage: { id: "s1", label: "Recruiter screen", scheduledAt: at, format: "phone" }, researched: true, prep: { questions: 0, solid: 0 } };
+    const item: AttentionItem = { kind: "interview", job, stage: { id: "s1", label: "Recruiter screen", scheduledAt: at, format: "phone" }, researched: true, prep: { questions: 0, solid: 0 }, researchAgeDays: null };
     expect(itemCopy(item).prepLine).toEqual({ text: "No prep yet", href: "/jobs/lead-at-northwind?tab=prep" });
   });
 
   it("an interview with research and 30 rows, 12 solid, shows '12 of 30 solid' without a link", () => {
-    const item: AttentionItem = { kind: "interview", job, stage: { id: "s1", label: "Recruiter screen", scheduledAt: at, format: "phone" }, researched: true, prep: { questions: 30, solid: 12 } };
+    const item: AttentionItem = { kind: "interview", job, stage: { id: "s1", label: "Recruiter screen", scheduledAt: at, format: "phone" }, researched: true, prep: { questions: 30, solid: 12 }, researchAgeDays: null };
     expect(itemCopy(item).prepLine).toEqual({ text: "12 of 30 solid", href: null });
   });
 
   it("an interview with no research keeps 'No research yet' and shows no prep line", () => {
-    const item: AttentionItem = { kind: "interview", job, stage: { id: "s1", label: "Recruiter screen", scheduledAt: at, format: "phone" }, researched: false, prep: { questions: 30, solid: 12 } };
+    const item: AttentionItem = { kind: "interview", job, stage: { id: "s1", label: "Recruiter screen", scheduledAt: at, format: "phone" }, researched: false, prep: { questions: 30, solid: 12 }, researchAgeDays: null };
     const c = itemCopy(item);
     expect(c.meta.suffix).toContain("No research yet");
     expect(c.prepLine).toBeNull();
   });
 
   it("the primary action is still 'Open prep' with href ?tab=prep", () => {
-    const item: AttentionItem = { kind: "interview", job, stage: { id: "s1", label: "Recruiter screen", scheduledAt: at, format: "phone" }, researched: true, prep: { questions: 30, solid: 12 } };
+    const item: AttentionItem = { kind: "interview", job, stage: { id: "s1", label: "Recruiter screen", scheduledAt: at, format: "phone" }, researched: true, prep: { questions: 30, solid: 12 }, researchAgeDays: null };
     expect(primaryAction(item)).toEqual({ type: "link", label: "Open prep", href: "/jobs/lead-at-northwind?tab=prep" });
   });
 
@@ -115,5 +115,33 @@ describe("misc copy", () => {
 
   it("snoozedMessage names weekday, day and month", () => {
     expect(snoozedMessage(new Date(2026, 9, 16, 12))).toMatch(/^Snoozed to Fri .*16.*Oct.*\.$|^Snoozed to Fri 16 Oct\.$/);
+  });
+});
+
+describe("interview note: research age", () => {
+  const base = { kind: "interview", job, stage: { id: "s1", label: "Recruiter screen", scheduledAt: at, format: "phone" }, prep: { questions: 0, solid: 0 } } as const;
+
+  it("an interview that counts as researched with research 41 days old has the note 'Research is 41 days old'", () => {
+    expect(itemCopy({ ...base, researched: true, researchAgeDays: 41 }).note).toBe("Research is 41 days old");
+  });
+
+  it("at 30 days or fewer, or with no age, the note is null", () => {
+    expect(itemCopy({ ...base, researched: true, researchAgeDays: 30 }).note).toBeNull();
+    expect(itemCopy({ ...base, researched: true, researchAgeDays: 31 }).note).toBe("Research is 31 days old");
+    expect(itemCopy({ ...base, researched: true, researchAgeDays: null }).note).toBeNull();
+  });
+
+  it("'No research yet' keeps priority: the meta still ends with it and the note is null", () => {
+    const copy = itemCopy({ ...base, researched: false, researchAgeDays: 41 });
+    expect(copy.meta.suffix).toBe(" · Phone · No research yet");
+    expect(copy.note).toBeNull();
+  });
+
+  it("only interview items carry a note; due, follow_up, saved and passed have none", () => {
+    const stage = { id: "s2", label: "Panel", scheduledAt: at, format: null };
+    expect(itemCopy({ kind: "due", job, nextAction: "Send", at, overdue: false }).note).toBeNull();
+    expect(itemCopy({ kind: "follow_up", job, quietDays: 9, appliedAt: at }).note).toBeNull();
+    expect(itemCopy({ kind: "saved", job, days: 4, savedAt: at }).note).toBeNull();
+    expect(itemCopy({ kind: "passed", job, stage }).note).toBeNull();
   });
 });

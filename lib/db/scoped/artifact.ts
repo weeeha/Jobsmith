@@ -141,6 +141,30 @@ export function artifactQueries(db: Db, userId: string) {
         .where(eq(schema.opportunity.userId, userId));
       return new Set(rows.map((r) => r.id));
     },
+    // The newest of createdAt and editedAt over the job's own and its
+    // company's documents of these kinds, per job; a job with none is absent.
+    async newestResearchAtByOpportunity(kinds: readonly ArtifactKind[]): Promise<Map<string, Date>> {
+      const rows = await db
+        .select({
+          id: schema.opportunity.id,
+          newest: sql<string | Date>`max(greatest(${schema.artifact.createdAt}, coalesce(${schema.artifact.editedAt}, ${schema.artifact.createdAt})))`,
+        })
+        .from(schema.opportunity)
+        .innerJoin(
+          schema.artifact,
+          and(
+            eq(schema.artifact.userId, userId),
+            inArray(schema.artifact.kind, [...kinds]),
+            or(
+              eq(schema.artifact.opportunityId, schema.opportunity.id),
+              eq(schema.artifact.companyId, schema.opportunity.companyId),
+            ),
+          ),
+        )
+        .where(eq(schema.opportunity.userId, userId))
+        .groupBy(schema.opportunity.id);
+      return new Map(rows.map((r) => [r.id, new Date(r.newest)]));
+    },
     // The newest versions that arrived through the bridge, newest first, with
     // what Home needs to say where each one landed. A company-wide document
     // has no job, so its company comes through the artifact's own column.

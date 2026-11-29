@@ -18,6 +18,7 @@ function job(id: string, overrides: Partial<AttentionJob> = {}): AttentionJob {
     lastEventAt: ago(1),
     researched: true,
     prep: { questions: 0, solid: 0 },
+    researchAgeDays: null,
     ...overrides,
   };
 }
@@ -158,5 +159,19 @@ describe("attentionItems", () => {
       }),
     );
     expect(items).toEqual([]);
+  });
+});
+
+describe("research age on interview items", () => {
+  it("carries researchAgeDays on interview items only", () => {
+    const items = attentionItems(
+      input({
+        jobs: [job("a", { researchAgeDays: 41 }), job("b", { stage: { kind: "saved", label: "Saved", enteredAt: ago(5) }, researchAgeDays: 50 })],
+        scheduled: [{ id: "s1", opportunityId: "a", kind: "recruiter_screen", label: "Recruiter screen", scheduledAt: ahead(2), format: "phone" }],
+      }),
+    );
+    const interview = items.find((i) => i.kind === "interview");
+    expect(interview?.kind === "interview" && interview.researchAgeDays).toBe(41);
+    for (const item of items.filter((i) => i.kind !== "interview")) expect("researchAgeDays" in item).toBe(false);
   });
 });
