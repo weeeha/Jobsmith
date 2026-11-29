@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { buildContextDocument } from "@/lib/bridge/context";
 import type { ContextLibrary, ContextPrep } from "@/lib/bridge/context-prep";
+import type { RefreshRequest } from "@/lib/research/refresh";
 import type { JobView } from "@/lib/pipeline/read";
 import type { OpportunityRow, CompanyRow, StageRow, LinkedPerson, PersonRow, ArtifactMeta } from "@/lib/db/scoped";
 
@@ -117,7 +118,7 @@ function artifactMeta(partial: Partial<ArtifactMeta> & { key: string; kind: Arti
 const generatedAt = new Date("2026-09-23T18:00:00.000Z");
 const EMPTY_PREP: ContextPrep = { banks: [] };
 const EMPTY_LIBRARY: ContextLibrary = { items: [] };
-const TAIL = ["## Prep", "", "No question banks parsed yet.", "", "## Library", "", "No library items yet.", ""];
+const TAIL = ["## Refresh requests", "", "No refresh requests.", "", "## Prep", "", "No question banks parsed yet.", "", "## Library", "", "No library items yet.", ""];
 
 describe("buildContextDocument, a rich fixture", () => {
   const stageDone = stageRow({
@@ -174,7 +175,7 @@ describe("buildContextDocument, a rich fixture", () => {
     artifactMeta({ key: "recon", kind: "research", updatedAt: new Date("2026-09-02T08:00:00.000Z") }),
   ];
 
-  const doc = buildContextDocument({ view, companyDocuments, generatedAt, prep: EMPTY_PREP, library: EMPTY_LIBRARY, pack: "product-design@1" });
+  const doc = buildContextDocument({ view, companyDocuments, generatedAt, prep: EMPTY_PREP, library: EMPTY_LIBRARY, refreshRequests: [], pack: "product-design@1" });
 
   it("matches the exact expected document", () => {
     expect(doc).toBe(
@@ -259,7 +260,7 @@ describe("buildContextDocument, a bare fixture", () => {
     documents: [],
   };
 
-  const doc = buildContextDocument({ view, companyDocuments: [], generatedAt, prep: EMPTY_PREP, library: EMPTY_LIBRARY, pack: "product-design@1" });
+  const doc = buildContextDocument({ view, companyDocuments: [], generatedAt, prep: EMPTY_PREP, library: EMPTY_LIBRARY, refreshRequests: [], pack: "product-design@1" });
 
   it("falls back to the fixed sentence in Posting, People and Artifacts, and still emits the Stages table", () => {
     expect(doc).toBe(
@@ -337,7 +338,7 @@ describe("buildContextDocument, Prep and Library sections", () => {
       { title: "A shop owner who kept orders\non paper", kind: "story", tags: [] },
     ],
   };
-  const doc = buildContextDocument({ view, companyDocuments: [], generatedAt, prep, library, pack: "product-design@1" });
+  const doc = buildContextDocument({ view, companyDocuments: [], generatedAt, prep, library, refreshRequests: [], pack: "product-design@1" });
   const section = (name: string) => doc.slice(doc.indexOf(`## ${name}\n`));
 
   it("adds ## Prep after ## Artifacts and ## Library after it", () => {
@@ -378,13 +379,13 @@ describe("buildContextDocument, Prep and Library sections", () => {
   });
 
   it("prints the fallback lines when there are no banks or no items", () => {
-    const bare = buildContextDocument({ view, companyDocuments: [], generatedAt, prep: EMPTY_PREP, library: EMPTY_LIBRARY, pack: "product-design@1" });
+    const bare = buildContextDocument({ view, companyDocuments: [], generatedAt, prep: EMPTY_PREP, library: EMPTY_LIBRARY, refreshRequests: [], pack: "product-design@1" });
     expect(bare).toContain("## Prep\n\nNo question banks parsed yet.\n");
     expect(bare).toContain("## Library\n\nNo library items yet.\n");
   });
 
   it("keeps the context/v1 frontmatter and every earlier section unchanged", () => {
-    const bare = buildContextDocument({ view, companyDocuments: [], generatedAt, prep: EMPTY_PREP, library: EMPTY_LIBRARY, pack: "product-design@1" });
+    const bare = buildContextDocument({ view, companyDocuments: [], generatedAt, prep: EMPTY_PREP, library: EMPTY_LIBRARY, refreshRequests: [], pack: "product-design@1" });
     expect(doc.startsWith("---\njobsmith: context/v1\n")).toBe(true);
     expect(doc.slice(0, doc.indexOf("## Prep"))).toBe(bare.slice(0, bare.indexOf("## Prep")));
   });
@@ -407,11 +408,72 @@ describe("buildContextDocument, pack line", () => {
   };
 
   it("has 'pack: product-design@1' between current_stage_kind and generated, and stays context/v1", () => {
-    const doc = buildContextDocument({ view, companyDocuments: [], generatedAt, prep: EMPTY_PREP, library: EMPTY_LIBRARY, pack: "product-design@1" });
+    const doc = buildContextDocument({ view, companyDocuments: [], generatedAt, prep: EMPTY_PREP, library: EMPTY_LIBRARY, refreshRequests: [], pack: "product-design@1" });
     const lines = doc.split("\n");
     expect(lines[1]).toBe("jobsmith: context/v1");
     const at = lines.indexOf("pack: product-design@1");
     expect(lines[at - 1]).toMatch(/^current_stage_kind: /);
     expect(lines[at + 1]).toMatch(/^generated: /);
+  });
+});
+
+describe("buildContextDocument, Refresh requests section", () => {
+  const stage = stageRow({ id: "s0", kind: "saved", label: "Saved", position: 0, status: "upcoming" });
+  const view: JobView = {
+    opportunity: opportunityRow({ slug: "bare-job", roleTitle: "Engineer" }),
+    company: companyRow({ name: "Bare Co" }),
+    stages: [stage],
+    currentStage: stage,
+    people: [
+      linkedPerson({ person: personRow({ id: "p1", name: "Priya Raman", email: "priya@example-mail.test" }) }),
+    ],
+    events: [],
+    documents: [artifactMeta({ key: "cv", kind: "cv" })],
+  };
+  const build = (refreshRequests: RefreshRequest[]) =>
+    buildContextDocument({ view, companyDocuments: [], generatedAt, prep: EMPTY_PREP, library: EMPTY_LIBRARY, refreshRequests, pack: "product-design@1" });
+
+  it("the section is always present after Artifacts: '## Refresh requests' then 'No refresh requests.' when empty", () => {
+    const doc = build([]);
+    expect(doc).toContain("## Refresh requests\n\nNo refresh requests.\n\n## Prep");
+    expect(doc.indexOf("## Artifacts")).toBeLessThan(doc.indexOf("## Refresh requests"));
+    expect(doc).not.toContain("Write a complete new version");
+  });
+
+  it("with requests: the instruction line then a table, scope word job or company, ISO time, note escaped and collapsed", () => {
+    const doc = build([
+      { key: "recon", kind: "research", scope: "company", version: 2, requestedAt: new Date("2026-11-02T09:00:00.000Z"), note: "Check funding | and\nheadcount" },
+      { key: "research", kind: "research", scope: "opportunity", version: 1, requestedAt: new Date("2026-11-03T09:00:00.000Z"), note: "" },
+    ]);
+    expect(doc).toContain(
+      [
+        "## Refresh requests",
+        "",
+        "Write a complete new version of each document under the same key and push it.",
+        "",
+        "| Key | Kind | Scope | Version | Requested | Note |",
+        "|---|---|---|---|---|---|",
+        "| recon | research | company | 2 | 2026-11-02T09:00:00.000Z | Check funding \\| and headcount |",
+        "| research | research | job | 1 | 2026-11-03T09:00:00.000Z |  |",
+        "",
+        "## Prep",
+      ].join("\n"),
+    );
+    expect(doc).not.toContain("No refresh requests.");
+  });
+
+  it("the frontmatter is still context/v1 and every earlier section is unchanged byte for byte", () => {
+    const withRequests = build([
+      { key: "recon", kind: "research", scope: "company", version: 2, requestedAt: new Date("2026-11-02T09:00:00.000Z"), note: "x" },
+    ]);
+    const empty = build([]);
+    expect(withRequests.startsWith("---\njobsmith: context/v1\n")).toBe(true);
+    const cut = (d: string) => d.slice(0, d.indexOf("## Refresh requests"));
+    expect(cut(withRequests)).toBe(cut(empty));
+    expect(withRequests.slice(withRequests.indexOf("## Prep"))).toBe(empty.slice(empty.indexOf("## Prep")));
+  });
+
+  it("person emails still never appear", () => {
+    expect(build([]).includes("priya@example-mail.test")).toBe(false);
   });
 });

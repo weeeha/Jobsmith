@@ -1,6 +1,7 @@
 import type { JobView } from "@/lib/pipeline/read";
 import type { ArtifactMeta } from "@/lib/db/scoped";
 import { PERSON_ROLE_LABELS } from "@/lib/pipeline/labels";
+import type { RefreshRequest } from "@/lib/research/refresh";
 import type { ContextLibrary, ContextPrep } from "./context-prep";
 
 export type ContextInput = {
@@ -9,6 +10,8 @@ export type ContextInput = {
   generatedAt: Date;
   prep: ContextPrep;
   library: ContextLibrary;
+  /** Open refresh requests, from listRefreshRequests. */
+  refreshRequests: RefreshRequest[];
   /** The active pack as `<id>@<version>`. */
   pack: string;
 };
@@ -40,7 +43,7 @@ function fenceFor(text: string): string {
 }
 
 export function buildContextDocument(input: ContextInput): string {
-  const { view, companyDocuments, generatedAt, prep, library, pack } = input;
+  const { view, companyDocuments, generatedAt, prep, library, refreshRequests, pack } = input;
   const { opportunity, company, currentStage } = view;
   const lines: string[] = [];
 
@@ -151,6 +154,24 @@ export function buildContextDocument(input: ContextInput): string {
       const stageLabel = linkedStage ? linkedStage.label : "";
       lines.push(
         `| ${escapeCell(doc.key)} | ${doc.kind} | ${scopeTag} | ${escapeCell(stageLabel)} | ${doc.version} | ${doc.updatedAt.toISOString()} |`,
+      );
+    }
+  }
+  lines.push("");
+
+  lines.push("## Refresh requests");
+  lines.push("");
+  if (refreshRequests.length === 0) {
+    lines.push("No refresh requests.");
+  } else {
+    lines.push("Write a complete new version of each document under the same key and push it.");
+    lines.push("");
+    lines.push("| Key | Kind | Scope | Version | Requested | Note |");
+    lines.push("|---|---|---|---|---|---|");
+    for (const r of refreshRequests) {
+      const scopeTag = r.scope === "company" ? "company" : "job";
+      lines.push(
+        `| ${escapeCell(r.key)} | ${r.kind} | ${scopeTag} | ${r.version} | ${r.requestedAt.toISOString()} | ${escapeCell(r.note)} |`,
       );
     }
   }

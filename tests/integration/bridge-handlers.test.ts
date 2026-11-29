@@ -9,6 +9,8 @@ import { createApiToken, revokeApiToken } from "@/lib/auth/api-token";
 import { defaultStages } from "@/lib/pipeline/rules";
 import { RATE_LIMIT_PER_MINUTE } from "@/lib/bridge/wire";
 import { productDesignVocab } from "../helpers/packs";
+import { upsertArtifacts } from "@/lib/artifacts/upsert";
+import { requestRefresh } from "@/lib/research/refresh";
 
 // Wraps a real db so that any `.insert(...)` call, at any nesting depth
 // (including inside a transaction's own tx), throws instead of writing. Used
@@ -300,6 +302,31 @@ describe("handleListOpportunities", () => {
 });
 
 describe("handleGetContext", () => {
+  it("includes a request made through requestRefresh", async () => {
+    const { db, close } = await makeTestDb();
+    try {
+      const { token, s, opportunity } = await seedJob(db, { slug: "acme-designer", email: "ctx-refresh@example.com" });
+      await upsertArtifacts(
+        s,
+        opportunity.id,
+        [{ key: "recon", kind: "research", title: "recon", scope: "opportunity", stage: null, bodyMd: "# Recon" }],
+        { origin: "pushed", now: new Date("2026-11-01T00:00:00Z") },
+      );
+      await requestRefresh(s, { opportunityId: opportunity.id }, "recon", { note: "Check funding" }, new Date("2026-11-02T09:00:00.000Z"));
+      const { deps } = testDeps(db);
+      const response = await handleGetContext(
+        deps,
+        new Request(`${BASE}/api/bridge/opportunities/acme-designer/context`, { headers: { authorization: `Bearer ${token}` } }),
+        "acme-designer",
+      );
+      const text = await response.text();
+      expect(text).toContain("## Refresh requests\n\nWrite a complete new version of each document under the same key and push it.");
+      expect(text).toContain("| recon | research | job | 1 | 2026-11-02T09:00:00.000Z | Check funding |");
+    } finally {
+      await close();
+    }
+  });
+
   it("has the pack line with the active pack's ref and stays context/v1", async () => {
     const { db, close } = await makeTestDb();
     try {
