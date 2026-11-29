@@ -266,3 +266,34 @@ describe("recordAtsFound", () => {
     }
   });
 });
+
+describe("trackCompany by name through an alias", () => {
+  it("trackCompany by an alias name: with company Northwind holding alias 'Northwind Labs', tracking { name: 'Northwind Labs', link } tracks Northwind, inserts no company, and feed_source.company_id is Northwind's id", async () => {
+    const { s, close } = await setup();
+    try {
+      const nw = await s.company.insert({ name: "Northwind", nameKey: "northwind" });
+      await s.companyAlias.insert({ companyId: nw.id, name: "Northwind Labs", nameKey: "northwindlabs", source: "merge" });
+      const { companyId, sourceId } = must(await trackCompany(s, { name: "Northwind Labs", link: "https://boards.greenhouse.io/northwind" }, NOW, 100));
+      expect(companyId).toBe(nw.id);
+      expect(await s.company.list()).toHaveLength(1);
+      expect((await s.feedSource.getById(sourceId))?.companyId).toBe(nw.id);
+      expect((await s.company.getById(nw.id))?.tracked).toBe(true);
+    } finally {
+      await close();
+    }
+  });
+
+  it("trackCompany by a new name still inserts one company before the source", async () => {
+    const { s, close } = await setup();
+    try {
+      const nw = await s.company.insert({ name: "Northwind", nameKey: "northwind" });
+      await s.companyAlias.insert({ companyId: nw.id, name: "Northwind Labs", nameKey: "northwindlabs", source: "merge" });
+      const { companyId } = must(await trackCompany(s, { name: "Contoso", link: "https://boards.greenhouse.io/contoso" }, NOW, 100));
+      expect(companyId).not.toBe(nw.id);
+      expect((await s.company.getById(companyId))?.nameKey).toBe("contoso");
+      expect(await s.company.list()).toHaveLength(2);
+    } finally {
+      await close();
+    }
+  });
+});

@@ -9,6 +9,7 @@ import { packRef } from "@/lib/packs/schema";
 import { vocabularyOf } from "@/lib/packs/vocabulary";
 import { createOpportunitySchema } from "@/lib/pipeline/create-schema";
 import { dedupeHash } from "@/lib/intake/dedupe";
+import { resolveCompany } from "@/lib/companies/match";
 import { findActiveDuplicate } from "@/lib/pipeline/duplicates";
 import type { WorkMode, OpportunitySource, AtsRegion } from "@/lib/pipeline/values";
 import type { AtsVendor } from "@/lib/intake/values";
@@ -62,10 +63,10 @@ export async function createOpportunity(
 
   const resolvedNow = now ?? new Date();
   const key = companyNameKey(input.companyName);
-  const hash = dedupeHash({ companyName: input.companyName, roleTitle: input.roleTitle, location: input.location });
 
   return s.transaction(async (tx) => {
-    let company = await tx.company.findByNameKey(key);
+    // Name key first, then an alias (a renamed or merged company's old name).
+    let company = (await resolveCompany(tx, input.companyName))?.company ?? null;
     if (!company) {
       company = await tx.company.insert({
         name: input.companyName.trim(),
@@ -81,7 +82,7 @@ export async function createOpportunity(
 
     if (!options?.allowDuplicate) {
       const duplicate = await findActiveDuplicate(tx, {
-        companyName: input.companyName,
+        companyName: company.name,
         roleTitle: input.roleTitle,
         location: input.location,
       });
@@ -89,6 +90,10 @@ export async function createOpportunity(
         return fail("duplicate", "You already have an active job for this company and role.");
       }
     }
+
+    // Hashed with the company's own name, so a job added under an alias
+    // dedupes against the jobs already at that company.
+    const hash = dedupeHash({ companyName: company.name, roleTitle: input.roleTitle, location: input.location });
 
     const base = baseSlug(company.name, input.roleTitle.trim());
     const taken = await tx.opportunity.listSlugsWithPrefix(base);

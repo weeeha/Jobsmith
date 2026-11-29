@@ -437,3 +437,25 @@ describe("addJob with the credit meter", () => {
     }
   });
 });
+
+describe("addJob through an alias", () => {
+  it("addJob with a typed company that is an alias attaches to the merged company and warns about the active duplicate", async () => {
+    const { db, close } = await makeTestDb();
+    try {
+      const user = await createTestUser(db, "alias-intake@example.com");
+      const s = scoped(db, user.id);
+      const first = await addJob(s, user.id, { companyName: "Northwind", roleTitle: "Product Designer" }, deps({}));
+      if (first.kind !== "added") throw new Error("expected added");
+      const nw = (await s.company.list())[0];
+      await s.companyAlias.insert({ companyId: nw.id, name: "Northwind Labs", nameKey: "northwindlabs", source: "merge" });
+      const dup = await addJob(s, user.id, { companyName: "Northwind Labs", roleTitle: "Product Designer" }, deps({}));
+      expect(dup.kind).toBe("duplicate");
+      const other = await addJob(s, user.id, { companyName: "Northwind Labs", roleTitle: "Researcher" }, deps({}));
+      if (other.kind !== "added") throw new Error("expected added");
+      expect((await s.opportunity.getById(other.id))?.companyId).toBe(nw.id);
+      expect(await s.company.list()).toHaveLength(1);
+    } finally {
+      await close();
+    }
+  });
+});

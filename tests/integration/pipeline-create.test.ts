@@ -499,3 +499,54 @@ describe("createOpportunity", () => {
     }
   });
 });
+
+describe("createOpportunity through an alias", () => {
+  it("createOpportunity for 'Northwind Labs' after the company was renamed from that name lands on the renamed company and creates no second company", async () => {
+    const { db, close } = await makeTestDb();
+    try {
+      const s = scoped(db, (await createTestUser(db, "alias-create@example.com")).id);
+      const nw = await s.company.insert({ name: "Northwind", nameKey: "northwind" });
+      await s.companyAlias.insert({ companyId: nw.id, name: "Northwind Labs", nameKey: "northwindlabs", source: "rename" });
+      const created = expectOk(await createOpportunity(s, { companyName: "Northwind Labs", roleTitle: "Product Designer" }, NOW));
+      expect((await s.opportunity.getById(created.id))?.companyId).toBe(nw.id);
+      expect((await s.company.list()).map((c) => c.id)).toEqual([nw.id]);
+      expect(created.slug.startsWith("northwind-")).toBe(true);
+    } finally {
+      await close();
+    }
+  });
+
+  it("createOpportunity creates a company only when neither table matches", async () => {
+    const { db, close } = await makeTestDb();
+    try {
+      const s = scoped(db, (await createTestUser(db, "alias-none@example.com")).id);
+      const nw = await s.company.insert({ name: "Northwind", nameKey: "northwind" });
+      await s.companyAlias.insert({ companyId: nw.id, name: "Northwind Labs", nameKey: "northwindlabs", source: "rename" });
+      const created = expectOk(await createOpportunity(s, { companyName: "Contoso", roleTitle: "Product Designer" }, NOW));
+      const companies = await s.company.list();
+      expect(companies.map((c) => c.name).sort()).toEqual(["Contoso", "Northwind"]);
+      expect((await s.opportunity.getById(created.id))?.companyId).not.toBe(nw.id);
+    } finally {
+      await close();
+    }
+  });
+
+  it("duplicate check through an alias: an active 'Product Designer' at Northwind and a new add for 'Northwind Labs' / 'Product Designer' returns duplicate, and the stored dedupe_hash uses the resolved name", async () => {
+    const { db, close } = await makeTestDb();
+    try {
+      const s = scoped(db, (await createTestUser(db, "alias-dup@example.com")).id);
+      const first = expectOk(await createOpportunity(s, { companyName: "Northwind", roleTitle: "Product Designer" }, NOW));
+      const nw = (await s.company.list())[0];
+      await s.companyAlias.insert({ companyId: nw.id, name: "Northwind Labs", nameKey: "northwindlabs", source: "rename" });
+      expectFail(await createOpportunity(s, { companyName: "Northwind Labs", roleTitle: "Product Designer" }, NOW), "duplicate");
+      const second = expectOk(
+        await createOpportunity(s, { companyName: "Northwind Labs", roleTitle: "Product Designer" }, NOW, { allowDuplicate: true }),
+      );
+      const row = await s.opportunity.getById(second.id);
+      expect(row?.dedupeHash).toBe(dedupeHash({ companyName: "Northwind", roleTitle: "Product Designer" }));
+      expect(row?.dedupeHash).toBe((await s.opportunity.getById(first.id))?.dedupeHash);
+    } finally {
+      await close();
+    }
+  });
+});

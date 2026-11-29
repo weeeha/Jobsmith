@@ -4,6 +4,7 @@ import { MAX_FIELD_CHARS, MAX_LINK_CHARS, isLoginWalled } from "@/lib/intake/val
 import { matchAtsBoardUrl, type AtsBoardRef } from "@/lib/intake/ats/match";
 import { type Result, ok, fail } from "@/lib/result";
 import { DEFAULT_INTERVAL_HOURS, SNOOZE_DAYS, TIMING } from "./values";
+import { resolveCompany } from "@/lib/companies/match";
 
 // The only writer of company.tracked and feed_source (plan README, Global Constraints).
 
@@ -73,7 +74,8 @@ export async function trackCompany(
       company = await tx.company.getById(input.companyId);
       if (!company) return fail("not_found", "not_found");
     } else {
-      company = await tx.company.findByNameKey(companyNameKey(name));
+      // Name key, then alias: tracking a merged company's old name tracks the merged company.
+      company = (await resolveCompany(tx, name))?.company ?? null;
     }
 
     // A company with no link and nothing to read from cannot be scanned.
