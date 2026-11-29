@@ -16,6 +16,7 @@ const ALLOWED = [
   "tests/integration/refresh-columns.test.ts",
   "tests/integration/research-refresh.test.ts",
   "tests/integration/migrations.test.ts",
+  "tests/unit/bridge-documents.test.ts",
 ];
 const SKIP_DIRS = new Set(["node_modules", ".next", "__snapshots__"]);
 const EXTENSIONS = new Set([".ts", ".tsx", ".js", ".mjs", ".sql", ".json"]);

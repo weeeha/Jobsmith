@@ -2,6 +2,7 @@ import Link from "next/link";
 
 import { formatDocRef, scopeOf, type DocGroup, type DocRef } from "@/lib/artifacts/tabs";
 import { kindInfo, type ArtifactTab } from "@/lib/artifacts/kinds";
+import { staleNote } from "@/lib/research/panel";
 
 export function DocumentList(props: {
   label: string;
@@ -9,6 +10,8 @@ export function DocumentList(props: {
   selected: DocRef | null;
   basePath: string;
   tab: ArtifactTab;
+  /** Pass the page's clock to show the age of stale research documents. */
+  now?: Date;
 }): React.ReactElement {
   return (
     <nav aria-label={props.label} className="flex flex-col gap-4">
@@ -32,6 +35,7 @@ export function DocumentList(props: {
                   <p className="text-xs text-muted-foreground">
                     {`${kindInfo(doc.kind).label} · v${doc.version}`}
                     {doc.sentAt ? " · Sent" : ""}
+                    {age(doc, props.now)}
                   </p>
                 </li>
               );
@@ -41,4 +45,9 @@ export function DocumentList(props: {
       ))}
     </nav>
   );
+}
+
+function age(doc: Parameters<typeof staleNote>[0], now: Date | undefined): string {
+  const note = now ? staleNote(doc, now) : null;
+  return note ? ` · ${note}` : "";
 }

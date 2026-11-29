@@ -17,6 +17,12 @@
 - Task 36: a pulled document has one blank line between frontmatter and body; `collectPacket` removes that one newline for `jobsmith: document/v1` files only, so an untouched file reports `unchanged`. Other files keep the body exactly as before.
 - Task 36: `--requested` after `--doc`: explicit keys are fetched first at the server's default scope; an open request for a key already written is skipped, with the note "Note: skipped the company's <key>" when it is the company's.
 - Task 36: a failed fetch of one document prints the server message and exits 1 after the rest are written; a failed index fetch exits 1 after the context was written.
+- Task 39: `lib/research/panel.ts` also exports `staleNote(meta, now)` ("41 days old" or null, for the three research kinds only), `isResearchKind` and `personNamesOf` (the company's person names; the job's own `person` rows are the same rows, since a person belongs to a company). `loadWhatsNew` returns null for version 1, a missing previous version or a non-research kind.
+- Task 39: the compare page list comes from `loadJobCompare` and `loadCompanyCompare`, which gained `whatsNew: WhatsNewLine[] | null` (null for a cover letter or two equal versions). It compares the older of the two chosen versions with the newer, so it follows the pickers and works for `too_different` too. It sits in a `<section aria-label="What changed">` directly under the header, with no visible heading of its own.
+- Task 39: `DocumentList` and `DocumentView` take an optional `now`; with it they show the age after the kind and version (list) and in the meta line (view). Without it nothing shows, so the Documents and Prep tabs are unchanged. `DocumentView` gained a `panel` slot between the actions and the body.
+- Task 39: the panel is open when the version is at most 7 days old (7 days exactly is open). It is keyed on its open state so a changed default remounts the native `<details>`.
+- Task 39: copy lives in `components/research/research-copy.ts`. Fixed by spec or plan: "What changed in version N", "See what changed", "Nothing new that the app can list." No proposed copy in this task.
+- Task 39: `tests/unit/bridge-documents.test.ts` (Task 35) builds `ArtifactMeta` fixtures with the two column names, which made the boundary test fail since Task 35; it is now in the boundary test's allowlist.
 
 ## Postponed
 

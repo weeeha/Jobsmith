@@ -26,6 +26,7 @@ export default async function JobComparePage(props: PageProps<"/jobs/[slug]/comp
     <CompareScreen
       comparison={model.comparison}
       view={model.view}
+      whatsNew={model.whatsNew}
       basePath={`/jobs/${slug}/compare`}
       doc={model.doc}
       backHref={backHref}

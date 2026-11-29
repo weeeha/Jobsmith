@@ -3,6 +3,9 @@ import { formatDocRef, researchGroups, scopeOf, selectDoc, type DocRef } from "@
 import { DEFAULT_KIND_FOR_TAB } from "@/lib/artifacts/kinds";
 import { DocumentList } from "@/components/job/document-list";
 import { CompareVersionsLink } from "@/components/compare/compare-links";
+import { WhatsNewPanel } from "@/components/research/whats-new-panel";
+import { loadWhatsNew, panelOpen } from "@/lib/research/panel";
+import { formatCompareHref } from "@/lib/compare/pair";
 import { DocumentView } from "@/components/job/document-view";
 import { PasteDialogTrigger } from "@/components/job/paste-dialog";
 import { EmptyState } from "@/components/super-ai/empty-state";
@@ -22,6 +25,7 @@ export async function TabResearch(props: {
   stages: { id: string; label: string }[];
 }): Promise<React.ReactElement> {
   const companyDocuments = await props.s.artifact.listLatestForCompany(props.companyId);
+  const now = new Date();
   const groups = researchGroups(props.jobDocuments, companyDocuments, props.companyName);
   const selected = selectDoc(groups, props.docRef);
 
@@ -71,6 +75,8 @@ export async function TabResearch(props: {
     { opportunityId: props.opportunityId, companyId: props.companyId },
     selectedRef,
   ))!;
+  const scopeRef = scope === "company" ? { companyId: props.companyId } : { opportunityId: props.opportunityId };
+  const whatsNew = await loadWhatsNew(props.s, scopeRef, props.companyId, selected.key, doc.current.version);
   const stageLabel = props.stages.find((st) => st.id === doc.current.stageId)?.label ?? null;
 
   return (
@@ -85,6 +91,7 @@ export async function TabResearch(props: {
             selected={selectedRef}
             basePath={props.basePath}
             tab="research"
+            now={now}
           />
         </div>
         {/* min-w-0: without it this flex sibling floors at its content's
@@ -96,6 +103,21 @@ export async function TabResearch(props: {
             doc={doc.current}
             companyName={scope === "company" ? props.companyName : null}
             stageLabel={stageLabel}
+            now={now}
+            panel={
+              whatsNew ? (
+                <WhatsNewPanel
+                  version={doc.current.version}
+                  lines={whatsNew.lines}
+                  open={panelOpen(doc.current.createdAt, now)}
+                  compareHref={formatCompareHref(`${props.basePath}/compare`, {
+                    doc: selectedRef,
+                    a: whatsNew.baseVersion,
+                    b: doc.current.version,
+                  })}
+                />
+              ) : null
+            }
             actions={
               // Keyed by the document, same reasoning as the editor's own
               // key on the Documents tab: a history navigation that lands

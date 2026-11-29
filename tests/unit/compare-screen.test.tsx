@@ -42,10 +42,10 @@ function comparison(a: CompareVersion, b: CompareVersion, mode: Comparison["mode
   };
 }
 
-function renderScreen(c: Comparison, view: "split" | "inline" | null = null) {
+function renderScreen(c: Comparison, view: "split" | "inline" | null = null, whatsNew?: { rule: "new_section"; text: string }[] | null) {
   return render(
     <LiveAnnouncerProvider>
-      <CompareScreen comparison={c} view={view} basePath="/jobs/x/compare" doc={doc} backHref="/jobs/x?tab=documents&doc=job:cl" />
+      <CompareScreen comparison={c} view={view} basePath="/jobs/x/compare" doc={doc} backHref="/jobs/x?tab=documents&doc=job:cl" whatsNew={whatsNew} />
     </LiveAnnouncerProvider>,
   );
 }
@@ -91,5 +91,19 @@ describe("CompareScreen", () => {
     const { container } = renderScreen(comparison(a, b, "diff"));
     expect(screen.getByText("Back to the document").getAttribute("href")).toBe("/jobs/x?tab=documents&doc=job:cl");
     for (const el of container.querySelectorAll("[data-change]")) expect(el.closest(".fixed")).toBeNull();
+  });
+
+  it("shows the what's new list under the header when given one, and not otherwise", () => {
+    const list = [{ rule: "new_section" as const, text: "New section: Funding." }];
+    const withList = renderScreen(comparison(a, b, "diff"), null, list);
+    expect(withList.container.querySelector("header + section")!.textContent).toContain("New section: Funding.");
+    withList.unmount();
+    const without = renderScreen(comparison(a, b, "diff"), null, null);
+    expect(without.container.textContent).not.toContain("New section: Funding.");
+  });
+
+  it("an empty what's new list says nothing new that the app can list", () => {
+    renderScreen(comparison(a, b, "diff"), null, []);
+    expect(screen.getByText("Nothing new that the app can list.")).toBeTruthy();
   });
 });

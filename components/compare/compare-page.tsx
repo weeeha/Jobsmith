@@ -12,6 +12,8 @@ import { CarryPanel } from "./carry-panel";
 import type { CarryActionResult, CarryInput } from "./carry-types";
 import { COPY } from "./compare-copy";
 import { CompareHeader } from "./compare-header";
+import { WhatsNewList } from "@/components/research/whats-new-panel";
+import type { WhatsNewLine } from "@/lib/compare/whats-new";
 import { ChangeNavigator } from "./change-navigator";
 import { InlineView } from "./inline-view";
 import { SplitView } from "./split-view";
@@ -47,8 +49,10 @@ export function CompareScreen(props: {
   backHref: string;
   /** The carry offer and the action that saves it; absent when the offer does not apply. */
   carry?: { offer: CarryOffer; submit(input: CarryInput): Promise<CarryActionResult> } | null;
+  /** The what's new list for research kinds; null or absent for the other kinds. */
+  whatsNew?: WhatsNewLine[] | null;
 }): React.ReactElement {
-  const { comparison, view, basePath, doc, backHref, carry } = props;
+  const { comparison, view, basePath, doc, backHref, carry, whatsNew } = props;
   const [expanded, setExpanded] = React.useState<ReadonlySet<string>>(() => new Set());
   const onExpand = React.useCallback((key: string) => setExpanded((prev) => new Set(prev).add(key)), []);
 
@@ -70,6 +74,11 @@ export function CompareScreen(props: {
         Back to the document
       </Link>
       <CompareHeader comparison={comparison} title={comparison.title} />
+      {whatsNew ? (
+        <section aria-label="What changed" className="flex flex-col gap-2">
+          <WhatsNewList lines={whatsNew} />
+        </section>
+      ) : null}
       {carry ? <CarryPanel {...carry.offer} submit={carry.submit} /> : null}
       <VersionPicker versions={versions} a={comparison.a.version} b={comparison.b.version} hrefFor={hrefFor} />
       {comparison.mode === "same" && (

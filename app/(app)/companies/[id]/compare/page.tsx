@@ -17,6 +17,7 @@ export default async function CompanyComparePage(props: PageProps<"/companies/[i
     <CompareScreen
       comparison={model.comparison}
       view={model.view}
+      whatsNew={model.whatsNew}
       basePath={`/companies/${model.companyId}/compare`}
       doc={model.doc}
       backHref={await documentHrefForCompany(s, model.companyId, model.doc.key)}
