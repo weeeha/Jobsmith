@@ -6,27 +6,13 @@ import zlib from "node:zlib";
 import type { Readable } from "node:stream";
 import { ok, fail } from "@/lib/result";
 import { DEFAULT_POLICY, type AddressPolicy } from "./address-policy";
+import type { FetchFailure } from "./fetch-failures";
 
 export const FETCH_TIMEOUT_MS = 8_000;
 export const FETCH_MAX_BYTES = 2 * 1024 * 1024;
 export const FETCH_MAX_REDIRECTS = 3;
 
-export const FETCH_FAILURES = [
-  "invalid_url",
-  "blocked_scheme",
-  "blocked_port",
-  "blocked_address",
-  "dns_failed",
-  "too_many_redirects",
-  "timeout",
-  "too_large",
-  "unsupported_type",
-  "not_found",
-  "http_error",
-  "rate_limited",
-  "network_error",
-] as const;
-export type FetchFailure = (typeof FETCH_FAILURES)[number];
+export { FETCH_FAILURES, type FetchFailure } from "./fetch-failures";
 
 export type ResolveHost = (hostname: string) => Promise<{ address: string; family: 4 | 6 }[]>;
 

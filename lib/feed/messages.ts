@@ -1,4 +1,4 @@
-import { FETCH_FAILURES } from "@/lib/intake/fetch-guard";
+import { FETCH_FAILURES } from "@/lib/intake/fetch-failures";
 import { UNSUPPORTED_CODES, type ScanErrorCode, type UnsupportedCode } from "./values";
 
 // Copy for Feed, in one place (each string lives here once; the owner hand-edits it).
