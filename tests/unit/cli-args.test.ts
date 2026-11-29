@@ -27,12 +27,34 @@ describe("parseCommand", () => {
   it("parses pull with and without --out", () => {
     expect(parseCommand(["pull", "acme-designer"])).toEqual({
       ok: true,
-      command: { name: "pull", slug: "acme-designer", out: null },
+      command: { name: "pull", slug: "acme-designer", out: null, docs: [], requested: false },
     });
     expect(parseCommand(["pull", "acme-designer", "--out", "./here"])).toEqual({
       ok: true,
-      command: { name: "pull", slug: "acme-designer", out: "./here" },
+      command: { name: "pull", slug: "acme-designer", out: "./here", docs: [], requested: false },
     });
+  });
+
+  it("parses pull --doc (repeatable) and --requested", () => {
+    expect(parseCommand(["pull", "acme-designer", "--doc", "recon", "--doc", "cv"])).toEqual({
+      ok: true,
+      command: { name: "pull", slug: "acme-designer", out: null, docs: ["recon", "cv"], requested: false },
+    });
+    expect(parseCommand(["pull", "acme-designer", "--requested"])).toEqual({
+      ok: true,
+      command: { name: "pull", slug: "acme-designer", out: null, docs: [], requested: true },
+    });
+  });
+
+  it("a --doc that fails the key pattern is a usage error", () => {
+    for (const bad of ["Recon", "a/b", "../x", "", ".hidden"]) {
+      expect(parseCommand(["pull", "acme-designer", "--doc", bad]), bad).toEqual({ ok: false, message: USAGE });
+    }
+  });
+
+  it("the usage text names --doc and --requested", () => {
+    expect(USAGE).toContain("--doc <key>");
+    expect(USAGE).toContain("--requested");
   });
 
   it("pull without a slug is a usage error", () => {
@@ -42,7 +64,7 @@ describe("parseCommand", () => {
   it("parses pull with a slug that keeps a non-ASCII letter", () => {
     expect(parseCommand(["pull", "ørsted-product-designer"])).toEqual({
       ok: true,
-      command: { name: "pull", slug: "ørsted-product-designer", out: null },
+      command: { name: "pull", slug: "ørsted-product-designer", out: null, docs: [], requested: false },
     });
   });
 

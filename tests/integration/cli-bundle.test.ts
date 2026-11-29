@@ -38,6 +38,10 @@ describe("CLI bundle", () => {
 
       const { stdout } = await execFileAsync(process.execPath, [outfile, "--version"]);
       expect(stdout.trim()).toBe("0.1.0");
+
+      const help = await execFileAsync(process.execPath, [outfile, "--help"]);
+      expect(help.stdout).toContain("--doc <key>");
+      expect(help.stdout).toContain("--requested");
     },
     30_000,
   );

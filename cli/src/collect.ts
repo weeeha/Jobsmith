@@ -70,7 +70,10 @@ export async function collectPacket(
   for (const name of names) {
     const raw = await readFile(path.join(options.dir, name), "utf8");
     const split = splitFrontmatter(raw);
-    const body = split.body;
+    // A pulled document (document/v1) has one blank line between its
+    // frontmatter and its body; that line is not part of the body, so an
+    // untouched file hashes the same as the stored version.
+    const body = split.data.jobsmith === "document/v1" ? split.body.replace(/^\n/, "") : split.body;
     // Record<string, string> only reflects the keys that were actually
     // present; treating an absent key as `string` (this tsconfig has no
     // noUncheckedIndexedAccess) would hide that a frontmatter field was

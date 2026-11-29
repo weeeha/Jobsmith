@@ -1,10 +1,10 @@
 import { parseArgs } from "node:util";
-import { SLUG_PATTERN } from "@/lib/bridge/wire";
+import { KEY_PATTERN, SLUG_PATTERN } from "@/lib/bridge/wire";
 
 export type Command =
   | { name: "login"; url: string }
   | { name: "list" }
-  | { name: "pull"; slug: string; out: string | null }
+  | { name: "pull"; slug: string; out: string | null; docs: string[]; requested: boolean }
   | { name: "push"; slug: string; dir: string | null; prefix: string | null; dryRun: boolean }
   | { name: "audio"; slug: string; ttsUrl: string | null; voiceInterviewer: string | null; voiceCandidate: string | null }
   | { name: "mcp"; allowEnvToken: boolean }
@@ -15,7 +15,9 @@ export const USAGE = `Usage: jobsmith <command> [options]
 
   login --url <base-url>          Save the Jobsmith URL and a token (read from standard input)
   list                            List active jobs and their slugs
-  pull <slug> [--out <dir>]       Write <slug>-context.md
+  pull <slug> [--out <dir>] [--doc <key>]... [--requested]
+                                  Write <slug>-context.md, plus <slug>-<key>.md per --doc,
+                                  and per document with an open refresh request (--requested)
   push <slug> [--dir <dir>] [--prefix <file-prefix>] [--dry-run]
                                   Push <prefix>-*.md files as documents
   audio <slug> [--tts-url <base>] [--voice-interviewer <v>] [--voice-candidate <v>]
@@ -40,6 +42,8 @@ export function parseCommand(argv: string[]): { ok: true; command: Command } | {
       options: {
         url: { type: "string" },
         out: { type: "string" },
+        doc: { type: "string", multiple: true },
+        requested: { type: "boolean" },
         dir: { type: "string" },
         prefix: { type: "string" },
         "dry-run": { type: "boolean" },
@@ -93,7 +97,14 @@ export function parseCommand(argv: string[]): { ok: true; command: Command } | {
         if (!SLUG_PATTERN.test(slug)) {
           return { ok: false, message: USAGE };
         }
-        return { ok: true, command: { name: "pull", slug, out: values.out ?? null } };
+        const docs = values.doc ?? [];
+        if (!docs.every((doc) => KEY_PATTERN.test(doc))) {
+          return { ok: false, message: USAGE };
+        }
+        return {
+          ok: true,
+          command: { name: "pull", slug, out: values.out ?? null, docs, requested: values.requested ?? false },
+        };
       }
       case "push": {
         const slug = rest[0];

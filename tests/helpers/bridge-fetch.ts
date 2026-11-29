@@ -1,6 +1,6 @@
 import { handleMcp } from "@/lib/bridge/mcp-handler";
 import type { BridgeDeps } from "@/lib/bridge/handlers";
-import { handleListEvents, handleGetJob, handleListOpportunities, handleGetContext, handlePushArtifacts } from "@/lib/bridge/handlers";
+import { handleListEvents, handleGetJob, handleListOpportunities, handleGetContext, handlePushArtifacts, handleListDocuments, handleGetDocument } from "@/lib/bridge/handlers";
 import { handleListFeed } from "@/lib/bridge/feed";
 import { handleAudioPlan, handleAudioUpload } from "@/lib/bridge/audio-handlers";
 
@@ -34,6 +34,13 @@ export function bridgeFetch(deps: BridgeDeps): typeof fetch {
       return handleGetContext(deps, request, decodeURIComponent(contextMatch[1]!));
     }
     const artifactsMatch = /^\/api\/bridge\/opportunities\/([^/]+)\/artifacts$/.exec(url.pathname);
+    if (request.method === "GET" && artifactsMatch) {
+      return handleListDocuments(deps, request, decodeURIComponent(artifactsMatch[1]!));
+    }
+    const documentMatch = /^\/api\/bridge\/opportunities\/([^/]+)\/artifacts\/([^/]+)$/.exec(url.pathname);
+    if (request.method === "GET" && documentMatch) {
+      return handleGetDocument(deps, request, decodeURIComponent(documentMatch[1]!), decodeURIComponent(documentMatch[2]!));
+    }
     if (request.method === "PUT" && artifactsMatch) {
       return handlePushArtifacts(deps, request, decodeURIComponent(artifactsMatch[1]!));
     }

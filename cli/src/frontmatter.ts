@@ -19,7 +19,17 @@ export function splitFrontmatter(text: string): { data: Record<string, string>; 
       continue;
     }
     let value = match[2]!.trim();
-    if ((value.startsWith('"') && value.endsWith('"')) || (value.startsWith("'") && value.endsWith("'"))) {
+    if (value.length >= 2 && value.startsWith('"') && value.endsWith('"')) {
+      // A double-quoted value is JSON (the server writes titles that way, so a
+      // quote or a backslash inside one survives); a value that is not valid
+      // JSON keeps the older rule of stripping the quotes.
+      try {
+        const parsed: unknown = JSON.parse(value);
+        value = typeof parsed === "string" ? parsed : value.slice(1, -1);
+      } catch {
+        value = value.slice(1, -1);
+      }
+    } else if (value.length >= 2 && value.startsWith("'") && value.endsWith("'")) {
       value = value.slice(1, -1);
     }
     data[match[1]!] = value;

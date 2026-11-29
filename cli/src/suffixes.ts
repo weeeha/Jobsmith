@@ -4,6 +4,7 @@ export const BUILT_IN_SUFFIXES: Record<string, SuffixEntry> = {
   recon: { kind: "research", scope: "company" },
   "design-recon": { kind: "research", scope: "company" },
   research: { kind: "research", scope: "company" },
+  "research-refresh": { kind: "research" },
   jd: { kind: "research" },
   "jd-evidence-map": { kind: "research" },
   "fit-brief": { kind: "fit_brief" },

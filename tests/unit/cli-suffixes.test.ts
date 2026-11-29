@@ -50,6 +50,11 @@ describe("lookupSuffix", () => {
     expect(lookupSuffix("research-notes", BUILT_IN_SUFFIXES)).toEqual({ kind: "research", scope: "company" });
   });
 
+  it("'research-refresh' resolves to kind research (job scope), and 'research-refresh-2' resolves through the prefix rule", () => {
+    expect(lookupSuffix("research-refresh", BUILT_IN_SUFFIXES)).toEqual({ kind: "research" });
+    expect(lookupSuffix("research-refresh-2", BUILT_IN_SUFFIXES)).toEqual({ kind: "research" });
+  });
+
   it("an existing 'research-refresh' entry still wins over 'research' for 'research-refresh' (longest prefix)", () => {
     const map = { ...BUILT_IN_SUFFIXES, "research-refresh": { kind: "other" } };
     expect(lookupSuffix("research-refresh", map)).toEqual({ kind: "other" });

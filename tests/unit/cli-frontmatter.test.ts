@@ -43,4 +43,14 @@ describe("splitFrontmatter", () => {
       generated: "2026-09-23T18:00:00.000Z",
     });
   });
+
+  it("reads a double-quoted value with JSON.parse first, so escapes come back", () => {
+    const text = '---\ntitle: "The \\"big\\" brief"\nkey: "a\\\\b"\n---\nBody\n';
+    expect(splitFrontmatter(text).data).toEqual({ title: 'The "big" brief', key: "a\\b" });
+  });
+
+  it("falls back to stripping the quotes when the quoted value is not valid JSON", () => {
+    const text = '---\ntitle: "Say \\q"\nstage: \'Single\'\n---\nBody\n';
+    expect(splitFrontmatter(text).data).toEqual({ title: "Say \\q", stage: "Single" });
+  });
 });

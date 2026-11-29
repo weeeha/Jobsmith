@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { mkdtemp, readFile, stat } from "node:fs/promises";
+import { mkdtemp, readFile, stat, writeFile, readdir } from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
 import { makeTestDb, createTestUser } from "../helpers/db";
@@ -10,6 +10,8 @@ import { bridgeFetch } from "../helpers/bridge-fetch";
 import { createApiToken, revokeApiToken } from "@/lib/auth/api-token";
 import { defaultStages } from "@/lib/pipeline/rules";
 import { createLibraryItem } from "@/lib/library/items";
+import { upsertArtifacts } from "@/lib/artifacts/upsert";
+import { requestRefresh } from "@/lib/research/refresh";
 import { markQuestion } from "@/lib/prep/marks";
 import { run } from "@/cli/src/main";
 import { configPath, readCredentials } from "@/cli/src/config";
@@ -532,6 +534,150 @@ describe("jobsmith pull / push slug handling", () => {
       expect(pushCode).toBe(2);
       expect(pushErr.join("")).toBe(`${USAGE}\n`);
       expect(fetchCalls).toBe(0);
+    } finally {
+      await close();
+    }
+  });
+});
+
+describe("jobsmith pull --doc and --requested", () => {
+  const T0 = new Date("2026-11-01T00:00:00Z");
+
+  async function seedDocs(email: string) {
+    const { db, close } = await makeTestDb();
+    const seeded = await seedJob(db, { slug: "nwl-designer", email });
+    const push = (key: string, scope: "opportunity" | "company", body: string, title = key) =>
+      upsertArtifacts(
+        seeded.s,
+        seeded.opportunity.id,
+        [{ key, kind: "research", title, scope, stage: null, bodyMd: body }],
+        { origin: "pushed", now: T0 },
+      );
+    const outDir = await mkdtemp(path.join(os.tmpdir(), "jobsmith-pull-doc-"));
+    const out: string[] = [];
+    const err: string[] = [];
+    const io = buildIo(db, {
+      env: { JOBSMITH_URL: "http://test.local", JOBSMITH_TOKEN: seeded.token },
+      cwd: outDir,
+      stdout: (t) => out.push(t),
+      stderr: (t) => err.push(t),
+    });
+    return { db, close, ...seeded, push, outDir, out, err, io };
+  }
+
+  it("without --doc and --requested pull writes the context only", async () => {
+    const { close, push, io, outDir } = await seedDocs("pd0@example.com");
+    try {
+      await push("recon", "company", "# Recon");
+      expect(await run(["pull", "nwl-designer", "--out", "."], io)).toBe(0);
+      expect(await readdir(outDir)).toEqual(["nwl-designer-context.md"]);
+    } finally {
+      await close();
+    }
+  });
+
+  it("--doc writes <slug>-context.md and <slug>-recon.md; the document starts with 'jobsmith: document/v1'", async () => {
+    const { close, push, io, outDir } = await seedDocs("pd1@example.com");
+    try {
+      await push("recon", "company", "# Recon\n\nBody line.");
+      expect(await run(["pull", "nwl-designer", "--out", ".", "--doc", "recon"], io)).toBe(0);
+      expect((await readdir(outDir)).sort()).toEqual(["nwl-designer-context.md", "nwl-designer-recon.md"]);
+      const doc = await readFile(path.join(outDir, "nwl-designer-recon.md"), "utf8");
+      expect(doc.startsWith("---\njobsmith: document/v1\n")).toBe(true);
+      expect(doc).toContain("scope: company");
+      expect(doc.endsWith("# Recon\n\nBody line.")).toBe(true);
+    } finally {
+      await close();
+    }
+  });
+
+  it("--requested fetches every document with an open request at its listed scope and version", async () => {
+    const { close, push, s, opportunity, io, outDir } = await seedDocs("pd2@example.com");
+    try {
+      await push("recon", "company", "# Recon v1");
+      await push("recon", "company", "# Recon v2");
+      await push("brief", "opportunity", "# Brief");
+      await push("quiet", "opportunity", "# Quiet");
+      await requestRefresh(s, { companyId: opportunity.companyId }, "recon", { note: "Funding" });
+      await requestRefresh(s, { opportunityId: opportunity.id }, "brief", { note: null });
+      expect(await run(["pull", "nwl-designer", "--out", ".", "--requested"], io)).toBe(0);
+      expect((await readdir(outDir)).sort()).toEqual([
+        "nwl-designer-brief.md",
+        "nwl-designer-context.md",
+        "nwl-designer-recon.md",
+      ]);
+      const recon = await readFile(path.join(outDir, "nwl-designer-recon.md"), "utf8");
+      expect(recon).toContain("version: 2");
+      expect(recon).toContain("# Recon v2");
+    } finally {
+      await close();
+    }
+  });
+
+  it("--requested with nothing open prints 'No refresh requests.' and writes only the context", async () => {
+    const { close, push, io, outDir, out } = await seedDocs("pd3@example.com");
+    try {
+      await push("recon", "company", "# Recon");
+      expect(await run(["pull", "nwl-designer", "--out", ".", "--requested"], io)).toBe(0);
+      expect(out.join("")).toContain("No refresh requests.");
+      expect(await readdir(outDir)).toEqual(["nwl-designer-context.md"]);
+    } finally {
+      await close();
+    }
+  });
+
+  it("an unknown --doc key prints the server message, still writes the others, and exits 1", async () => {
+    const { close, push, io, outDir, err } = await seedDocs("pd4@example.com");
+    try {
+      await push("recon", "company", "# Recon");
+      const code = await run(["pull", "nwl-designer", "--out", ".", "--doc", "nope", "--doc", "recon"], io);
+      expect(code).toBe(1);
+      expect(err.join("")).toContain("No document with the key nope on this job.");
+      expect((await readdir(outDir)).sort()).toEqual(["nwl-designer-context.md", "nwl-designer-recon.md"]);
+    } finally {
+      await close();
+    }
+  });
+
+  it("the same key requested in both scopes: the job's is written, the company's is skipped with a note naming it", async () => {
+    const { close, push, s, opportunity, io, outDir, out } = await seedDocs("pd5@example.com");
+    try {
+      await push("recon", "opportunity", "JOB BODY");
+      await push("recon", "company", "COMPANY BODY");
+      await requestRefresh(s, { opportunityId: opportunity.id }, "recon", { note: null });
+      await requestRefresh(s, { companyId: opportunity.companyId }, "recon", { note: null });
+      expect(await run(["pull", "nwl-designer", "--out", ".", "--requested"], io)).toBe(0);
+      const doc = await readFile(path.join(outDir, "nwl-designer-recon.md"), "utf8");
+      expect(doc).toContain("JOB BODY");
+      expect(doc).not.toContain("COMPANY BODY");
+      expect(out.join("")).toContain("Note: skipped the company's recon");
+    } finally {
+      await close();
+    }
+  });
+
+  it("round trip: pull, change one line, push: kind, scope, title and stage from the frontmatter, the key from the file name; untouched reports unchanged", async () => {
+    const { close, push, s, opportunity, io, outDir, out } = await seedDocs("pd6@example.com");
+    try {
+      await push("recon", "company", "# Recon\n\nLine one.\nLine two.", 'The "big" recon');
+      expect(await run(["pull", "nwl-designer", "--out", ".", "--doc", "recon"], io)).toBe(0);
+      const file = path.join(outDir, "nwl-designer-recon.md");
+
+      // untouched file: unchanged
+      out.length = 0;
+      expect(await run(["push", "nwl-designer", "--dir", ".", "--prefix", "nwl-designer"], io)).toBe(0);
+      expect(out.join("")).toContain("0 created, 0 versioned, 0 updated, 1 unchanged.");
+
+      // one line changed: a new version at the same scope, title with its quote intact
+      const edited = (await readFile(file, "utf8")).replace("Line two.", "Line two, changed.");
+      await writeFile(file, edited, "utf8");
+      out.length = 0;
+      expect(await run(["push", "nwl-designer", "--dir", ".", "--prefix", "nwl-designer"], io)).toBe(0);
+      expect(out.join("")).toContain("0 created, 1 versioned, 0 updated, 0 unchanged.");
+      const latest = await s.artifact.getLatest({ companyId: opportunity.companyId }, "recon");
+      expect(latest).toMatchObject({ kind: "research", version: 2, title: 'The "big" recon' });
+      expect(latest!.bodyMd).toContain("Line two, changed.");
+      expect(await s.artifact.getLatest({ opportunityId: opportunity.id }, "recon")).toBeNull();
     } finally {
       await close();
     }
