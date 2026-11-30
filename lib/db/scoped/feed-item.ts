@@ -423,6 +423,22 @@ export function feedItemQueries(db: Db, userId: string) {
         .where(and(eq(table.userId, userId), inArray(table.id, ids)))
         .orderBy(sql`${table.fitScore} desc nulls last`, desc(table.firstSeenAt), asc(table.id));
     },
+    // Every item that names a company, duplicates included, newest first.
+    async listByCompany(companyId: string): Promise<FeedItemRow[]> {
+      return db
+        .select()
+        .from(schema.feedItem)
+        .where(and(eq(schema.feedItem.userId, userId), eq(schema.feedItem.companyId, companyId)))
+        .orderBy(desc(schema.feedItem.firstSeenAt), desc(schema.feedItem.id));
+    },
+    async reassignCompany(fromCompanyId: string, toCompanyId: string): Promise<number> {
+      const rows = await db
+        .update(schema.feedItem)
+        .set({ companyId: toCompanyId, updatedAt: new Date() })
+        .where(and(eq(schema.feedItem.userId, userId), eq(schema.feedItem.companyId, fromCompanyId)))
+        .returning({ id: schema.feedItem.id });
+      return rows.length;
+    },
     async insert(values: FeedItemFields): Promise<FeedItemRow> {
       const fields = stripScopedKeys(values) as Record<string, unknown>;
       delete fields.id;

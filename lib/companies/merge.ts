@@ -3,6 +3,7 @@ import { type Result, ok, fail } from "@/lib/result";
 import { dedupeHash } from "@/lib/intake/dedupe";
 import { planMerge, type FeedFacts, type MergePlan, type MergePlanInput } from "@/lib/companies/merge-plan";
 import { logMerge } from "@/lib/companies/merge-log";
+import { feedMergePort } from "@/lib/companies/merge-feed";
 
 /** Feed's side of a merge, reached only through Feed's own writers (lib/companies/merge-feed.ts). */
 export interface FeedMergePort {
@@ -10,7 +11,7 @@ export interface FeedMergePort {
   apply(tx: Scoped, plan: MergePlan["feed"], ids: { sourceId: string; targetId: string }): Promise<{ movedItems: number }>;
 }
 
-/** Every company has no feed rows. The default only until the feed port exists, and in tests. */
+/** Every company has no feed rows. Used in tests; the default is the feed port. */
 export const NO_FEED: FeedMergePort = {
   async inspect() {
     return { sourceHasSource: false, targetHasSource: false, itemsToMove: 0 };
@@ -70,7 +71,7 @@ function countsOf(plan: MergePlan, feedItems: number): MergeCounts {
 export async function previewMerge(
   s: Scoped,
   ids: Ids,
-  port: FeedMergePort = NO_FEED,
+  port: FeedMergePort = feedMergePort,
 ): Promise<Result<{ sentence: string; counts: MergeCounts; targetName: string; sourceName: string }, "not_found" | "same_company">> {
   if (ids.sourceId === ids.targetId) return fail("same_company", "Pick a different company to merge into.");
   const [source, target] = await Promise.all([s.company.getById(ids.sourceId), s.company.getById(ids.targetId)]);
@@ -131,7 +132,7 @@ export async function mergeCompanies(
   options?: { port?: FeedMergePort; now?: Date; requestId?: string },
 ): Promise<Result<{ counts: MergeCounts; renamed: { from: string; to: string }[]; targetId: string }, "not_found" | "same_company">> {
   if (ids.sourceId === ids.targetId) return fail("same_company", "Pick a different company to merge into.");
-  const port = options?.port ?? NO_FEED;
+  const port = options?.port ?? feedMergePort;
   const now = options?.now ?? new Date();
 
   const result = await s.transaction(async (tx) => {

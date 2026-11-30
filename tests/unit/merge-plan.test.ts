@@ -150,6 +150,18 @@ describe("planMerge: fields, ATS, aliases", () => {
     expect(take.fields).toEqual({ atsKind: "lever", atsOrg: "labs", atsRegion: "eu" });
   });
 
+  it("move_source: the careers link and ATS fields come from the source as one unit, even when the target's kind is set, because the scanner reads the board from the company row", () => {
+    const plan = planMerge(
+      input({
+        source: { ...SOURCE, careersUrl: "https://boards.greenhouse.io/nwlabs", atsKind: "greenhouse", atsOrg: "nwlabs", atsRegion: "us" },
+        target: { ...TARGET, careersUrl: null, atsKind: "lever", atsOrg: "northwind", atsRegion: "eu" },
+        feed: { sourceHasSource: true, targetHasSource: false, itemsToMove: 0 },
+      }),
+    );
+    expect(plan.feed).toBe("move_source");
+    expect(plan.fields).toEqual({ careersUrl: "https://boards.greenhouse.io/nwlabs", atsKind: "greenhouse", atsOrg: "nwlabs", atsRegion: "us" });
+  });
+
   it("aliases: the source name and each of its aliases are added; one whose key equals the target's own name key or an alias the target already has is skipped", () => {
     const plan = planMerge(
       input({

@@ -141,12 +141,19 @@ function planDocuments(source: { key: string }[], targetKeys: string[]): { key: 
   });
 }
 
-function planFields(source: CompanyRow, target: CompanyRow): MergeFields {
+function planFields(source: CompanyRow, target: CompanyRow, feed: MergePlan["feed"]): MergeFields {
   const fields: MergeFields = {};
   for (const key of ["domain", "careersUrl", "size", "industry", "hq"] as const) {
     if (blank(target[key]) && !blank(source[key])) fields[key] = source[key];
   }
-  if (!target.atsKind && source.atsKind) {
+  if (feed === "move_source") {
+    // The source's tracking moves to the target, and Feed's scanner reads the
+    // board from the company row, so the tracked link moves with it as one unit.
+    fields.careersUrl = source.careersUrl;
+    fields.atsKind = source.atsKind;
+    fields.atsOrg = source.atsOrg;
+    fields.atsRegion = source.atsRegion;
+  } else if (!target.atsKind && source.atsKind) {
     fields.atsKind = source.atsKind;
     fields.atsOrg = source.atsOrg;
     fields.atsRegion = source.atsRegion;
@@ -178,6 +185,7 @@ export function planMerge(input: MergePlanInput): MergePlan {
       ? "keep_target_source"
       : "move_source"
     : "none";
+  const fields = planFields(input.source, input.target, feed);
   const counts = {
     jobs: input.sourceJobs.length,
     people: input.sourcePeople.length,
@@ -190,7 +198,7 @@ export function planMerge(input: MergePlanInput): MergePlan {
     peopleMoves: people.moves,
     peopleCombines: people.combines,
     documentMoves,
-    fields: planFields(input.source, input.target),
+    fields,
     aliasesToAdd: planAliases(input),
     feed,
     preview: {

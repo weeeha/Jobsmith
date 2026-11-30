@@ -263,3 +263,26 @@ export async function restoreItem(s: Scoped, itemId: string, now: Date): Promise
   await s.feedItem.transition([itemId, ...duplicates], ["dismissed"], "seen", now);
   return ok(undefined);
 }
+
+// A company merge points every item that names the merged company at the company that stays.
+export async function moveItemsToCompany(s: Scoped, fromCompanyId: string, toCompanyId: string): Promise<number> {
+  return s.feedItem.reassignCompany(fromCompanyId, toCompanyId);
+}
+
+// When both merged companies are tracked, the roles the user already settled (saved or
+// dismissed) move to the source that stays, unless that source already lists the same role.
+export async function moveKeptItemsToSource(
+  s: Scoped,
+  fromSourceId: string,
+  toSourceId: string,
+  toCompanyId: string,
+): Promise<number> {
+  let moved = 0;
+  for (const item of await s.feedItem.listBySource(fromSourceId)) {
+    if (item.state !== "saved" && item.state !== "dismissed") continue;
+    if (await s.feedItem.getBySourceExternal(toSourceId, item.externalId)) continue;
+    await s.feedItem.update(item.id, { sourceId: toSourceId, companyId: toCompanyId });
+    moved += 1;
+  }
+  return moved;
+}

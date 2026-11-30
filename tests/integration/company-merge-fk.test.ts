@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import { sql } from "drizzle-orm";
 import { makeTestDb } from "../helpers/db";
 import { MERGE_HANDLED_REFERENCES } from "@/lib/companies/merge";
+import { FEED_HANDLED_REFERENCES } from "@/lib/companies/merge-feed";
 
 // Every foreign key that points at `company`, read from the database itself,
 // must be handled by the merge. A table a later cycle adds fails this test
@@ -10,10 +11,6 @@ import { MERGE_HANDLED_REFERENCES } from "@/lib/companies/merge";
 // A text column that names a company document by key is not a foreign key,
 // so this test cannot see it: a later cycle that adds one handles it in
 // merge.ts in its own plan.
-
-// The two Feed references are handled by the feed port (Task 49), which
-// replaces this list with FEED_HANDLED_REFERENCES.
-const AWAITING_FEED_PORT = ["feed_source.company_id", "feed_item.company_id"];
 
 async function referencesToCompany(): Promise<string[]> {
   const { db, close } = await makeTestDb();
@@ -35,9 +32,9 @@ async function referencesToCompany(): Promise<string[]> {
 }
 
 describe("merge handles every reference to company", () => {
-  it("FK test: every foreign key that references company is in MERGE_HANDLED_REFERENCES or in AWAITING_FEED_PORT", async () => {
+  it("the foreign key test from Task 48 passes with AWAITING_FEED_PORT removed: every reference is in MERGE_HANDLED_REFERENCES or FEED_HANDLED_REFERENCES", async () => {
     const found = await referencesToCompany();
-    expect(found).toEqual([...MERGE_HANDLED_REFERENCES, ...AWAITING_FEED_PORT].sort());
+    expect(found).toEqual([...MERGE_HANDLED_REFERENCES, ...FEED_HANDLED_REFERENCES].sort());
   });
 
   it("fk test reads single-column keys: feed_item.company_id (on delete set null, no composite name) is listed next to the composite keys", async () => {

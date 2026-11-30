@@ -187,3 +187,16 @@ export async function unsnoozeSource(s: Scoped, sourceId: string): Promise<Resul
   await s.feedSource.update(sourceId, { snoozedUntil: null });
   return ok(undefined);
 }
+
+// A company merge (lib/companies/merge-feed.ts) moves the merged company's source to the
+// company that stays. Feed keeps writing its own tables: tracked follows the source.
+export async function moveSourceToCompany(s: Scoped, sourceId: string, toCompanyId: string): Promise<void> {
+  const source = await s.feedSource.update(sourceId, { companyId: toCompanyId });
+  if (source) await s.company.update(toCompanyId, { tracked: source.enabled });
+}
+
+// Removes a source outright, with its items and scan runs (both cascade from feed_source).
+// Only a company merge uses it, after the roles worth keeping have moved.
+export async function removeSource(s: Scoped, sourceId: string): Promise<boolean> {
+  return s.feedSource.delete(sourceId);
+}
