@@ -12,6 +12,13 @@
 
 > Done when: "Renaming a fictional company to a duplicate's name offers a merge, after which one page shows both companies' jobs, people, research and tracked roles, each moved job's timeline records it, and a new posting under the old name lands on the merged company" (2026-11-01 spec, section 9).
 
+## Build notes (2026-11-29, Tasks 44 to 52 built on `build/companies-m24`)
+
+Tasks 44 to 52 are built. Tasks 53 to 56 (the page UI) wait for Nick's Figma decision. Three pieces moved forward, and Tasks 53 and 54 take them on:
+- **Task 53 also does Task 52's link changes:** `CompanyOverviewDoc` loses `jobSlug`, and the Companies list, `documentHrefForCompany` and `backHrefFromCompareUrl` point at `/companies/<id>?doc=<key>`, with their unit tests (`tests/unit/companies-overview.test.ts`, `tests/unit/compare-links.test.ts`). They were held back because the route has no page until Task 53.
+- **Task 54 also adds the name field** to the job page's Edit company dialog (`components/job/edit-company-dialog.tsx`). Task 46 renamed the action to `updateCompanyAction` and made it pass `link_locked` and `name_taken` sentences through, but added no field.
+- **As built, Task 49 differs from the text below:** when only the source company is tracked, its careers link and ATS fields move with its feed source (the scanner reads the board from the company row). Feed gained `moveSourceToCompany` and `removeSource` (`lib/feed/sources.ts`) and `moveItemsToCompany` and `moveKeptItemsToSource` (`lib/feed/items.ts`). `CompanyPasteInput.kind` is a string checked at run time.
+
 ## Branch and starting point
 
 **Branch:** `build/companies-m24`, cut from `build/research-m23` (head `3195d24` on 2026-11-29). Local only: commit, do not push and open no pull request unless Nick says so (the repo `weeeha/Jobsmith` is public and its work branches stay local).
