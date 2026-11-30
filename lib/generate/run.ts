@@ -140,7 +140,7 @@ export async function runGeneration(s: Scoped, generationId: string, deps: Gener
         const stages = await tx.stage.listForOpportunity(opportunityId);
         const upserted = await applyUpserts(
           tx,
-          { opportunity, stages },
+          { opportunity, companyId: opportunity.companyId, stages },
           [
             {
               key,

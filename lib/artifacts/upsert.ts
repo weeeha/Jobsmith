@@ -13,13 +13,18 @@ export type IncomingArtifact = { key: string; kind: string; title: string | null
 export type UpsertResult = { key: string; scope: ArtifactScope; status: UpsertStatus; version: number };
 export type UpsertOutcome = { results: UpsertResult[]; warnings: ArtifactWarning[] };
 
+// Where a write lands. `opportunity` is null for a company-only write (the
+// company page), which accepts company scope only.
+export type UpsertContext = { opportunity: Pick<OpportunityRow, "id"> | null; companyId: string; stages: StageRow[] };
+
 // The caller already holds the opportunity lock (it always calls this from
-// inside its own transaction, right after `tx.opportunity.lockById`). This
-// function locks the company row itself, the first time it is about to write
-// a company-scoped artifact, and only once for the whole call.
+// inside its own transaction, right after `tx.opportunity.lockById`), or, for
+// a company-only write, the company lock. This function locks the company row
+// itself the first time it is about to write a company-scoped artifact, and
+// only once for the whole call.
 export async function applyUpserts(
   tx: Scoped,
-  context: { opportunity: OpportunityRow; stages: StageRow[] },
+  context: UpsertContext,
   inputs: IncomingArtifact[],
   options: { origin: "pushed" | "pasted" | "generated"; dryRun: boolean; now: Date },
 ): Promise<UpsertOutcome> {
@@ -32,7 +37,7 @@ export async function applyUpserts(
 
   async function lockCompanyOnce(scope: ArtifactScope) {
     if (scope === "company" && !companyLocked) {
-      await tx.company.lockById(context.opportunity.companyId);
+      await tx.company.lockById(context.companyId);
       companyLocked = true;
     }
   }
@@ -106,8 +111,12 @@ export async function applyUpserts(
     if (!options.dryRun) {
       await lockCompanyOnce(scope);
     }
+    if (scope === "opportunity" && context.opportunity === null) {
+      // The company-only wrappers refuse every other kind before calling this.
+      throw new Error("applyUpserts: a job-scoped document needs an opportunity");
+    }
     const ref: ArtifactScopeRef =
-      scope === "opportunity" ? { opportunityId: context.opportunity.id } : { companyId: context.opportunity.companyId };
+      scope === "opportunity" ? { opportunityId: context.opportunity!.id } : { companyId: context.companyId };
     const versions = await tx.artifact.listVersions(ref, input.key);
     const plan = planUpsert(versions, { origin: options.origin, kind, title, stageId, bodyMd: normalized, hash }, options.now);
 
@@ -125,8 +134,8 @@ export async function applyUpserts(
       case "versioned": {
         if (!options.dryRun) {
           const inserted = await tx.artifact.insert({
-            opportunityId: scope === "opportunity" ? context.opportunity.id : null,
-            companyId: scope === "company" ? context.opportunity.companyId : null,
+            opportunityId: scope === "opportunity" ? context.opportunity!.id : null,
+            companyId: scope === "company" ? context.companyId : null,
             stageId: plan.insert.stageId,
             key: input.key,
             version: plan.insert.version,
@@ -182,7 +191,7 @@ export async function applyUpserts(
 
   // A generated document gets its own event from the generation run, which says
   // what was written and which version; only a push writes artifact_pushed.
-  if (!options.dryRun && options.origin === "pushed" && changed.length > 0) {
+  if (!options.dryRun && options.origin === "pushed" && changed.length > 0 && context.opportunity) {
     await tx.event.insert({
       opportunityId: context.opportunity.id,
       kind: "artifact_pushed",
@@ -227,7 +236,7 @@ export async function upsertArtifacts(
       seenKeys.add(input.key);
     }
 
-    const outcome = await applyUpserts(tx, { opportunity, stages }, inputs, {
+    const outcome = await applyUpserts(tx, { opportunity, companyId: opportunity.companyId, stages }, inputs, {
       origin: options.origin,
       dryRun: options.dryRun ?? false,
       now: resolvedNow,

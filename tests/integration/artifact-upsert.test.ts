@@ -275,7 +275,7 @@ describe("upsertArtifacts", () => {
         };
         await applyUpserts(
           spiedTx,
-          { opportunity, stages: [] },
+          { opportunity, companyId: opportunity.companyId, stages: [] },
           [{ key: "recon", kind: "research", title: null, scope: "company", stage: null, bodyMd: "# Recon" }],
           { origin: "pushed", dryRun: false, now: new Date("2026-01-01T00:00:00Z") },
         );

@@ -80,7 +80,7 @@ export async function pasteArtifact(
       bodyMd: input.bodyMd,
     };
 
-    const outcome = await applyUpserts(tx, { opportunity, stages }, [incoming], { origin: "pasted", dryRun: false, now: resolvedNow });
+    const outcome = await applyUpserts(tx, { opportunity, companyId: opportunity.companyId, stages }, [incoming], { origin: "pasted", dryRun: false, now: resolvedNow });
     return ok({ ...outcome.results[0], title: input.title, tab: kindInfo(input.kind).tab, warnings: outcome.warnings });
   });
 }

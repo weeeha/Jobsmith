@@ -323,7 +323,7 @@ describe("rebuild on every artifact write", () => {
           const opportunity = (await tx.opportunity.lockById(opportunityId))!;
           const stages = await tx.stage.listForOpportunity(opportunityId);
           const { applyUpserts } = await import("@/lib/artifacts/upsert");
-          await applyUpserts(tx, { opportunity, stages }, [bank(BANK_V1)], {
+          await applyUpserts(tx, { opportunity, companyId: opportunity.companyId, stages }, [bank(BANK_V1)], {
             origin: "pasted",
             dryRun: false,
             now: new Date("2026-01-01T00:00:00Z"),
