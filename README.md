@@ -435,12 +435,16 @@ To run it on your own server with Docker, Postgres and Caddy, follow the
 What has been verified, and what has not, is in
 [docs/self-hosting-install-record.md](docs/self-hosting-install-record.md).
 
-On Vercel, the build command is `pnpm db:migrate && pnpm build` (see
-`vercel.ts`): every deployment migrates the database before it builds.
+On Vercel, the build command is `tsx scripts/vercel-build.ts` (see
+`vercel.ts`). A Production deployment migrates the database before it
+builds. Preview and development deployments only build, and print why.
 
-Preview and Production must use separate databases. Sharing one means a
-Preview deployment's migration can change the schema Production depends
-on before Production is ready for it.
+Preview and Production should still use separate databases. A preview
+never migrates, so code that needs a new migration fails on a preview that
+shares Production's database instead of changing Production's schema early.
+To migrate a preview that has its own database, set `MIGRATE_ON_BUILD=true`
+on the Preview environment. `MIGRATE_ON_BUILD=false` stops migrations on
+every deployment, Production included.
 
 Migrations only move forward; there is no down migration. Rolling back a
 deployment restores the old code and leaves the schema as the newest
