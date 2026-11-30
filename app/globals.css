@@ -220,6 +220,13 @@
     --tw-duration: var(--motion-ambient);
     transition-duration: var(--motion-ambient);
 }
+/* Tailwind v4 ships no writing-mode utility, and check-tokens refuses the
+   arbitrary [writing-mode:vertical-rl] form, so it lives here. Used by the
+   board's empty-column rail, whose 48px width cannot hold a stage name
+   laid out horizontally ("Panel / final" clipped to "nel / fir"). */
+@utility writing-vertical {
+    writing-mode: vertical-rl;
+}
 @utility pb-safe {
     /* max(), not env() alone: on a device with no safe area (env() falls
        back to 0px), a bare env() would zero out the bottom padding entirely.

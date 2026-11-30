@@ -24,6 +24,7 @@ import { BoardColumn } from "@/components/board/board-column";
 import { JobCard } from "@/components/board/job-card";
 import { CloseDialog } from "@/components/board/close-dialog";
 import { AddJobDialog } from "@/components/board/add-job-dialog";
+import { AddJobButtonPortal } from "@/components/board/add-job-slot";
 import { useOpenAddFromLink } from "@/components/board/use-open-add";
 import { moveAction, closeAction } from "@/app/(app)/board/actions";
 import { applyMove, removeCard } from "@/lib/board/optimistic";
@@ -287,12 +288,12 @@ export function Board({
           />
         </div>
       ) : (
-        <div className="hidden md:flex md:flex-col md:gap-4">
-          <div className="flex items-center justify-end">
-            <Button ref={addJobButtonRef} onClick={() => setAddOpen(true)}>
+        <div className="hidden md:mt-4 md:flex md:flex-col md:gap-4">
+          <AddJobButtonPortal>
+            <Button ref={addJobButtonRef} className="hidden md:inline-flex" onClick={() => setAddOpen(true)}>
               Add job
             </Button>
-          </div>
+          </AddJobButtonPortal>
           <DndContext
             sensors={sensors}
             accessibility={{ announcements: silentAnnouncements, screenReaderInstructions: screenReaderInstructionsFor(vocabulary) }}

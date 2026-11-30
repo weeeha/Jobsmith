@@ -3,6 +3,7 @@ import { scopedFor } from "@/lib/db/scoped";
 import { sortCards } from "@/lib/board/sort";
 import { Board, BoardViewSwitch } from "@/components/board/board";
 import { PhoneBoard } from "@/components/board/phone-board";
+import { AddJobSlot, AddJobSlotProvider } from "@/components/board/add-job-slot";
 import { ClosedList } from "@/components/board/closed-list";
 import { RefreshOnFocus } from "@/components/refresh-on-focus";
 import { ScoringRefresh } from "@/components/fit/use-scoring-refresh";
@@ -35,22 +36,32 @@ export default async function BoardPage(props: PageProps<"/board">) {
   );
 
   return (
-    <div className="p-6">
-      <h1 className="text-lg font-semibold">Board</h1>
-      <p className="mt-2 hidden text-muted-foreground md:block">Keys 1 to {visibleKinds(vocabulary).length} move the focused job. C closes it.</p>
-      <div className="mt-4">
-        <BoardViewSwitch view={view} />
+    <AddJobSlotProvider>
+      <div className="p-6">
+        {/* The boards render their own Add job button into AddJobSlot, so it
+            sits beside the title. It is empty in the Closed view and on an
+            empty board, whose empty state carries the button instead. */}
+        <div className="flex items-start justify-between gap-4">
+          <div>
+            <h1 className="text-lg font-semibold">Board</h1>
+            <p className="mt-2 hidden text-muted-foreground md:block">Keys 1 to {visibleKinds(vocabulary).length} move the focused job. C closes it.</p>
+          </div>
+          <AddJobSlot className="shrink-0" />
+        </div>
+        <div className="mt-4">
+          <BoardViewSwitch view={view} />
+        </div>
+        {view === "closed" ? (
+          <ClosedList cards={await s.opportunity.listClosed()} />
+        ) : (
+          <>
+            <Board cards={activeCards} fits={fits} nowIso={nowIso} companyNames={companyNames} vocabulary={vocabulary} initialAddOpen={addFromLink} />
+            <PhoneBoard cards={activeCards} fits={fits} nowIso={nowIso} companyNames={companyNames} vocabulary={vocabulary} initialAddOpen={addFromLink} />
+            <ScoringRefresh active={Object.values(fits).some((fit) => fit.scoring)} />
+          </>
+        )}
+        <RefreshOnFocus />
       </div>
-      {view === "closed" ? (
-        <ClosedList cards={await s.opportunity.listClosed()} />
-      ) : (
-        <>
-          <Board cards={activeCards} fits={fits} nowIso={nowIso} companyNames={companyNames} vocabulary={vocabulary} initialAddOpen={addFromLink} />
-          <PhoneBoard cards={activeCards} fits={fits} nowIso={nowIso} companyNames={companyNames} vocabulary={vocabulary} initialAddOpen={addFromLink} />
-          <ScoringRefresh active={Object.values(fits).some((fit) => fit.scoring)} />
-        </>
-      )}
-      <RefreshOnFocus />
-    </div>
+    </AddJobSlotProvider>
   );
 }

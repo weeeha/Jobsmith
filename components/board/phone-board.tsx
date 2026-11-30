@@ -12,6 +12,7 @@ import { useAnnounce } from "@/components/live-announcer";
 import { MoveSheet } from "@/components/board/move-sheet";
 import { CloseDialog } from "@/components/board/close-dialog";
 import { AddJobDialog } from "@/components/board/add-job-dialog";
+import { AddJobButtonPortal } from "@/components/board/add-job-slot";
 import { useOpenAddFromLink } from "@/components/board/use-open-add";
 import { moveAction, closeAction } from "@/app/(app)/board/actions";
 import { applyMove, removeCard } from "@/lib/board/optimistic";
@@ -203,12 +204,12 @@ export function PhoneBoard({
           className="w-full"
         />
       ) : (
-        <div className="flex flex-col gap-4">
-          <div className="flex items-center justify-end">
-            <Button ref={addJobButtonRef} onClick={() => setAddOpen(true)}>
+        <div className="mt-4 flex flex-col gap-4">
+          <AddJobButtonPortal>
+            <Button ref={addJobButtonRef} className="md:hidden" onClick={() => setAddOpen(true)}>
               Add job
             </Button>
-          </div>
+          </AddJobButtonPortal>
           {boardColumns(
             vocabulary,
             optimisticCards.map((card) => card.stage.kind),

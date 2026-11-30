@@ -56,9 +56,12 @@ export function BoardColumn({ kind, title, cards, children }: BoardColumnProps) 
       ) : (
         <section
           aria-label={`${title}, no jobs`}
+          title={title}
           className="flex h-full flex-col items-center gap-2 rounded-lg border bg-muted/40 px-1 py-2"
         >
-          <h2 className="truncate text-sm font-medium">{title}</h2>
+          {/* Vertical, not truncated: the rail is 48px wide, so a horizontal
+              stage name was centred and clipped on both sides. */}
+          <h2 className="writing-vertical whitespace-nowrap text-sm font-medium">{title}</h2>
           <span className="text-xs tabular-nums opacity-70">0</span>
         </section>
       )}
