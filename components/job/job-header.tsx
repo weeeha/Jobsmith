@@ -47,9 +47,11 @@ interface JobHeaderProps {
   };
   companyName: string;
   needsReview: boolean;
+  /** Extra controls shown before the Job actions menu (the job page's Copy context for Claude). */
+  actions?: React.ReactNode;
 }
 
-export function JobHeader({ opportunity, companyName, needsReview }: JobHeaderProps) {
+export function JobHeader({ opportunity, companyName, needsReview, actions }: JobHeaderProps) {
   const [editOpen, setEditOpen] = React.useState(false);
   const [closeOpen, setCloseOpen] = React.useState(false);
   const [isReopenPending, startReopenTransition] = React.useTransition();
@@ -159,6 +161,7 @@ export function JobHeader({ opportunity, companyName, needsReview }: JobHeaderPr
           ) : null}
         </div>
         <div className="flex shrink-0 items-center gap-2">
+          {actions}
           <DropdownMenu>
             <DropdownMenuTrigger render={<Button ref={jobActionsRef} variant="ghost" size="icon" aria-label="Job actions" />}>
               <MoreVertical aria-hidden />
