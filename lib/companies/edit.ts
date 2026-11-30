@@ -49,8 +49,9 @@ export const LINK_LOCKED_MESSAGE = "Change the link from the tracking line.";
 const LINK_FIELDS = ["careersUrl", "atsKind", "atsOrg", "atsRegion"] as const;
 
 /**
- * Edit, and rename, a company. One transaction: the company row is locked, the
- * new name key is checked against every company and alias, the old name is kept
+ * Edit, and rename, a company. One transaction: on a rename the company's jobs
+ * are locked first, then the company row; the new name key is checked against
+ * every company and alias, the old name is kept
  * as an alias and every job at the company is rehashed with the new name.
  * `tracked` is never written here.
  */
@@ -62,6 +63,9 @@ export async function updateCompany(s: Scoped, companyId: string, input: UpdateC
   const data = parsed.data;
 
   return s.transaction(async (tx): Promise<UpdateCompanyResult> => {
+    // A rename rehashes every job at the company, so it takes the jobs' locks
+    // before the company row: the order every other writer uses.
+    if (data.name !== undefined) await tx.opportunity.lockAllForCompany(companyId);
     const row = await tx.company.lockById(companyId);
     if (!row) return fail("not_found", "This company no longer exists.");
 

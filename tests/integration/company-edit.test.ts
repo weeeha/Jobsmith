@@ -285,3 +285,31 @@ describe("updateCompany: rename and aliases", () => {
     }
   });
 });
+
+describe("updateCompany lock order", () => {
+  it("a rename locks the company's jobs before the company row, the order every other writer uses", async () => {
+    const { s, close } = await setup();
+    try {
+      const a = await job(s, "Northwind Labs", "Product Designer");
+      const calls: string[] = [];
+      const spying: Scoped = {
+        ...s,
+        transaction: (fn) =>
+          s.transaction((tx) =>
+            fn({
+              ...tx,
+              opportunity: {
+                ...tx.opportunity,
+                lockAllForCompany: async (id: string) => (calls.push(`jobs:${id}`), tx.opportunity.lockAllForCompany(id)),
+              },
+              company: { ...tx.company, lockById: async (id: string) => (calls.push(`company:${id}`), tx.company.lockById(id)) },
+            }),
+          ),
+      };
+      expectOk(await updateCompany(spying, a.companyId, { name: "Northwind" }));
+      expect(calls).toEqual([`jobs:${a.companyId}`, `company:${a.companyId}`]);
+    } finally {
+      await close();
+    }
+  });
+});

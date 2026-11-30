@@ -333,3 +333,19 @@ describe("mergeCompanies", () => {
     }
   });
 });
+
+describe("mergeCompanies people fill", () => {
+  it("two source people combining into one target person: the first fills the blank title and the second never overwrites it", async () => {
+    const { s, close } = await setup();
+    try {
+      const { source, target } = await seedPair(s);
+      const t = await s.person.insert({ companyId: target.id, name: "Priya Raman" });
+      await s.person.insert({ companyId: source.id, name: "Priya Raman", title: "Recruiter" });
+      await s.person.insert({ companyId: source.id, name: "priya raman", title: "Talent lead", email: "priya@northwind.example" });
+      expectOk(await mergeCompanies(s, { sourceId: source.id, targetId: target.id }, { now: NOW }));
+      expect(await s.person.getById(t.id)).toMatchObject({ title: "Recruiter", email: "priya@northwind.example" });
+    } finally {
+      await close();
+    }
+  });
+});

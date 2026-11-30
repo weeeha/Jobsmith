@@ -90,7 +90,14 @@ async function movePeople(tx: Scoped, plan: MergePlan, targetId: string): Promis
     if (!target) continue;
     const notes =
       combine.notesAppend === null ? undefined : target.notesMd?.trim() ? `${target.notesMd.trimEnd()}\n\n${combine.notesAppend}` : combine.notesAppend;
-    await tx.person.update(target.id, { ...combine.fill, ...(notes === undefined ? {} : { notesMd: notes }) });
+    // Fill only what is still blank on the target as it is now: an earlier
+    // combine into the same person may already have filled it.
+    const fill: typeof combine.fill = {};
+    for (const key of ["title", "linkedinUrl", "email"] as const) {
+      const value = combine.fill[key];
+      if (value !== undefined && !target[key]?.trim()) fill[key] = value;
+    }
+    await tx.person.update(target.id, { ...fill, ...(notes === undefined ? {} : { notesMd: notes }) });
 
     // Repoint the source person's job links; where the target person is already
     // on that job, the target's link and role stay and the source link goes.

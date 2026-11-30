@@ -181,3 +181,25 @@ describe("importApplications", () => {
     }
   });
 });
+
+describe("importApplications after a merge", () => {
+  it("a re-run that names a merged company's old name finds the job already imported there (closed since) and creates nothing", async () => {
+    const { db, close } = await makeTestDb();
+    try {
+      const s = scoped(db, (await createTestUser(db, "import-alias@example.com")).id);
+      const entries = expectOk(parseApplications([{ company: "Northwind Labs", roleTitle: "Product Designer", stageKind: "saved" }]));
+      expect((await importApplications(s, entries, { dryRun: false })).created).toBe(1);
+      const imported = (await s.opportunity.listBoard())[0];
+      expectOk(await closeOpportunity(s, imported.id, "rejected"));
+      const labs = (await s.company.list())[0];
+      // Northwind Labs is renamed to Northwind; its old name becomes an alias.
+      await s.company.update(labs.id, { name: "Northwind", nameKey: "northwind" });
+      await s.companyAlias.insert({ companyId: labs.id, name: "Northwind Labs", nameKey: "northwindlabs", source: "rename" });
+      const again = await importApplications(s, entries, { dryRun: false });
+      expect([again.created, again.skipped]).toEqual([0, 1]);
+      expect(await s.opportunity.listAll()).toHaveLength(1);
+    } finally {
+      await close();
+    }
+  });
+});

@@ -1,6 +1,7 @@
 import type { Scoped } from "@/lib/db/scoped";
 import { dedupeHash } from "@/lib/intake/dedupe";
 import { findActiveDuplicate } from "@/lib/pipeline/duplicates";
+import { companyNameKey } from "@/lib/companies/name-key";
 
 export type BoardMatchParts = { companyName: string; roleTitle: string; location: string | null; url: string };
 export type BoardMatch = { id: string; slug: string } | null;
@@ -25,5 +26,20 @@ export async function boardIndex(s: Scoped): Promise<(parts: BoardMatchParts) =>
   }
   const byUrl = new Map<string, { id: string; slug: string }>();
   for (const row of withLinks) if (!byUrl.has(row.sourceUrl)) byUrl.set(row.sourceUrl, { id: row.id, slug: row.slug });
-  return (parts) => byHash.get(dedupeHash(parts)) ?? byUrl.get(parts.url) ?? null;
+  // A listing that still carries a merged or renamed company's old name hashes
+  // as the company that owns that name now, as findActiveDuplicate does.
+  const [companies, aliases] = await Promise.all([s.company.list(), s.companyAlias.listAll()]);
+  const nameById = new Map(companies.map((c) => [c.id, c.name]));
+  const ownKeys = new Set(companies.map((c) => c.nameKey));
+  const aliasName = new Map<string, string>();
+  for (const a of aliases) {
+    const owner = nameById.get(a.companyId);
+    if (owner) aliasName.set(a.nameKey, owner);
+  }
+  const canonical = (parts: BoardMatchParts): BoardMatchParts => {
+    const key = companyNameKey(parts.companyName);
+    const name = ownKeys.has(key) ? undefined : aliasName.get(key);
+    return name ? { ...parts, companyName: name } : parts;
+  };
+  return (parts) => byHash.get(dedupeHash(canonical(parts))) ?? byUrl.get(parts.url) ?? null;
 }
