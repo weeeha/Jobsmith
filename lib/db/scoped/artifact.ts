@@ -88,6 +88,15 @@ export function artifactQueries(db: Db, userId: string) {
         .where(and(eq(schema.artifact.userId, userId), scopeCondition(ref)));
       return rows.map((r) => r.key);
     },
+    // Every version of one company document moves to another company, under a new key when it collides.
+    async moveCompanyDocument(fromCompanyId: string, key: string, toCompanyId: string, toKey: string): Promise<number> {
+      const rows = await db
+        .update(schema.artifact)
+        .set({ companyId: toCompanyId, key: toKey, updatedAt: new Date() })
+        .where(and(eq(schema.artifact.userId, userId), eq(schema.artifact.companyId, fromCompanyId), eq(schema.artifact.key, key)))
+        .returning({ id: schema.artifact.id });
+      return rows.length;
+    },
     async insert(values: ArtifactFields): Promise<ArtifactRow> {
       const fields = stripScopedKeys(values);
       const [row] = await db

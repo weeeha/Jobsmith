@@ -1,4 +1,4 @@
-import { and, eq } from "drizzle-orm";
+import { and, eq, inArray } from "drizzle-orm";
 import * as schema from "../schema";
 import type { Db } from "../client";
 import { stripScopedKeys } from "./strip";
@@ -49,6 +49,20 @@ export function opportunityPersonQueries(db: Db, userId: string) {
         stageId: r.stageId,
         person: r.person,
       }));
+    },
+    async listForPersonIds(personIds: string[]): Promise<OpportunityPersonRow[]> {
+      if (personIds.length === 0) return [];
+      return db
+        .select()
+        .from(schema.opportunityPerson)
+        .where(and(eq(schema.opportunityPerson.userId, userId), inArray(schema.opportunityPerson.personId, personIds)));
+    },
+    async countForPerson(personId: string): Promise<number> {
+      const rows = await db
+        .select({ id: schema.opportunityPerson.id })
+        .from(schema.opportunityPerson)
+        .where(and(eq(schema.opportunityPerson.userId, userId), eq(schema.opportunityPerson.personId, personId)));
+      return rows.length;
     },
     // Named `link`, not `insert`, because the frame's produced interface
     // calls it that; the pattern (stripScopedKeys, userId appended last) is

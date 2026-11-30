@@ -319,6 +319,15 @@ export function opportunityQueries(db: Db, userId: string) {
         .limit(1);
       return row ?? null;
     },
+    // Every job at a company, locked in id order: the first lock a company merge takes.
+    async lockAllForCompany(companyId: string): Promise<OpportunityRow[]> {
+      return db
+        .select()
+        .from(schema.opportunity)
+        .where(and(eq(schema.opportunity.userId, userId), eq(schema.opportunity.companyId, companyId)))
+        .orderBy(asc(schema.opportunity.id))
+        .for("update");
+    },
     async listByCompany(companyId: string): Promise<OpportunityRow[]> {
       return db
         .select()
