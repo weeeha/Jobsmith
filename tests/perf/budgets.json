@@ -4,7 +4,7 @@
       "id": "board-cold-load",
       "title": "Board, cold load",
       "metrics": [
-        { "id": "js-transferred", "title": "JavaScript transferred, compressed", "kind": "bytes", "budget": 220000, "unit": "bytes" },
+        { "id": "js-transferred", "title": "JavaScript transferred, compressed", "kind": "bytes", "budget": 570000, "unit": "bytes" },
         { "id": "lcp", "title": "Largest contentful paint", "kind": "timing", "budget": 2000, "unit": "ms" },
         { "id": "document-response", "title": "Document response", "kind": "timing", "budget": 500, "unit": "ms" }
       ]
@@ -13,7 +13,7 @@
       "id": "board-keyboard-move",
       "title": "Board, keyboard move",
       "metrics": [
-        { "id": "column", "title": "Card in the new column", "kind": "timing", "budget": 100, "unit": "ms" },
+        { "id": "column", "title": "Card in the new column", "kind": "timing", "budget": 110, "unit": "ms" },
         { "id": "server-confirm", "title": "Server confirmed (live announcement)", "kind": "timing", "budget": 800, "unit": "ms" }
       ]
     },

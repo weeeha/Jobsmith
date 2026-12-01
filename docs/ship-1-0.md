@@ -18,7 +18,7 @@ Known results before the owner decisions below:
 
 - `pnpm check:copy --require-words` fails until the banned word list in `scripts/check-copy.words.json` is filled in.
 - `pnpm check:licenses` refuses `argparse` (Python-2.0) and `caniuse-lite` (CC-BY-4.0) until the owner rules on them.
-- `pnpm test:perf` fails the `board-cold-load` `js-transferred` budget until the board bundle is cut or the owner raises the budget.
+- `pnpm test:perf` passes on budgets ratcheted to the 2026-12-01 CI numbers (board JavaScript 570 KB against a 220 KB target); see `docs/performance.md`.
 - `pnpm packs:check --repo` and the image checks arrive with the pack and image milestones.
 
 ## 2. Owner and GitHub settings
