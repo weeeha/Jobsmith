@@ -1,7 +1,7 @@
 import { redirect } from "next/navigation";
 import { isFirstRun } from "@/lib/auth/first-run";
 import { getUser } from "@/lib/auth/session";
-import { Card, CardContent, CardHeader } from "@/components/ui/card";
+import { AUTH_PANEL_CLASS, AUTH_TITLE_CLASS, AuthMark } from "@/components/auth/auth-mark";
 import { Separator } from "@/components/ui/separator";
 import Link from "next/link";
 import { env } from "@/lib/env";
@@ -32,15 +32,10 @@ export default async function LoginPage(props: PageProps<"/login">) {
 
   return (
     <main className="relative flex min-h-dvh items-center justify-center p-6">
-      <Card className="w-full max-w-sm">
-        <CardHeader>
-          {/* A real <h1>, not <CardTitle>: CardTitle is a plain div with no
-              heading semantics (a Card is not always a page's main heading),
-              and this page's title is its only heading. The className copies
-              CardTitle's own styling so the look is unchanged. */}
-          <h1 className="font-heading text-base leading-snug font-medium">Log in</h1>
-        </CardHeader>
-        <CardContent className="flex flex-col gap-6">
+      <div className={AUTH_PANEL_CLASS}>
+        <AuthMark />
+        <h1 className={AUTH_TITLE_CLASS}>Log in</h1>
+        <div className="flex flex-col gap-5">
           {demo && (
             <>
               <DemoButton />
@@ -67,8 +62,8 @@ export default async function LoginPage(props: PageProps<"/login">) {
               )}
             </div>
           )}
-        </CardContent>
-      </Card>
+        </div>
+      </div>
       <footer className="absolute inset-x-0 bottom-0 p-4 text-center text-xs text-muted-foreground">
         <SourceLink />
       </footer>

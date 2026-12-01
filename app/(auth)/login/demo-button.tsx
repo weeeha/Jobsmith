@@ -9,10 +9,10 @@ export function DemoButton() {
 
   return (
     <form action={action} className="flex flex-col gap-2">
-      <Button type="submit" variant="outline" disabled={pending}>
+      <Button type="submit" variant="outline" className="h-9 w-full" disabled={pending}>
         {pending ? "Opening the demo…" : "Try the demo"}
       </Button>
-      <p className="text-sm text-muted-foreground">
+      <p className="text-xs text-muted-foreground">
         Opens your own copy with six fictional jobs. Nothing to sign up for; the copy is deleted after 24 hours.
       </p>
       {state?.error && (
