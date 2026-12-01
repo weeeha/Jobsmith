@@ -27,9 +27,11 @@ function withStop(text: string): string {
 }
 
 // Table cells are single-line and pipe-delimited, so any value placed inside
-// one has its own pipes escaped and its line breaks collapsed to spaces.
+// one has its backslashes and pipes escaped (backslashes first, so "\|" in the
+// value cannot turn into an escaped backslash and a live pipe) and its line
+// breaks collapsed to spaces.
 function escapeCell(value: string): string {
-  return value.replace(/\|/g, "\\|").replace(/\r\n|\r|\n/g, " ");
+  return value.replace(/\\/g, "\\\\").replace(/\|/g, "\\|").replace(/\r\n|\r|\n/g, " ");
 }
 
 // Picks a fence longer than the longest run of backticks already inside the

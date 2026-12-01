@@ -462,6 +462,13 @@ describe("buildContextDocument, Refresh requests section", () => {
     expect(doc).not.toContain("No refresh requests.");
   });
 
+  it("a backslash before a pipe in a note stays text: the backslash is escaped too, so the pipe cannot end the cell", () => {
+    const doc = build([
+      { key: "recon", kind: "research", scope: "company", version: 2, requestedAt: new Date("2026-11-02T09:00:00.000Z"), note: "path C:\\ | done" },
+    ]);
+    expect(doc).toContain("| path C:\\\\ \\| done |");
+  });
+
   it("the frontmatter is still context/v1 and every earlier section is unchanged byte for byte", () => {
     const withRequests = build([
       { key: "recon", kind: "research", scope: "company", version: 2, requestedAt: new Date("2026-11-02T09:00:00.000Z"), note: "x" },
