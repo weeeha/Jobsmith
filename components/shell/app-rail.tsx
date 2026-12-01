@@ -13,6 +13,8 @@ export interface RailItem {
   label: string;
   href: string;
   icon: React.ReactNode;
+  /** The filled form of the icon, shown while this item is the current page. */
+  currentIcon: React.ReactNode;
 }
 
 /**
@@ -75,7 +77,7 @@ function RailLink({ item, current }: { item: RailItem; current: boolean }) {
           />
         }
       >
-        {item.icon}
+        {current ? item.currentIcon : item.icon}
       </TooltipTrigger>
       <TooltipContent side="right">{item.label}</TooltipContent>
     </Tooltip>

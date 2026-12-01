@@ -5,12 +5,13 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useTheme } from "next-themes";
 
-import { Building2, Ellipsis, Funnel, House, Kanban, Library, Rss, Settings, ShieldCheck, SlidersHorizontal } from "lucide-react";
+import { Ellipsis } from "lucide-react";
 
 import { AppTopbar } from "@/components/super-ai/app-topbar";
 import { AccountMenu } from "@/components/super-ai/account-menu";
 import { Bell } from "@/components/notify/bell";
 import { AppRail, type RailItem } from "@/components/shell/app-rail";
+import { filledIcon, outlineIcon } from "@/components/shell/rail-icons";
 import { Sheet, SheetContent, SheetHeader, SheetTitle } from "@/components/ui/sheet";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { clearOfflineData } from "@/lib/offline/clear";
@@ -34,19 +35,6 @@ export const NAV_ITEMS = [
 export const PHONE_TAB_IDS = ["home", "board", "companies"];
 const PHONE_TAB_ITEMS = NAV_ITEMS.filter((item) => PHONE_TAB_IDS.includes(item.id));
 const MORE_ITEMS = NAV_ITEMS.filter((item) => !PHONE_TAB_IDS.includes(item.id));
-
-// One icon per page, lucide at one weight, 20px on the rail and the phone bar.
-const NAV_ICONS: Record<string, React.ReactNode> = {
-  home: <House aria-hidden className="size-5" />,
-  board: <Kanban aria-hidden className="size-5" />,
-  funnel: <Funnel aria-hidden className="size-5" />,
-  companies: <Building2 aria-hidden className="size-5" />,
-  feed: <Rss aria-hidden className="size-5" />,
-  library: <Library aria-hidden className="size-5" />,
-  preferences: <SlidersHorizontal aria-hidden className="size-5" />,
-  settings: <Settings aria-hidden className="size-5" />,
-  admin: <ShieldCheck aria-hidden className="size-5" />,
-};
 
 // The rail keeps Settings (and Admin) at its foot, as the draft does.
 const RAIL_FOOT_IDS = ["admin", "settings"];
@@ -114,7 +102,7 @@ export function AppShell({
     await onSignOut();
   }, [userHash, onSignOut]);
 
-  const railItems: RailItem[] = navItems.map((item) => ({ ...item, icon: NAV_ICONS[item.id] }));
+  const railItems: RailItem[] = navItems.map((item) => ({ ...item, icon: outlineIcon(item.id), currentIcon: filledIcon(item.id) }));
 
   return (
     <TooltipProvider>
@@ -147,7 +135,7 @@ export function AppShell({
         <div className="flex min-w-0 flex-1 flex-col md:p-2">
           {/* The phone keeps a slim top bar: on a wide screen the rail holds
               the bell, and the phone has no rail. */}
-          <AppTopbar className="md:hidden" context="document" title="Jobsmith" actions={wide === false ? <Bell /> : null} />
+          <AppTopbar className="px-4 md:hidden" context="document" title="Jobsmith" actions={wide === false ? <Bell /> : null} />
           {/* The page panel: one rounded, bordered surface beside the rail on
               a wide screen, the plain page on a phone. A column, so a page
               that wants the full height (the board's lanes) can take it. */}
@@ -166,7 +154,7 @@ export function AppShell({
             aria-current={item.href === pathname ? "page" : undefined}
             className={PHONE_TAB_CLASS}
           >
-            {NAV_ICONS[item.id]}
+            {outlineIcon(item.id)}
             {item.label}
           </Link>
         ))}
@@ -198,7 +186,7 @@ export function AppShell({
                 onClick={() => setMoreOpen(false)}
                 className={MORE_ITEM_CLASS}
               >
-                {NAV_ICONS[item.id]}
+                {outlineIcon(item.id)}
                 {item.label}
               </Link>
             ))}
