@@ -1,12 +1,13 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
-import { ItemSheet } from "@/components/feed/item-sheet";
+import { ItemPanel } from "@/components/feed/item-panel";
+import { LiveAnnouncerProvider } from "@/components/live-announcer";
 import type { ItemDetail } from "@/lib/feed/detail";
 import { hardFilters } from "@/lib/fit/hard-filters";
 import { DEFAULT_PREFERENCES } from "@/lib/preferences/schema";
 
-const actions = vi.hoisted(() => ({ openItemAction: vi.fn(), scoreThisJobAction: vi.fn() }));
+const actions = vi.hoisted(() => ({ openItemAction: vi.fn(), scoreThisJobAction: vi.fn(), addToBoardAction: vi.fn(), dismissAction: vi.fn() }));
 const router = vi.hoisted(() => ({ push: vi.fn(), refresh: vi.fn() }));
 vi.mock("@/app/(app)/feed/actions", () => actions);
 vi.mock("next/navigation", () => ({ useRouter: () => router }));
@@ -22,11 +23,16 @@ afterEach(cleanup);
 const detail = (over: Partial<ItemDetail> = {}): ItemDetail => ({
   item: {
     id: "11111111-1111-4111-8111-111111111111",
+    companyId: null,
     companyName: "Northwind Traders",
     roleTitle: "Product Designer",
     location: "Berlin",
     workMode: "hybrid",
+    compMin: 85000,
+    compMax: 100000,
+    compCurrency: "EUR",
     postedAt: null,
+    firstSeenAt: new Date("2026-11-28T09:14:00Z"),
     state: "new",
     url: "https://boards.greenhouse.io/northwind/jobs/1",
     attribution: null,
@@ -44,16 +50,24 @@ const detail = (over: Partial<ItemDetail> = {}): ItemDetail => ({
   ...over,
 });
 
-describe("ItemSheet", () => {
+function renderPanel(d: ItemDetail, closeHref = "/feed") {
+  return render(
+    <LiveAnnouncerProvider>
+      <ItemPanel detail={d} closeHref={closeHref} position="Job 2 of 7" />
+    </LiveAnnouncerProvider>,
+  );
+}
+
+describe("ItemPanel", () => {
   it("renders the body through the sanitized markdown renderer, raw HTML off", async () => {
-    render(<ItemSheet detail={detail()} closeHref="/feed" />);
+    renderPanel(detail(), "/feed");
     expect(await screen.findByText("Build things.")).toBeTruthy();
     expect(document.querySelector("script")).toBeNull();
     expect(document.querySelector("img")).toBeNull();
   });
 
   it("Open original is a link with rel 'noopener noreferrer nofollow'", async () => {
-    render(<ItemSheet detail={detail()} closeHref="/feed" />);
+    renderPanel(detail(), "/feed");
     const link = await screen.findByRole("link", { name: "Open original" });
     expect(link.getAttribute("rel")).toBe("noopener noreferrer nofollow");
     expect(link.getAttribute("href")).toBe("https://boards.greenhouse.io/northwind/jobs/1");
@@ -61,13 +75,13 @@ describe("ItemSheet", () => {
   });
 
   it("shows the filter checks and the title as plain text", async () => {
-    render(<ItemSheet detail={detail({ item: { ...detail().item, roleTitle: "<b>Designer</b>" } })} closeHref="/feed" />);
+    renderPanel(detail({ item: { ...detail().item, roleTitle: "<b>Designer</b>" } }), "/feed");
     expect(await screen.findByText("<b>Designer</b>")).toBeTruthy();
     expect(screen.getByText("Your filters")).toBeTruthy();
   });
 
   it("opening calls the action once and refreshes", async () => {
-    render(<ItemSheet detail={detail()} closeHref="/feed" />);
+    renderPanel(detail(), "/feed");
     await waitFor(() => expect(actions.openItemAction).toHaveBeenCalledWith("11111111-1111-4111-8111-111111111111"));
     await waitFor(() => expect(router.refresh).toHaveBeenCalled());
     expect(actions.openItemAction).toHaveBeenCalledTimes(1);
@@ -75,33 +89,56 @@ describe("ItemSheet", () => {
 
   it("an unscored item offers 'Score this job', which calls the action", async () => {
     actions.scoreThisJobAction.mockResolvedValue({ ok: true, message: "", data: { status: "done", reason: null } });
-    render(<ItemSheet detail={detail()} closeHref="/feed" />);
+    renderPanel(detail(), "/feed");
     fireEvent.click(await screen.findByRole("button", { name: "Score this job" }));
     await waitFor(() => expect(actions.scoreThisJobAction).toHaveBeenCalled());
   });
 
   it("a capped item says scoring resumes tomorrow and has no button", async () => {
-    render(<ItemSheet detail={detail({ fit: { view: "capped", fit: null, band: null, message: "Scoring resumes tomorrow.", canScore: false } })} closeHref="/feed" />);
+    renderPanel(detail({ fit: { view: "capped", fit: null, band: null, message: "Scoring resumes tomorrow.", canScore: false } }), "/feed");
     expect(await screen.findByText("Scoring resumes tomorrow.")).toBeTruthy();
     expect(screen.queryByRole("button", { name: "Score this job" })).toBeNull();
   });
 
-  it("shows 'On your board' and 'You had this job before' with job links", async () => {
-    render(<ItemSheet detail={detail({ onBoard: { slug: "a-job" }, closedDuplicate: { slug: "old-job" } })} closeHref="/feed" />);
-    expect(await screen.findByText("On your board")).toBeTruthy();
-    expect(screen.getByText("You had this job before")).toBeTruthy();
-    const hrefs = screen.getAllByRole("link", { name: "Open it" }).map((a) => a.getAttribute("href"));
-    expect(hrefs).toEqual(["/jobs/a-job", "/jobs/old-job"]);
+  it("a role on the board links to its job page; one you had before links to that job", async () => {
+    renderPanel(detail({ onBoard: { slug: "a-job" }, closedDuplicate: { slug: "old-job" } }));
+    expect((await screen.findByRole("link", { name: "Open job page" })).getAttribute("href")).toBe("/jobs/a-job");
+    expect(screen.getByText(/You had this job before/)).toBeTruthy();
+    expect(screen.getByRole("link", { name: "Open it" }).getAttribute("href")).toBe("/jobs/old-job");
+  });
+
+  it("names itself by the role, says where it sits in the list, and shows pay, work mode and first seen", async () => {
+    renderPanel(detail());
+    expect(await screen.findByRole("dialog", { name: "Product Designer" })).toBeTruthy();
+    expect(screen.getByText("Job 2 of 7")).toBeTruthy();
+    expect(screen.getByText("85,000 to 100,000 EUR")).toBeTruthy();
+    expect(screen.getByText("Hybrid")).toBeTruthy();
+    expect(screen.getByText("First seen")).toBeTruthy();
+  });
+
+  it("Add to board calls its action", async () => {
+    actions.addToBoardAction.mockResolvedValue({ ok: true, message: "Added to your board.", data: { slug: "a-job" } });
+    renderPanel(detail());
+    fireEvent.click(await screen.findByRole("button", { name: "Add to board" }));
+    await waitFor(() => expect(actions.addToBoardAction).toHaveBeenCalledWith("11111111-1111-4111-8111-111111111111"));
+  });
+
+  it("Dismiss calls its action and closes the panel", async () => {
+    actions.dismissAction.mockResolvedValue({ ok: true, message: "Dismissed." });
+    renderPanel(detail(), "/feed?view=review");
+    fireEvent.click(await screen.findByRole("button", { name: "Dismiss" }));
+    await waitFor(() => expect(actions.dismissAction).toHaveBeenCalledWith("11111111-1111-4111-8111-111111111111"));
+    await waitFor(() => expect(router.push).toHaveBeenCalledWith("/feed?view=review", { scroll: false }));
   });
 
   it("shows the preset attribution", async () => {
-    render(<ItemSheet detail={detail({ attribution: "Remotive" })} closeHref="/feed" />);
+    renderPanel(detail({ attribution: "Remotive" }), "/feed");
     expect(await screen.findByText(/via Remotive/)).toBeTruthy();
   });
 
   it("closing goes to the close link, which has no ?item", async () => {
-    render(<ItemSheet detail={detail()} closeHref="/feed?group=source" />);
-    fireEvent.click(await screen.findByRole("button", { name: "Close" }));
+    renderPanel(detail(), "/feed?group=source");
+    fireEvent.click(await screen.findByRole("button", { name: "Close the job" }));
     await waitFor(() => expect(router.push).toHaveBeenCalledWith("/feed?group=source", { scroll: false }));
   });
 });
