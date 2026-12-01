@@ -14,8 +14,24 @@ vi.mock("next/navigation", () => ({ useRouter: () => router }));
 vi.mock("next/link", () => ({ default: ({ href, children, ...rest }: { href: string; children: React.ReactNode }) => <a href={href} {...rest}>{children}</a> }));
 vi.mock("sonner", () => ({ toast: Object.assign(vi.fn(), { error: vi.fn() }) }));
 
+// jsdom has no matchMedia; useIsMobile reads window.innerWidth through it.
+function stubMatchMedia() {
+  window.matchMedia = ((query: string) => ({
+    matches: false,
+    media: query,
+    onchange: null,
+    addEventListener: () => {},
+    removeEventListener: () => {},
+    addListener: () => {},
+    removeListener: () => {},
+    dispatchEvent: () => false,
+  })) as unknown as typeof window.matchMedia;
+}
+
 beforeEach(() => {
   vi.clearAllMocks();
+  stubMatchMedia();
+  window.innerWidth = 1280;
   actions.openItemAction.mockResolvedValue({ ok: true, message: "", data: { queued: false } });
 });
 afterEach(cleanup);
@@ -129,6 +145,19 @@ describe("ItemPanel", () => {
     fireEvent.click(await screen.findByRole("button", { name: "Dismiss" }));
     await waitFor(() => expect(actions.dismissAction).toHaveBeenCalledWith("11111111-1111-4111-8111-111111111111"));
     await waitFor(() => expect(router.push).toHaveBeenCalledWith("/feed?view=review", { scroll: false }));
+  });
+
+  it("puts the actions under the title on a phone and beside the content on a wide screen", async () => {
+    window.innerWidth = 390;
+    renderPanel(detail());
+    const add = await screen.findByRole("button", { name: "Add to board" });
+    const posting = screen.getByRole("heading", { name: "Posting" });
+    expect(add.compareDocumentPosition(posting) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    cleanup();
+    window.innerWidth = 1280;
+    renderPanel(detail());
+    const wide = await screen.findByRole("button", { name: "Add to board" });
+    expect(wide.compareDocumentPosition(screen.getByRole("heading", { name: "Posting" })) & Node.DOCUMENT_POSITION_PRECEDING).toBeTruthy();
   });
 
   it("shows the preset attribution", async () => {

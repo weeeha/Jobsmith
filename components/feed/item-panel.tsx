@@ -19,6 +19,7 @@ import type { ItemDetail } from "@/lib/feed/detail";
 import { FEED_COPY } from "@/lib/feed/messages";
 import { payText, workModeWord } from "@/lib/feed/row-model";
 import { FILTER_OUTCOME_WORDS, FILTER_ROW_LABELS, filterDetail } from "@/lib/fit/messages";
+import { useIsMobile } from "@/hooks/use-mobile";
 import { cn } from "@/lib/utils";
 
 // A posting longer than this starts folded, with Show more.
@@ -99,6 +100,34 @@ export function ItemPanel({ detail, closeHref, position }: { detail: ItemDetail;
   const folds = (detail.bodyMd?.length ?? 0) > FOLD_CHARS;
   const canAct = item.state === "new" || item.state === "seen";
   const titleId = `feed-job-${itemId}`;
+  // On a phone the side column falls below the posting, so the actions move up under the title.
+  const isPhone = useIsMobile();
+  const actionBlock = (
+    <div className="flex flex-col gap-2">
+      {detail.onBoard ? (
+        <Link href={`/jobs/${detail.onBoard.slug}`} className={buttonVariants({ size: "touch" })}>
+          Open job page
+        </Link>
+      ) : canAct ? (
+        <Button type="button" size="touch" disabled={pending} onClick={add}>
+          {FEED_COPY.addToBoard}
+        </Button>
+      ) : null}
+      {canAct ? (
+        <Button type="button" variant="outline" size="touch" disabled={pending} onClick={dismiss}>
+          {FEED_COPY.dismiss}
+        </Button>
+      ) : null}
+      {detail.closedDuplicate ? (
+        <p className="text-sm text-muted-foreground">
+          {FEED_COPY.hadBefore}.{" "}
+          <Link href={`/jobs/${detail.closedDuplicate.slug}`} className="font-medium text-foreground underline underline-offset-2">
+            {FEED_COPY.openIt}
+          </Link>
+        </p>
+      ) : null}
+    </div>
+  );
 
   return (
     <FloatPanel open onOpenChange={(open) => (open ? undefined : close())} labelledBy={titleId}>
@@ -142,6 +171,8 @@ export function ItemPanel({ detail, closeHref, position }: { detail: ItemDetail;
                 {item.location ? <span className="basis-full break-words">{item.location}</span> : null}
               </p>
             </div>
+
+            {isPhone ? actionBlock : null}
 
             <dl className="flex flex-wrap gap-2">
               <div className="well min-w-32 flex-1 p-3">
@@ -226,30 +257,7 @@ export function ItemPanel({ detail, closeHref, position }: { detail: ItemDetail;
           </div>
 
           <div className="flex min-w-0 flex-col gap-4 md:w-56 md:flex-none">
-            <div className="flex flex-col gap-2">
-              {detail.onBoard ? (
-                <Link href={`/jobs/${detail.onBoard.slug}`} className={buttonVariants({ size: "touch" })}>
-                  Open job page
-                </Link>
-              ) : canAct ? (
-                <Button type="button" size="touch" disabled={pending} onClick={add}>
-                  {FEED_COPY.addToBoard}
-                </Button>
-              ) : null}
-              {canAct ? (
-                <Button type="button" variant="outline" size="touch" disabled={pending} onClick={dismiss}>
-                  {FEED_COPY.dismiss}
-                </Button>
-              ) : null}
-              {detail.closedDuplicate ? (
-                <p className="text-sm text-muted-foreground">
-                  {FEED_COPY.hadBefore}.{" "}
-                  <Link href={`/jobs/${detail.closedDuplicate.slug}`} className="font-medium text-foreground underline underline-offset-2">
-                    {FEED_COPY.openIt}
-                  </Link>
-                </p>
-              ) : null}
-            </div>
+            {isPhone ? null : actionBlock}
             <dl className="text-sm">
               <div className="border-t py-2">
                 <dt className="text-xs text-muted-foreground">Source</dt>

@@ -3,7 +3,6 @@
 import Link from "next/link";
 import { Ellipsis } from "lucide-react";
 
-import { CARD_ACTIONS_CLASS } from "@/components/card-actions";
 import { ToneChip } from "@/components/fit/fit-chips";
 import { LocalTime } from "@/components/local-time";
 import { Button, buttonVariants } from "@/components/ui/button";
@@ -13,6 +12,14 @@ import { FEED_COPY } from "@/lib/feed/messages";
 import { cardChips, payText, rowFacts } from "@/lib/feed/row-model";
 import type { FeedView } from "@/lib/feed/query";
 import { cn } from "@/lib/utils";
+
+// The card's actions fade in on hover and on keyboard focus inside the card and keep their space,
+// so the card never moves. Opacity only: a pointer reaches them by hovering the card, which shows
+// them, so they need no pointer-events switch (one made Playwright's hit check see the card).
+// On a touch screen they give way to the More menu.
+// unslop-waive STA-12 · on a touch screen the row takes no space · the More menu holds every action
+const CARD_ACTIONS =
+  "opacity-0 transition-opacity duration-fast ease-standard group-hover/card:opacity-100 group-focus-within/card:opacity-100 pointer-coarse:hidden";
 
 type RowAction = { key: string; label: string; ariaLabel: string; run?: () => void; href?: string; primary?: boolean };
 
@@ -128,7 +135,7 @@ export function ItemRow({
 
         {actions.length > 0 ? (
           <>
-            <div role="group" aria-label={`Actions for ${name}`} className={cn("flex flex-none items-start gap-1.5 self-start", CARD_ACTIONS_CLASS)}>
+            <div role="group" aria-label={`Actions for ${name}`} className={cn("flex flex-none items-start gap-1.5 self-start", CARD_ACTIONS)}>
               {actions.map((action) =>
                 action.href ? (
                   <Link key={action.key} href={action.href} aria-label={action.ariaLabel} className={buttonVariants({ variant: "outline", size: "sm" })}>
