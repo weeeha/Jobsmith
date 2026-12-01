@@ -175,10 +175,10 @@ jobs:
           n="$(docker compose exec -T postgres psql -U jobsmith -d jobsmith -tAc 'select count(*) from opportunity')"
           test "$n" = "$(cat "$RUNNER_TEMP/jobs-after")"
 
-      # The tar in backup.sh runs as the container user (1000) into ./backups,
-      # which the runner user owns. If this step fails with a permission
-      # error on the tarball, that is the host-folder problem flagged in
-      # Task 35; do not hide it with chmod here, fix backup.sh.
+      # The runner user is 1001 and the container user 1000, so this step
+      # catches any backup or restore that shares a host folder with the
+      # container. Both scripts stream the tarball through stdout and stdin
+      # instead; do not paper over a permission error with chmod here.
       - name: Back up, restore into a second stack, same jobs
         working-directory: deploy
         run: |

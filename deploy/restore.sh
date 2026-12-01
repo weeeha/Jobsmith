@@ -33,9 +33,10 @@ docker compose stop app
 docker compose exec -T postgres pg_restore -U jobsmith -d jobsmith \
   --clean --if-exists --no-owner < "$dump"
 
-docker compose run --rm --no-deps --entrypoint sh \
-  -v "$tar_abs:/restore/storage.tgz:ro" app \
-  -c 'find /data -mindepth 1 -delete && tar xzf /restore/storage.tgz -C /data'
+# The tarball goes in on stdin, so the container user never has to read a
+# host file that backup.sh wrote with mode 600 for the host user.
+docker compose run --rm --no-deps -T --entrypoint sh app \
+  -c 'find /data -mindepth 1 -delete && tar xzf - -C /data' < "$tar_abs"
 
 docker compose up -d --wait app
 echo "restored $dump and $tar_abs"
