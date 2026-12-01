@@ -5,7 +5,7 @@ import { getDb } from "@/lib/db/client";
 import { scopedFor } from "@/lib/db/scoped";
 import * as schema from "@/lib/db/schema";
 import { seedJobs } from "./seed-jobs";
-import { seedDemoIllustrations } from "./illustrations";
+import { seedDemoIllustrationsSafely } from "./illustrations";
 import { DEMO_SIGNUP_HEADER, demoSignupKey } from "./signup-key";
 import { DEMO_EMAIL_DOMAIN, demoCreationAllowed, demoExpiryCutoff } from "./policy";
 
@@ -64,7 +64,7 @@ export async function createDemoAccount(now = new Date()): Promise<DemoResult> {
         "# Demo resume\n\nFictional data. This demo copy and everything in it is deleted after 24 hours.",
     });
     await seedJobs(s);
-    await seedDemoIllustrations(s);
+    await seedDemoIllustrationsSafely(s);
     return { ok: true };
   } catch (error) {
     console.error("demo account failed", error);

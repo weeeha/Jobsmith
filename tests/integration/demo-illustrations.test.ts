@@ -6,7 +6,7 @@ import { makeTestDb, createTestUser } from "../helpers/db";
 import { scoped } from "@/lib/db/scoped";
 import * as schema from "@/lib/db/schema";
 import { seedJobs } from "@/lib/demo/seed-jobs";
-import { seedDemoIllustrations, ROBOTICS_DEMO_SCENE } from "@/lib/demo/illustrations";
+import { seedDemoIllustrations, seedDemoIllustrationsSafely, ROBOTICS_DEMO_SCENES } from "@/lib/demo/illustrations";
 import { sceneSchema } from "@/lib/illustrate/scene";
 
 const DIR = path.join(process.cwd(), "public/demo/illustrations");
@@ -59,8 +59,35 @@ describe("demo illustrations", () => {
     }
   });
 
-  it("uses a valid fixed scene", () => {
-    expect(sceneSchema.safeParse(ROBOTICS_DEMO_SCENE).success).toBe(true);
+  it("uses a valid fixed scene per style, and the two differ", async () => {
+    expect(sceneSchema.safeParse(ROBOTICS_DEMO_SCENES.card).success).toBe(true);
+    expect(sceneSchema.safeParse(ROBOTICS_DEMO_SCENES.comic).success).toBe(true);
+    const { close, s } = await setup();
+    try {
+      const [job] = (await s.opportunity.listBoard()).filter((c) => c.companyName === "Acme Robotics");
+      const card = await s.illustration.get(job.id, "card");
+      const comic = await s.illustration.get(job.id, "comic");
+      expect(card?.scene).toEqual(ROBOTICS_DEMO_SCENES.card);
+      expect(comic?.scene).toEqual(ROBOTICS_DEMO_SCENES.comic);
+      expect((card?.scene as { metaphor: string }).metaphor).not.toBe((comic?.scene as { metaphor: string }).metaphor);
+    } finally {
+      await close();
+    }
+  });
+
+  it("a missing image folder never fails seeding: jobs stay, no illustration rows", async () => {
+    const { db, close } = await makeTestDb();
+    try {
+      const user = await createTestUser(db, `demo-${Math.random().toString(36).slice(2)}@example.com`);
+      const s = scoped(db, user.id);
+      await seedJobs(s);
+      await seedDemoIllustrationsSafely(s, { imageDir: path.join(DIR, "does-not-exist") });
+      expect((await s.opportunity.listBoard()).length).toBeGreaterThan(0);
+      const rows = await db.select().from(schema.jobIllustration).where(eq(schema.jobIllustration.userId, user.id));
+      expect(rows).toHaveLength(0);
+    } finally {
+      await close();
+    }
   });
 
   it("ships only the two generic images and nothing named after the owner", () => {
