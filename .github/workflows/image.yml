@@ -37,7 +37,12 @@ jobs:
           platforms: linux/amd64
           load: true
           push: false
-          tags: jobsmith:ci
+          # The second name is the one deploy/compose.yaml asks for with
+          # JOBSMITH_TAG=ci, so compose finds this local image and does not
+          # try to pull it from GHCR. Nothing is pushed.
+          tags: |
+            jobsmith:ci
+            ghcr.io/weeeha/jobsmith:ci
           cache-from: type=gha
           cache-to: type=gha,mode=max
 
