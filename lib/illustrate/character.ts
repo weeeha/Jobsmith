@@ -7,7 +7,7 @@ import { logIllustration, logIllustrationError, type IllustrationLogLine } from 
 import { buildSheetPrompt } from "./prompt";
 import { IMAGE_TIMEOUT_MS, startOfUtcDay } from "./run";
 import { CHARACTER_FAMILIES, type CharacterFamily } from "./values";
-import { toWebp } from "./webp";
+import { MAX_INPUT_PIXELS, toWebp } from "./webp";
 
 export { PHOTO_MAX_BYTES };
 export const PHOTO_MAX_AGE_MS = 7 * 24 * 60 * 60 * 1000;
@@ -105,7 +105,7 @@ export async function drawCharacterSafely(s: Scoped, family: CharacterFamily, de
     if (!photo) return settleFailed("run_error");
     if (deps.image === null) return settleFailed("image_off");
     // Stored as webp; the image command is handed a PNG.
-    const ref = new Uint8Array(await sharp(photo).png().toBuffer());
+    const ref = new Uint8Array(await sharp(photo, { limitInputPixels: MAX_INPUT_PIXELS }).png().toBuffer());
     const generated = await deps.image.generate({
       prompt: buildSheetPrompt(family),
       refs: [ref],

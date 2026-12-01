@@ -120,6 +120,22 @@ describe("queueIllustration and illustrateOpportunity", () => {
     }
   });
 
+  it("uses a scene another style wrote while this run waited, so one job keeps one scene", async () => {
+    const { s, id, close } = await setup();
+    try {
+      const { deps, ai } = makeDeps();
+      expect(await queueIllustration(s, id, "card", deps)).toBe("queued");
+      // Another style finishes its own scene between the queue and this run.
+      await s.illustration.insertDone(id, "comic", { ...refuseScene, place: "Quiet harbour" }, new Uint8Array([1]), "x", NOW);
+      expect(await illustrateOpportunity(s, id, "card", deps)).toEqual({ ok: true, data: "done" });
+      expect(ai.calls.filter((c) => c.task === "describe_scene")).toHaveLength(0);
+      const row = await s.illustration.get(id, "card");
+      expect((row?.scene as StoredScene).place).toBe("Quiet harbour");
+    } finally {
+      await close();
+    }
+  });
+
   it("settles failed with image_refused and leaves another style's done row alone", async () => {
     const { s, id, close } = await setup();
     try {

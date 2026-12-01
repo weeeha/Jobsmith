@@ -70,26 +70,37 @@ export async function illustrateOpportunity(
 
   let scene = row.scene as Scene | null;
   if (scene === null) {
-    if (deps.ai === null) return settleFailed("ai_off");
-    const company = await s.company.getById(opportunity.companyId);
-    const described = await describeScene(
-      deps.ai,
-      {
-        companyName: company?.name ?? "Unknown company",
-        industry: company?.industry ?? null,
-        size: company?.size ?? null,
-        hq: company?.hq ?? null,
-        roleTitle: opportunity.roleTitle,
-        workMode: opportunity.workMode,
-        postingMd: opportunity.postingMd,
-      },
-      s.userId,
-    );
-    if (!described.ok) return settleFailed(described.code);
-    scene = described.data.scene;
-    if (!(await s.illustration.setScene(id, startedAt, scene))) {
-      log({ outcome: "late", reason: null, modelId: described.data.modelId });
-      return ok("failed");
+    // Another style of the job may have written its scene since this run was
+    // queued: one job keeps one scene.
+    const shared = (await s.illustration.anyScene(opportunityId)) as Scene | null;
+    if (shared) {
+      scene = shared;
+      if (!(await s.illustration.setScene(id, startedAt, scene))) {
+        log({ outcome: "late", reason: null, modelId: null });
+        return ok("failed");
+      }
+    } else {
+      if (deps.ai === null) return settleFailed("ai_off");
+      const company = await s.company.getById(opportunity.companyId);
+      const described = await describeScene(
+        deps.ai,
+        {
+          companyName: company?.name ?? "Unknown company",
+          industry: company?.industry ?? null,
+          size: company?.size ?? null,
+          hq: company?.hq ?? null,
+          roleTitle: opportunity.roleTitle,
+          workMode: opportunity.workMode,
+          postingMd: opportunity.postingMd,
+        },
+        s.userId,
+      );
+      if (!described.ok) return settleFailed(described.code);
+      scene = described.data.scene;
+      if (!(await s.illustration.setScene(id, startedAt, scene))) {
+        log({ outcome: "late", reason: null, modelId: described.data.modelId });
+        return ok("failed");
+      }
     }
   }
 
