@@ -115,6 +115,10 @@ describe("JobIllustration", () => {
     for (const name of names) expect(screen.getByRole("button", { name })).toBeTruthy();
     expect(screen.getByRole("button", { name: "Comic panel" }).getAttribute("aria-pressed")).toBe("true");
     expect(screen.getByRole("button", { name: "Storybook card" }).getAttribute("aria-pressed")).toBe("false");
+    // The pressed look is a solid fill, not the faint hover tint every toggle has.
+    const pressedClass = screen.getByRole("button", { name: "Comic panel" }).className;
+    expect(pressedClass).toContain("aria-pressed:bg-foreground");
+    expect(pressedClass).toContain("aria-pressed:text-background");
   });
 
   it("saves the picked style and refreshes the page", async () => {

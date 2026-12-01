@@ -13,9 +13,8 @@ async function login(page: Page) {
   await expect(page).toHaveURL(/\/board$/);
 }
 
-async function addJobAndOpen(page: Page, testInfo: TestInfo) {
+async function addJobAndOpen(page: Page, testInfo: TestInfo, role = "Product Designer") {
   const company = `Robot Works ${testInfo.project.name} ${Math.random().toString(36).slice(2, 8)}`;
-  const role = "Product Designer";
   await page.getByRole("button", { name: "Add job" }).click();
   const dialog = page.getByRole("dialog", { name: "Add a job" });
   await expect(dialog).toBeVisible();
@@ -43,14 +42,24 @@ test("a new job shows the band, then its picture, and the style control draws an
   page,
 }, testInfo) => {
   await login(page);
+  // Hold the picture back: every image request answers 404 until released, so
+  // the drawn band is what the page shows, whatever state the run is in.
+  const imageRequests = /\/illustration\?style=/;
+  await page.route(imageRequests, (route) => route.fulfill({ status: 404 }));
+  await page.setViewportSize({ width: 1280, height: 800 });
   const { company, role } = await addJobAndOpen(page, testInfo);
 
   const band = page.getByTestId("job-band");
   await expect(band).toBeVisible();
+  await expect(page.getByTestId("fallback-band")).toBeVisible();
+  await expect(band.getByRole("img")).toHaveCount(0);
+  await page.screenshot({ path: "test-results/screens/fallback-1280.png" });
+  await page.unroute(imageRequests);
   await expect(page.getByRole("heading", { name: role })).toBeVisible();
   await expect(page.getByText(company).first()).toBeVisible();
 
   const image = await waitForImage(page);
+  await expect(page.getByTestId("fallback-band")).toHaveCount(0);
   await expect(image).toHaveAttribute("src", /\/illustration\?style=card&v=\d+$/);
   await expect(image).toHaveAttribute("alt", /^Illustration: .+/);
   await expect(page.getByRole("button", { name: "Storybook card" })).toHaveAttribute("aria-pressed", "true");
@@ -111,4 +120,31 @@ test("at 1280 px the title card sits on the picture's bottom right at 3.2 to 1",
   expect(cardBox.x + cardBox.width).toBeLessThanOrEqual(bandBox.x + bandBox.width);
   expect(cardBox.y + cardBox.height).toBeLessThanOrEqual(bandBox.y + bandBox.height);
   expect(cardBox.x).toBeGreaterThan(bandBox.x + bandBox.width / 2);
+});
+
+test("a 120 character role title stays clamped: stacked at 700 px, inside the band at 800 px", async ({
+  page,
+}, testInfo) => {
+  await login(page);
+  const longRole = `Principal Product Designer for ${"a very long role title ".repeat(6)}`.slice(0, 120).trim();
+  expect(longRole.length).toBeGreaterThan(100);
+  await addJobAndOpen(page, testInfo, longRole);
+  await waitForImage(page);
+
+  await page.setViewportSize({ width: 700, height: 900 });
+  let band = (await page.getByTestId("job-band").boundingBox())!;
+  let card = (await page.getByTestId("job-title-card").boundingBox())!;
+  // Below md the card is stacked under the band and never covers it.
+  expect(card.y).toBeGreaterThanOrEqual(band.y + band.height - 1);
+
+  await page.setViewportSize({ width: 800, height: 900 });
+  band = (await page.getByTestId("job-band").boundingBox())!;
+  card = (await page.getByTestId("job-title-card").boundingBox())!;
+  expect(card.x).toBeGreaterThanOrEqual(band.x);
+  expect(card.y).toBeGreaterThanOrEqual(band.y);
+  expect(card.x + card.width).toBeLessThanOrEqual(band.x + band.width);
+  expect(card.y + card.height).toBeLessThanOrEqual(band.y + band.height);
+  const heading = page.getByRole("heading", { level: 1 });
+  const lineHeight = await heading.evaluate((el) => parseFloat(getComputedStyle(el).lineHeight));
+  expect((await heading.boundingBox())!.height).toBeLessThanOrEqual(lineHeight * 2 + 1);
 });

@@ -112,13 +112,11 @@ export function JobIllustration({
       className="flex flex-col gap-3"
       data-slot="job-illustration"
     >
-      <div
-        className="flex flex-col sm:relative sm:block sm:aspect-[var(--band-ratio)]"
-        style={{ "--band-ratio": "3.2 / 1" } as React.CSSProperties}
-      >
+      <div className="flex flex-col md:relative">
         <div
           data-testid="job-band"
-          className="aspect-video overflow-hidden rounded-t-xl bg-muted sm:absolute sm:inset-0 sm:aspect-auto sm:rounded-xl"
+          className="aspect-video overflow-hidden rounded-t-xl bg-muted sm:aspect-[var(--band-ratio)] md:rounded-xl"
+          style={{ "--band-ratio": "3.2 / 1" } as React.CSSProperties}
         >
           {showImage ? (
             // A private, per-user route: it cannot go through the image optimiser, and the
@@ -135,9 +133,11 @@ export function JobIllustration({
             <FallbackBand palette={fallbackPalette(scene, companyName)} />
           )}
         </div>
+        {/* Stacked under the band below md; over its bottom right from md up, where the band is
+            at least 240 px tall and the title is clamped to two lines. */}
         <div
           data-testid="job-title-card"
-          className="rounded-b-xl border border-t-0 border-border bg-background p-4 sm:absolute sm:right-5 sm:bottom-5 sm:max-w-sm sm:rounded-xl sm:border-t"
+          className="rounded-b-xl border border-t-0 border-border bg-background p-4 md:absolute md:right-5 md:bottom-5 md:max-w-sm md:rounded-xl md:border-t"
         >
           {children}
         </div>
@@ -158,7 +158,11 @@ export function JobIllustration({
           disabled={readOnly}
         >
           {ILLUSTRATION_STYLES.map((key) => (
-            <ToggleGroupItem key={key} value={key}>
+            <ToggleGroupItem
+              key={key}
+              value={key}
+              className="aria-pressed:border-foreground aria-pressed:bg-foreground aria-pressed:text-background hover:aria-pressed:bg-foreground hover:aria-pressed:text-background"
+            >
               {STYLE_LABELS[key]}
             </ToggleGroupItem>
           ))}

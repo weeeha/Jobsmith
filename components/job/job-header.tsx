@@ -144,7 +144,9 @@ export function JobHeader({ opportunity, companyName, needsReview, illustration 
   const titleBlock = (
       <div className="flex items-start justify-between gap-2">
         <div className="min-w-0">
-          <h1 className="text-xl font-semibold text-foreground">{opportunity.roleTitle}</h1>
+          <h1 title={opportunity.roleTitle} className="line-clamp-2 text-xl font-semibold break-words text-foreground">
+            {opportunity.roleTitle}
+          </h1>
           <p className="text-muted-foreground">
             {companyName}
             {opportunity.location ? <> · {opportunity.location}</> : null}
