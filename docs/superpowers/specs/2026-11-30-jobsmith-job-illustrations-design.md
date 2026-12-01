@@ -70,7 +70,14 @@ Style blocks live in one file, `lib/illustrate/styles.ts`, so tuning a style is 
 
 ### 2.3 The figure
 
-A user may upload one portrait in Profile. When set, it is passed to the image model as a reference with the line "draw this person as a stylized character in the style below, keep the likeness, not a photo". When unset, the figure block describes a neutral designer. The test with the owner's portrait kept his likeness in 3 of 3 images, but drew the face more like a photo than the scene and carried over what else was in the photo (a small robot on his head). So the upload is cropped to the face in the browser before saving, and the figure block asks for "the face fully illustrated in the same rendering as the scene". The figure always holds a prop tied to their role (wireframe tablet, sketchbook, component swatches), from `roleTitle` and `props`.
+The figure is made in two steps, and the photo never reaches a scene prompt.
+
+1. **Make my character** (Profile, once). The user uploads a photo; the browser crops it to head and shoulders. The image model draws a character sheet from it (full body front, three-quarter, head and shoulders) in strong stylization, two candidates, and the user picks one. Only the picked sheet is stored (`profile.character_key`); the photo is discarded after the sheet is made.
+2. **Scenes** pass the sheet as the reference, with the figure block: "draw him exactly in that sheet's style, head about one seventh of body height, never enlarged, full body, about one third of the image height".
+
+Why: passing the photo straight into scenes (first try, 2026-11-30) gave a photographic face pasted onto an illustrated body, an enlarged head, and whatever else was in the photo (the small robot on the owner's head). The owner called it creepy. A light-stylization sheet still came out photographic; the strong sheet kept the likeness through head shape, ears and smile, and three scenes drawn from it matched the style with normal proportions. A character is drawn per style family: the `card` sheet serves `card` and `collage`; `comic` and `surreal` get their own sheet the first time they are used.
+
+When the user has no character, the figure block describes a neutral designer. The figure always holds a prop tied to their role (wireframe tablet, sketchbook, component swatches), from `roleTitle` and `props`.
 
 ### Alternatives considered
 
@@ -96,7 +103,7 @@ job_illustration
   created_at, updated_at
   unique (opportunity_id, style)
 
-profile.portrait_key           text null  -- storage key of the uploaded portrait
+profile.character_key          text null  -- storage key of the picked character sheet (no photo is kept)
 opportunity.illustration_style text null  -- the style this job shows; null means the user's default
 profile.preferences.illustrationStyle     -- key in the existing jsonb, default 'card'
 ```
@@ -144,7 +151,7 @@ The image fills a 3.2:1 band (`object-fit: cover`, focus slightly above center).
 
 ## 7. Privacy
 
-The portrait is the user's face. It is stored privately, sent only to the configured image driver, never to the text model, and deleted with the account or from Profile with one button. The Profile upload says plainly where it goes. Postings are sent to the text model as fit scoring already does.
+The photo is the user's face. It is sent once to the configured image driver to make the character sheet, never to the text model, and not kept afterwards. The sheet is stored privately and deleted with the account or from Profile with one button. The Profile upload says plainly where the photo goes. Postings are sent to the text model as fit scoring already does.
 
 ## 8. Testing
 
@@ -169,3 +176,4 @@ Small square crops on board cards (needs a second, simpler composition), a compa
 
 - 2026-11-30: first draft, after the five-style test.
 - 2026-11-30: added what the portrait test showed (face crop, fully illustrated face).
+- 2026-12-01: figure is now two steps (character sheet from the photo, scenes from the sheet) after the owner rejected photo-referenced scenes.
