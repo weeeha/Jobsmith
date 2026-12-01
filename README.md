@@ -503,7 +503,8 @@ The legal pages are templates. The operator fills in the name and contact addres
 `DEMO_MODE=true` puts a "Try the demo" button on the login page, for an
 instance that exists to show Jobsmith to visitors. Each click creates a
 throwaway account under the reserved `demo.invalid` domain, fills it with
-the same six fictional jobs as `pnpm seed`, and signs the visitor in. The
+the same fictional jobs, companies and documents as `pnpm seed`, and signs
+the visitor in. The
 visitor never sees a password, and nobody sees anyone else's copy.
 
 Copies are deleted 24 hours after they were made: every demo click first
