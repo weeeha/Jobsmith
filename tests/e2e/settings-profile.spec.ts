@@ -2,6 +2,7 @@ import { test, expect } from "@playwright/test";
 import { scanOpenOverlay } from "./scan-open";
 import { scanForViolations } from "./axe";
 import { login } from "./session";
+import { EXPORT_FORMAT, EXPORT_VERSION } from "@/lib/export/collect";
 
 test("the time zone field suggests zones as you type and refuses one it does not know", async ({ page }, testInfo) => {
   await login(page);
@@ -77,8 +78,8 @@ test("Export my data downloads one JSON file with every table and no secrets", a
   expect(response.headers()["cache-control"]).toContain("no-store");
 
   const body = await response.json();
-  expect(body.format).toBe("jobsmith-export");
-  expect(body.version).toBe(2);
+  expect(body.format).toBe(EXPORT_FORMAT);
+  expect(body.version).toBe(EXPORT_VERSION);
   for (const key of ["companies", "opportunities", "stages", "people", "artifacts", "events", "apiTokens"]) {
     expect(Array.isArray(body[key]), `export has a ${key} list`).toBe(true);
   }

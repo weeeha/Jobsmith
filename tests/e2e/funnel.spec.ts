@@ -139,7 +139,9 @@ test("Funnel sits after Board in the sidebar on desktop and under More on a phon
     await sheet.getByRole("link", { name: "Funnel" }).click();
     await expect(page).toHaveURL(/\/funnel/);
   } else {
-    const sidebar = page.getByRole("navigation", { name: "Sidebar" });
-    await expect(sidebar.getByRole("link")).toHaveText(["Home", "Board", "Funnel", "Companies", "Library", "Preferences", "Settings"]);
+    const rail = page.getByRole("navigation", { name: "Main" });
+    await expect
+      .poll(() => rail.getByRole("link").evaluateAll((links) => links.map((link) => link.getAttribute("aria-label"))))
+      .toEqual(["Jobsmith, go to Home", "Home", "Board", "Funnel", "Companies", "Feed", "Library", "Preferences", "Settings"]);
   }
 });

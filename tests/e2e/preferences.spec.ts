@@ -41,7 +41,7 @@ test("saved preferences come back after a reload", async ({ page }, testInfo) =>
   await page.goto("/preferences");
   const title = uniqueName(testInfo, "Design Systems Lead");
 
-  const titles = page.getByLabel("Title keywords");
+  const titles = page.getByLabel("Title keywords", { exact: true });
   await titles.fill(title);
   await titles.press("Enter");
   // Enter adds a chip; it must not submit the form.

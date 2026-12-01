@@ -10,8 +10,11 @@ test("desktop: the sidebar lists eight sections, Companies shows a job under its
 
   await login(page);
 
-  const sidebar = page.getByRole("navigation", { name: "Sidebar" });
-  await expect(sidebar.getByRole("link")).toHaveText(["Home", "Board", "Funnel", "Companies", "Feed", "Library", "Preferences", "Settings"]);
+  // The rail shows icons; each link's page name is its accessible name.
+  const rail = page.getByRole("navigation", { name: "Main" });
+  await expect
+    .poll(() => rail.getByRole("link").evaluateAll((links) => links.map((link) => link.getAttribute("aria-label"))))
+    .toEqual(["Jobsmith, go to Home", "Home", "Board", "Funnel", "Companies", "Feed", "Library", "Preferences", "Settings"]);
 
   const company = uniqueName(testInfo, "Beacon Robotics");
   const role = "Staff Product Designer";

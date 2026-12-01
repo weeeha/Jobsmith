@@ -137,6 +137,13 @@ jobs:
       - run: pnpm exec playwright install --with-deps chromium webkit
       - name: Create the hosted test database
         run: PGPASSWORD=postgres psql -h localhost -U postgres -c "create database jobsmith_hosted"
+      # Playwright starts the web server before the suite's global setup, and the
+      # server's ready check reads the user table, so the schema must exist first.
+      # The global setup still resets and migrates it before the tests run.
+      - name: Migrate the hosted test database
+        run: pnpm db:migrate
+        env:
+          DATABASE_URL: postgres://postgres:postgres@localhost:5432/jobsmith_hosted
       - run: pnpm test:e2e:hosted
       # PGlite runs one transaction at a time, so only real Postgres can show that
       # the credit reservation's row lock holds (Review Focus 1).
