@@ -73,7 +73,7 @@ export function DetailTabs({ items, activeId, onSelect, ariaLabel, className }: 
             tabIndex={selected ? 0 : -1}
             onClick={() => onSelect(item.id)}
             className={cn(
-              "focus-visible:ring-ring -mb-px inline-flex h-10 items-center border-b-2 text-sm font-medium whitespace-nowrap transition-colors focus-visible:ring-2 focus-visible:outline-none",
+              "focus-visible:ring-ring -mb-px inline-flex h-10 items-center border-b-2 text-sm font-medium whitespace-nowrap transition-colors duration-base ease-standard focus-visible:ring-2 focus-visible:outline-none",
               selected
                 ? "border-primary text-foreground"
                 : "text-muted-foreground hover:text-foreground border-transparent",
