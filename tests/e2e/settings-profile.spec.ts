@@ -11,8 +11,13 @@ test("the time zone field suggests zones as you type and refuses one it does not
 
   const zone = page.getByRole("combobox", { name: "Time zone" });
   const suggestions = page.getByRole("listbox");
-  await zone.fill("new_y");
-  await expect(suggestions.getByRole("option", { name: "America/New_York" })).toBeVisible();
+  // A fill that lands before the page has hydrated never reaches the
+  // combobox's state, so the list stays shut; fill again until it opens.
+  await expect(async () => {
+    await zone.fill("");
+    await zone.fill("new_y");
+    await expect(suggestions.getByRole("option", { name: "America/New_York" })).toBeVisible({ timeout: 2000 });
+  }).toPass({ timeout: 20_000 });
 
   await scanOpenOverlay(
     page,
