@@ -206,7 +206,7 @@ export function PhoneBoard({
       ) : (
         <div className="mt-4 flex flex-col gap-4">
           <AddJobButtonPortal>
-            <Button ref={addJobButtonRef} className="md:hidden" onClick={() => setAddOpen(true)}>
+            <Button ref={addJobButtonRef} size="touch" className="md:hidden" onClick={() => setAddOpen(true)}>
               Add job
             </Button>
           </AddJobButtonPortal>
@@ -226,19 +226,20 @@ export function PhoneBoard({
               // column, which stays mounted as an empty rail - that
               // fallback function accounts for the difference.
               <section key={kind} data-group-kind={kind}>
-                <div className="flex items-center gap-2">
-                  <h2 className="text-sm font-medium">{title}</h2>
-                  <span className="text-xs tabular-nums opacity-70">{stageCards.length}</span>
+                <div className="flex items-center gap-2 pb-2">
+                  <h2 className="text-sm font-semibold">{title}</h2>
+                  <span className="text-xs font-medium tabular-nums text-muted-foreground">{stageCards.length}</span>
                 </div>
-                <ul className="mt-2 flex flex-col gap-2">
+                {/* Rows with a hairline between them, not cards: the phone
+                    list is one column, so a card's border adds nothing. */}
+                <ul>
                   {stageCards.map((card) => {
                     const days = daysInStage(card.stage.enteredAt, now);
                     const showStageLabel = card.stage.label !== labelFor(vocabulary, card.stage.kind);
                     const fit = fits[card.id];
                     const hasChips = (fit !== undefined && hasCardFitChips(fit)) || showStageLabel || days !== null;
                     return (
-                      <li key={card.id} className="rounded-lg border bg-card p-3">
-                        <div className="flex items-start justify-between gap-2">
+                      <li key={card.id} className="border-t py-3">
                           {/* Same two-span shape as JobCard's own title link
                               (board/job-card.tsx): the company span's text
                               starts with the literal word "at" so the
@@ -249,14 +250,25 @@ export function PhoneBoard({
                           <Link
                             href={`/jobs/${card.slug}`}
                             title={`${card.roleTitle} at ${card.companyName}`}
-                            className="min-w-0 flex-1 rounded-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                            className="block min-w-0 rounded-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                           >
                             <span className="block truncate font-medium">{card.roleTitle}</span>
                             <span className="block truncate text-muted-foreground">at {card.companyName}</span>
                           </Link>
+                        {/* The chips, then Move to at the row's end: a 44px
+                            target, since this is the phone's one way to move. */}
+                        <div className="mt-2 flex flex-wrap items-center gap-2">
+                          {hasChips && (
+                            <div className="flex flex-wrap items-center gap-1">
+                              {fit !== undefined && <CardFitChips fit={fit} />}
+                              {showStageLabel && <Badge variant="outline">{card.stage.label}</Badge>}
+                              {days !== null && <Badge variant="outline">{daysLabel(days)}</Badge>}
+                            </div>
+                          )}
                           <Button
                             variant="outline"
-                            size="sm"
+                            size="touch"
+                            className="ms-auto"
                             data-card-id={card.id}
                             aria-label={`Move ${card.roleTitle} at ${card.companyName}`}
                             onClick={() => setMoveSheetCardId(card.id)}
@@ -264,13 +276,6 @@ export function PhoneBoard({
                             Move to
                           </Button>
                         </div>
-                        {hasChips && (
-                          <div className="mt-2 flex flex-wrap items-center gap-1.5">
-                            {fit !== undefined && <CardFitChips fit={fit} />}
-                            {showStageLabel && <Badge variant="outline">{card.stage.label}</Badge>}
-                            {days !== null && <Badge variant="outline">{daysLabel(days)}</Badge>}
-                          </div>
-                        )}
                         {card.nextAction !== null && (
                           <p className="mt-2 text-xs text-muted-foreground">
                             Next: {card.nextAction}

@@ -67,7 +67,10 @@ export function JobCard({ card, fit, now, vocabulary, onMove, onRequestClose, ov
       ref={setNodeRef}
       {...listeners}
       onKeyDown={handleKeyDown}
-      className={cn("rounded-lg border bg-card p-3", isDragging && "opacity-50")}
+      className={cn(
+        "rounded-lg border bg-card px-3 py-2.5 shadow-card transition-colors hover:border-border-hover focus-within:border-ring",
+        isDragging && "opacity-50",
+      )}
     >
       <div className="flex items-start justify-between gap-2">
         {/* One link, two visible lines: role on top, company below. The
@@ -103,7 +106,7 @@ export function JobCard({ card, fit, now, vocabulary, onMove, onRequestClose, ov
         <MoveMenu card={card} vocabulary={vocabulary} onMove={onMove} onRequestClose={onRequestClose} />
       </div>
       {hasChips && (
-        <div className="mt-2 flex flex-wrap items-center gap-1.5">
+        <div className="mt-2 flex flex-wrap items-center gap-1">
           {fit !== undefined && <CardFitChips fit={fit} />}
           {showStageLabel && <Badge variant="outline">{card.stage.label}</Badge>}
           {days !== null && <Badge variant="outline">{daysLabel(days)}</Badge>}

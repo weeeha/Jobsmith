@@ -288,7 +288,7 @@ export function Board({
           />
         </div>
       ) : (
-        <div className="hidden md:mt-4 md:flex md:flex-col md:gap-4">
+        <div className="hidden md:mt-4 md:flex md:flex-1 md:flex-col md:gap-4">
           <AddJobButtonPortal>
             <Button ref={addJobButtonRef} className="hidden md:inline-flex" onClick={() => setAddOpen(true)}>
               Add job
@@ -304,7 +304,7 @@ export function Board({
             <section
               tabIndex={0}
               aria-label="Board columns"
-              className="flex gap-4 overflow-x-auto focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+              className="flex flex-1 items-stretch gap-2 overflow-x-auto rounded-well focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
             >
               {boardColumns(
                 vocabulary,
@@ -372,7 +372,7 @@ function ClosedDropZone() {
     <div
       ref={setNodeRef}
       className={cn(
-        "flex h-16 shrink-0 items-center justify-center rounded-lg border border-dashed text-sm text-muted-foreground",
+        "flex h-16 shrink-0 items-center justify-center rounded-well border border-dashed text-sm text-muted-foreground",
         isOver && "border-destructive bg-destructive/10 text-destructive",
       )}
     >

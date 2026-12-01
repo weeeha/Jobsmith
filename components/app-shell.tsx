@@ -149,8 +149,9 @@ export function AppShell({
               the bell, and the phone has no rail. */}
           <AppTopbar className="md:hidden" context="document" title="Jobsmith" actions={wide === false ? <Bell /> : null} />
           {/* The page panel: one rounded, bordered surface beside the rail on
-              a wide screen, the plain page on a phone. */}
-          <main className="min-w-0 flex-1 pb-16 md:rounded-xl md:border md:bg-card md:pb-0">{children}</main>
+              a wide screen, the plain page on a phone. A column, so a page
+              that wants the full height (the board's lanes) can take it. */}
+          <main className="min-w-0 flex-1 pb-16 md:flex md:flex-col md:rounded-xl md:border md:bg-card md:pb-0">{children}</main>
         </div>
       </div>
 
