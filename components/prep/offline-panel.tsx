@@ -120,7 +120,7 @@ export function OfflinePanel(props: { slug: string; userHash: string; deps?: Off
   return (
     <section
       aria-label={COPY.heading}
-      className="flex min-w-0 flex-col gap-2 rounded-xl bg-card p-4 ring-1 ring-foreground/10"
+      className="flex min-w-0 flex-col gap-2 well p-4"
     >
       <h3 className="text-sm font-medium text-foreground">{COPY.heading}</h3>
       {view.phase === "saved" ? (

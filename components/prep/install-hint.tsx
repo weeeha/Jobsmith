@@ -48,7 +48,7 @@ export function InstallHint(): React.ReactElement | null {
   }
 
   return (
-    <details className="group min-w-0 rounded-xl bg-card p-4 ring-1 ring-foreground/10">
+    <details className="group min-w-0 well p-4">
       <summary className="cursor-pointer list-none rounded-md text-sm font-medium text-foreground outline-none focus-visible:ring-2 focus-visible:ring-ring [&::-webkit-details-marker]:hidden">
         {COPY.heading}
       </summary>

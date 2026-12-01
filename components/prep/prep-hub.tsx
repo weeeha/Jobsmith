@@ -100,7 +100,7 @@ export async function PrepHub(props: {
             {view.pitches.map((pitch) => (
               <li
                 key={pitch.key}
-                className="flex min-w-0 flex-wrap items-center justify-between gap-3 rounded-xl bg-card p-4 ring-1 ring-foreground/10"
+                className="flex min-w-0 flex-wrap items-center justify-between gap-3 well p-4"
               >
                 <h4 className="min-w-0 break-words text-sm font-medium text-foreground">{pitch.title}</h4>
                 <Link

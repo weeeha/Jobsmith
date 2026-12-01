@@ -389,7 +389,7 @@ export function DrillPlayer(props: {
         </Link>
       </div>
 
-      <div className={cn("flex flex-col gap-4 rounded-xl bg-card p-5 ring-1 ring-foreground/10 sm:p-6")}>
+      <div className={cn("flex flex-col gap-4 well p-5 sm:p-6")}>
         {!started ? (
           <div className="flex flex-col items-start gap-4">
             <p className="text-sm text-muted-foreground">{copy.startHint(total)}</p>

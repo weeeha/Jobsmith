@@ -29,7 +29,7 @@ export function BankCard(props: {
     <li
       data-bank-key={card.key}
       className={cn(
-        "flex min-w-0 flex-col gap-3 rounded-xl bg-card p-4 ring-1 ring-foreground/10",
+        "flex min-w-0 flex-col gap-3 well p-4",
         props.selected && "ring-2 ring-ring",
       )}
     >

@@ -72,7 +72,7 @@ export function NewRolesCardView({ card }: { card: NewRolesCard }) {
   const items = card.items.filter((item) => !gone.has(item.id));
   const remaining = Math.max(0, card.total - (card.items.length - items.length));
   return (
-    <section aria-labelledby="home-new-roles" className="mt-6 rounded-xl bg-card p-4 text-sm ring-1 ring-foreground/10">
+    <section aria-labelledby="home-new-roles" className="mt-6 well p-4 text-sm">
       <h2 id="home-new-roles" className="font-medium text-foreground">
         New roles
       </h2>

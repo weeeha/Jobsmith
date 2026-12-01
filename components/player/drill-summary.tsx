@@ -56,7 +56,7 @@ export function DrillSummary(props: {
   }, []);
 
   return (
-    <section aria-labelledby="drill-summary-heading" className="flex flex-col gap-5 rounded-xl bg-card p-6 ring-1 ring-foreground/10">
+    <section aria-labelledby="drill-summary-heading" className="flex flex-col gap-5 well p-6">
       <div className="flex flex-col gap-1">
         <h2
           id="drill-summary-heading"

@@ -36,7 +36,7 @@ export function AttentionList({ items }: { items: AttentionItem[] }) {
 
   if (items.length === 0) {
     return (
-      <div className="rounded-xl bg-card ring-1 ring-foreground/10">
+      <div className="well">
         <EmptyState
           title={EMPTY_COPY.title}
           description={EMPTY_COPY.description}
@@ -52,7 +52,7 @@ export function AttentionList({ items }: { items: AttentionItem[] }) {
 
   const flat = items.map(keyOf);
   return (
-    <div ref={listRef} className="overflow-hidden rounded-xl bg-card ring-1 ring-foreground/10">
+    <div ref={listRef} className="overflow-hidden well">
       {ATTENTION_KINDS.map((kind) => {
         const group = items.filter((i) => i.kind === kind);
         if (group.length === 0) return null;

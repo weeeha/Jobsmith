@@ -13,7 +13,7 @@ export function FunnelTiles({ tiles }: { tiles: FunnelTilesData }) {
   return (
     <dl className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
       {items.map((item) => (
-        <div key={item.label} className="min-w-0 rounded-xl bg-card p-4 ring-1 ring-foreground/10">
+        <div key={item.label} className="min-w-0 well p-4">
           <dt className="text-xs font-medium text-muted-foreground">{item.label}</dt>
           <dd className="mt-1 break-words text-xl font-semibold tabular-nums text-foreground">{item.value}</dd>
         </div>

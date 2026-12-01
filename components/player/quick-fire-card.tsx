@@ -100,7 +100,7 @@ function Step(props: {
     <div
       data-testid="quick-fire-surface"
       onClick={onSurfaceClick}
-      className="flex min-h-80 flex-col gap-6 rounded-xl bg-card p-6 ring-1 ring-foreground/10"
+      className="flex min-h-80 flex-col gap-6 well p-6"
     >
       <p className="text-sm text-muted-foreground">{quickFireProgress(props.position, props.total)}</p>
       <p className="break-words text-xl font-semibold text-foreground">{question.question}</p>
@@ -165,7 +165,7 @@ function Summary(props: {
   }, [sessionId, questions, marks]);
 
   return (
-    <section className="flex flex-col gap-4 rounded-xl bg-card p-6 ring-1 ring-foreground/10">
+    <section className="flex flex-col gap-4 well p-6">
       <h2 className="text-lg font-semibold text-foreground">{PREP_COPY.quickFire.summaryHeading}</h2>
       <ul className="flex flex-col divide-y divide-border">
         {questions.map((q) => {

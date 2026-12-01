@@ -88,7 +88,7 @@ export function NextActionBar({ opportunity }: NextActionBarProps) {
   return (
     // One sunken well, heading and content on a row (the draft's "Next
     // action" band); the edit form takes the rest of the row and wraps.
-    <section className="flex flex-wrap items-center gap-x-4 gap-y-2 rounded-lg bg-surface-sunken p-3">
+    <section className="well flex flex-wrap items-center gap-x-4 gap-y-2 p-3">
       <h2 className="flex-none text-base font-semibold text-foreground">Next action</h2>
 
       {editing ? (

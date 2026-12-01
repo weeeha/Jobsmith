@@ -234,6 +234,21 @@
 @utility writing-vertical {
     writing-mode: vertical-rl;
 }
+/* A grouped box inside the app (the look-and-feel draft's "well"). From md
+   up the page sits in one bordered panel, so a card there would be a card
+   in a card: it is a sunken well instead, with no border. On a phone there
+   is no panel, and the sunken colour equals the page in dark mode, so it
+   stays the raised card it was (16px, card surface, 10% hairline). */
+@utility well {
+    border-radius: var(--radius-card);
+    background-color: var(--card);
+    box-shadow: 0 0 0 1px color-mix(in oklab, var(--foreground) 10%, transparent);
+    @media (width >= 48rem) {
+        border-radius: var(--radius-button);
+        background-color: var(--surface-sunken);
+        box-shadow: none;
+    }
+}
 @utility pb-safe {
     /* max(), not env() alone: on a device with no safe area (env() falls
        back to 0px), a bare env() would zero out the bottom padding entirely.
