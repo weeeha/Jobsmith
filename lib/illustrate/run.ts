@@ -12,7 +12,7 @@ export const IMAGE_TIMEOUT_MS = 300_000;
 
 export type QueueOutcome = "queued" | "exists" | "off" | "capped" | "not_found";
 
-function startOfUtcDay(now: Date): Date {
+export function startOfUtcDay(now: Date): Date {
   return new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate()));
 }
 
