@@ -73,6 +73,30 @@ describe("local image driver", () => {
     expect(result).toMatchObject({ ok: false, code: "image_timeout" });
   });
 
+  it("kills the whole process group on timeout", async () => {
+    const dir = mkdtempSync(path.join(tmpdir(), "stub-pid-"));
+    const pidFile = path.join(dir, "pid");
+    process.env.STUB_PID = pidFile;
+    try {
+      const started = Date.now();
+      const result = await driver.generate({ prompt: "SLOW", refs: [], timeoutMs: 800 });
+      expect(result).toMatchObject({ ok: false, code: "image_timeout" });
+      expect(Date.now() - started).toBeLessThan(5000);
+      const pid = Number(read(pidFile, "utf8").trim());
+      expect(pid).toBeGreaterThan(1);
+      await new Promise((r) => setTimeout(r, 200));
+      expect(() => process.kill(pid, 0)).toThrow();
+    } finally {
+      delete process.env.STUB_PID;
+      rmSync(dir, { recursive: true, force: true });
+    }
+  });
+
+  it("does not read a prompt starting with -n as a flag", async () => {
+    const result = await driver.generate({ prompt: "-n a desk", refs: [], timeoutMs: 20_000 });
+    expect(result.ok).toBe(true);
+  });
+
   it("maps a missing command file to image_error", async () => {
     const result = await createLocalImageDriver("/nonexistent/codex-image.sh").generate({
       prompt: "a desk",

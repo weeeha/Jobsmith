@@ -1,4 +1,4 @@
-import { execFile } from "node:child_process";
+import { spawn } from "node:child_process";
 import { mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import path from "node:path";
@@ -9,13 +9,40 @@ const DEFAULT_TIMEOUT_MS = 300_000;
 
 type ExecOutcome = { code: number | string | null; timedOut: boolean; stderr: string };
 
+function killGroup(pid: number | undefined): void {
+  if (!pid) return;
+  try {
+    process.kill(-pid, "SIGKILL");
+  } catch {
+    // group already gone
+  }
+}
+
+// Runs in its own process group so a timeout (or any exit) can kill every
+// child the command started, not only bash. The real script's codex child
+// would otherwise keep spending the owner's quota.
 function run(file: string, args: string[], timeoutMs: number): Promise<ExecOutcome> {
   return new Promise((resolve) => {
-    execFile("bash", [file, ...args], { timeout: timeoutMs, killSignal: "SIGKILL" }, (error, _stdout, stderr) => {
-      if (!error) return resolve({ code: 0, timedOut: false, stderr: String(stderr) });
-      const e = error as NodeJS.ErrnoException & { killed?: boolean; code?: number | string };
-      resolve({ code: e.code ?? null, timedOut: e.killed === true, stderr: String(stderr) });
+    const child = spawn("bash", [file, ...args], { detached: true, stdio: ["ignore", "ignore", "pipe"] });
+    let stderr = "";
+    let timedOut = false;
+    let settled = false;
+    child.stderr?.on("data", (chunk) => {
+      if (stderr.length < 4096) stderr += String(chunk);
     });
+    const timer = setTimeout(() => {
+      timedOut = true;
+      killGroup(child.pid);
+    }, timeoutMs);
+    const finish = (code: number | string | null) => {
+      if (settled) return;
+      settled = true;
+      clearTimeout(timer);
+      killGroup(child.pid);
+      resolve({ code, timedOut, stderr });
+    };
+    child.on("error", (e: NodeJS.ErrnoException) => finish(e.code ?? "spawn"));
+    child.on("close", (code) => finish(code));
   });
 }
 
@@ -32,7 +59,8 @@ export function createLocalImageDriver(command: string): ImageDriver {
           await writeFile(refPath, ref);
           args.push("-r", refPath);
         }
-        args.push(req.prompt);
+        // `--` so a prompt that starts with a dash is never read as a flag.
+        args.push("--", req.prompt);
         const outcome = await run(command, args, req.timeoutMs || DEFAULT_TIMEOUT_MS);
         if (outcome.timedOut) return fail("image_timeout", "The image command timed out.");
         if (outcome.code === 3) return fail("image_refused", "The image safety system refused this scene.");

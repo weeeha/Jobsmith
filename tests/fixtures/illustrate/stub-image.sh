@@ -22,7 +22,11 @@ fi
 for r in ${REFS[@]+"${REFS[@]}"}; do [[ -f "$r" ]] || exit 1; done
 case "$PROMPT" in
   *REFUSE*) echo "safety system refused" >&2; exit 3 ;;
-  *SLOW*) sleep 5 ;;
+  *SLOW*)
+    # Grandchild that must die with the process group; its pid goes to $STUB_PID.
+    sleep 30 &
+    [[ -n "${STUB_PID:-}" ]] && echo $! > "$STUB_PID"
+    wait ;;
 esac
 cp "$(dirname "$0")/fake-image.png" "$OUT"
 echo "$OUT"
