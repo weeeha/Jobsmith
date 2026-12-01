@@ -180,6 +180,10 @@ export async function mergeCompanies(
       await tx.event.insert({ opportunityId: job.id, kind: "company_merged", occurredAt: now, meta });
     }
     await tx.company.deleteById(source.id);
+    // A source logo the target did not take would sit unused: its row goes
+    // (so it no longer counts against storage); the object stays under the
+    // user's prefix until account deletion, like any other leftover object.
+    if (source.logoAssetId && plan.fields.logoAssetId !== source.logoAssetId) await tx.asset.delete(source.logoAssetId);
     return ok({ counts: countsOf(plan, movedItems), renamed, targetId: target.id });
   });
 

@@ -16,6 +16,8 @@ function company(over: Partial<CompanyRow> & Pick<CompanyRow, "id" | "name" | "n
     industry: null,
     hq: null,
     notesMd: null,
+    summary: null,
+    logoAssetId: null,
     tracked: false,
     createdAt: T,
     updatedAt: T,

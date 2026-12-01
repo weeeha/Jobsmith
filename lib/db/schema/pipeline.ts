@@ -14,6 +14,9 @@ import {
 } from "drizzle-orm/pg-core";
 import { sql } from "drizzle-orm";
 import { user } from "./auth";
+// audio.ts imports this file too; the reference below is a lazy callback, so
+// the cycle is never read while either module is still loading.
+import { asset } from "./audio";
 import {
   STAGE_KIND_VALUES,
   STAGE_STATUSES,
@@ -50,6 +53,10 @@ export const company = pgTable(
     industry: text("industry"),
     hq: text("hq"),
     notesMd: text("notes_md"),
+    // One or two lines shown under the name on Companies; typed by the user.
+    summary: text("summary"),
+    // An uploaded image (asset kind "logo"); without one the initials show.
+    logoAssetId: uuid("logo_asset_id").references((): AnyPgColumn => asset.id, { onDelete: "set null" }),
     tracked: boolean("tracked").notNull().default(false),
     ...timestamps,
   },
@@ -58,6 +65,7 @@ export const company = pgTable(
     unique("company_user_name_key_unique").on(t.userId, t.nameKey),
     check("company_ats_kind_check", sql`${t.atsKind} in ('greenhouse', 'ashby', 'lever', 'other')`),
     check("company_ats_region_check", sql`${t.atsRegion} in ('us', 'eu')`),
+    check("company_summary_length_check", sql`char_length(${t.summary}) <= 160`),
   ],
 );
 

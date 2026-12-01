@@ -240,6 +240,12 @@
 @utility writing-vertical {
     writing-mode: vertical-rl;
 }
+/* The scrolling field area of a tall dialog (Edit company, with its logo and
+   description rows): up to 36rem, and never more than 70% of a short screen,
+   so the dialog's footer buttons stay in view. */
+@utility dialog-fields-tall {
+    max-height: min(36rem, 70dvh);
+}
 /* A grouped box inside the app (the look-and-feel draft's "well"): white
    (the raised surface in dark) with a hairline, on the soft grey page. Owner
    decision of 2026-12-01: wells are a surface with an edge, not a fourth

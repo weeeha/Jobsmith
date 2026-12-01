@@ -31,6 +31,8 @@ export async function serveAsset(s: Scoped, storage: Storage, id: string, rangeH
   const size = bytes.length;
   const headers: Record<string, string> = {
     "content-type": asset.contentType,
+    // Logos are images the user uploaded: never let a browser guess another type.
+    "x-content-type-options": "nosniff",
     "accept-ranges": "bytes",
     "cache-control": CACHE_CONTROL,
     etag: `"${asset.sha256}"`,

@@ -6,6 +6,9 @@ import { companyNameKey } from "@/lib/companies/name-key";
 import { nameKeyTakenBy } from "@/lib/companies/match";
 import { dedupeHash } from "@/lib/intake/dedupe";
 
+// The short description under a company's name; the database checks the same limit.
+export const SUMMARY_MAX = 160;
+
 // Every optional field is nullable as well as optional: `undefined` leaves the
 // column unchanged and `null` clears it, because the Edit company dialog has no
 // separate clear control. The name and the ATS region cannot be cleared.
@@ -20,6 +23,7 @@ export const updateCompanySchema = z.object({
   industry: z.string().trim().min(1, "Enter an industry.").nullable().optional(),
   hq: z.string().trim().min(1, "Enter a headquarters location.").nullable().optional(),
   notesMd: z.string().nullable().optional(),
+  summary: z.string().trim().min(1, "Enter a short description.").max(SUMMARY_MAX, `Use ${SUMMARY_MAX} characters or fewer.`).nullable().optional(),
   atsKind: z.enum(ATS_KINDS).nullable().optional(),
   atsOrg: z.string().trim().min(1, "Enter the board name.").nullable().optional(),
   atsRegion: z.enum(ATS_REGIONS).optional(),
@@ -33,10 +37,27 @@ export type UpdateCompanyInput = {
   industry?: string | null;
   hq?: string | null;
   notesMd?: string | null;
+  summary?: string | null;
   atsKind?: AtsKind | null;
   atsOrg?: string | null;
   atsRegion?: AtsRegion;
 };
+
+// The Edit company form's fields. A blank field clears its column (null),
+// because the dialog has no separate clear control.
+export function companyInputFromForm(formData: FormData): Record<string, string | null> {
+  const blankToNull = (value: FormDataEntryValue | null): string | null =>
+    typeof value !== "string" || value.trim() === "" ? null : value;
+  return {
+    domain: blankToNull(formData.get("domain")),
+    careersUrl: blankToNull(formData.get("careersUrl")),
+    size: blankToNull(formData.get("size")),
+    industry: blankToNull(formData.get("industry")),
+    hq: blankToNull(formData.get("hq")),
+    notesMd: blankToNull(formData.get("notesMd")),
+    summary: blankToNull(formData.get("summary")),
+  };
+}
 
 export type UpdateCompanyResult =
   | { ok: true; data: { renamed: boolean; aliasAdded: boolean; rehashed: number } }

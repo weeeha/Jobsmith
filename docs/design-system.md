@@ -102,6 +102,17 @@ Shared pieces for the Feed redesign and the company profile, from the look-and-f
 - The company logo tile is built on `feat/companies-redesign` (it owns the logo data); there is one logo component, not two.
 - `app/globals.css`: the `well` utility is now white (the raised surface in dark) with a 1px `--border` hairline and the 8px radius, in place of the fill tint (owner decision of 2026-12-01: wells are a surface with an edge, not a fourth grey). Every screen that uses `well` (Home, the Job page's Next action, Prep, Compare, Funnel tiles, the fit card and others) takes it.
 
+## Companies and the company profile (2026-12-01)
+
+Screenshots: `docs/screenshots/companies-redesign/` (1280 and 390, light and dark, Chromium and WebKit, fictional data).
+
+- `components/companies/company-logo.tsx`: the one company logo tile. The uploaded image on a white tile with a hairline, or the monogram on the fill tint when there is no logo or the image fails to load (it tries again when the logo is replaced). Four sizes on the radius steps: 20, 24, 40 and 56px. The 20px tile shows one letter, because two do not fit at 12px text. Decorative unless given `label`.
+- `components/companies/company-card.tsx`: one company on the Companies page. The name is a link that opens the profile (`/companies?company=<id>`), with no underline. Actions show on hover and keyboard focus; a touch screen keeps them visible or behind More.
+- `components/companies/company-profile-panel.tsx`: the profile, on `FloatPanel` with the section list at the side (a strip on a phone). Sections: Overview, Jobs, People, Reviews, Research. It shows only what the app stores: Reviews is an empty state (nothing is fetched and no summary is stored yet), and the draft's product images and headcount facts are left out. The view model is `lib/companies/profile.ts`; a person on several jobs shows one role, in the order of `COMPANY_ROLE_ORDER`.
+- `FloatPanelHeader` takes a `className`, so a panel can put its own block under the top row without a second hairline.
+- `app/globals.css`: the `dialog-fields-tall` utility is the scrolling field area of a tall dialog (Edit company), `min(36rem, 70dvh)`.
+- Logos are stored as assets of kind `logo` through the storage provider (`lib/companies/logo.ts`): PNG, JPG or WebP by their first bytes, SVG refused, 1 MB at most. No third-party logo service is called.
+
 ## New application code (no registry or primitive match)
 
 - `components/shell/app-rail.tsx` and `rail-classes.ts` (look and feel, 2026-11-30): the desktop navigation rail from the look-and-feel draft. It replaces the vendored `AppSidebar`, `SidebarNav` and `SidebarProvider` in `components/app-shell.tsx`; the registry's sidebar is a labelled 256px column with a collapsed icon mode, and the draft's rail is a fixed 64px dark column with tooltips, which that sidebar's collapsed mode does not draw (its rail stays on the light sidebar surface and hides the account menu). Built from `Tooltip`, `next/link`, lucide icons and the rail tokens. The page sits in one `rounded-xl border bg-card` panel beside it. The bell (`components/notify/bell.tsx`, `placement="rail"`) moved from the top bar into the rail; the top bar (`AppTopbar`) stays on phones only, because a phone has no rail and the bell needs a home. The bell polls, so the shell mounts it once, in whichever place shows, after hydration (`useWideScreen`).
