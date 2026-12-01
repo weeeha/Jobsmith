@@ -78,7 +78,7 @@ function ModeTabs({
         key={variant === "with-tooltip" ? undefined : mode.value}
         value={mode.value}
         data-slot="mode-tabs-item"
-        className="gap-1.5"
+        className="text-muted-foreground hover:text-foreground aria-pressed:bg-card aria-pressed:text-foreground aria-pressed:shadow-card aria-pressed:ring-border h-7 gap-1.5 rounded-md px-2.5 hover:bg-transparent aria-pressed:ring-1"
       >
         {showIcon ? (
           <span aria-hidden="true" className="flex size-4 items-center justify-center [&_svg]:size-full">
@@ -126,7 +126,7 @@ function ModeTabs({
       // explicitly, matching the fix already applied at modality-rail.tsx's
       // three call sites (see docs/design-system/a11y-baseline.md).
       aria-orientation={undefined}
-      className="w-fit"
+      className="bg-muted w-fit gap-0.5 rounded-lg p-0.5"
     >
       {items}
     </ToggleGroup>

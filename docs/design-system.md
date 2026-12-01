@@ -53,6 +53,16 @@ Other dependencies: `@dnd-kit/core` `6.3.1` (not a registry item; the board's dr
   - The rail set: `--surface-rail`, `--surface-rail-hover`, `--surface-rail-active`, `--text-on-rail`, `--text-on-rail-muted`. The rail is dark in both themes, so these are declared once in `:root` and never flip.
   - `--radius-group` (12px, utility `rounded-well`): lanes, menus and toasts, between the button (8) and card (16) radii.
   Upstream candidates for the Minimal Design System; re-add them after a re-sync.
+- Vendored primitives, look and feel (2026-11-30): class strings only, no new props or behaviour. Re-apply after a re-sync.
+  - `components/ui/button.tsx`: outline sits on `bg-card` with a `border-hover` hover (was the page colour, and `input/30` in dark); `sm` and `icon-sm` take the 8px radius and 14px text; a new `touch` size (44px) for phone rows; `transition-all` narrowed to colours and shadow.
+  - `components/ui/badge.tsx`: 22px high, 6px radius (was a 20px pill); `transition-all` narrowed to colours.
+  - `components/ui/input.tsx`, `textarea.tsx`: 36px input, `border-hover` border on `bg-surface-input`, `ring` border on hover. `components/native-select.tsx` and `components/chip-field.tsx` (app code) follow, so every field is the same height.
+  - `components/ui/dialog.tsx`: 24px radius, 24px padding, 480px default width, overlay shadow, an 18px semibold title, and the backdrop on `bg-surface-scrim` with no blur. `components/ui/sheet.tsx`: the same backdrop.
+  - `components/ui/dropdown-menu.tsx`: menus on `rounded-well` (12px) with the popover elevation, rows at least 32px high with an 8px radius.
+  - `components/ui/sonner.tsx`: toasts on the 12px radius.
+  - `components/ui/toggle.tsx`: `transition-all` narrowed to colours.
+  - `components/super-ai/detail-tabs.tsx`: 40px tabs, 20px apart, no side padding, the count as plain secondary text.
+  - `components/super-ai/mode-tabs.tsx`: a segmented switch, a muted track with the pressed item raised on the card surface.
 - `hooks/use-mobile.ts` (Super AI Components, a dependency of `sidebar`): added one `eslint-disable-next-line react-hooks/set-state-in-effect` on the initial `setIsMobile` call, because the initial value needs `window.innerWidth`, which is only known once this effect runs client-side. No other change; safe to re-apply after a re-sync.
 - `components/super-ai/account-menu.tsx` (Super AI Components): made `background`/`onBackgroundChange` optional and render the Background heading, its radio group and the separator before it only when both are supplied, because Jobsmith Core has no persisted background preference to back that control and an unwired swatch group is a control with no effect. Should go upstream to the registry so consumers without a background preference don't ship a dead control.
 - `components/super-ai/account-menu.tsx`'s own doc comment (`Spec: docs/design-system/component-specs.md#b8-account-menu`) points to a spec file that lives in the Super AI Components registry's own source repository, not under this repo's `docs/`. Nothing is missing here; that path is simply not resolvable from Jobsmith.

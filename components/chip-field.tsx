@@ -73,7 +73,7 @@ export function ChipField({
         if (event.target === event.currentTarget) inputRef.current?.focus();
       }}
       className={cn(
-        "flex min-h-8 w-full cursor-text flex-wrap items-center gap-1 rounded-lg border border-input bg-transparent py-0.5 pr-2.5 pl-1 transition-colors focus-within:border-ring focus-within:ring-3 focus-within:ring-ring/50 dark:bg-input/30",
+        "flex min-h-9 w-full cursor-text flex-wrap items-center gap-1 rounded-lg border border-border-hover bg-surface-input py-1 pr-2.5 pl-1 transition-colors focus-within:border-ring focus-within:ring-3 focus-within:ring-ring/50",
         invalid && "border-destructive ring-3 ring-destructive/20 focus-within:border-destructive dark:border-destructive/50 dark:ring-destructive/40",
       )}
     >

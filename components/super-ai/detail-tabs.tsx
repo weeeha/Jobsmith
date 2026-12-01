@@ -56,7 +56,7 @@ export function DetailTabs({ items, activeId, onSelect, ariaLabel, className }: 
       aria-label={ariaLabel}
       data-slot="detail-tabs"
       onKeyDown={onKeyDown}
-      className={cn("flex shrink-0 items-center gap-1 border-b px-3", className)}
+      className={cn("flex shrink-0 items-center gap-x-5 border-b", className)}
     >
       {items.map((item) => {
         const selected = item.id === activeId;
@@ -73,15 +73,15 @@ export function DetailTabs({ items, activeId, onSelect, ariaLabel, className }: 
             tabIndex={selected ? 0 : -1}
             onClick={() => onSelect(item.id)}
             className={cn(
-              "focus-visible:ring-ring -mb-px border-b-2 px-2 py-2 text-sm transition-colors focus-visible:ring-2 focus-visible:outline-none",
+              "focus-visible:ring-ring -mb-px inline-flex h-10 items-center border-b-2 text-sm font-medium whitespace-nowrap transition-colors focus-visible:ring-2 focus-visible:outline-none",
               selected
-                ? "border-primary text-foreground font-medium"
+                ? "border-primary text-foreground"
                 : "text-muted-foreground hover:text-foreground border-transparent",
             )}
           >
             <span>{item.label}</span>
             {item.count === undefined ? null : (
-              <span className="bg-muted ms-1.5 rounded px-1 text-xs tabular-nums opacity-70">
+              <span className="text-muted-foreground ms-1.5 text-xs tabular-nums">
                 {item.count}
               </span>
             )}
