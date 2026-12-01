@@ -64,7 +64,7 @@ export function warningText(warning: GenWarning): string {
 export function GenerationWarnings({ warnings }: { warnings: GenWarning[] }) {
   if (warnings.length === 0) return null;
   return (
-    <ul className="flex flex-col gap-1 rounded-lg bg-muted p-3 text-sm">
+    <ul className="flex flex-col gap-1 rounded-lg bg-surface-fill p-3 text-sm">
       {warnings.map((warning) => (
         <li key={`${warning.code}:${warning.detail}`} className="break-words">
           {warningText(warning)}

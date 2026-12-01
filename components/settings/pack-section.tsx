@@ -84,7 +84,7 @@ export function PackSection({ packs, activeId, notices }: PackSectionProps): Rea
       </div>
 
       {notices.map((notice) => (
-        <div key={`${notice.kind}-${notice.packId}`} role="status" className="flex flex-col gap-2 rounded-lg bg-muted p-3 text-sm">
+        <div key={`${notice.kind}-${notice.packId}`} role="status" className="flex flex-col gap-2 rounded-lg bg-surface-fill p-3 text-sm">
           <p>{notice.message}</p>
           {notice.kind === "updated" && active ? (
             <ol aria-label={`${active.name} stages`} className="list-decimal pl-5 text-muted-foreground">

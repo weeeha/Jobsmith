@@ -77,6 +77,9 @@
     --color-surface-tooltip: var(--surface-tooltip);
     --color-surface-sidebar: var(--surface-sidebar);
     --color-surface-sunken: var(--surface-sunken);
+    --color-surface-panel: var(--surface-panel);
+    --color-surface-fill: var(--surface-fill);
+    --color-border-control: var(--border-control);
     --color-brand-mark: var(--brand-mark);
     --color-surface-rail: var(--surface-rail);
     --color-surface-rail-hover: var(--surface-rail-hover);
@@ -169,6 +172,8 @@
     --shadow-card: var(--elevation-card);
     --shadow-popover: var(--elevation-popover);
     --shadow-overlay: var(--elevation-overlay);
+    --shadow-lift: var(--elevation-lift);
+    --shadow-lift-hover: var(--elevation-lift-hover);
     --font-sans: var(--font-sans);
     --font-site: var(--font-site);
     --font-serif: var(--font-serif);
@@ -235,20 +240,13 @@
 @utility writing-vertical {
     writing-mode: vertical-rl;
 }
-/* A grouped box inside the app (the look-and-feel draft's "well"). From md
-   up the page sits in one bordered panel, so a card there would be a card
-   in a card: it is a sunken well instead, with no border. On a phone there
-   is no panel, and the sunken colour equals the page in dark mode, so it
-   stays the raised card it was (16px, card surface, 10% hairline). */
+/* A grouped box inside the app (the look-and-feel draft's "well"): the
+   fill tint on whatever is under it. With the three surface levels the page
+   is the soft grey panel on a phone too, so the tint reads everywhere and
+   the box needs no border or card of its own. */
 @utility well {
-    border-radius: var(--radius-card);
-    background-color: var(--card);
-    box-shadow: 0 0 0 1px color-mix(in oklab, var(--foreground) 10%, transparent);
-    @media (width >= 48rem) {
-        border-radius: var(--radius-button);
-        background-color: var(--surface-sunken);
-        box-shadow: none;
-    }
+    border-radius: var(--radius-button);
+    background-color: var(--surface-fill);
 }
 @utility pb-safe {
     /* max(), not env() alone: on a device with no safe area (env() falls
@@ -356,7 +354,12 @@
     --accent-solid: var(--accent-900);
     --accent-on-solid: var(--accent-50);
     /* Surface */
-    --surface-page: var(--base-50);
+    /* Three levels (look-and-feel draft v10): the grey backdrop behind the
+       rail and the page panel, the soft grey page panel (what lanes and
+       flat content sit on), and white for everything raised: cards,
+       dialogs, sheets, menus, popovers, toasts and inputs. */
+    --surface-page: var(--ink-200);        /* backdrop. Was base-50 */
+    --surface-panel: var(--ink-100);       /* the page panel */
     --surface-header: var(--base-50);
     --surface: var(--base-0);
     --surface-card: var(--base-0);
@@ -382,7 +385,12 @@
     /* Board lanes and inset wells: a step below the card surface, so a card
        sitting in it reads as raised without a border on the well. Dark goes
        to the page colour for the same reason. */
-    --surface-sunken: var(--base-100);
+    --surface-sunken: #ececee;             /* a hair under the panel, so white cards on a lane
+                                              stand out (card on lane 1.18:1) */
+    /* A tint for chips, switch tracks, notes and wells: it reads on white,
+       on the panel and on a lane alike, where a flat grey would vanish on
+       the soft grey panel. Literal alpha hex, as --surface-hover. */
+    --surface-fill: #09090b0f;             /* ink/950 @ 6% */
     /* The navigation rail. It keeps its colour in both themes (dark in light
        mode too), so its text roles are fixed as well, never the flipping
        text-* roles (unslop STA-5). Contrast: on-rail 17.2:1 on the rail and
@@ -408,7 +416,10 @@
     /* Text */
     --text-primary: var(--ink-950);
     --text-secondary: var(--ink-600);
-    --text-tertiary: var(--ink-500);       /* NOT ink-400 (#a1a1aa), which reads 2.46:1 on
+    --text-tertiary: #60606a;              /* between ink-500 and ink-600: ink-500 read 4.4:1 on
+                                              the panel and 4.1:1 on a lane. #60606a: 5.7 panel,
+                                              5.3 lane, 6.2 white, 4.6 on a chip fill on a lane.
+                                              Before the three levels, NOT ink-400 (#a1a1aa), which reads 2.46:1 on
                                               --base-50 against a 4.5:1 floor; the kit's biggest
                                               contrast cluster traced here. ink-500: 4.63:1 on
                                               --base-50, 4.83:1 on white. Dark declares its own. */
@@ -481,6 +492,10 @@
     /* Border — note: --border and --input double as the shadcn names (same token) */
     --border: var(--ink-200);
     --border-hover: var(--ink-300);
+    /* Input borders: 3:1 or more on white, the panel and a lane (3.7, 3.3,
+       3.1), since a white field on the soft grey panel reads by its border
+       alone (fill contrast 1.10). */
+    --border-control: #85858e;
     --input: var(--ink-200);
     --border-focus-ring: var(--ink-500);   /* ink-400 read 2.46:1 on --base-50; focus indicators
                                               are non-text UI (3:1 floor, WCAG 1.4.11). ink-500
@@ -537,6 +552,10 @@
     --elevation-card: 0 1px rgb(0 0 0 / 0.05);
     --elevation-popover: 0 4px 6px -1px rgb(0 0 0 / 0.1), 0 2px 4px -2px rgb(0 0 0 / 0.1);
     --elevation-overlay: 0 10px 15px -3px rgb(0 0 0 / 0.1), 0 4px 6px -4px rgb(0 0 0 / 0.1);
+    /* A borderless card lifted off its ground (look-and-feel draft v10).
+       Dark mode lifts by a surface step instead; see the components. */
+    --elevation-lift: 0 1px 2px rgb(0 0 0 / 0.06), 0 2px 6px -2px rgb(0 0 0 / 0.06);
+    --elevation-lift-hover: 0 2px 4px rgb(0 0 0 / 0.07), 0 6px 14px -4px rgb(0 0 0 / 0.08);
 
     /* ═══ Layer 3 · shadcn compatibility aliases.
        Components consume these; values come from Layer 2. Tokens with no
@@ -611,15 +630,18 @@
     --accent-on-solid: var(--accent-900);
     --surface-page: var(--base-950);
     --surface-header: var(--base-950);
-    --surface: var(--base-900);
-    --surface-card: var(--base-900);
-    --surface-input: var(--base-900);
-    --surface-popover: var(--base-900);
+    --surface-panel: #161616;              /* the page panel, a step above the backdrop */
+    --surface: #212121;                    /* raised: a step above the panel (was base-900) */
+    --surface-card: #212121;
+    --surface-input: #212121;
+    --surface-popover: #212121;
     --surface-hover: #fafafa1a;            /* ink/50 @ 10% */
-    --surface-secondary: var(--base-800);  /* base/800 */
-    --surface-tertiary: var(--base-800);   /* base/800 */
+    --surface-secondary: #2a2a2a;          /* a step above raised (was base-800) */
+    --surface-tertiary: #333333;           /* and one more (was base-800, the same as secondary) */
     --surface-sidebar: var(--base-900);
-    --surface-sunken: var(--base-950);
+    --surface-sunken: #111111;             /* lanes, between the backdrop and the panel */
+    --surface-fill: #fafafa14;             /* ink/50 @ 8% */
+    --border-control: #737379;             /* 3.8 on the panel, 3.4 on raised */
     --surface-scrim: #000000a6;            /* black @ 65% */
     --text-primary: var(--ink-50);
     --text-secondary: var(--ink-400);

@@ -56,7 +56,7 @@ export function ItemView(props: {
       </div>
 
       {item.archivedAt ? (
-        <p className="rounded-lg bg-muted p-3 text-sm">{LIBRARY_COPY.archivedNote}</p>
+        <p className="rounded-lg bg-surface-fill p-3 text-sm">{LIBRARY_COPY.archivedNote}</p>
       ) : null}
 
       <ItemEditor

@@ -109,7 +109,7 @@ function Step(props: {
           <div
             ref={spineRef}
             tabIndex={-1}
-            className="flex flex-col gap-1 rounded-lg bg-muted p-4 outline-none focus-visible:ring-2 focus-visible:ring-ring"
+            className="flex flex-col gap-1 rounded-lg bg-surface-fill p-4 outline-none focus-visible:ring-2 focus-visible:ring-ring"
           >
             <p className="text-xs font-medium text-muted-foreground">{PREP_COPY.quickFire.spineLabel}</p>
             <p className="whitespace-pre-line break-words text-base text-foreground">{question.spine}</p>

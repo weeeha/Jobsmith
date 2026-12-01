@@ -10,7 +10,7 @@ export function CarryBanner(props: {
 }): React.ReactElement {
   const verb = props.origin === "generated" ? "generated" : "pushed";
   return (
-    <div className="flex flex-wrap items-center gap-x-3 gap-y-1 rounded-lg bg-muted p-3 text-sm">
+    <div className="flex flex-wrap items-center gap-x-3 gap-y-1 rounded-lg bg-surface-fill p-3 text-sm">
       <p className="text-foreground">
         {`Version ${props.latestVersion} was ${verb} after you edited version ${props.baseVersion}.`}
       </p>

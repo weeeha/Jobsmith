@@ -135,11 +135,13 @@ export function AppShell({
         <div className="flex min-w-0 flex-1 flex-col md:p-2">
           {/* The phone keeps a slim top bar: on a wide screen the rail holds
               the bell, and the phone has no rail. */}
-          <AppTopbar className="px-4 md:hidden" context="document" title="Jobsmith" actions={wide === false ? <Bell /> : null} />
-          {/* The page panel: one rounded, bordered surface beside the rail on
-              a wide screen, the plain page on a phone. A column, so a page
-              that wants the full height (the board's lanes) can take it. */}
-          <main className="min-w-0 flex-1 pb-16 md:flex md:flex-col md:rounded-xl md:border md:bg-card md:pb-0">{children}</main>
+          <AppTopbar className="bg-surface-panel px-4 md:hidden" context="document" title="Jobsmith" actions={wide === false ? <Bell /> : null} />
+          {/* The page panel: the soft grey middle level of the three, one
+              rounded, bordered surface beside the rail on a wide screen and
+              the whole screen on a phone (a phone has no room for the grey
+              backdrop). A column, so a page that wants the full height (the
+              board's lanes) can take it. */}
+          <main className="min-w-0 flex-1 bg-surface-panel pb-16 md:flex md:flex-col md:rounded-xl md:border md:pb-0">{children}</main>
         </div>
       </div>
 

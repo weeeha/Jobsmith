@@ -41,7 +41,7 @@ export function ReviewNotice({
   }
 
   return (
-    <div className="flex flex-wrap items-center gap-3 rounded-lg bg-muted p-3 text-sm">
+    <div className="flex flex-wrap items-center gap-3 rounded-lg bg-surface-fill p-3 text-sm">
       <p className="text-foreground">
         {REVIEW_NOTICE_TEXT}
       </p>
