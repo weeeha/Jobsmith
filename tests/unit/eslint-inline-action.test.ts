@@ -63,7 +63,9 @@ export async function save(id: string) {
     expect(await lint(code, "lib/x/save.ts")).toEqual([]);
   });
 
-  it("the real repo has no inline actions", async () => {
+  // Lints every file in app/ and components/ with the full config, which takes
+  // longer than the suite's 20 s default on a CI runner as the app grows.
+  it("the real repo has no inline actions", { timeout: 120_000 }, async () => {
     const results = await eslint.lintFiles(["app/**/*.{ts,tsx}", "components/**/*.{ts,tsx}"]);
     const hits = results.flatMap((r) => r.messages.filter((m) => m.ruleId === RULE && m.message === MESSAGE));
     expect(hits).toEqual([]);

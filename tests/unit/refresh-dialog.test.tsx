@@ -5,6 +5,10 @@ import { LiveAnnouncerProvider } from "@/components/live-announcer";
 import { RefreshDialogTrigger } from "@/components/research/refresh-dialog";
 import { cancelRefreshAction, refreshPromptAction, requestRefreshAction } from "@/app/(app)/research-actions";
 
+// The live region announces "Refresh requested." too; these queries are about the
+// notice on the page, so the announcer's status element is left out.
+const NOT_LIVE_REGION = { ignore: '[role="status"], script, style' };
+
 vi.mock("@/app/(app)/research-actions", () => ({
   requestRefreshAction: vi.fn(),
   cancelRefreshAction: vi.fn(),
@@ -78,12 +82,12 @@ describe("RefreshDialogTrigger", () => {
       fireEvent.click(screen.getByRole("button", { name: "Request a refresh" }));
     });
     expect(requestRefreshAction).toHaveBeenCalledWith(target, "recon", "Funding", 4);
-    expect(screen.getByText(/Refresh requested/).textContent).toMatch(/^Refresh requested .*\b\d{1,2}\b/);
+    expect(screen.getByText(/Refresh requested/, NOT_LIVE_REGION).textContent).toMatch(/^Refresh requested .*\b\d{1,2}\b/);
     await act(async () => {
       fireEvent.click(screen.getByRole("button", { name: /^Cancel/ }));
     });
     expect(cancelRefreshAction).toHaveBeenCalledWith(target, "recon");
-    expect(screen.queryByText(/Refresh requested/)).toBeNull();
+    expect(screen.queryByText(/Refresh requested/, NOT_LIVE_REGION)).toBeNull();
     await act(async () => {
       await new Promise((r) => setTimeout(r, 80));
     });
@@ -92,7 +96,7 @@ describe("RefreshDialogTrigger", () => {
 
   it("shows an open request from the server with its date and Cancel", () => {
     renderTrigger({ open: { at: new Date("2026-11-02T12:00:00Z"), note: "x" } });
-    expect(screen.getByText(/Refresh requested/).textContent).toContain("Nov");
+    expect(screen.getByText(/Refresh requested/, NOT_LIVE_REGION).textContent).toContain("Nov");
     expect(screen.getByRole("button", { name: /^Cancel/ })).toBeTruthy();
   });
 
@@ -131,7 +135,7 @@ describe("RefreshDialogTrigger", () => {
       fireEvent.click(screen.getByRole("button", { name: "Request a refresh" }));
     });
     expect(screen.getByRole("alert").textContent).toBe("This document no longer exists.");
-    expect(screen.queryByText(/Refresh requested/)).toBeNull();
+    expect(screen.queryByText(/Refresh requested/, NOT_LIVE_REGION)).toBeNull();
   });
 
   it("the trigger is absent for a cv and for an older version", () => {
