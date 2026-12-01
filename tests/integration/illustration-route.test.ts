@@ -1,0 +1,108 @@
+import { describe, expect, it } from "vitest";
+import { makeTestDb, createTestUser, seedOneOfEach } from "../helpers/db";
+import { scoped } from "@/lib/db/scoped";
+import { handleJobIllustration, handleCharacterImage } from "@/lib/illustrate/image-route";
+
+const BYTES = new Uint8Array([0x52, 0x49, 0x46, 0x46, 0, 1, 2, 3, 254, 255]);
+
+async function setup() {
+  const { db, close } = await makeTestDb();
+  const owner = await createTestUser(db, `o-${Math.random().toString(36).slice(2)}@example.com`);
+  const other = await createTestUser(db, `x-${Math.random().toString(36).slice(2)}@example.com`);
+  const s = scoped(db, owner.id);
+  const ids = await seedOneOfEach(s);
+  const opp = (await s.opportunity.getById(ids.opportunityId))!;
+  return { db, close, s, owner, other, ids, slug: opp.slug };
+}
+
+const jobUrl = (slug: string, q = "style=card") => new URL(`http://t.local/jobs/${slug}/illustration?${q}`);
+const charUrl = (q: string) => new URL(`http://t.local/settings/character/image?${q}`);
+
+async function seedDone(s: ReturnType<typeof scoped>, oppId: string) {
+  const now = new Date("2026-12-01T10:00:00Z");
+  await s.illustration.claimPending(oppId, "card", null, now);
+  const row = (await s.illustration.get(oppId, "card"))!;
+  await s.illustration.settle(row.id, now, { status: "done", image: BYTES });
+}
+
+describe("job illustration route", () => {
+  it("signed out is 401", async () => {
+    const { db, close, slug } = await setup();
+    try {
+      const res = await handleJobIllustration({ db, userId: null }, slug, jobUrl(slug));
+      expect(res.status).toBe(401);
+    } finally { await close(); }
+  });
+
+  it("another user's job is 404", async () => {
+    const { db, close, s, ids, slug, other } = await setup();
+    try {
+      await seedDone(s, ids.opportunityId);
+      const res = await handleJobIllustration({ db, userId: other.id }, slug, jobUrl(slug));
+      expect(res.status).toBe(404);
+    } finally { await close(); }
+  });
+
+  it("missing row, pending row and unknown style are 404", async () => {
+    const { db, close, s, owner, ids, slug } = await setup();
+    try {
+      const deps = { db, userId: owner.id };
+      expect((await handleJobIllustration(deps, slug, jobUrl(slug))).status).toBe(404);
+      await s.illustration.claimPending(ids.opportunityId, "card", null, new Date());
+      expect((await handleJobIllustration(deps, slug, jobUrl(slug))).status).toBe(404);
+      expect((await handleJobIllustration(deps, slug, jobUrl(slug, "style=nope"))).status).toBe(404);
+      expect((await handleJobIllustration(deps, slug, jobUrl(slug, ""))).status).toBe(404);
+    } finally { await close(); }
+  });
+
+  it("done row is 200 image/webp with the stored bytes and private immutable cache", async () => {
+    const { db, close, s, owner, ids, slug } = await setup();
+    try {
+      await seedDone(s, ids.opportunityId);
+      const res = await handleJobIllustration({ db, userId: owner.id }, slug, jobUrl(slug, "style=card&v=123"));
+      expect(res.status).toBe(200);
+      expect(res.headers.get("content-type")).toBe("image/webp");
+      expect(res.headers.get("cache-control")).toBe("private, max-age=31536000, immutable");
+      expect(new Uint8Array(await res.arrayBuffer())).toEqual(BYTES);
+    } finally { await close(); }
+  });
+});
+
+describe("character image route", () => {
+  it("signed out is 401, bad family is 404, missing is 404", async () => {
+    const { db, close, owner } = await setup();
+    try {
+      expect((await handleCharacterImage({ db, userId: null }, charUrl("family=card"))).status).toBe(401);
+      expect((await handleCharacterImage({ db, userId: owner.id }, charUrl("family=zzz"))).status).toBe(404);
+      expect((await handleCharacterImage({ db, userId: owner.id }, charUrl("family=card"))).status).toBe(404);
+    } finally { await close(); }
+  });
+
+  it("pending sheet is 404, done sheet is 200 with bytes, other user gets 404", async () => {
+    const { db, close, s, owner, other } = await setup();
+    try {
+      const now = new Date("2026-12-01T10:00:00Z");
+      await s.illustration.character.claim("card", now);
+      expect((await handleCharacterImage({ db, userId: owner.id }, charUrl("family=card"))).status).toBe(404);
+      await s.illustration.character.settle("card", now, { status: "done", image: BYTES });
+      const res = await handleCharacterImage({ db, userId: owner.id }, charUrl("family=card"));
+      expect(res.status).toBe(200);
+      expect(res.headers.get("content-type")).toBe("image/webp");
+      expect(res.headers.get("cache-control")).toBe("private, max-age=31536000, immutable");
+      expect(new Uint8Array(await res.arrayBuffer())).toEqual(BYTES);
+      expect((await handleCharacterImage({ db, userId: other.id }, charUrl("family=card"))).status).toBe(404);
+    } finally { await close(); }
+  });
+
+  it("photo=1 serves the owner's pending photo only", async () => {
+    const { db, close, s, owner, other } = await setup();
+    try {
+      expect((await handleCharacterImage({ db, userId: owner.id }, charUrl("family=card&photo=1"))).status).toBe(404);
+      await s.illustration.photo.put(BYTES);
+      const res = await handleCharacterImage({ db, userId: owner.id }, charUrl("family=card&photo=1"));
+      expect(res.status).toBe(200);
+      expect(new Uint8Array(await res.arrayBuffer())).toEqual(BYTES);
+      expect((await handleCharacterImage({ db, userId: other.id }, charUrl("family=card&photo=1"))).status).toBe(404);
+    } finally { await close(); }
+  });
+});
