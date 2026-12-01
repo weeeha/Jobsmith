@@ -11,7 +11,10 @@ import {
   useSensor,
   useSensors,
   useDroppable,
+  pointerWithin,
+  rectIntersection,
   type Announcements,
+  type CollisionDetection,
   type DragEndEvent,
   type ScreenReaderInstructions,
 } from "@dnd-kit/core";
@@ -89,6 +92,16 @@ export function BoardViewSwitch({ view }: { view: "active" | "closed" }) {
     />
   );
 }
+
+// The drop goes to the column under the pointer. The default, the column the
+// dragged card overlaps most, picks the wrong one when the card is wide: with
+// one job on a fresh board, Saved fills the row and its card is ~1,000 px, so a
+// drop on the 40 px Applied strip still overlapped Saved most and went back
+// there. Overlap is the fallback for a pointer between columns.
+const dropUnderPointer: CollisionDetection = (args) => {
+  const underPointer = pointerWithin(args);
+  return underPointer.length > 0 ? underPointer : rectIntersection(args);
+};
 
 export function Board({
   cards,
@@ -296,6 +309,7 @@ export function Board({
           </AddJobButtonPortal>
           <DndContext
             sensors={sensors}
+            collisionDetection={dropUnderPointer}
             accessibility={{ announcements: silentAnnouncements, screenReaderInstructions: screenReaderInstructionsFor(vocabulary) }}
             onDragStart={(event) => setActiveId(String(event.active.id))}
             onDragEnd={handleDragEnd}
