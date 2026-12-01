@@ -21,15 +21,31 @@ type Props = {
   triggerLabel: string;
   triggerVariant?: "default" | "outline" | "ghost";
   triggerSize?: "default" | "sm" | "xs";
+  /** Extra classes for the trigger button (a card hides its actions until hover or focus). */
+  triggerClassName?: string;
+  /** Controlled open state, for a menu item that opens this dialog; the dialog then renders no trigger of its own. */
+  open?: boolean;
+  onOpenChange?: (open: boolean) => void;
 };
 
 export function TrackCompanyDialog(props: Props) {
-  const [open, setOpen] = React.useState(false);
+  const [ownOpen, setOwnOpen] = React.useState(false);
+  const controlled = props.open !== undefined;
+  const open = controlled ? props.open === true : ownOpen;
+  const setOpen = (next: boolean) => (controlled ? props.onOpenChange?.(next) : setOwnOpen(next));
   return (
     <>
-      <Button type="button" variant={props.triggerVariant ?? "outline"} size={props.triggerSize ?? "sm"} onClick={() => setOpen(true)}>
-        {props.triggerLabel}
-      </Button>
+      {controlled ? null : (
+        <Button
+          type="button"
+          variant={props.triggerVariant ?? "outline"}
+          size={props.triggerSize ?? "sm"}
+          className={props.triggerClassName}
+          onClick={() => setOpen(true)}
+        >
+          {props.triggerLabel}
+        </Button>
+      )}
       <Dialog open={open} onOpenChange={setOpen}>
         <DialogContent>
           {/* A separate component so its action state starts fresh each time the dialog opens. */}

@@ -7,6 +7,7 @@ import { formatDocRef } from "@/lib/artifacts/tabs";
 import { EmptyState } from "@/components/super-ai/empty-state";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { TrackCompanyDialog } from "@/components/feed/track-company-dialog";
+import { CARD_ACTION_CLASS } from "@/components/card-actions";
 import { TrackingLine } from "@/components/feed/tracking-line";
 
 // The first scan of a newly tracked company runs inside the Track action (20 seconds), and
@@ -31,7 +32,8 @@ export default async function CompaniesPage() {
           description="Companies appear here when you add a job."
         />
       ) : (
-        <ul className="flex flex-col gap-4">
+        // The cards sit on a sunken ground and lift off it (draft v10).
+        <ul className="flex flex-col gap-3 rounded-xl bg-surface-sunken p-3">
           {companies.map((company) => (
             <li key={company.id}>
               <Card>
@@ -39,7 +41,7 @@ export default async function CompaniesPage() {
                   <CardTitle className="flex flex-wrap items-center justify-between gap-2">
                     <h2 className="break-words text-base font-medium text-foreground">{company.name}</h2>
                     {company.tracking ? null : (
-                      <TrackCompanyDialog mode="track" companyId={company.id} companyName={company.name} triggerLabel="Track" />
+                      <TrackCompanyDialog mode="track" companyId={company.id} companyName={company.name} triggerLabel="Track" triggerClassName={CARD_ACTION_CLASS} />
                     )}
                   </CardTitle>
                 </CardHeader>
