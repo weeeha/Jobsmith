@@ -42,7 +42,7 @@ export function BridgePanel(props: {
       </p>
 
       <div className="flex flex-wrap items-center gap-2">
-        <Link href="/settings" className="text-sm text-foreground underline underline-offset-4">
+        <Link href="/settings" className="inline-flex min-h-6 items-center text-sm text-foreground underline underline-offset-4">
           Create a token in Settings
         </Link>
         <PasteDialogTrigger

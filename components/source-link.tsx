@@ -5,7 +5,7 @@ import { sourceUrl } from "@/lib/source-url";
 export function SourceLink({ className }: { className?: string }) {
   const href = sourceUrl({ ...process.env, SOURCE_URL: env().SOURCE_URL });
   return (
-    <a href={href} rel="noopener noreferrer" className={className ?? "underline underline-offset-4 hover:text-foreground"}>
+    <a href={href} rel="noopener noreferrer" className={className ?? "inline-flex min-h-6 items-center underline underline-offset-4 hover:text-foreground"}>
       Source code
     </a>
   );

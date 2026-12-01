@@ -125,7 +125,7 @@ export function ProfileSection({ profile, timeZones, pack }: ProfileSectionProps
           <Button ref={submitRef} type="submit" variant="outline" disabled={pending}>
             Save profile
           </Button>
-          <Link href="/welcome" className="text-sm underline underline-offset-4">
+          <Link href="/welcome" className="inline-flex min-h-6 items-center text-sm underline underline-offset-4">
             Fill my profile from a resume
           </Link>
           {fieldErrors ? (
