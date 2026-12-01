@@ -32,8 +32,9 @@ export default async function CompaniesPage() {
           description="Companies appear here when you add a job."
         />
       ) : (
-        // The cards sit on a sunken ground and lift off it (draft v10).
-        <ul className="flex flex-col gap-3 rounded-xl bg-surface-sunken p-3">
+        // White cards straight on the soft grey page: three levels and no more
+        // (Nick, 2026-11-30: no extra grey layer around a list of cards).
+        <ul className="flex flex-col gap-3">
           {companies.map((company) => (
             <li key={company.id}>
               <Card>
