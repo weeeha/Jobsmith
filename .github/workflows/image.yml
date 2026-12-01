@@ -84,6 +84,10 @@ jobs:
             echo "AUTH_SIGNIN_MAX_PER_MINUTE=1000"
             echo "AI_PROVIDER=fake"
             echo "JOBSMITH_TAG=ci"
+            # Caddy is behind the "proxy" profile and does not start here, but
+            # compose checks every service's required variables before it runs.
+            echo "JOBSMITH_DOMAIN=localhost"
+            echo "ACME_EMAIL=ci@example.com"
             # The TTS_, TRANSCRIBE_ and EMAIL_ fake providers and
             # STORAGE_PROVIDER=local are added when their parsers exist
             # (none of them does yet).
