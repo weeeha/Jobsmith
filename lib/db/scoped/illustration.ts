@@ -1,0 +1,208 @@
+import { and, eq, gte, lt, ne, sql } from "drizzle-orm";
+import * as schema from "../schema";
+import type { Db } from "../client";
+
+// Task 2 narrows this to the real Scene type.
+export type StoredScene = Record<string, unknown>;
+
+export type IllustrationStyle = (typeof schema.ILLUSTRATION_STYLE_KEYS)[number];
+export type CharacterFamily = (typeof schema.CHARACTER_FAMILIES)[number];
+export type JobIllustrationRow = typeof schema.jobIllustration.$inferSelect;
+export type UserCharacterRow = typeof schema.userCharacter.$inferSelect;
+
+export type SettleValues = {
+  status: "done" | "failed";
+  image?: Uint8Array;
+  modelId?: string;
+  error?: string;
+};
+
+export function illustrationQueries(db: Db, userId: string) {
+  const ji = schema.jobIllustration;
+  const uc = schema.userCharacter;
+  const up = schema.userCharacterPhoto;
+
+  const jobKey = (opportunityId: string, style: IllustrationStyle) =>
+    and(eq(ji.userId, userId), eq(ji.opportunityId, opportunityId), eq(ji.style, style));
+
+  return {
+    async get(opportunityId: string, style: IllustrationStyle): Promise<JobIllustrationRow | null> {
+      const [row] = await db.select().from(ji).where(jobKey(opportunityId, style));
+      return row ?? null;
+    },
+
+    async anyScene(opportunityId: string): Promise<StoredScene | null> {
+      const rows = await db
+        .select({ scene: ji.scene })
+        .from(ji)
+        .where(and(eq(ji.userId, userId), eq(ji.opportunityId, opportunityId), sql`${ji.scene} is not null`))
+        .limit(1);
+      return (rows[0]?.scene as StoredScene | undefined) ?? null;
+    },
+
+    async claimPending(
+      opportunityId: string,
+      style: IllustrationStyle,
+      scene: StoredScene | null,
+      now: Date,
+    ): Promise<{ claimed: boolean; startedAt: Date }> {
+      const inserted = await db
+        .insert(ji)
+        .values({ userId, opportunityId, style, scene, status: "pending", startedAt: now })
+        .onConflictDoNothing({ target: [ji.opportunityId, ji.style] })
+        .returning({ startedAt: ji.startedAt });
+      if (inserted.length > 0) return { claimed: true, startedAt: inserted[0].startedAt };
+      const [row] = await db.select({ startedAt: ji.startedAt }).from(ji).where(jobKey(opportunityId, style));
+      return { claimed: false, startedAt: row?.startedAt ?? now };
+    },
+
+    async reclaim(
+      opportunityId: string,
+      style: IllustrationStyle,
+      scene: StoredScene | null | "keep",
+      now: Date,
+    ): Promise<{ claimed: boolean; startedAt: Date }> {
+      const set: Partial<typeof ji.$inferInsert> = {
+        status: "pending",
+        startedAt: now,
+        error: null,
+        image: null,
+        modelId: null,
+        updatedAt: now,
+      };
+      if (scene !== "keep") set.scene = scene;
+      const rows = await db
+        .update(ji)
+        .set(set)
+        .where(and(jobKey(opportunityId, style), ne(ji.status, "pending")))
+        .returning({ startedAt: ji.startedAt });
+      if (rows.length > 0) return { claimed: true, startedAt: rows[0].startedAt };
+      const [row] = await db.select({ startedAt: ji.startedAt }).from(ji).where(jobKey(opportunityId, style));
+      return { claimed: false, startedAt: row?.startedAt ?? now };
+    },
+
+    async setScene(id: string, startedAt: Date, scene: StoredScene): Promise<boolean> {
+      const rows = await db
+        .update(ji)
+        .set({ scene, updatedAt: new Date() })
+        .where(and(eq(ji.id, id), eq(ji.userId, userId), eq(ji.startedAt, startedAt)))
+        .returning({ id: ji.id });
+      return rows.length > 0;
+    },
+
+    async settle(id: string, startedAt: Date, values: SettleValues): Promise<boolean> {
+      const rows = await db
+        .update(ji)
+        .set({
+          status: values.status,
+          image: values.image ?? null,
+          modelId: values.modelId ?? null,
+          error: values.error ?? null,
+          updatedAt: new Date(),
+        })
+        .where(
+          and(eq(ji.id, id), eq(ji.userId, userId), eq(ji.status, "pending"), eq(ji.startedAt, startedAt)),
+        )
+        .returning({ id: ji.id });
+      return rows.length > 0;
+    },
+
+    async deleteOtherStyles(opportunityId: string, keepStyle: IllustrationStyle): Promise<void> {
+      await db
+        .delete(ji)
+        .where(and(eq(ji.userId, userId), eq(ji.opportunityId, opportunityId), ne(ji.style, keepStyle)));
+    },
+
+    // Rows in both tables started at or after `since`. A row redrawn twice in
+    // a day counts once, an accepted undercount.
+    async runsSince(since: Date): Promise<number> {
+      const [jobs] = await db
+        .select({ n: sql<number>`count(*)::int` })
+        .from(ji)
+        .where(and(eq(ji.userId, userId), gte(ji.startedAt, since)));
+      const [chars] = await db
+        .select({ n: sql<number>`count(*)::int` })
+        .from(uc)
+        .where(and(eq(uc.userId, userId), gte(uc.startedAt, since)));
+      return (jobs?.n ?? 0) + (chars?.n ?? 0);
+    },
+
+    character: {
+      async get(family: CharacterFamily): Promise<UserCharacterRow | null> {
+        const [row] = await db.select().from(uc).where(and(eq(uc.userId, userId), eq(uc.family, family)));
+        return row ?? null;
+      },
+      async claim(family: CharacterFamily, now: Date): Promise<{ claimed: boolean; startedAt: Date }> {
+        const inserted = await db
+          .insert(uc)
+          .values({ userId, family, status: "pending", startedAt: now })
+          .onConflictDoNothing({ target: [uc.userId, uc.family] })
+          .returning({ startedAt: uc.startedAt });
+        if (inserted.length > 0) return { claimed: true, startedAt: inserted[0].startedAt };
+        const [row] = await db
+          .select({ startedAt: uc.startedAt })
+          .from(uc)
+          .where(and(eq(uc.userId, userId), eq(uc.family, family)));
+        return { claimed: false, startedAt: row?.startedAt ?? now };
+      },
+      // Ruling A: pending plus a new started_at, only when the row is not pending.
+      async reclaim(family: CharacterFamily, now: Date): Promise<{ claimed: boolean; startedAt: Date }> {
+        const rows = await db
+          .update(uc)
+          .set({ status: "pending", startedAt: now, image: null, accepted: false, updatedAt: now })
+          .where(and(eq(uc.userId, userId), eq(uc.family, family), ne(uc.status, "pending")))
+          .returning({ startedAt: uc.startedAt });
+        if (rows.length > 0) return { claimed: true, startedAt: rows[0].startedAt };
+        const [row] = await db
+          .select({ startedAt: uc.startedAt })
+          .from(uc)
+          .where(and(eq(uc.userId, userId), eq(uc.family, family)));
+        return { claimed: false, startedAt: row?.startedAt ?? now };
+      },
+      async settle(
+        family: CharacterFamily,
+        startedAt: Date,
+        values: { status: "done" | "failed"; image?: Uint8Array },
+      ): Promise<boolean> {
+        const rows = await db
+          .update(uc)
+          .set({ status: values.status, image: values.image ?? null, updatedAt: new Date() })
+          .where(
+            and(
+              eq(uc.userId, userId),
+              eq(uc.family, family),
+              eq(uc.status, "pending"),
+              eq(uc.startedAt, startedAt),
+            ),
+          )
+          .returning({ family: uc.family });
+        return rows.length > 0;
+      },
+      async acceptAll(): Promise<void> {
+        await db
+          .update(uc)
+          .set({ accepted: true, updatedAt: new Date() })
+          .where(and(eq(uc.userId, userId), eq(uc.status, "done")));
+      },
+    },
+
+    photo: {
+      async get(): Promise<Uint8Array | null> {
+        const [row] = await db.select({ image: up.image }).from(up).where(eq(up.userId, userId));
+        return row?.image ?? null;
+      },
+      async put(bytes: Uint8Array): Promise<void> {
+        await db
+          .insert(up)
+          .values({ userId, image: bytes })
+          .onConflictDoUpdate({ target: up.userId, set: { image: bytes, createdAt: new Date() } });
+      },
+      async delete(): Promise<void> {
+        await db.delete(up).where(eq(up.userId, userId));
+      },
+      async deleteIfOlderThan(date: Date): Promise<void> {
+        await db.delete(up).where(and(eq(up.userId, userId), lt(up.createdAt, date)));
+      },
+    },
+  };
+}

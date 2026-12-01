@@ -88,25 +88,34 @@ When the user has no character, the figure block describes a neutral designer. T
 
 ## 3. Data model
 
-One new table, one new profile column.
+Three new tables, one new opportunity column. Images are stored as `bytea` in the database, so there is no storage key.
 
 ```
 job_illustration
   id              uuid pk
   user_id         text  fk user, cascade
   opportunity_id  uuid  fk (user_id, opportunity_id), cascade
-  scene           jsonb           -- Scene, written once, rewritten only on "New scene"
+  scene           jsonb null      -- Scene, null until describe_scene has run
   style           text            -- card | comic | gpt | collage | surreal
   status          text            -- pending | done | failed
-  image_key       text  null      -- storage key of the webp
-  model_id        text  null
+  started_at      timestamptz     -- set on every claim and reclaim; a settle only lands when it matches
+  image           bytea null
+  model_id, error text null
   created_at, updated_at
-  unique (opportunity_id, style)
+  unique (opportunity_id, style); index (user_id, created_at)
 
-profile.character_key          text null  -- storage key of the picked character sheet (no photo is kept)
+user_character                    -- one sheet per style family (card | comic | surreal | gpt)
+  user_id fk user cascade, family text, status, started_at, image bytea null, accepted boolean
+  primary key (user_id, family)
+
+user_character_photo              -- the source photo, kept only until the sheet is made
+  user_id pk fk user cascade, image bytea, created_at
+
 opportunity.illustration_style text null  -- the style this job shows; null means the user's default
 profile.preferences.illustrationStyle     -- key in the existing jsonb, default 'card'
 ```
+
+The character lives in `user_character`, one row per style family, instead of a `profile.character_key`, because `card` and `collage` share one sheet while `comic`, `surreal` and `gpt` each need their own to keep the face in style.
 
 The scene is kept on every row of a job but written from one run; a row for a new style copies the scene from an existing row.
 

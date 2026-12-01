@@ -93,6 +93,7 @@ export const opportunity = pgTable(
     nextAction: text("next_action"),
     nextActionAt: timestamp("next_action_at", { withTimezone: true }),
     dedupeHash: text("dedupe_hash"),
+    illustrationStyle: text("illustration_style"),
     ...timestamps,
   },
   (t) => [
@@ -109,6 +110,10 @@ export const opportunity = pgTable(
     check("opportunity_source_check", sql`${t.source} in ('url', 'text', 'manual', 'feed')`),
     check("opportunity_fit_status_check", sql`${t.fitStatus} in ('none', 'pending', 'done', 'failed')`),
     check("opportunity_status_check", sql`${t.status} in ('active', 'closed')`),
+    check(
+      "opportunity_illustration_style_check",
+      sql`${t.illustrationStyle} is null or ${t.illustrationStyle} in ('card', 'comic', 'gpt', 'collage', 'surreal')`,
+    ),
     check(
       "opportunity_closed_reason_check",
       sql`${t.closedReason} in ('rejected', 'withdrawn', 'ghosted', 'declined', 'accepted')`,
