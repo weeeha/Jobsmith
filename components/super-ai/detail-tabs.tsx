@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef } from "react";
+import { useLayoutEffect, useRef, useState } from "react";
 
 import { cn } from "@/lib/utils";
 
@@ -31,6 +31,25 @@ export interface DetailTabsProps {
    ─────────────────────────────────────────────────────────────────────────── */
 export function DetailTabs({ items, activeId, onSelect, ariaLabel, className }: DetailTabsProps) {
   const listRef = useRef<HTMLDivElement>(null);
+  // The underline is one bar that slides to the selected tab (transform
+  // only). Until it has been measured, the selected tab draws its own
+  // border, so the page never shows a tab with no marker.
+  const [bar, setBar] = useState<{ x: number; y: number; width: number } | null>(null);
+
+  useLayoutEffect(() => {
+    const list = listRef.current;
+    if (!list) return;
+    const measure = () => {
+      const tab = list.querySelector<HTMLElement>(`[data-tab="${activeId}"]`);
+      if (!tab) return;
+      setBar({ x: tab.offsetLeft, y: tab.offsetTop + tab.offsetHeight - 2, width: tab.offsetWidth });
+    };
+    measure();
+    if (typeof ResizeObserver === "undefined") return;
+    const observer = new ResizeObserver(measure);
+    observer.observe(list);
+    return () => observer.disconnect();
+  }, [activeId, items]);
 
   function onKeyDown(event: React.KeyboardEvent) {
     const delta =
@@ -56,8 +75,16 @@ export function DetailTabs({ items, activeId, onSelect, ariaLabel, className }: 
       aria-label={ariaLabel}
       data-slot="detail-tabs"
       onKeyDown={onKeyDown}
-      className={cn("flex shrink-0 items-center gap-x-5 border-b", className)}
+      className={cn("relative flex shrink-0 items-center gap-x-6 border-b", className)}
     >
+      {bar ? (
+        <span
+          aria-hidden="true"
+          data-slot="detail-tabs-indicator"
+          className="bg-primary pointer-events-none absolute top-0 left-0 h-0.5 w-px origin-left rounded-t-sm transition-transform duration-base ease-standard"
+          style={{ transform: `translate(${bar.x}px, ${bar.y}px) scaleX(${bar.width})` }}
+        />
+      ) : null}
       {items.map((item) => {
         const selected = item.id === activeId;
         return (
@@ -75,13 +102,13 @@ export function DetailTabs({ items, activeId, onSelect, ariaLabel, className }: 
             className={cn(
               "focus-visible:ring-ring -mb-px inline-flex h-10 items-center border-b-2 text-sm font-medium whitespace-nowrap transition-colors duration-base ease-standard focus-visible:ring-2 focus-visible:outline-none",
               selected
-                ? "border-primary text-foreground"
+                ? cn("text-foreground", bar ? "border-transparent" : "border-primary")
                 : "text-muted-foreground hover:text-foreground border-transparent",
             )}
           >
             <span>{item.label}</span>
             {item.count === undefined ? null : (
-              <span className="text-muted-foreground ms-1.5 text-xs tabular-nums">
+              <span className={cn("ms-1.5 text-xs font-normal tabular-nums", selected ? "text-muted-foreground" : "text-text-tertiary")}>
                 {item.count}
               </span>
             )}
