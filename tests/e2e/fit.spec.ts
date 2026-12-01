@@ -12,7 +12,14 @@ test.describe.configure({ mode: "serial" });
 
 async function saveResume(page: Page, text: string) {
   await page.goto("/settings");
-  await page.getByLabel("Resume").fill(text);
+  // A fill that lands before /settings hydrates can be put back to the saved
+  // resume, and Save would then store the old text with the same toast. Fill
+  // until the field holds the new text, then save.
+  const resume = page.getByLabel("Resume");
+  await expect(async () => {
+    await resume.fill(text);
+    await expect(resume).toHaveValue(text, { timeout: 1000 });
+  }).toPass({ timeout: 20_000 });
   await page.getByRole("button", { name: "Save profile" }).click();
   await expect(page.getByRole("region", { name: /^Notifications/ }).getByText("Profile saved.")).toBeVisible();
 }

@@ -15,7 +15,12 @@ test.describe.configure({ mode: "serial" });
 
 async function saveResume(page: Page) {
   await page.goto("/settings");
-  await page.getByLabel("Resume").fill(E2E_RESUME);
+  // Fill until the field holds the text: a fill before hydration can be put back.
+  const resume = page.getByLabel("Resume");
+  await expect(async () => {
+    await resume.fill(E2E_RESUME);
+    await expect(resume).toHaveValue(E2E_RESUME, { timeout: 1000 });
+  }).toPass({ timeout: 20_000 });
   await page.getByRole("button", { name: "Save profile" }).click();
   await expect(page.getByRole("region", { name: /^Notifications/ }).getByText("Profile saved.")).toBeVisible();
 }
