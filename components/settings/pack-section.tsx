@@ -108,9 +108,17 @@ export function PackSection({ packs, activeId, notices }: PackSectionProps): Rea
           const id = `${baseId}-${pack.id}`;
           return (
             <div key={pack.id} className="flex items-start gap-3">
-              <RadioGroupItem id={id} value={pack.id} aria-describedby={`${id}-desc`} className="mt-0.5" />
+              {/* Base UI renders the radio as a span with its own id, so the
+                  label's htmlFor does not reach it; aria-labelledby names it. */}
+              <RadioGroupItem
+                id={id}
+                value={pack.id}
+                aria-labelledby={`${id}-label`}
+                aria-describedby={`${id}-desc`}
+                className="mt-0.5"
+              />
               <div className="flex flex-col gap-0.5">
-                <label htmlFor={id} className="text-sm font-medium">
+                <label id={`${id}-label`} htmlFor={id} className="text-sm font-medium">
                   {pack.name}
                 </label>
                 <p id={`${id}-desc`} className="text-xs text-muted-foreground">
