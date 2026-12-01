@@ -83,6 +83,14 @@ export function JobIllustration({
   const pollKey = `${style}:${status}:${startedAt}`;
   const [brokenSrc, setBrokenSrc] = React.useState<string | null>(null);
   const showImage = src !== null && brokenSrc !== src;
+  const imageRef = React.useRef<HTMLImageElement>(null);
+
+  // A server-rendered image can fail before React attaches onError (WebKit
+  // often loads it first), so the error is read off the element on mount too.
+  React.useEffect(() => {
+    const img = imageRef.current;
+    if (img && src && img.complete && img.naturalWidth === 0) setBrokenSrc(src);
+  }, [src]);
 
   React.useEffect(() => {
     if (status !== "pending") return;
@@ -126,7 +134,7 @@ export function JobIllustration({
       <div className="flex flex-col md:relative">
         <div
           data-testid="job-band"
-          className="aspect-video overflow-hidden rounded-t-xl bg-muted sm:aspect-[var(--band-ratio)] md:rounded-xl"
+          className="aspect-video overflow-hidden rounded-t-xl bg-muted sm:aspect-[var(--band-ratio)] md:min-h-60 md:rounded-xl"
           style={{ "--band-ratio": "3.2 / 1" } as React.CSSProperties}
         >
           {showImage ? (
@@ -134,6 +142,7 @@ export function JobIllustration({
             // address already carries its own cache version.
             // eslint-disable-next-line @next/next/no-img-element
             <img
+              ref={imageRef}
               src={src}
               alt={scene ? `Illustration: ${scene.metaphor}` : ""}
               className="size-full object-cover"
@@ -145,7 +154,8 @@ export function JobIllustration({
           )}
         </div>
         {/* Stacked under the band below md; over its bottom right from md up, where the band is
-            at least 240 px tall and the title is clamped to two lines. */}
+            at least 240 px tall (min-h-60, since the side navigation narrows the column) and the
+            title is clamped to two lines. */}
         <div
           data-testid="job-title-card"
           className="rounded-b-xl border border-t-0 border-border bg-background p-4 md:absolute md:right-5 md:bottom-5 md:max-w-sm md:rounded-xl md:border-t"
