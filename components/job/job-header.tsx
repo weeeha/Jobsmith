@@ -13,6 +13,7 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { CloseDialog } from "@/components/board/close-dialog";
 import { EditDetailsDialog } from "@/components/job/edit-details-dialog";
+import { IllustrationMenuItems, JobIllustration, type JobIllustrationData } from "@/components/job/job-illustration";
 import { ReviewNotice } from "@/components/job/review-notice";
 import { LocalTime } from "@/components/local-time";
 import { useAnnounce } from "@/components/live-announcer";
@@ -47,9 +48,11 @@ interface JobHeaderProps {
   };
   companyName: string;
   needsReview: boolean;
+  /** The illustrated band above the title; without it the header is text only. */
+  illustration?: JobIllustrationData;
 }
 
-export function JobHeader({ opportunity, companyName, needsReview }: JobHeaderProps) {
+export function JobHeader({ opportunity, companyName, needsReview, illustration }: JobHeaderProps) {
   const [editOpen, setEditOpen] = React.useState(false);
   const [closeOpen, setCloseOpen] = React.useState(false);
   const [isReopenPending, startReopenTransition] = React.useTransition();
@@ -138,8 +141,7 @@ export function JobHeader({ opportunity, companyName, needsReview }: JobHeaderPr
     });
   }
 
-  return (
-    <header className="flex flex-col gap-3">
+  const titleBlock = (
       <div className="flex items-start justify-between gap-2">
         <div className="min-w-0">
           <h1 className="text-xl font-semibold text-foreground">{opportunity.roleTitle}</h1>
@@ -165,6 +167,14 @@ export function JobHeader({ opportunity, companyName, needsReview }: JobHeaderPr
             </DropdownMenuTrigger>
             <DropdownMenuContent>
               <DropdownMenuItem onClick={() => setEditOpen(true)}>Edit details</DropdownMenuItem>
+              {illustration ? (
+                <IllustrationMenuItems
+                  opportunityId={opportunity.id}
+                  style={illustration.style}
+                  status={illustration.status}
+                  readOnly={opportunity.status === "closed"}
+                />
+              ) : null}
               <DropdownMenuSeparator />
               {opportunity.status === "active" ? (
                 <DropdownMenuItem onClick={() => setCloseOpen(true)}>Close job</DropdownMenuItem>
@@ -177,6 +187,22 @@ export function JobHeader({ opportunity, companyName, needsReview }: JobHeaderPr
           </DropdownMenu>
         </div>
       </div>
+  );
+
+  return (
+    <header className="flex flex-col gap-3">
+      {illustration ? (
+        <JobIllustration
+          {...illustration}
+          opportunityId={opportunity.id}
+          companyName={companyName}
+          readOnly={opportunity.status === "closed"}
+        >
+          {titleBlock}
+        </JobIllustration>
+      ) : (
+        titleBlock
+      )}
 
       {needsReview ? (
         <ReviewNotice opportunityId={opportunity.id} onEditDetails={() => setEditOpen(true)} />

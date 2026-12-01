@@ -1,6 +1,6 @@
 import { notFound } from "next/navigation";
 import { requireUser } from "@/lib/auth/session";
-import { scopedFor } from "@/lib/db/scoped";
+import { scopedFor, type Scoped } from "@/lib/db/scoped";
 import { getJobView } from "@/lib/pipeline/read";
 import { toOpportunityState, stageControlsFor } from "@/lib/pipeline/stage-controls";
 import { parseDocRef } from "@/lib/artifacts/tabs";
@@ -17,6 +17,10 @@ import { TabPrep } from "@/components/job/tab-prep";
 import { getAiDriver } from "@/lib/ai";
 import { fitCardModel } from "@/lib/fit/card";
 import { loadFitProfile } from "@/lib/fit/profile";
+import { sceneSchema } from "@/lib/illustrate/scene";
+import { DEFAULT_STYLE, ILLUSTRATION_STYLES, type IllustrationStyle } from "@/lib/illustrate/values";
+import { getPreferences } from "@/lib/preferences/save";
+import type { JobIllustrationData } from "@/components/job/job-illustration";
 
 // Sets the timeout of this page's own server actions (the Next 16 docs on
 // page-level maxDuration). Scoring a job from the fit card awaits one model
@@ -33,6 +37,34 @@ function resolveVersion(value: string | string[] | undefined): number | undefine
   if (typeof value !== "string") return undefined;
   const n = Number(value);
   return Number.isInteger(n) && n >= 1 ? n : undefined;
+}
+
+function resolveStyle(own: string | null, fallback: string): IllustrationStyle {
+  for (const value of [own, fallback]) {
+    if ((ILLUSTRATION_STYLES as readonly string[]).includes(value ?? "")) return value as IllustrationStyle;
+  }
+  return DEFAULT_STYLE;
+}
+
+// The style shown is the job's own choice, else the user's default. The scene
+// is the shown row's, or the one any other style of the job drew (one scene
+// belongs to all styles), so the band keeps its palette while a style is new.
+async function loadIllustration(
+  s: Scoped,
+  slug: string,
+  opportunity: { id: string; illustrationStyle: string | null },
+): Promise<JobIllustrationData> {
+  const style = resolveStyle(opportunity.illustrationStyle, (await getPreferences(s)).illustrationStyle);
+  const row = await s.illustration.get(opportunity.id, style);
+  const stored = row?.scene ?? (await s.illustration.anyScene(opportunity.id));
+  const parsed = sceneSchema.safeParse(stored);
+  return {
+    opportunitySlug: slug,
+    style,
+    status: row?.status ?? null,
+    imageVersion: row?.status === "done" ? row.updatedAt.getTime() : null,
+    scene: parsed.success ? parsed.data : null,
+  };
 }
 
 export default async function JobPage(props: PageProps<"/jobs/[slug]">) {
@@ -55,7 +87,12 @@ export default async function JobPage(props: PageProps<"/jobs/[slug]">) {
 
   return (
     <div className="flex flex-col gap-6 p-6">
-      <JobHeader opportunity={view.opportunity} companyName={view.company.name} needsReview={view.opportunity.needsReview} />
+      <JobHeader
+        opportunity={view.opportunity}
+        companyName={view.company.name}
+        needsReview={view.opportunity.needsReview}
+        illustration={await loadIllustration(s, slug, view.opportunity)}
+      />
       <StageStepper
         opportunity={view.opportunity}
         companyName={view.company.name}
