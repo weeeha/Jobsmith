@@ -15,7 +15,6 @@ import { submitViaTransition } from "@/lib/forms/submit";
 import type { FormState } from "@/lib/forms/state";
 import type { CompanyFacts } from "@/lib/companies/overview";
 import { logoUrl } from "@/lib/companies/logo-url";
-import { initials } from "@/lib/initials";
 
 const SUMMARY_MAX = 160;
 
@@ -268,7 +267,7 @@ function LogoField({ companyId, name, assetId }: { companyId: string; name: stri
     <fieldset className="flex flex-col gap-1.5" aria-describedby={helpId}>
       <legend className="mb-1.5 text-sm font-medium text-foreground">Logo</legend>
       <div className="flex flex-wrap items-center gap-3">
-        <CompanyLogo initials={initials(name)} src={logoUrl(current)} size="lg" />
+        <CompanyLogo name={name} src={logoUrl(current)} size="lg" />
         <div className="flex flex-wrap gap-2">
           <input
             id={inputId}

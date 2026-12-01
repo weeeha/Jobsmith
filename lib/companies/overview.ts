@@ -1,7 +1,6 @@
 import { docsForTab } from "@/lib/artifacts/tabs";
 import type { ArtifactMeta, OpportunitySummary } from "@/lib/db/scoped";
 import type { TrackingView } from "@/lib/feed/tracking";
-import { initials } from "@/lib/initials";
 import { logoUrl } from "./logo-url";
 
 export type CompanyOverviewJob = {
@@ -36,8 +35,6 @@ export type CompanyFacts = {
 export type CompanyOverview = {
   id: string;
   name: string;
-  /** Two letters shown when there is no logo. */
-  initials: string;
   logoUrl: string | null;
   summary: string | null;
   /** Industry, headquarters and size, in that order, each only when known. */
@@ -111,7 +108,6 @@ export function buildCompanyOverviews(
       return {
         id: company.id,
         name: company.name,
-        initials: initials(company.name),
         logoUrl: logoUrl(company.logoAssetId),
         summary: company.summary?.trim() || null,
         facts,

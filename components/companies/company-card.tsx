@@ -34,7 +34,7 @@ export function CompanyCard({ company }: { company: CompanyOverview }) {
   return (
     <Card role="article" aria-labelledby={headingId} className="h-full gap-0 py-0">
       <div className="flex items-start gap-3 px-4 pt-4">
-        <CompanyLogo initials={company.initials} src={company.logoUrl} />
+        <CompanyLogo name={company.name} src={company.logoUrl} />
         <div className="flex min-w-0 flex-1 flex-col gap-0.5">
           <h2 id={headingId} className="break-words text-base font-semibold text-foreground">
             {company.name}
