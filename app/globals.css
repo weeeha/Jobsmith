@@ -76,6 +76,12 @@
     --color-surface-tertiary: var(--surface-tertiary);
     --color-surface-tooltip: var(--surface-tooltip);
     --color-surface-sidebar: var(--surface-sidebar);
+    --color-surface-sunken: var(--surface-sunken);
+    --color-surface-rail: var(--surface-rail);
+    --color-surface-rail-hover: var(--surface-rail-hover);
+    --color-surface-rail-active: var(--surface-rail-active);
+    --color-text-on-rail: var(--text-on-rail);
+    --color-text-on-rail-muted: var(--text-on-rail-muted);
     --color-text-primary: var(--text-primary);
     --color-text-secondary: var(--text-secondary);
     --color-text-tertiary: var(--text-tertiary);
@@ -144,6 +150,7 @@
     --radius-lg: var(--radius-button);     /* 8px — buttons, inputs, menus, popovers */
     --radius-xl: var(--radius-card);       /* 16px — cards */
     --radius-2xl: var(--radius-popup);     /* 24px — dialogs */
+    --radius-well: var(--radius-group);    /* 12px — board lanes, menus, toasts */
     --radius-3xl: 32px;
     --radius-4xl: 40px;
     /* Elevation → utilities (shadow-card, shadow-popover, shadow-overlay).
@@ -351,7 +358,26 @@
        drawer, where no consumer could reach it — the palette rule missed it
        because black carries no numeric step. Literal alpha hex for the same
        reason as --surface-hover above. */
-    --surface-scrim: #0000001a;            /* black @ 10% (mode-invariant) */
+    --surface-scrim: #09090b4d;            /* ink/950 @ 30%. Was black @ 10% and mode-invariant;
+                                              the look-and-feel draft (2026-11-26) found 10% too
+                                              faint to separate a dialog from the page. Dark
+                                              declares its own (65%), because a 30% black over a
+                                              near-black page changes nothing. */
+    /* Board lanes and inset wells: a step below the card surface, so a card
+       sitting in it reads as raised without a border on the well. Dark goes
+       to the page colour for the same reason. */
+    --surface-sunken: var(--base-100);
+    /* The navigation rail. It keeps its colour in both themes (dark in light
+       mode too), so its text roles are fixed as well, never the flipping
+       text-* roles (unslop STA-5). Contrast: on-rail 17.2:1 on the rail and
+       10.0:1 on rail-active; on-rail-muted 7.0:1 on the rail, 5.9:1 on
+       rail-hover. --text-tertiary reads 4.43:1 on --surface-sunken, so text
+       inside a well takes --text-secondary (7.1:1) instead. */
+    --surface-rail: var(--base-900);
+    --surface-rail-hover: var(--base-800);
+    --surface-rail-active: var(--ink-700);
+    --text-on-rail: var(--ink-50);
+    --text-on-rail-muted: var(--ink-400);
     /* The knob of a range control. White in both modes today, which is what
        slider.tsx hardcoded; naming it is what makes it re-themable. Whether
        dark should instead take --surface-card, the way Switch's thumb takes
@@ -543,6 +569,8 @@
     --radius-button: 8px;
     --radius-card: 16px;
     --radius-popup: 24px;
+    --radius-group: 12px;                  /* between button (8) and card (16): a lane inside
+                                              the 16px page panel, with 8px cards inside it */
 
     --radius: var(--radius-button);        /* base for the remaining var(--radius) refs */
 
@@ -572,6 +600,8 @@
     --surface-secondary: var(--base-800);  /* base/800 */
     --surface-tertiary: var(--base-800);   /* base/800 */
     --surface-sidebar: var(--base-900);
+    --surface-sunken: var(--base-950);
+    --surface-scrim: #000000a6;            /* black @ 65% */
     --text-primary: var(--ink-50);
     --text-secondary: var(--ink-400);
     --text-tertiary: var(--ink-450);       /* ink-450 exists for this slot: 500 misses AA on

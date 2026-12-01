@@ -47,6 +47,12 @@ Other dependencies: `@dnd-kit/core` `6.3.1` (not a registry item; the board's dr
 ## Local changes
 
 - `app/globals.css` (the copied token file): added the `pb-safe` utility class, `padding-bottom: max(0.5rem, env(safe-area-inset-bottom, 0px))`, for content that sits above the mobile bottom nav. Not part of the upstream token file; re-add it after a re-sync.
+- `app/globals.css`, look and feel (2026-11-30, from the "Jobsmith look and feel draft" of 2026-11-26): four roles the draft proposed, added at Layer 2 with light and dark values and Layer 3 utilities.
+  - `--surface-sunken` (`bg-surface-sunken`): board lanes and inset wells. Light base-100, dark base-950.
+  - `--surface-scrim` changed from black 10% in both modes to ink-950 30% in light and black 65% in dark. The dialog and sheet backdrops now read it (`bg-surface-scrim`) instead of `bg-black/10` with a backdrop blur.
+  - The rail set: `--surface-rail`, `--surface-rail-hover`, `--surface-rail-active`, `--text-on-rail`, `--text-on-rail-muted`. The rail is dark in both themes, so these are declared once in `:root` and never flip.
+  - `--radius-group` (12px, utility `rounded-well`): lanes, menus and toasts, between the button (8) and card (16) radii.
+  Upstream candidates for the Minimal Design System; re-add them after a re-sync.
 - `hooks/use-mobile.ts` (Super AI Components, a dependency of `sidebar`): added one `eslint-disable-next-line react-hooks/set-state-in-effect` on the initial `setIsMobile` call, because the initial value needs `window.innerWidth`, which is only known once this effect runs client-side. No other change; safe to re-apply after a re-sync.
 - `components/super-ai/account-menu.tsx` (Super AI Components): made `background`/`onBackgroundChange` optional and render the Background heading, its radio group and the separator before it only when both are supplied, because Jobsmith Core has no persisted background preference to back that control and an unwired swatch group is a control with no effect. Should go upstream to the registry so consumers without a background preference don't ship a dead control.
 - `components/super-ai/account-menu.tsx`'s own doc comment (`Spec: docs/design-system/component-specs.md#b8-account-menu`) points to a spec file that lives in the Super AI Components registry's own source repository, not under this repo's `docs/`. Nothing is missing here; that path is simply not resolvable from Jobsmith.
