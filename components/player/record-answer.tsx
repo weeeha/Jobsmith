@@ -255,7 +255,7 @@ export function RecordedPanel({ recorder }: { recorder: AnswerRecorder }): React
   if (recorder.refused || !recorder.available) return null;
   if (recorder.status === "recorded" && recorder.url) {
     return (
-      <section aria-label={copy.yourRecording} className="flex flex-col gap-2 rounded-lg border border-border bg-card p-4">
+      <section aria-label={copy.yourRecording} className="flex flex-col gap-2 border-t border-border pt-4">
         <p className="text-xs font-medium text-muted-foreground">{copy.yourRecording}</p>
         <audio controls src={recorder.url} className="w-full" />
         <div className="flex flex-wrap gap-2">

@@ -138,7 +138,7 @@ function Reveal(props: {
         <div ref={spineRef} tabIndex={-1} className="outline-none" />
       )}
 
-      <section aria-label={copy.reveal} className="flex flex-col gap-1 rounded-lg border border-border bg-card p-4">
+      <section aria-label={copy.reveal} className="flex flex-col gap-1 border-t border-border pt-4">
         <p className="text-xs font-medium text-muted-foreground">{copy.say}</p>
         <p className="whitespace-pre-wrap break-words text-sm text-foreground">{question.sayText}</p>
         {browserVoice ? <p className="text-xs text-muted-foreground">{PREP_COPY.listen.browserVoice}</p> : null}
