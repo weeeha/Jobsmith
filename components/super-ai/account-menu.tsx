@@ -197,7 +197,7 @@ function AccountMenu({
             `motion-reduce:` block before the `data-*` variants, so `animation:
             enter` wins the tie. Restating the variant sorts after it and wins.
             See CONTINUE.md §9 — this component is on that list. */}
-        <DropdownMenuContent className="w-64 motion-reduce:data-open:animate-none motion-reduce:data-closed:animate-none">
+        <DropdownMenuContent side="right" align="end" sideOffset={12} className="w-64 motion-reduce:data-open:animate-none motion-reduce:data-closed:animate-none">
           {/* Identity block on top — conventional order, do not reinvent it. */}
           <div data-slot="account-menu-identity" className="flex items-center gap-2 px-1.5 py-1.5">
             <AccountMenuAvatar user={user} />
