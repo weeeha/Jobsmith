@@ -17,14 +17,17 @@ export function LibraryFilters(props: {
   const active = Boolean(props.q || props.kind || props.tag || props.includeArchived);
   const f = LIBRARY_COPY.fields;
   return (
-    <form method="get" action="/library" role="search" aria-label="Search the library" className="flex flex-col gap-3">
-      <div className="grid grid-cols-1 gap-3 sm:grid-cols-4">
-        <div className="flex min-w-0 flex-col gap-1 sm:col-span-2">
-          <label htmlFor="library-q" className="text-sm text-muted-foreground">{f.search}</label>
+    // One row, as the draft has it: search takes the free width, kind and
+    // tag a fixed 160px each, then Show archived and Filter. It wraps on a
+    // phone.
+    <form method="get" action="/library" role="search" aria-label="Search the library" className="flex max-w-232 flex-wrap items-end gap-x-4 gap-y-3">
+      <div className="contents">
+        <div className="flex min-w-50 flex-1 flex-col gap-1.5">
+          <label htmlFor="library-q" className="text-sm font-medium">{f.search}</label>
           <Input id="library-q" name="q" type="search" defaultValue={props.q ?? ""} autoComplete="off" />
         </div>
-        <div className="flex min-w-0 flex-col gap-1">
-          <label htmlFor="library-kind" className="text-sm text-muted-foreground">{f.kind}</label>
+        <div className="flex w-full flex-col gap-1.5 sm:w-40">
+          <label htmlFor="library-kind" className="text-sm font-medium">{f.kind}</label>
           <NativeSelect id="library-kind" name="kind" defaultValue={props.kind ?? ""}>
             <option value="">{f.allKinds}</option>
             {LIBRARY_KINDS.map((kind) => (
@@ -34,13 +37,14 @@ export function LibraryFilters(props: {
             ))}
           </NativeSelect>
         </div>
-        <div className="flex min-w-0 flex-col gap-1">
-          <label htmlFor="library-tag" className="text-sm text-muted-foreground">{f.tag}</label>
+        <div className="flex w-full flex-col gap-1.5 sm:w-40">
+          <label htmlFor="library-tag" className="text-sm font-medium">{f.tag}</label>
           <Input id="library-tag" name="tag" defaultValue={props.tag ?? ""} autoComplete="off" />
         </div>
       </div>
-      <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
-        <label htmlFor="library-archived" className="inline-flex min-h-8 items-center gap-2 text-sm text-foreground">
+      <div className="flex min-h-9 flex-wrap items-center gap-x-4 gap-y-2">
+        {/* The whole label is the target (44px tall), not only the 16px box. */}
+        <label htmlFor="library-archived" className="inline-flex min-h-11 items-center gap-2 text-sm text-foreground md:min-h-9">
           <input
             id="library-archived"
             name="archived"
@@ -51,7 +55,7 @@ export function LibraryFilters(props: {
           />
           {f.showArchived}
         </label>
-        <Button type="submit" variant="outline" size="sm">
+        <Button type="submit" variant="outline" className="h-9">
           {LIBRARY_COPY.filter}
         </Button>
         {active ? (

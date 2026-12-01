@@ -23,7 +23,7 @@ export function NewItemDialog(): React.ReactElement {
   const [open, setOpen] = React.useState(false);
   return (
     <>
-      <Button type="button" variant="outline" size="sm" onClick={() => setOpen(true)}>
+      <Button type="button" onClick={() => setOpen(true)}>
         {LIBRARY_COPY.newItem}
       </Button>
       <Dialog open={open} onOpenChange={setOpen}>
