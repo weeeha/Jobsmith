@@ -42,6 +42,7 @@ export default async function CompaniesPage({ searchParams }: { searchParams: Pr
         <EmptyState size="page" title="No companies yet." description="Companies appear here when you add a job." />
       ) : (
         // White cards straight on the soft grey page: three levels and no more.
+        // unslop-waive LAY-4 · the grid holds one card per company the user has, three across only on a wide screen and one on a phone · a company list of any length, as the Companies artboard draws it, not three marketing cards
         <ul className="grid grid-cols-1 gap-3 md:grid-cols-2 xl:grid-cols-3">
           {companies.map((company) => (
             <li key={company.id} className="min-w-0">
