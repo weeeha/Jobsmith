@@ -19,9 +19,9 @@ function FieldRow({ label, hint, reset, className, children, ...props }: FieldRo
   const id = React.useId();
   const hintId = hint ? `${id}-hint` : undefined;
   return (
-    <div data-slot="field-row" className={cn("space-y-1", className)} {...props}>
-      <div className="grid grid-cols-[6rem_1fr] items-center gap-3">
-        <label htmlFor={id} data-slot="field-row-label" className="text-muted-foreground text-sm">
+    <div data-slot="field-row" className={cn("space-y-1.5", className)} {...props}>
+      <div className="flex flex-col gap-1.5">
+        <label htmlFor={id} data-slot="field-row-label" className="text-foreground text-sm font-medium">
           {label}
         </label>
         <div data-slot="field-row-control" className="flex items-center gap-2">
