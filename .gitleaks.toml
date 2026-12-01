@@ -5,3 +5,10 @@ useDefault = true
 id = "jobsmith-api-token"
 description = "Jobsmith bridge API token"
 regex = '''jsm_[A-Za-z0-9_-]{43}'''
+
+# Placeholder 16-hex question keys used across the Prep test fixtures. The
+# generic-api-key rule reads them as keys; they are fixed sample values, not
+# secrets. Matched by value so the allowlist holds on any commit.
+[allowlist]
+description = "Prep fixture question keys"
+regexes = ['''^0123456789abcdef$''', '''^fedcba9876543210$''']
