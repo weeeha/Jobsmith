@@ -8,7 +8,22 @@ import { feedFitView, type FeedFitModel } from "./sheet-model";
 export type ItemDetail = {
   item: Pick<
     FeedItemRow,
-    "id" | "companyName" | "roleTitle" | "location" | "workMode" | "postedAt" | "state" | "url" | "attribution" | "fitStatus" | "filterPass"
+    | "id"
+    | "companyId"
+    | "companyName"
+    | "roleTitle"
+    | "location"
+    | "workMode"
+    | "compMin"
+    | "compMax"
+    | "compCurrency"
+    | "postedAt"
+    | "firstSeenAt"
+    | "state"
+    | "url"
+    | "attribution"
+    | "fitStatus"
+    | "filterPass"
   >;
   bodyMd: string | null;
   hardFilters: HardFilterResult;
@@ -44,11 +59,16 @@ export async function loadItemDetail(s: Scoped, itemId: string, ctx: { now: Date
   return {
     item: {
       id: item.id,
+      companyId: item.companyId,
       companyName: item.companyName,
       roleTitle: item.roleTitle,
       location: item.location,
       workMode: item.workMode,
+      compMin: item.compMin,
+      compMax: item.compMax,
+      compCurrency: item.compCurrency,
       postedAt: item.postedAt,
+      firstSeenAt: item.firstSeenAt,
       state: item.state,
       url: item.url,
       attribution: item.attribution,

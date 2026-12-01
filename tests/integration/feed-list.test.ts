@@ -42,6 +42,27 @@ describe("loadFeed views", () => {
     }
   });
 
+  it("counts every view under the same filters, and the new roles, for the view tabs", async () => {
+    const { s, source, close } = await setup();
+    try {
+      const primary = await seedFeedItem(s, source.id, { roleTitle: "Designer new", workMode: "remote" });
+      await seedFeedItem(s, source.id, { roleTitle: "Designer twin", duplicateOfId: primary.id, workMode: "remote" });
+      await seedFeedItem(s, source.id, { roleTitle: "Designer seen", state: "seen", workMode: "remote" });
+      await seedFeedItem(s, source.id, { roleTitle: "Designer saved", state: "saved", workMode: "remote" });
+      await seedFeedItem(s, source.id, { roleTitle: "Engineer saved", state: "saved", workMode: "onsite" });
+      await seedFeedItem(s, source.id, { roleTitle: "Designer dismissed", state: "dismissed", workMode: "remote" });
+      const all = await loadFeed(s, q(), NOW);
+      expect(all.counts).toEqual({ review: 2, saved: 2, dismissed: 1, expired: 0 });
+      expect(all.newCount).toBe(1);
+      const remote = await loadFeed(s, q({ view: "saved", modes: ["remote"] }), NOW);
+      expect(remote.counts).toEqual({ review: 2, saved: 1, dismissed: 1, expired: 0 });
+      expect(remote.groups.flatMap((g) => g.items.map((i) => i.roleTitle))).toEqual(["Designer saved"]);
+      expect((await loadFeed(s, q({ q: "engineer" }), NOW)).counts).toEqual({ review: 0, saved: 1, dismissed: 0, expired: 0 });
+    } finally {
+      await close();
+    }
+  });
+
   it("groups by company by default and by source on request", async () => {
     const { s, source, close } = await setup();
     try {
