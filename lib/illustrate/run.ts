@@ -29,7 +29,7 @@ export async function queueIllustration(
 ): Promise<QueueOutcome> {
   if (deps.ai === null || deps.image === null) return "off";
   const opportunity = await s.opportunity.getById(opportunityId);
-  if (!opportunity) return "not_found";
+  if (!opportunity || opportunity.status === "closed") return "not_found";
   if ((await s.illustration.runsSince(startOfUtcDay(deps.now()))) >= deps.dailyCap) return "capped";
   const scene = await s.illustration.anyScene(opportunityId);
   const claim = await s.illustration.claimPending(opportunityId, style, scene, deps.now());
@@ -54,7 +54,7 @@ export async function illustrateOpportunity(
     logIllustration({ opportunityId, style, ms: elapsed(), ...line });
 
   const opportunity = await s.opportunity.getById(opportunityId);
-  if (!opportunity || opportunity.status === "closed") return fail("not_found", messageFor("not_found"));
+  if (!opportunity) return fail("not_found", messageFor("not_found"));
   const row = await s.illustration.get(opportunityId, style);
   if (!row) return fail("not_found", messageFor("not_found"));
   if (row.status !== "pending") return ok(row.status);
@@ -65,6 +65,8 @@ export async function illustrateOpportunity(
     log({ outcome: written ? "failed" : "late", reason, modelId: null });
     return ok("failed" as const);
   };
+
+  if (opportunity.status === "closed") return settleFailed("job_closed");
 
   let scene = row.scene as Scene | null;
   if (scene === null) {
@@ -128,15 +130,17 @@ export async function illustrateSafely(
   style: IllustrationStyle,
   deps: IllustrateDeps,
 ): Promise<void> {
+  // This run's own claim, captured before anything can throw, so a late
+  // failure never settles a newer run's row.
+  let claim: { id: string; startedAt: Date } | null = null;
   try {
+    const row = await s.illustration.get(opportunityId, style);
+    if (row && row.status === "pending") claim = { id: row.id, startedAt: row.startedAt };
     await illustrateOpportunity(s, opportunityId, style, deps);
   } catch (error) {
     logIllustrationError(opportunityId, style, error);
     try {
-      const row = await s.illustration.get(opportunityId, style);
-      if (row && row.status === "pending") {
-        await s.illustration.settle(row.id, row.startedAt, { status: "failed", error: "run_error" });
-      }
+      if (claim) await s.illustration.settle(claim.id, claim.startedAt, { status: "failed", error: "run_error" });
     } catch (secondError) {
       logIllustrationError(opportunityId, style, secondError);
     }

@@ -211,16 +211,29 @@ describe("queueIllustration and illustrateOpportunity", () => {
     }
   });
 
-  it("writes nothing for a closed job", async () => {
+  it("settles failed with job_closed and draws nothing when the job closes after queueing", async () => {
     const { db, s, id, close } = await setup();
     try {
       const { deps } = makeDeps();
       await queueIllustration(s, id, "card", deps);
       await closeJob(db, id);
-      const result = await illustrateOpportunity(s, id, "card", deps);
-      expect(result.ok).toBe(false);
-      expect((await s.illustration.get(id, "card"))?.status).toBe("pending");
+      await illustrateOpportunity(s, id, "card", deps);
+      const row = await s.illustration.get(id, "card");
+      expect(row?.status).toBe("failed");
+      expect(row?.error).toBe("job_closed");
+      expect(row?.image).toBeNull();
       expect(fakeImageCalls).toHaveLength(0);
+    } finally {
+      await close();
+    }
+  });
+
+  it("answers not_found and creates no row when queueing a closed job", async () => {
+    const { db, s, id, close } = await setup();
+    try {
+      await closeJob(db, id);
+      expect(await queueIllustration(s, id, "card", makeDeps().deps)).toBe("not_found");
+      expect(await s.illustration.get(id, "card")).toBeNull();
     } finally {
       await close();
     }
@@ -268,6 +281,42 @@ describe("queueIllustration and illustrateOpportunity", () => {
 });
 
 describe("illustrateSafely", () => {
+  it("does not touch a newer run's row when this run throws late", async () => {
+    const { s, id, close } = await setup();
+    try {
+      const { deps } = makeDeps();
+      await queueIllustration(s, id, "card", deps);
+      const rowA = (await s.illustration.get(id, "card"))!;
+      let release!: () => void;
+      let entered!: () => void;
+      const gate = new Promise<void>((r) => (release = r));
+      const reached = new Promise<void>((r) => (entered = r));
+      const throwing = {
+        name: "fake" as const,
+        generate: async () => {
+          entered();
+          await gate;
+          throw new TypeError("late");
+        },
+      };
+      vi.spyOn(console, "error").mockImplementation(() => {});
+      const runA = illustrateSafely(s, id, "card", { ...deps, image: throwing });
+      await reached;
+      // Run B takes over the row while A is still inside the image call.
+      await s.illustration.settle(rowA.id, rowA.startedAt, { status: "failed", error: "x" });
+      const newerAt = new Date(NOW.getTime() + 60_000);
+      await s.illustration.reclaim(id, "card", "keep", newerAt);
+      release();
+      await runA;
+      const row = await s.illustration.get(id, "card");
+      expect(row?.status).toBe("pending");
+      expect(row?.startedAt.getTime()).toBe(newerAt.getTime());
+      expect(row?.error).toBeNull();
+    } finally {
+      await close();
+    }
+  });
+
   it("never throws and settles the row failed when the image driver throws", async () => {
     const { s, id, close } = await setup();
     try {

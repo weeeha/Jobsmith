@@ -9,7 +9,7 @@ export type IllustrationLogLine = {
   opportunityId: string | null;
   style: IllustrationStyle;
   outcome: "done" | "failed" | "late";
-  reason: ImageErrorCode | AiErrorCode | "ai_off" | "image_off" | "run_error" | null;
+  reason: ImageErrorCode | AiErrorCode | "ai_off" | "image_off" | "run_error" | "job_closed" | null;
   modelId: string | null;
   ms: number;
 };
