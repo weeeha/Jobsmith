@@ -75,7 +75,10 @@ test("axe zero violations on every public route in light and dark", async ({ pag
 });
 
 test("axe zero violations on every signed-in route in light and dark", async ({ page }, testInfo) => {
-  test.slow();
+  // Every signed-in route, each scanned in light and dark with a reload: the
+  // route list grew with Feed, Funnel, Companies and Compare, and the WebKit
+  // and phone runs passed test.slow()'s 90 s, so this one test gets 5 minutes.
+  test.setTimeout(300_000);
   const skipped = missingRoutes().map((r) => r.path);
   for (const path of skipped) {
     test.info().annotations.push({ type: "skipped route", description: `${path}: page file not in this build` });
