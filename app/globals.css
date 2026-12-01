@@ -248,6 +248,30 @@
     border-radius: var(--radius-button);
     background-color: var(--surface-fill);
 }
+/* The Job page's stage strip: joined chevrons with the stage name inside.
+   Padding is a clamp so it shrinks before the text does; the first and last
+   segments have a flat outer end. unslop-waive EFF-9 · the clip-path draws
+   the chevron the stage strip is made of, it does not stand in for a cut-out
+   of a subject · Nick asked for the stages as arrows with the names inside. */
+@utility chevron {
+    padding: 4px clamp(8px, 1.2vw, 20px) 4px clamp(14px, 1.6vw, 24px);
+    clip-path: polygon(0 0, calc(100% - 12px) 0, 100% 50%, calc(100% - 12px) 100%, 0 100%, 12px 50%);
+}
+@utility chevron-first {
+    padding-left: clamp(8px, 1vw, 14px);
+    border-radius: var(--radius-button) 0 0 var(--radius-button);
+    clip-path: polygon(0 0, calc(100% - 12px) 0, 100% 50%, calc(100% - 12px) 100%, 0 100%);
+}
+@utility chevron-last {
+    padding-right: clamp(8px, 1vw, 14px);
+    border-radius: 0 var(--radius-button) var(--radius-button) 0;
+    clip-path: polygon(0 0, 100% 0, 100% 100%, 0 100%, 12px 50%);
+}
+/* On a phone only the current stage shows, as a plain rounded block. */
+@utility chevron-none {
+    clip-path: none;
+    border-radius: var(--radius-button);
+}
 @utility pb-safe {
     /* max(), not env() alone: on a device with no safe area (env() falls
        back to 0px), a bare env() would zero out the bottom padding entirely.
