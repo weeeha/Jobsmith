@@ -68,8 +68,11 @@ export function JobCard({ card, fit, now, vocabulary, onMove, onRequestClose, ov
       {...listeners}
       onKeyDown={handleKeyDown}
       className={cn(
-        // The hover lifts by shadow, not by moving the card, so nothing beside it shifts.
-        "rounded-lg border bg-card px-3 py-2.5 shadow-card transition duration-base ease-standard hover:border-border-hover hover:shadow-popover focus-within:border-ring",
+        // Borderless, lifted off the lane by a soft shadow (dark: by the raised
+        // surface step, no shadow). Hover deepens the lift without moving the
+        // card; keyboard focus inside shows a 2px ring, and an open Move menu
+        // marks the card selected with a 2px primary ring.
+        "rounded-well bg-card px-3.5 py-3 shadow-lift transition duration-base ease-standard hover:shadow-lift-hover has-focus-visible:ring-2 has-focus-visible:ring-ring has-aria-expanded:ring-2 has-aria-expanded:ring-primary dark:shadow-none dark:hover:bg-surface-secondary",
         isDragging && "opacity-50",
       )}
     >

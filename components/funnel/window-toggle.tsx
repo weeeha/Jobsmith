@@ -22,12 +22,12 @@ export function WindowToggle({
   return (
     // The segmented switch from the look-and-feel draft, as links: the
     // current window is raised on the card surface.
-    <nav aria-label="Window" className="flex w-fit flex-wrap gap-0.5 rounded-lg bg-muted p-0.5">
+    <nav aria-label="Window" className="flex w-fit flex-wrap gap-0.5 rounded-lg bg-surface-fill p-0.75">
       {OPTIONS.map((option) => {
         const active = option.window === current;
         const className = cn(
           "inline-flex h-7 items-center rounded-md px-2.5 text-sm font-medium text-muted-foreground transition duration-base ease-standard hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring",
-          active && "bg-card text-foreground shadow-card inset-ring inset-ring-border",
+          active && "bg-card text-foreground shadow-lift dark:bg-surface-tertiary dark:shadow-none",
         );
         if (option.window === "search" && !searchEnabled) {
           return (
