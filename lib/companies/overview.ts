@@ -1,12 +1,15 @@
 import { docsForTab } from "@/lib/artifacts/tabs";
 import type { ArtifactMeta, OpportunitySummary } from "@/lib/db/scoped";
 import type { TrackingView } from "@/lib/feed/tracking";
+import { initials } from "@/lib/initials";
+import { logoUrl } from "./logo-url";
 
 export type CompanyOverviewJob = {
   slug: string;
   roleTitle: string;
   /** The current stage label for an active job, or the word "Closed" for a closed one. */
   stageLabel: string;
+  closed: boolean;
 };
 
 export type CompanyOverviewDoc = {
@@ -16,9 +19,31 @@ export type CompanyOverviewDoc = {
   jobSlug: string;
 };
 
+/** The company fields the page shows and the Edit company dialog starts from. */
+export type CompanyFacts = {
+  id: string;
+  name: string;
+  domain?: string | null;
+  careersUrl?: string | null;
+  size?: string | null;
+  industry?: string | null;
+  hq?: string | null;
+  notesMd?: string | null;
+  summary?: string | null;
+  logoAssetId?: string | null;
+};
+
 export type CompanyOverview = {
   id: string;
   name: string;
+  /** Two letters shown when there is no logo. */
+  initials: string;
+  logoUrl: string | null;
+  summary: string | null;
+  /** Industry, headquarters and size, in that order, each only when known. */
+  facts: string[];
+  /** The editable fields, handed to the Edit company dialog. */
+  company: CompanyFacts;
   jobs: CompanyOverviewJob[];
   research: CompanyOverviewDoc[];
   /** The tracking line of a company whose roles are watched; null when it is not tracked. */
@@ -38,7 +63,7 @@ export type CompanyOverview = {
  * function trivial to unit test without a database.
  */
 export function buildCompanyOverviews(
-  companies: { id: string; name: string }[],
+  companies: CompanyFacts[],
   opportunities: OpportunitySummary[],
   companyDocuments: Map<string, ArtifactMeta[]>,
   trackingByCompany: Map<string, TrackingView> = new Map(),
@@ -64,6 +89,7 @@ export function buildCompanyOverviews(
         slug: job.slug,
         roleTitle: job.roleTitle,
         stageLabel: job.status === "closed" ? "Closed" : job.stage.label,
+        closed: job.status === "closed",
       }));
 
       // A company-scoped artifact is only ever created by pushing against
@@ -81,6 +107,29 @@ export function buildCompanyOverviews(
           }))
         : [];
 
-      return { id: company.id, name: company.name, jobs, research, tracking: trackingByCompany.get(company.id) ?? null };
+      const facts = [company.industry, company.hq, company.size].flatMap((value) => (value?.trim() ? [value.trim()] : []));
+      return {
+        id: company.id,
+        name: company.name,
+        initials: initials(company.name),
+        logoUrl: logoUrl(company.logoAssetId),
+        summary: company.summary?.trim() || null,
+        facts,
+        company: {
+          id: company.id,
+          name: company.name,
+          domain: company.domain ?? null,
+          careersUrl: company.careersUrl ?? null,
+          size: company.size ?? null,
+          industry: company.industry ?? null,
+          hq: company.hq ?? null,
+          notesMd: company.notesMd ?? null,
+          summary: company.summary ?? null,
+          logoAssetId: company.logoAssetId ?? null,
+        },
+        jobs,
+        research,
+        tracking: trackingByCompany.get(company.id) ?? null,
+      };
     });
 }

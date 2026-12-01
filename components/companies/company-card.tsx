@@ -1,0 +1,118 @@
+"use client";
+
+import * as React from "react";
+import Link from "next/link";
+import { FileText } from "lucide-react";
+
+import { cn } from "@/lib/utils";
+import { CARD_ACTION_CLASS } from "@/components/card-actions";
+import { CompanyLogo } from "@/components/companies/company-logo";
+import { TrackCompanyDialog } from "@/components/feed/track-company-dialog";
+import { TrackingLine } from "@/components/feed/tracking-line";
+import { EditCompanyDialog } from "@/components/job/edit-company-dialog";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import { Card } from "@/components/ui/card";
+import { formatDocRef } from "@/lib/artifacts/tabs";
+import type { CompanyOverview } from "@/lib/companies/overview";
+
+const LINK_CLASS =
+  "rounded-sm text-foreground underline-offset-2 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring";
+
+/**
+ * One company on the Companies page: logo or initials, name, facts, the
+ * short description, the user's jobs there, shared research and the
+ * tracking line. Actions show on hover and keyboard focus (touch keeps
+ * them visible or behind More), so at rest the card is content only.
+ */
+export function CompanyCard({ company }: { company: CompanyOverview }) {
+  const [editOpen, setEditOpen] = React.useState(false);
+  const active = company.jobs.filter((job) => !job.closed).length;
+  const closed = company.jobs.length - active;
+  const headingId = `company-${company.id}`;
+
+  return (
+    <Card role="article" aria-labelledby={headingId} className="h-full gap-0 py-0">
+      <div className="flex items-start gap-3 px-4 pt-4">
+        <CompanyLogo initials={company.initials} src={company.logoUrl} />
+        <div className="flex min-w-0 flex-1 flex-col gap-0.5">
+          <h2 id={headingId} className="break-words text-base font-semibold text-foreground">
+            {company.name}
+          </h2>
+          {company.facts.length > 0 ? (
+            <p className="break-words text-xs text-muted-foreground">{company.facts.join(" · ")}</p>
+          ) : null}
+        </div>
+        <Button type="button" variant="ghost" size="sm" onClick={() => setEditOpen(true)} className={CARD_ACTION_CLASS} aria-label={`Edit ${company.name}`}>
+          Edit
+        </Button>
+      </div>
+
+      <div className="px-4 pt-3">
+        {company.summary ? (
+          <p className="line-clamp-2 break-words text-sm text-muted-foreground" title={company.summary}>
+            {company.summary}
+          </p>
+        ) : (
+          <p className="text-sm text-muted-foreground">
+            No description yet.{" "}
+            <button type="button" onClick={() => setEditOpen(true)} className={cn(LINK_CLASS, "font-medium underline")}>
+              Add one
+            </button>
+          </p>
+        )}
+      </div>
+
+      <div className="flex flex-1 flex-col gap-1 px-4 py-3">
+        <h3 className="text-xs font-medium text-muted-foreground">
+          Your jobs <span className="text-foreground">{closed > 0 ? `${active} active, ${closed} closed` : active}</span>
+        </h3>
+        {company.jobs.length === 0 ? (
+          <p className="text-sm text-muted-foreground">None on your board yet.</p>
+        ) : (
+          <ul className="flex flex-col">
+            {company.jobs.map((job) => (
+              <li key={job.slug} className="flex min-h-8 items-center gap-3 text-sm">
+                <Link href={`/jobs/${job.slug}`} className={cn(LINK_CLASS, "min-w-0 flex-1 truncate")}>
+                  {job.roleTitle}
+                </Link>
+                <Badge variant={job.closed ? "outline" : "secondary"}>{job.stageLabel}</Badge>
+              </li>
+            ))}
+          </ul>
+        )}
+        {company.research.length > 0 ? (
+          <ul className="mt-1 flex flex-col gap-1">
+            {company.research.map((doc) => (
+              <li key={doc.key} className="flex items-center gap-2 text-sm">
+                <FileText aria-hidden className="size-4 shrink-0 text-muted-foreground" />
+                <Link
+                  href={`/jobs/${doc.jobSlug}?tab=research&doc=${formatDocRef({ scope: "company", key: doc.key })}`}
+                  className={cn(LINK_CLASS, "min-w-0 truncate font-medium")}
+                >
+                  {doc.title}
+                </Link>
+                <span className="shrink-0 text-muted-foreground">shared with every job here</span>
+              </li>
+            ))}
+          </ul>
+        ) : null}
+      </div>
+
+      <div className="mt-auto px-4 pb-4">
+        {company.tracking ? (
+          <TrackingLine companyId={company.id} companyName={company.name} view={company.tracking} />
+        ) : (
+          <div className="flex min-h-8 flex-wrap items-center gap-2 border-t border-border pt-3 text-sm">
+            <p className="min-w-0 flex-1 text-muted-foreground">
+              <span className="font-medium text-foreground">Not tracked.</span> Track it to see new roles from its careers page.
+            </p>
+            <TrackCompanyDialog mode="track" companyId={company.id} companyName={company.name} triggerLabel="Track" triggerClassName={CARD_ACTION_CLASS} />
+          </div>
+        )}
+      </div>
+
+      <EditCompanyDialog company={company.company} open={editOpen} onOpenChange={setEditOpen} />
+    </Card>
+  );
+}
