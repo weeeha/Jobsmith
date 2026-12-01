@@ -6,6 +6,7 @@ All notable changes to this project are recorded here. The format follows [Keep 
 
 ### Added
 
+- Reports: a dashboard of six report cards (how far jobs got, applications per week, who replied, days in each stage, where jobs closed, by company) under four totals. Each card opens its own page with more detail and controls: pick a stage to see the jobs behind its number, switch a chart to a table, group by week or month, sort companies. Every control is a link, so a view can be bookmarked and the time window travels with you.
 - Company notes: a company's profile has a Notes tab where you write and read your own notes on it, in place. Cmd/Ctrl+Enter saves. The notes are the same ones the Edit company form holds.
 - Search: a search button at the top of the rail and in the phone top bar, or Cmd/Ctrl+K, opens a popup that finds your jobs, companies and the app's pages. Arrow keys move through the results and Enter opens one.
 - Table and Calendar views of your jobs beside the Board, with a switch between them. The Table sorts by any column; the Calendar shows calls and next actions by month or week.
@@ -15,6 +16,7 @@ All notable changes to this project are recorded here. The format follows [Keep 
 - Contributor guide, issue and pull request templates, a code of conduct, a security policy, a CLA and a changelog check.
 
 ### Changed
+- The Funnel page is now Reports. Its sections moved onto the report pages, the rail item is renamed, and the old `/funnel` address redirects to `/reports` with its window.
 - The demo copy and `pnpm seed` now start with 14 fictional jobs at eight companies, covering every stage, with company descriptions, people, cover letters, CVs, research, prep documents and Feed roles for two tracked companies.
 
 - The page column is centred in a wide window instead of sitting at the left edge.

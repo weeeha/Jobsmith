@@ -58,8 +58,11 @@ function toBars(counts: { key: string; label: string; count: number }[]): Bar[] 
   return counts.map((c) => ({ ...c, share: biggest === 0 ? 0 : Math.round((c.count / biggest) * 100) }));
 }
 
-/** Applications per week, or per month when the span runs past 26 weeks. Empty buckets between the first and last are kept. */
-export function weeklyBars(facts: JobFacts[], timeZone: string): WeeklyBars {
+/**
+ * Applications per week, or per month when the span runs past 26 weeks. Empty buckets between the first and last are kept.
+ * A given `unit` is used as it is; weeks still keep only the last 26.
+ */
+export function weeklyBars(facts: JobFacts[], timeZone: string, unit?: "week" | "month"): WeeklyBars {
   const days: LocalDate[] = [];
   for (const f of facts) {
     const at = appliedAt(f);
@@ -72,7 +75,7 @@ export function weeklyBars(facts: JobFacts[], timeZone: string): WeeklyBars {
   const lastMonday = Math.max(...weeks.map((w) => w.monday));
   const spanWeeks = Math.round((lastMonday - firstMonday) / (7 * DAY_MS)) + 1;
 
-  if (spanWeeks <= MAX_WEEKLY_BARS) {
+  if (unit === "week" || (unit === undefined && spanWeeks <= MAX_WEEKLY_BARS)) {
     const byKey = new Map<string, number>();
     for (const w of weeks) {
       const key = `${w.year}-W${pad(w.week)}`;
@@ -85,7 +88,7 @@ export function weeklyBars(facts: JobFacts[], timeZone: string): WeeklyBars {
       const key = `${year}-W${pad(week)}`;
       buckets.push({ key, label: `${d.getUTCDate()} ${MONTH_NAMES[d.getUTCMonth()]}`, count: byKey.get(key) ?? 0 });
     }
-    return { unit: "week", bars: toBars(buckets) };
+    return { unit: "week", bars: toBars(buckets.slice(-MAX_WEEKLY_BARS)) };
   }
 
   const byMonth = new Map<string, number>();
@@ -108,4 +111,28 @@ export function weeklyBars(facts: JobFacts[], timeZone: string): WeeklyBars {
     }
   }
   return { unit: "month", bars: toBars(buckets.slice(-MAX_WEEKLY_BARS)) };
+}
+
+/**
+ * Applications in each of the last `weeks` ISO weeks, oldest first. The last
+ * bar is the week that holds `now`, so an empty recent week shows as 0. Each
+ * label is the week's Monday, such as "30 Nov".
+ */
+export function recentWeekBars(facts: JobFacts[], timeZone: string, now: Date, weeks: number): Bar[] {
+  const current = isoWeekOf(localDate(now, timeZone)).monday;
+  const counts = new Map<number, number>();
+  for (const f of facts) {
+    const at = appliedAt(f);
+    if (!at) continue;
+    const monday = isoWeekOf(localDate(at, timeZone)).monday;
+    counts.set(monday, (counts.get(monday) ?? 0) + 1);
+  }
+  const buckets: { key: string; label: string; count: number }[] = [];
+  for (let back = weeks - 1; back >= 0; back -= 1) {
+    const monday = current - back * 7 * DAY_MS;
+    const d = new Date(monday);
+    const { year, week } = isoWeekOf({ year: d.getUTCFullYear(), month: d.getUTCMonth() + 1, day: d.getUTCDate() });
+    buckets.push({ key: `${year}-W${pad(week)}`, label: `${d.getUTCDate()} ${MONTH_NAMES[d.getUTCMonth()]}`, count: counts.get(monday) ?? 0 });
+  }
+  return toBars(buckets);
 }

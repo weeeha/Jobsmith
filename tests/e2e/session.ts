@@ -31,3 +31,18 @@ export async function addJobAndOpen(page: Page, company: string, role: string): 
   }
   return slug;
 }
+
+/** Creates one library item through the page and returns its id. */
+export async function createLibraryItem(page: Page, title: string): Promise<string> {
+  await page.goto("/library");
+  await page.getByRole("button", { name: "New item" }).click();
+  const dialog = page.getByRole("dialog", { name: "New library item" });
+  await expect(dialog).toBeVisible();
+  await dialog.getByLabel("Title").fill(title);
+  await dialog.getByLabel("Body").fill("Led a design system used by four product teams.");
+  await dialog.getByRole("button", { name: "Create item" }).click();
+  await expect(dialog).toBeHidden();
+  await page.getByRole("link", { name: title }).click();
+  await expect(page).toHaveURL(/\/library\/[0-9a-f-]{36}$/);
+  return new URL(page.url()).pathname.split("/").pop() as string;
+}

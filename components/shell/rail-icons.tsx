@@ -1,5 +1,5 @@
 import * as React from "react";
-import { Building2, Funnel, House, Kanban, Library, Rss, Settings, ShieldCheck, SlidersHorizontal } from "lucide-react";
+import { Building2, ChartColumn, House, Kanban, Library, Rss, Settings, ShieldCheck, SlidersHorizontal } from "lucide-react";
 
 /**
  * Rail icons in two forms: lucide's outline glyph for every item, and a
@@ -44,9 +44,12 @@ const FILLED: Record<string, React.ReactNode> = {
       <rect x="17" y="2" width="4" height="20" rx="1.5" />
     </svg>
   ),
-  funnel: (
+  reports: (
     <svg {...SVG_PROPS}>
-      <path d="M10 20a1 1 0 0 0 .553.895l2 1A1 1 0 0 0 14 21v-7a2 2 0 0 1 .517-1.341L21.74 4.67A1 1 0 0 0 21 3H3a1 1 0 0 0-.742 1.67l7.225 7.989A2 2 0 0 1 10 14z" />
+      <path fill="none" d="M3 3v16a2 2 0 0 0 2 2h16" />
+      <rect stroke="none" x="6.5" y="12.5" width="3.5" height="5.5" rx="1" />
+      <rect stroke="none" x="11.5" y="3.5" width="3.5" height="14.5" rx="1" />
+      <rect stroke="none" x="16.5" y="7.5" width="3.5" height="10.5" rx="1" />
     </svg>
   ),
   companies: (
@@ -105,7 +108,7 @@ const FILLED: Record<string, React.ReactNode> = {
 const OUTLINE: Record<string, React.ReactNode> = {
   home: <House aria-hidden className="size-5" />,
   board: <Kanban aria-hidden className="size-5" />,
-  funnel: <Funnel aria-hidden className="size-5" />,
+  reports: <ChartColumn aria-hidden className="size-5" />,
   companies: <Building2 aria-hidden className="size-5" />,
   feed: <Rss aria-hidden className="size-5" />,
   library: <Library aria-hidden className="size-5" />,

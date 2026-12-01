@@ -51,7 +51,7 @@ export function stageQueries(db: Db, userId: string) {
     // "interviews in the next 72 hours" and "a scheduled stage whose time has
     // passed". Closed jobs are left out here, not in the caller, so a closed
     // job's leftover scheduled stage can never surface on Home.
-    // Kinds, positions and dates only, for the Funnel page.
+    // Kinds, positions and dates only, for the Reports pages.
     async listForFunnel(): Promise<FunnelStageRow[]> {
       return db
         .select({

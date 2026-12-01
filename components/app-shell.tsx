@@ -22,7 +22,7 @@ import { cn } from "@/lib/utils";
 export const NAV_ITEMS = [
   { id: "home", label: "Home", href: "/" },
   { id: "board", label: "Board", href: "/board" },
-  { id: "funnel", label: "Funnel", href: "/funnel" },
+  { id: "reports", label: "Reports", href: "/reports" },
   { id: "companies", label: "Companies", href: "/companies" },
   { id: "feed", label: "Feed", href: "/feed" },
   { id: "library", label: "Library", href: "/library" },
