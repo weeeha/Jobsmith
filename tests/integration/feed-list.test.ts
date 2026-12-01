@@ -20,6 +20,31 @@ async function setup(preferences: unknown = {}) {
 }
 const titles = async (s: Scoped, query: FeedQuery) => (await loadFeed(s, query, NOW)).groups.flatMap((g) => g.items.map((i) => i.roleTitle));
 
+describe("loadFeed company logos", () => {
+  it("rows and company groups carry the company's logo address; a company without a logo and a source group carry none", async () => {
+    const { s, source, close } = await setup();
+    try {
+      const companyId = source.companyId!;
+      await seedFeedItem(s, source.id, { companyId, roleTitle: "Designer" });
+      const bare = await loadFeed(s, q(), NOW);
+      expect(bare.groups[0].logoUrl).toBeNull();
+      expect(bare.groups[0].items[0].companyLogoUrl).toBeNull();
+
+      const asset = await s.asset.insert({ kind: "logo", storageKey: `u/test/logo/${"a".repeat(32)}.png`, contentType: "image/png", bytes: 10, sha256: "0".repeat(64) });
+      await s.company.update(companyId, { logoAssetId: asset.id });
+      const withLogo = await loadFeed(s, q(), NOW);
+      expect(withLogo.groups[0].logoUrl).toBe(`/api/assets/${asset.id}`);
+      expect(withLogo.groups[0].items[0].companyLogoUrl).toBe(`/api/assets/${asset.id}`);
+
+      const bySource = await loadFeed(s, q({ group: "source" }), NOW);
+      expect(bySource.groups[0].logoUrl).toBeNull();
+      expect(bySource.groups[0].items[0].companyLogoUrl).toBe(`/api/assets/${asset.id}`);
+    } finally {
+      await close();
+    }
+  });
+});
+
 describe("loadFeed views", () => {
   it("review lists new and seen primary items, not duplicates; saved, dismissed and expired have their own views", async () => {
     const { s, source, close } = await setup();

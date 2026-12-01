@@ -12,6 +12,7 @@ import { FEED_COPY } from "@/lib/feed/messages";
 import { cardChips, payText, rowFacts } from "@/lib/feed/row-model";
 import type { FeedView } from "@/lib/feed/query";
 import { cn } from "@/lib/utils";
+import { CompanyLogo } from "@/components/companies/company-logo";
 
 // The card's actions fade in on hover and on keyboard focus inside the card and keep their space,
 // so the card never moves. Opacity only: a pointer reaches them by hovering the card, which shows
@@ -108,9 +109,7 @@ export function ItemRow({
           {/* unslop-waive CPY-8 · the meta line joins short facts of one role · owner decision of
               2026-12-01: middle dots in meta lines stay */}
           <p className="flex min-w-0 items-center gap-1.5 text-xs leading-5 text-muted-foreground">
-            {/* LOGO SLOT: the company's 20px logo goes here (CompanyLogo, size "xs", from
-                components/companies/company-logo.tsx on feat/companies-redesign) once that
-                branch lands. There is one logo component; do not add a second here. */}
+            <CompanyLogo name={item.companyName} src={item.companyLogoUrl} size="xs" />
             <span className="min-w-0 break-words">
               <span className="font-medium text-foreground">{item.companyName}</span>
               {facts.map((fact) => ` · ${fact}`).join("")}

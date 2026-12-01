@@ -1,5 +1,6 @@
 import type { FeedItemRow } from "@/lib/db/scoped/feed-item";
 import type { Scoped } from "@/lib/db/scoped";
+import { logoUrl } from "@/lib/companies/logo-url";
 import { hardFilters, type HardFilterResult } from "@/lib/fit/hard-filters";
 import { loadFitProfile } from "@/lib/fit/profile";
 import { findActiveDuplicate, findClosedDuplicate } from "@/lib/pipeline/duplicates";
@@ -25,6 +26,8 @@ export type ItemDetail = {
     | "fitStatus"
     | "filterPass"
   >;
+  /** The logo of the role's company; null when it has none or the role has no company row. */
+  companyLogoUrl: string | null;
   bodyMd: string | null;
   hardFilters: HardFilterResult;
   fit: FeedFitModel;
@@ -50,6 +53,7 @@ export async function loadItemDetail(s: Scoped, itemId: string, ctx: { now: Date
   const profile = await loadFitProfile(s);
   const source = await s.feedSource.getById(item.sourceId);
   const company = source?.companyId ? await s.company.getById(source.companyId) : null;
+  const itemCompany = !item.companyId ? null : company?.id === item.companyId ? company : await s.company.getById(item.companyId);
 
   const job = item.opportunityId ? await s.opportunity.getById(item.opportunityId) : null;
   const facts = { roleTitle: item.roleTitle, companyName: item.companyName, location: item.location };
@@ -75,6 +79,7 @@ export async function loadItemDetail(s: Scoped, itemId: string, ctx: { now: Date
       fitStatus: item.fitStatus,
       filterPass: item.filterPass,
     },
+    companyLogoUrl: logoUrl(itemCompany?.logoAssetId),
     bodyMd: item.postingMd,
     hardFilters: hardFilters(item, profile.preferences),
     fit: feedFitView({

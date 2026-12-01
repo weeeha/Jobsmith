@@ -19,6 +19,7 @@ import { LocalTime } from "@/components/local-time";
 import { Button } from "@/components/ui/button";
 import { EmptyState } from "@/components/super-ai/empty-state";
 import { GroupMenu } from "@/components/feed/group-menu";
+import { CompanyLogo } from "@/components/companies/company-logo";
 import { ItemRow } from "@/components/feed/item-row";
 import type { FeedGroup, FeedPage, FeedRow } from "@/lib/feed/list";
 import { FEED_COPY, groupAnnouncement } from "@/lib/feed/messages";
@@ -179,13 +180,11 @@ export function FeedList({ page, query }: { page: FeedPage; query: FeedQuery }) 
       {visible.map((group) => (
         <section key={group.key} aria-label={groupAnnouncement(group.label, group.items.length)} className="flex flex-col gap-2">
           <header className="flex min-h-8 items-center gap-2.5">
-            {/* LOGO SLOT: the company's 24px logo goes here for a company group (CompanyLogo, size
-                "sm", from components/companies/company-logo.tsx on feat/companies-redesign) once
-                that branch lands. There is one logo component; do not add a second here. */}
+            {group.kind === "company" ? <CompanyLogo name={group.label} src={group.logoUrl} size="sm" /> : null}
             <h2 className="min-w-0 text-base font-semibold break-words">
               {group.kind === "company" && group.companyId ? (
                 <Link
-                  href={`/companies/${group.companyId}`}
+                  href={`/companies?company=${group.companyId}`}
                   className="inline-flex min-h-6 items-center rounded-sm underline-offset-4 outline-none hover:underline focus-visible:underline focus-visible:ring-2 focus-visible:ring-ring"
                 >
                   {group.label}

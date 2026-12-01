@@ -32,6 +32,7 @@ const row = (id: string, over: Partial<FeedRow> = {}): FeedRow => ({
   companyId: "c1",
   sourceKind: "company",
   companyName: "Northwind",
+  companyLogoUrl: null,
   roleTitle: `Role ${id}`,
   location: null,
   workMode: null,
@@ -60,6 +61,7 @@ const group = (items: FeedRow[], over: Partial<FeedGroup> = {}): FeedGroup => ({
   kind: "company",
   label: "Northwind",
   companyId: "c1",
+  logoUrl: null,
   sourceId: null,
   snoozedUntil: null,
   items,
@@ -87,10 +89,25 @@ function show(p: FeedPage, query = DEFAULT_FEED_QUERY) {
 }
 
 describe("FeedList", () => {
+  it("a company group's header carries the company's 24px logo tile: the monogram, or the image when there is one", () => {
+    const { unmount } = show(page([group([row("a")])]));
+    const tile = screen.getByRole("region", { name: "Northwind, 1 role." }).querySelector('header [data-slot="company-logo"]') as HTMLElement;
+    expect(tile.getAttribute("data-size")).toBe("sm");
+    expect(tile.textContent).toBe("N");
+    unmount();
+    show(page([group([row("a")], { logoUrl: "/api/assets/a1" })]));
+    expect(document.querySelector('header [data-slot="company-logo"] img')).not.toBeNull();
+  });
+
+  it("a source group's header has no logo tile", () => {
+    show(page([group([row("a")], { key: "s:s1", kind: "source", label: "Remote board", companyId: null, sourceId: "s1" })]));
+    expect(document.querySelector('header [data-slot="company-logo"]')).toBeNull();
+  });
+
   it("renders groups with headers and counts", () => {
     show(page([group([row("a"), row("b")])]));
     const section = screen.getByRole("region", { name: "Northwind, 2 roles." });
-    expect(within(section).getByRole("heading", { name: "Northwind" }).querySelector("a")?.getAttribute("href")).toBe("/companies/c1");
+    expect(within(section).getByRole("heading", { name: "Northwind" }).querySelector("a")?.getAttribute("href")).toBe("/companies?company=c1");
     expect(within(section).getByText("2")).toBeTruthy();
     expect(within(section).getAllByRole("listitem").length).toBeGreaterThanOrEqual(2);
   });

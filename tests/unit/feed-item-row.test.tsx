@@ -13,6 +13,7 @@ const item: FeedRow = {
   companyId: "c1",
   sourceKind: "company",
   companyName: "Northwind Traders",
+  companyLogoUrl: null,
   roleTitle: "Product Designer",
   location: "Berlin",
   workMode: "hybrid",
@@ -59,12 +60,23 @@ function show(
 }
 
 describe("ItemRow", () => {
+  it("shows the company's 20px logo tile in the meta line: one letter, or the image when there is one", () => {
+    show();
+    const tile = document.querySelector('[data-slot="company-logo"]') as HTMLElement;
+    expect(tile.getAttribute("data-size")).toBe("xs");
+    expect(tile.textContent).toBe("N");
+    cleanup();
+    show({ companyLogoUrl: "/api/assets/a1" });
+    expect(document.querySelector('[data-slot="company-logo"] img')).not.toBeNull();
+  });
+
   it("is a card named by its role, with the company, facts, pay and chips", () => {
     show();
     expect(screen.getByRole("article", { name: "Product Designer" })).toBeTruthy();
     expect(screen.getByRole("link", { name: "Product Designer" }).getAttribute("href")).toBe("/feed?item=i1");
     // unslop-waive CPY-8 · this asserts the card's meta line, whose middle dots are the owner's call of 2026-12-01 · a test of the shipped text, not new copy
-    expect(screen.getByText(/Northwind Traders/).closest("p")?.textContent).toBe("Northwind Traders · Berlin · Hybrid · 85,000 to 100,000 EUR");
+    // The text sits in the span beside the logo tile; the tile's letter is hidden from assistive tech.
+    expect(screen.getByText(/Northwind Traders/).parentElement?.textContent).toBe("Northwind Traders · Berlin · Hybrid · 85,000 to 100,000 EUR");
     expect(screen.getByText("New")).toBeTruthy();
     expect(within(screen.getByRole("list", { name: "Notes" })).getByText("82 Good fit")).toBeTruthy();
   });

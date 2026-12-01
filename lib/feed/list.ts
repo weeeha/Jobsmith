@@ -1,3 +1,4 @@
+import { logoUrl } from "@/lib/companies/logo-url";
 import type { Scoped } from "@/lib/db/scoped";
 import type { FeedListRow } from "@/lib/db/scoped/feed-item";
 import { fitBand, FIT_BAND_WORDS, type FitBand } from "@/lib/fit/bands";
@@ -15,6 +16,8 @@ export type FeedRow = {
   companyId: string | null;
   sourceKind: string;
   companyName: string;
+  /** The company's uploaded logo; null when it has none or the role has no company row. */
+  companyLogoUrl: string | null;
   roleTitle: string;
   location: string | null;
   workMode: WorkMode | null;
@@ -44,6 +47,8 @@ export type FeedGroup = {
   kind: "company" | "source";
   label: string;
   companyId: string | null;
+  /** A company group's logo; null for a source group or a company without one. */
+  logoUrl: string | null;
   sourceId: string | null;
   snoozedUntil: Date | null;
   items: FeedRow[];
@@ -97,7 +102,9 @@ export async function loadFeed(s: Scoped, query: FeedQuery, now: Date): Promise<
   const { preferences } = await loadFitProfile(s);
   const threshold = preferences.scoreThreshold;
   const sources = await s.feedSource.list();
-  const companies = new Map((await s.company.list()).map((c) => [c.id, c.name]));
+  const companyRows = await s.company.list();
+  const companies = new Map(companyRows.map((c) => [c.id, c.name]));
+  const logos = new Map(companyRows.map((c) => [c.id, logoUrl(c.logoAssetId)]));
   const options: FeedSourceOption[] = sources.map((src) => ({
     id: src.id,
     kind: src.kind,
@@ -137,6 +144,7 @@ export async function loadFeed(s: Scoped, query: FeedQuery, now: Date): Promise<
         companyId: item.companyId,
         sourceKind: item.sourceKind,
         companyName: item.companyName,
+        companyLogoUrl: item.companyId ? (logos.get(item.companyId) ?? null) : null,
         roleTitle: item.roleTitle,
         location: item.location,
         workMode: item.workMode,
@@ -175,6 +183,7 @@ export async function loadFeed(s: Scoped, query: FeedQuery, now: Date): Promise<
         kind: query.group,
         label: byCompany ? row.companyName : (option?.label ?? "Source"),
         companyId: byCompany ? row.companyId : (option?.companyId ?? null),
+        logoUrl: byCompany ? row.companyLogoUrl : null,
         sourceId: byCompany ? null : row.sourceId,
         snoozedUntil: source.snoozedUntil && source.snoozedUntil.getTime() > now.getTime() ? source.snoozedUntil : null,
         items: [],

@@ -21,6 +21,7 @@ import { payText, workModeWord } from "@/lib/feed/row-model";
 import { FILTER_OUTCOME_WORDS, FILTER_ROW_LABELS, filterDetail } from "@/lib/fit/messages";
 import { useIsMobile } from "@/hooks/use-mobile";
 import { cn } from "@/lib/utils";
+import { CompanyLogo } from "@/components/companies/company-logo";
 
 // A posting longer than this starts folded, with Show more.
 const FOLD_CHARS = 900;
@@ -155,12 +156,10 @@ export function ItemPanel({ detail, closeHref, position }: { detail: ItemDetail;
                 {item.roleTitle}
               </h2>
               <p className="flex flex-wrap items-center gap-x-1.5 gap-y-1 text-muted-foreground">
-                {/* LOGO SLOT: the company's 20px logo goes here (CompanyLogo, size "xs", from
-                    components/companies/company-logo.tsx on feat/companies-redesign) once that
-                    branch lands. There is one logo component; do not add a second here. */}
+                <CompanyLogo name={item.companyName} src={detail.companyLogoUrl} size="xs" />
                 {item.companyId ? (
                   <Link
-                    href={`/companies/${item.companyId}`}
+                    href={`/companies?company=${item.companyId}`}
                     className="inline-flex min-h-6 items-center rounded-sm font-medium text-foreground underline-offset-4 outline-none hover:underline focus-visible:underline focus-visible:ring-2 focus-visible:ring-ring"
                   >
                     {item.companyName}
