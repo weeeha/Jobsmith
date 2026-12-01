@@ -6,6 +6,7 @@ All notable changes to this project are recorded here. The format follows [Keep 
 
 ### Added
 
+- Companies show a logo and a short description, both set in Edit company (PNG, JPG or WebP up to 1 MB, stored with your other files). A company's name opens its profile: overview, open roles and your jobs there, people, and research.
 - A floating side panel and a person avatar with an initials fallback, the shared pieces for the Feed's job panel and the company profile.
 - A "Source code" link on the sign-in page and in Settings, with the running version beside it in Settings. It points at the release tag or commit that runs, or at `SOURCE_URL` when an operator sets one.
 - Contributor guide, issue and pull request templates, a code of conduct, a security policy, a CLA and a changelog check.
