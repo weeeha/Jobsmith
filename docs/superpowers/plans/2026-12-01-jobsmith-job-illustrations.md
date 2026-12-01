@@ -350,7 +350,7 @@ Unit: `done` renders an `img` whose `src` ends with `?style=card&v=<n>`; `pendin
 - Test: `tests/integration/illustrate-character.test.ts`, `tests/e2e/character.spec.ts`
 
 **Interfaces:**
-- `startCharacter(s, photoPng: Uint8Array, deps): Promise<Result<null, "too_large" | "not_image" | "capped" | "off">>`: accepts PNG or JPEG up to 8 MB, stores it with `photo.put`, claims all four families. Each family is drawn by `drawCharacterSafely(s, family, deps)` through `after()`: `buildSheetPrompt(family)` with the photo as the only ref.
+- `startCharacter(s, photoPng: Uint8Array, deps): Promise<Result<null, "too_large" | "not_image" | "capped" | "off">>`: accepts PNG or JPEG up to 4 MB, stores it with `photo.put`, claims all four families. Each family is drawn by `drawCharacterSafely(s, family, deps)` through `after()`: `buildSheetPrompt(family)` with the photo as the only ref.
 - `redoCharacter(s, family, deps)`: allowed only while the photo exists.
 - `acceptCharacters(s)`: requires all four families `done`; sets `accepted`; deletes the photo.
 - `expireCharacterPhoto(s, now)`: deletes a photo older than 7 days; called when the character page or a job page loads.

@@ -493,7 +493,9 @@ describe("redrawIllustrationAction", () => {
 
       expect(await redrawIllustrationAction(id, "comic")).toEqual({ ok: true, data: { status: "pending" } });
       const pending = (await illustrationRows(db, id))[0]!;
-      expect(pending).toMatchObject({ status: "pending", image: null });
+      expect(pending.status).toBe("pending");
+      // The old image stays until the new one replaces it.
+      expect(Array.from(pending.image!)).toEqual(Array.from(before.image!));
       expect(pending.scene).toEqual(before.scene);
       expect(harness.afterCallbacks).toHaveLength(1);
 

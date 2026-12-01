@@ -72,6 +72,23 @@ describe("job illustration route", () => {
   });
 });
 
+describe("job illustration route keeps the last image", () => {
+  it("serves the stored image while a redraw is pending or after it failed", async () => {
+    const { db, close, s, owner, ids, slug } = await setup();
+    try {
+      await seedDone(s, ids.opportunityId);
+      await s.illustration.reclaim(ids.opportunityId, "card", "keep", new Date("2026-12-01T11:00:00Z"));
+      const deps = { s: scoped(db, owner.id) };
+      const pending = await handleJobIllustration(deps, slug, jobUrl(slug));
+      expect(pending.status).toBe(200);
+      expect(Buffer.from(await pending.arrayBuffer())).toEqual(Buffer.from(BYTES));
+      const row = (await s.illustration.get(ids.opportunityId, "card"))!;
+      await s.illustration.settle(row.id, row.startedAt, { status: "failed", error: "refused" });
+      expect((await handleJobIllustration(deps, slug, jobUrl(slug))).status).toBe(200);
+    } finally { await close(); }
+  });
+});
+
 describe("character image route", () => {
   it("signed out is 401, bad family is 404, missing is 404", async () => {
     const { db, close, owner } = await setup();

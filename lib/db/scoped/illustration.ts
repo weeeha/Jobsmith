@@ -81,10 +81,10 @@ export function illustrationQueries(db: Db, userId: string) {
         status: "pending",
         startedAt: now,
         error: null,
-        image: null,
-        modelId: null,
         updatedAt: now,
       };
+      // The previous image stays until a new one replaces it, so a failed
+      // redraw keeps the picture.
       if (scene !== "keep") set.scene = scene;
       const rows = await db
         .update(ji)
@@ -109,15 +109,21 @@ export function illustrationQueries(db: Db, userId: string) {
     },
 
     async settle(id: string, startedAt: Date, values: SettleValues): Promise<boolean> {
+      // A failed run writes only its status and error: the last good image,
+      // if any, stays.
+      const set: Partial<typeof ji.$inferInsert> =
+        values.status === "failed"
+          ? { status: "failed", error: values.error ?? null, updatedAt: new Date() }
+          : {
+              status: values.status,
+              image: values.image ?? null,
+              modelId: values.modelId ?? null,
+              error: values.error ?? null,
+              updatedAt: new Date(),
+            };
       const rows = await db
         .update(ji)
-        .set({
-          status: values.status,
-          image: values.image ?? null,
-          modelId: values.modelId ?? null,
-          error: values.error ?? null,
-          updatedAt: new Date(),
-        })
+        .set(set)
         .where(
           and(eq(ji.id, id), eq(ji.userId, userId), eq(ji.status, "pending"), eq(ji.startedAt, startedAt)),
         )

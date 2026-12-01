@@ -255,4 +255,39 @@ describe("illustration scoped queries", () => {
       await close();
     }
   });
+  it("a Redraw keeps the old image and a failed run never touches it", async () => {
+    const { close, s, ids } = await setup();
+    try {
+      const t1 = new Date("2026-12-01T10:00:00Z");
+      const t2 = new Date("2026-12-01T11:00:00Z");
+      await s.illustration.claimPending(ids.opportunityId, "card", null, t1);
+      const row = (await s.illustration.get(ids.opportunityId, "card"))!;
+      await s.illustration.settle(row.id, t1, { status: "done", image: new Uint8Array([4, 5, 6]), modelId: "m1" });
+      await s.illustration.reclaim(ids.opportunityId, "card", "keep", t2);
+      const pending = (await s.illustration.get(ids.opportunityId, "card"))!;
+      expect(pending.status).toBe("pending");
+      expect(Array.from(pending.image!)).toEqual([4, 5, 6]);
+      expect(await s.illustration.settle(row.id, t2, { status: "failed", error: "refused" })).toBe(true);
+      const failed = (await s.illustration.get(ids.opportunityId, "card"))!;
+      expect(failed.status).toBe("failed");
+      expect(failed.error).toBe("refused");
+      expect(Array.from(failed.image!)).toEqual([4, 5, 6]);
+    } finally {
+      await close();
+    }
+  });
+
+  it("setIllustrationStyle writes the style without moving updatedAt", async () => {
+    const { close, s, ids } = await setup();
+    try {
+      const before = (await s.opportunity.getById(ids.opportunityId))!;
+      await new Promise((r) => setTimeout(r, 15));
+      await s.opportunity.setIllustrationStyle(ids.opportunityId, "comic");
+      const after = (await s.opportunity.getById(ids.opportunityId))!;
+      expect(after.illustrationStyle).toBe("comic");
+      expect(after.updatedAt.getTime()).toBe(before.updatedAt.getTime());
+    } finally {
+      await close();
+    }
+  });
 });

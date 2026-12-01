@@ -46,7 +46,9 @@ export async function handleJobIllustration(deps: ImageRouteDeps, slug: string, 
   const opportunity = await s.opportunity.getBySlug(slug);
   if (!opportunity) return notFound();
   const row = await s.illustration.get(opportunity.id, style);
-  if (!row || row.status !== "done" || !row.image) return notFound();
+  // The last good image is served whatever the row's status now is, so a
+  // pending or failed redraw still shows it.
+  if (!row || !row.image) return notFound();
   return webp(row.image, CACHE_IMMUTABLE);
 }
 

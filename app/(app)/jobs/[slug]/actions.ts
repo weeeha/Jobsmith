@@ -435,7 +435,7 @@ export async function setIllustrationStyleAction(
   // The style is saved first, so the choice sticks even when nothing can be
   // drawn right now (off, capped). The unique key makes a second call for the
   // same style find the first call's row.
-  await s.opportunity.update(opportunityId, { illustrationStyle: styleParsed.data });
+  await s.opportunity.setIllustrationStyle(opportunityId, styleParsed.data);
   const deps = illustrateDeps();
   const queued = await queueIllustration(s, opportunityId, styleParsed.data, deps);
   if (queued === "not_found") return fail("not_found", messageFor("not_found"));
