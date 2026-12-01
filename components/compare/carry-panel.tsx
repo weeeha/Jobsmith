@@ -94,7 +94,7 @@ export function CarryPanel(props: {
       id="carry"
       ref={rootRef}
       aria-label="Carry your edits forward"
-      className="flex min-w-0 flex-col gap-4 rounded-lg border border-border p-4"
+      className="well flex min-w-0 flex-col gap-4 p-4"
     >
       <div className="flex flex-col gap-1">
         <h2 className="text-base font-semibold">Carry your edits forward</h2>

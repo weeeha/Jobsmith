@@ -20,7 +20,7 @@ export function MarkHistory({ history }: { history: History }): React.ReactEleme
       {empty ? (
         <p className="text-sm text-muted-foreground">{LIBRARY_COPY.noMarks}</p>
       ) : (
-        <ul className="flex flex-col divide-y divide-border rounded-lg border border-border">
+        <ul className="flex flex-col divide-y divide-border border-y border-border">
           {history.jobs.map((job) => (
             <li key={job.opportunityId} className="flex flex-wrap items-center gap-x-3 gap-y-1 px-3 py-2">
               <Link

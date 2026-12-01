@@ -129,7 +129,7 @@ export function ListenPlayer(props: {
       {/* The app shell already provides the page's one main landmark. */}
       <div className="flex flex-1 flex-col gap-4 px-4 py-4 sm:px-6">
         {backgroundStopped && !noticeDismissed ? (
-          <p role="status" className="rounded-lg border border-border bg-muted p-3 text-sm text-foreground">
+          <p role="status" className="rounded-lg bg-muted p-3 text-sm text-foreground">
             {copy.backgroundStopped}
           </p>
         ) : null}

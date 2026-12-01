@@ -56,7 +56,7 @@ export function ConflictCard(props: {
     <fieldset
       data-conflict-id={chunk.id}
       aria-labelledby={legendId}
-      className="flex min-w-0 flex-col gap-3 rounded-lg border border-border p-3"
+      className="well flex min-w-0 flex-col gap-3 p-3"
     >
       <legend id={legendId} className="px-1 text-sm font-medium text-foreground">
         {`Change ${props.position} of ${props.total}`}

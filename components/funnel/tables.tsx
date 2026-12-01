@@ -45,7 +45,7 @@ function DataTable<T extends ViewItem>({
       <div className="hidden md:block">
         <TableView items={items} columns={columns} />
       </div>
-      <ul className="flex flex-col divide-y divide-border rounded-lg border border-border md:hidden">
+      <ul className="flex flex-col divide-y divide-border border-y border-border md:hidden">
         {items.map((item) => (
           <li key={item.id} className="min-w-0 break-words px-3 py-2 text-sm">
             {phoneRow(item)}

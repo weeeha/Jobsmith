@@ -70,7 +70,7 @@ export function QuickFireRound(props: {
   }
   if (phase.kind === "failed") {
     return (
-      <div role="alert" className="flex flex-col items-start gap-3 rounded-lg border border-border bg-muted p-4 text-sm">
+      <div role="alert" className="flex flex-col items-start gap-3 rounded-lg bg-muted p-4 text-sm">
         <p className="break-words text-foreground">{phase.message}</p>
         <Button
           type="button"

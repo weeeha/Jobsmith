@@ -17,7 +17,7 @@ export function LibraryList(props: {
     );
   }
   return (
-    <ul className="flex flex-col divide-y divide-border rounded-lg border border-border">
+    <ul className="flex flex-col divide-y divide-border border-y border-border">
       {props.rows.map((row) => {
         const used = row.questionKey === null ? null : (props.used.get(row.questionKey) ?? 0);
         return (

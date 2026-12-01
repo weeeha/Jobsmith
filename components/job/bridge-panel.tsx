@@ -13,7 +13,7 @@ export function BridgePanel(props: {
   const pushCommand = `jobsmith push ${props.slug}`;
 
   return (
-    <div className="flex flex-col gap-3 rounded-lg border border-border p-4">
+    <div className="well flex flex-col gap-3 p-4">
       <div className="flex flex-col gap-1">
         <h3 className="text-sm font-medium text-foreground">Bring documents in</h3>
         <p className="text-sm text-muted-foreground">

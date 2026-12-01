@@ -59,7 +59,7 @@ export function QuestionList(props: { opportunityId: string; basePath: string; q
               </Link>
             </div>
           ) : null}
-          <ul className="flex flex-col divide-y divide-border rounded-lg border border-border">
+          <ul className="flex flex-col divide-y divide-border border-y border-border">
             {section.items.map((q) => {
               const level = local[q.questionKey] ?? q.level;
               return (

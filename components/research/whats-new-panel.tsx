@@ -28,7 +28,7 @@ export function WhatsNewPanel(props: {
   return (
     // `key` on open: a native details keeps the user's toggle, so a changed
     // default (the 7 days passing) must remount it to apply.
-    <details key={String(props.open)} open={props.open} className="rounded-lg border border-border p-3">
+    <details key={String(props.open)} open={props.open} className="well p-3">
       <summary className="cursor-pointer text-sm font-medium text-foreground">
         {RESEARCH_COPY.panelSummary(props.version)}
       </summary>

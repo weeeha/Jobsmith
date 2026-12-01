@@ -22,7 +22,7 @@ export function PaywallPiece({
       data-slot="paywall"
       role="group"
       aria-label={title}
-      className={cn("flex flex-wrap items-center gap-3 rounded-lg border border-border bg-muted p-3 text-sm", className)}
+      className={cn("flex flex-wrap items-center gap-3 rounded-lg bg-muted p-3 text-sm", className)}
     >
       <div className="flex min-w-0 flex-1 flex-col gap-0.5">
         <p className="font-medium text-foreground">{title}</p>
