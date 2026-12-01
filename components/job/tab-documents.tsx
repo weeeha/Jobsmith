@@ -92,8 +92,12 @@ export async function TabDocuments(props: {
 
   return (
     <section aria-label="Documents" className="flex flex-col gap-4 py-4">
-      {writer}
+      {/* Same order as the empty branch above (paste, then the writer): the
+          first paste turns this tab from empty to listed, and a paste dialog
+          that moved position would remount and lose its result before it
+          could announce "Saved ...". Research and Prep keep the same order. */}
       <div>{pasteTrigger}</div>
+      {writer}
       <div className="flex flex-col gap-6 md:flex-row md:items-start">
         <div className="md:w-64 md:shrink-0">
           <DocumentList
