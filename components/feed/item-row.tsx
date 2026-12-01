@@ -87,7 +87,7 @@ export function ItemRow({
       <article
         aria-labelledby={titleId}
         data-selected={selected || undefined}
-        className="group/card flex gap-4 rounded-well bg-card px-4 py-3.5 shadow-lift transition duration-base ease-standard hover:shadow-lift-hover data-selected:ring-2 data-selected:ring-primary dark:shadow-none dark:hover:bg-surface-secondary"
+        className="group/card flex gap-4 rounded-well bg-card px-4 py-3.5 shadow-lift transition duration-base ease-standard hover:shadow-lift-hover motion-safe:hover:-translate-y-px data-selected:ring-2 data-selected:ring-primary dark:shadow-none dark:hover:bg-surface-secondary"
       >
         <span
           aria-hidden="true"

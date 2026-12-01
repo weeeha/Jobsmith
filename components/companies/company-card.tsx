@@ -32,7 +32,12 @@ export function CompanyCard({ company }: { company: CompanyOverview }) {
   const headingId = `company-${company.id}`;
 
   return (
-    <Card role="article" aria-labelledby={headingId} className="h-full gap-0 py-0">
+    // Lifts like the Feed and Board cards: the shadow deepens and the card rises 1px (dark: the surface steps up).
+    <Card
+      role="article"
+      aria-labelledby={headingId}
+      className="h-full gap-0 py-0 transition duration-base ease-standard hover:shadow-lift-hover motion-safe:hover:-translate-y-px dark:hover:bg-surface-secondary"
+    >
       <div className="flex items-start gap-3 px-4 pt-4">
         <CompanyLogo name={company.name} src={company.logoUrl} />
         <div className="flex min-w-0 flex-1 flex-col gap-0.5">
