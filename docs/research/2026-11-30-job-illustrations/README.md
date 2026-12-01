@@ -49,23 +49,23 @@ First try, photo passed straight in as the reference. Rejected: the face stays p
 
 | Robotics | Film | Bank |
 |---|---|---|
-| ![](img/robotics-card-nick.jpg) | ![](img/film-card-nick.jpg) | ![](img/bank-card-nick.jpg) |
+| <img src="img/robotics-card-nick.jpg" alt="robotics card nick" width="300"> | <img src="img/film-card-nick.jpg" alt="film card nick" width="300"> | <img src="img/bank-card-nick.jpg" alt="bank card nick" width="300"> |
 
 Second try: a character sheet drawn per style, then only the sheet as the reference. The card sheet was tried with light and strong stylisation; strong won.
 
 | Card (light) | Card (strong, also used for collage) | Comic | Surrealist | GPT generic |
 |---|---|---|---|---|
-| ![](img/nick-sheet-light.jpg) | ![](img/nick-sheet-strong.jpg) | ![](img/nick-sheet-comic.jpg) | ![](img/nick-sheet-surreal.jpg) | ![](img/nick-sheet-gpt.jpg) |
+| <img src="img/nick-sheet-light.jpg" alt="nick sheet light" width="300"> | <img src="img/nick-sheet-strong.jpg" alt="nick sheet strong" width="300"> | <img src="img/nick-sheet-comic.jpg" alt="nick sheet comic" width="300"> | <img src="img/nick-sheet-surreal.jpg" alt="nick sheet surreal" width="300"> | <img src="img/nick-sheet-gpt.jpg" alt="nick sheet gpt" width="300"> |
 
 ## All five styles with the owner
 
 | Style | Robotics | Film | Bank |
 |---|---|---|---|
-| Storybook card (default) | ![](img/robotics-card-nick2.jpg) | ![](img/film-card-nick2.jpg) | ![](img/bank-card-nick2.jpg) |
-| Comic panel | ![](img/robotics-comic-nick2.jpg) | ![](img/film-comic-nick2.jpg) | ![](img/bank-comic-nick2.jpg) |
-| Editorial collage | ![](img/robotics-expressive-nick2.jpg) | ![](img/film-expressive-nick2.jpg) | ![](img/bank-expressive-nick2.jpg) |
-| Surrealist | ![](img/robotics-surreal-nick2.jpg) | ![](img/film-surreal-nick2.jpg) | ![](img/bank-surreal-nick2.jpg) |
-| GPT generic | ![](img/robotics-gpt-nick2.jpg) | ![](img/film-gpt-nick2.jpg) | ![](img/bank-gpt-nick2.jpg) |
+| Storybook card (default) | <img src="img/robotics-card-nick2.jpg" alt="robotics card nick2" width="300"> | <img src="img/film-card-nick2.jpg" alt="film card nick2" width="300"> | <img src="img/bank-card-nick2.jpg" alt="bank card nick2" width="300"> |
+| Comic panel | <img src="img/robotics-comic-nick2.jpg" alt="robotics comic nick2" width="300"> | <img src="img/film-comic-nick2.jpg" alt="film comic nick2" width="300"> | <img src="img/bank-comic-nick2.jpg" alt="bank comic nick2" width="300"> |
+| Editorial collage | <img src="img/robotics-expressive-nick2.jpg" alt="robotics expressive nick2" width="300"> | <img src="img/film-expressive-nick2.jpg" alt="film expressive nick2" width="300"> | <img src="img/bank-expressive-nick2.jpg" alt="bank expressive nick2" width="300"> |
+| Surrealist | <img src="img/robotics-surreal-nick2.jpg" alt="robotics surreal nick2" width="300"> | <img src="img/film-surreal-nick2.jpg" alt="film surreal nick2" width="300"> | <img src="img/bank-surreal-nick2.jpg" alt="bank surreal nick2" width="300"> |
+| GPT generic | <img src="img/robotics-gpt-nick2.jpg" alt="robotics gpt nick2" width="300"> | <img src="img/film-gpt-nick2.jpg" alt="film gpt nick2" width="300"> | <img src="img/bank-gpt-nick2.jpg" alt="bank gpt nick2" width="300"> |
 
 Notes per style:
 - Card: one poetic idea, grainy gouache, warm palette. The bank scene was redrawn so the boat is bigger than the figure.
@@ -78,11 +78,11 @@ Notes per style:
 
 | Style | Robotics | Film | Bank |
 |---|---|---|---|
-| Card | ![](img/robotics-card.jpg) | ![](img/film-card.jpg) | ![](img/bank-card.jpg) |
-| Comic | ![](img/robotics-comic.jpg) | ![](img/film-comic.jpg) | ![](img/bank-comic.jpg) |
-| Collage | ![](img/robotics-expressive.jpg) | ![](img/film-expressive.jpg) | ![](img/bank-expressive.jpg) |
-| Surrealist | ![](img/robotics-surreal.jpg) | ![](img/film-surreal.jpg) | ![](img/bank-surreal.jpg) |
-| GPT generic | ![](img/robotics-gpt.jpg) | ![](img/film-gpt.jpg) | ![](img/bank-gpt.jpg) |
+| Card | <img src="img/robotics-card.jpg" alt="robotics card" width="300"> | <img src="img/film-card.jpg" alt="film card" width="300"> | <img src="img/bank-card.jpg" alt="bank card" width="300"> |
+| Comic | <img src="img/robotics-comic.jpg" alt="robotics comic" width="300"> | <img src="img/film-comic.jpg" alt="film comic" width="300"> | <img src="img/bank-comic.jpg" alt="bank comic" width="300"> |
+| Collage | <img src="img/robotics-expressive.jpg" alt="robotics expressive" width="300"> | <img src="img/film-expressive.jpg" alt="film expressive" width="300"> | <img src="img/bank-expressive.jpg" alt="bank expressive" width="300"> |
+| Surrealist | <img src="img/robotics-surreal.jpg" alt="robotics surreal" width="300"> | <img src="img/film-surreal.jpg" alt="film surreal" width="300"> | <img src="img/bank-surreal.jpg" alt="bank surreal" width="300"> |
+| GPT generic | <img src="img/robotics-gpt.jpg" alt="robotics gpt" width="300"> | <img src="img/film-gpt.jpg" alt="film gpt" width="300"> | <img src="img/bank-gpt.jpg" alt="bank gpt" width="300"> |
 
 The demo mode images in `public/demo/illustrations/` come from this generic set, so demo visitors never see the owner.
 

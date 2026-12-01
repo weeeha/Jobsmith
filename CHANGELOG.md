@@ -6,6 +6,7 @@ All notable changes to this project are recorded here. The format follows [Keep 
 
 ### Added
 
+- A drawn header illustration on each job page, made from the company and posting, in five styles, with a per-job switcher and a "make default" action. "Make my character" in Settings draws you into the scenes from one photo. Off unless `ILLUSTRATE_DRIVER` is set; demo mode shows bundled images.
 - A "Source code" link on the sign-in page and in Settings, with the running version beside it in Settings. It points at the release tag or commit that runs, or at `SOURCE_URL` when an operator sets one.
 - Contributor guide, issue and pull request templates, a code of conduct, a security policy, a CLA and a changelog check.
 
