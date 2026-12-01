@@ -6,6 +6,11 @@ const nextConfig: NextConfig = {
   // bundler never has to choose between turndown's builds or resolve an
   // optional native dependency linkedom does not actually need here.
   serverExternalPackages: ["linkedom", "turndown", "@mozilla/readability"],
+  // The demo seed reads its pre-made images from disk at runtime; tracing
+  // cannot see a path built with path.join, so ship them with every route.
+  outputFileTracingIncludes: {
+    "/*": ["./public/demo/illustrations/**/*"],
+  },
   experimental: {
     serverActions: {
       // The default 1 MB would reject a document near the 1 MiB artifact

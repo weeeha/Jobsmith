@@ -125,6 +125,22 @@ export function illustrationQueries(db: Db, userId: string) {
       return rows.length > 0;
     },
 
+    // A finished row written directly, for pre-made demo images. It is not a
+    // run, so it writes no illustration_run row and never counts toward the cap.
+    async insertDone(
+      opportunityId: string,
+      style: IllustrationStyle,
+      scene: StoredScene,
+      image: Uint8Array,
+      modelId: string,
+      now: Date,
+    ): Promise<void> {
+      await db
+        .insert(ji)
+        .values({ userId, opportunityId, style, scene, status: "done", startedAt: now, image, modelId })
+        .onConflictDoNothing({ target: [ji.opportunityId, ji.style] });
+    },
+
     async deleteOtherStyles(opportunityId: string, keepStyle: IllustrationStyle): Promise<void> {
       await db
         .delete(ji)
