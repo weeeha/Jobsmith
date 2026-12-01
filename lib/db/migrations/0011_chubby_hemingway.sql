@@ -1,0 +1,2 @@
+ALTER TABLE "event" DROP CONSTRAINT "event_kind_check";--> statement-breakpoint
+ALTER TABLE "event" ADD CONSTRAINT "event_kind_check" CHECK ("event"."kind" in ('created', 'stage_moved', 'closed', 'reopened', 'note', 'interview_scheduled', 'document_sent', 'artifact_pushed', 'next_action_done', 'prep_drilled', 'artifact_generated', 'research_acknowledged'));

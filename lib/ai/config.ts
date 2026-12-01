@@ -1,3 +1,13 @@
+// Operator variables this module reads (see tests/unit/env-inventory.test.ts).
+// VERCEL is a platform variable and stays out.
+export const ENV_NAMES = [
+  "AI_PROVIDER",
+  "AI_GATEWAY_API_KEY",
+  "ANTHROPIC_API_KEY",
+  "AI_MODEL",
+  "AI_MODEL_WRITE",
+] as const;
+
 export const AI_PROVIDERS = ["gateway", "anthropic", "fake"] as const;
 export type AiProvider = (typeof AI_PROVIDERS)[number];
 
@@ -7,10 +17,18 @@ export const DEFAULT_MODELS: Record<AiProvider, string> = {
   fake: "fake-extractor",
 };
 
+// The model that writes the four generated documents; AI_MODEL stays the small
+// one that reads postings and scores fit.
+export const DEFAULT_WRITE_MODELS: Record<AiProvider, string> = {
+  gateway: "anthropic/claude-sonnet-5",
+  anthropic: "claude-sonnet-5",
+  fake: "fake-writer",
+};
+
 export type AiConfig =
-  | { provider: "gateway"; model: string; apiKey: string | undefined }
-  | { provider: "anthropic"; model: string; apiKey: string }
-  | { provider: "fake"; model: string };
+  | { provider: "gateway"; model: string; modelWrite: string; apiKey: string | undefined }
+  | { provider: "anthropic"; model: string; modelWrite: string; apiKey: string }
+  | { provider: "fake"; model: string; modelWrite: string };
 
 const MODEL_PATTERN = /^[A-Za-z0-9._:/-]{1,100}$/;
 
@@ -38,11 +56,17 @@ export function parseAiConfig(
     else model = source.AI_MODEL;
   }
 
+  let modelWrite = DEFAULT_WRITE_MODELS[provider];
+  if (source.AI_MODEL_WRITE) {
+    if (!MODEL_PATTERN.test(source.AI_MODEL_WRITE)) invalid.push("AI_MODEL_WRITE");
+    else modelWrite = source.AI_MODEL_WRITE;
+  }
+
   if (provider === "gateway") {
     const apiKey = source.AI_GATEWAY_API_KEY;
     if (!apiKey && source.VERCEL !== "1") invalid.push("AI_GATEWAY_API_KEY");
     if (invalid.length > 0) return { ok: false, invalid };
-    return { ok: true, config: { provider: "gateway", model, apiKey } };
+    return { ok: true, config: { provider: "gateway", model, modelWrite, apiKey } };
   }
   if (provider === "anthropic") {
     const apiKey = source.ANTHROPIC_API_KEY;
@@ -55,8 +79,8 @@ export function parseAiConfig(
       return { ok: false, invalid };
     }
     if (invalid.length > 0) return { ok: false, invalid };
-    return { ok: true, config: { provider: "anthropic", model, apiKey } };
+    return { ok: true, config: { provider: "anthropic", model, modelWrite, apiKey } };
   }
   if (invalid.length > 0) return { ok: false, invalid };
-  return { ok: true, config: { provider: "fake", model } };
+  return { ok: true, config: { provider: "fake", model, modelWrite } };
 }

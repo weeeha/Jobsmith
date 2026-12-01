@@ -13,6 +13,22 @@ export default defineConfig({
     trace: "on-first-retry",
   },
   projects: [
+    // Production-build timings under a slowed CPU and network, against an
+    // already running, seeded server (see .github/workflows/perf.yml and
+    // docs/performance.md). Only defined when PERF_RUN is set (pnpm
+    // test:perf), so a plain `pnpm test:e2e` never starts it; the same flag
+    // turns off the database reset and the managed server below.
+    ...(process.env.PERF_RUN
+      ? [
+          {
+            name: "perf",
+            testDir: "./tests/perf",
+            testMatch: /\.perf\.ts$/,
+            retries: 0,
+            use: { ...devices["Desktop Chrome"] },
+          },
+        ]
+      : []),
     {
       // Runs once, on the freshly reset database, and creates the only account.
       // No retries: a second attempt would find the account already there.
@@ -23,19 +39,27 @@ export default defineConfig({
     },
     {
       name: "chromium",
-      testMatch: /(shell|pipeline|job-page|documents|bridge|nav|intake|home|preferences|settings-profile)\.spec\.ts$/,
+      testMatch: /(shell|pipeline|job-page|documents|bridge|mcp|nav|intake|home|preferences|settings-profile|axe-routes|keyboard-board|keyboard-dialogs|health)\.spec\.ts$/,
       dependencies: ["first-run"],
       use: { ...devices["Desktop Chrome"] },
     },
     {
       name: "webkit",
-      testMatch: /(shell|pipeline|job-page|documents|bridge|nav|intake|home|preferences|settings-profile)\.spec\.ts$/,
+      testMatch: /(shell|pipeline|job-page|documents|bridge|mcp|nav|intake|home|preferences|settings-profile|axe-routes|keyboard-board|keyboard-dialogs|health)\.spec\.ts$/,
       dependencies: ["first-run"],
       use: { ...devices["Desktop Safari"] },
     },
+    // Firefox is supported through a smoke run of the shell and pipeline
+    // specs, not the whole suite.
+    {
+      name: "firefox-smoke",
+      testMatch: /(shell|pipeline)\.spec\.ts$/,
+      dependencies: ["first-run"],
+      use: { ...devices["Desktop Firefox"] },
+    },
     {
       name: "phone",
-      testMatch: /(shell|pipeline-phone|documents-phone|nav|intake-phone|home|preferences|settings-profile)\.spec\.ts$/,
+      testMatch: /(shell|pipeline-phone|documents-phone|nav|intake-phone|home|preferences|settings-profile|axe-routes|keyboard-board|keyboard-dialogs|health)\.spec\.ts$/,
       dependencies: ["first-run"],
       use: {
         ...devices["iPhone 13"],
@@ -48,7 +72,8 @@ export default defineConfig({
     {
       name: "fit-chromium",
       testMatch: /fit\.spec\.ts$/,
-      dependencies: ["chromium", "webkit", "phone"],
+      // The apply projects (refresh-in-app) save the same resume the fit specs own.
+      dependencies: ["chromium", "webkit", "phone", "apply-chromium", "apply-webkit", "apply-phone"],
       use: { ...devices["Desktop Chrome"] },
     },
     {
@@ -66,8 +91,150 @@ export default defineConfig({
         viewport: { width: 390, height: 844 },
       },
     },
+    // The prep specs push documents and write marks on the shared account, so
+    // they run after the fit specs, one engine at a time.
+    {
+      name: "prep-chromium",
+      testMatch: /prep-.*\.spec\.ts$/,
+      dependencies: ["fit-phone"],
+      use: { ...devices["Desktop Chrome"] },
+    },
+    {
+      name: "prep-webkit",
+      testMatch: /prep-.*\.spec\.ts$/,
+      dependencies: ["prep-chromium"],
+      use: { ...devices["Desktop Safari"] },
+    },
+    {
+      name: "prep-phone",
+      testMatch: /prep-.*\.spec\.ts$/,
+      dependencies: ["prep-webkit"],
+      use: {
+        ...devices["iPhone 13"],
+        viewport: { width: 390, height: 844 },
+      },
+    },
+    // The funnel specs change the shared account's search start date, so they
+    // run after the prep specs, one engine at a time. Milestone 25 widens
+    // the regex for the debrief specs.
+    {
+      name: "debrief-chromium",
+      testMatch: /funnel\.spec\.ts$/,
+      dependencies: ["prep-phone"],
+      use: { ...devices["Desktop Chrome"] },
+    },
+    {
+      name: "debrief-webkit",
+      testMatch: /funnel\.spec\.ts$/,
+      dependencies: ["debrief-chromium"],
+      use: { ...devices["Desktop Safari"] },
+    },
+    {
+      name: "debrief-phone",
+      testMatch: /funnel\.spec\.ts$/,
+      dependencies: ["debrief-webkit"],
+      use: {
+        ...devices["iPhone 13"],
+        viewport: { width: 390, height: 844 },
+      },
+    },
+    // The carry specs create documents and edit them on their own jobs; they
+    // run after the funnel specs. They are skipped until Milestone 21's
+    // compare page exists (see tests/e2e/carry.spec.ts).
+    {
+      name: "carry-chromium",
+      testMatch: /carry\.spec\.ts$/,
+      dependencies: ["debrief-phone"],
+      use: { ...devices["Desktop Chrome"] },
+    },
+    {
+      name: "carry-webkit",
+      testMatch: /carry\.spec\.ts$/,
+      dependencies: ["carry-chromium"],
+      use: { ...devices["Desktop Safari"] },
+    },
+    {
+      name: "carry-phone",
+      testMatch: /carry\.spec\.ts$/,
+      dependencies: ["carry-webkit"],
+      use: {
+        ...devices["iPhone 13"],
+        viewport: { width: 390, height: 844 },
+      },
+    },
+    // The pack specs switch the shared account's role pack and put it back, so they
+    // run once the carry specs have finished, one engine at a time.
+    {
+      name: "packs-chromium",
+      testMatch: /packs\.spec\.ts$/,
+      dependencies: ["carry-phone"],
+      use: { ...devices["Desktop Chrome"] },
+    },
+    {
+      name: "packs-webkit",
+      testMatch: /packs\.spec\.ts$/,
+      dependencies: ["packs-chromium"],
+      use: { ...devices["Desktop Safari"] },
+    },
+    {
+      name: "packs-phone",
+      testMatch: /packs\.spec\.ts$/,
+      dependencies: ["packs-webkit"],
+      use: {
+        ...devices["iPhone 13"],
+        viewport: { width: 390, height: 844 },
+      },
+    },
+    // Feed specs, one engine at a time after the pack specs. The server answers every Feed request
+    // from tests/fixtures/feed/manifest.json (FEED_FETCH=fixtures), so no spec touches the network.
+    {
+      name: "feed-chromium",
+      testMatch: /feed-.*\.spec\.ts$/,
+      dependencies: ["packs-phone"],
+      use: { ...devices["Desktop Chrome"] },
+    },
+    {
+      name: "feed-webkit",
+      testMatch: /feed-.*\.spec\.ts$/,
+      dependencies: ["feed-chromium"],
+      use: { ...devices["Desktop Safari"] },
+    },
+    {
+      name: "feed-phone",
+      testMatch: /feed-.*\.spec\.ts$/,
+      dependencies: ["feed-webkit"],
+      use: {
+        ...devices["iPhone 13"],
+        viewport: { width: 390, height: 844 },
+      },
+    },
+    // Compare and refresh specs: one project per engine, after the first-run account exists.
+    // Milestone 20 owns these names too; whichever merges second keeps one copy.
+    {
+      name: "apply-chromium",
+      testMatch: /(compare|refresh|refresh-in-app)\.spec\.ts$/,
+      dependencies: ["first-run"],
+      use: { ...devices["Desktop Chrome"] },
+    },
+    {
+      name: "apply-webkit",
+      testMatch: /(compare|refresh|refresh-in-app)\.spec\.ts$/,
+      dependencies: ["first-run"],
+      use: { ...devices["Desktop Safari"] },
+    },
+    {
+      name: "apply-phone",
+      testMatch: /(compare|refresh|refresh-in-app)\.spec\.ts$/,
+      dependencies: ["first-run"],
+      use: {
+        ...devices["iPhone 13"],
+        viewport: { width: 390, height: 844 },
+      },
+    },
   ],
-  webServer: {
+  // E2E_EXTERNAL_SERVER=1: the specs talk to a server already running at
+  // APP_URL (the image workflow's container), so Playwright starts none.
+  webServer: process.env.PERF_RUN || process.env.E2E_EXTERNAL_SERVER === "1" ? undefined : {
     // All browsers log in from the same address, so the suite raises the
     // sign-in limit for the server it starts. The default stays 5 per
     // minute. SETUP_TOKEN matches the constant in tests/e2e/account.ts, so
@@ -77,13 +244,16 @@ export default defineConfig({
     // deterministic fake driver: no network call, no real AI key needed to
     // run this suite at all.
     command:
-      "pnpm build && SETUP_TOKEN=e2e-setup-token-0123456789 AUTH_SIGNIN_MAX_PER_MINUTE=1000 AI_PROVIDER=fake pnpm start",
+      "pnpm build && PACKS_DIR=tests/fixtures/packs/e2e SETUP_TOKEN=e2e-setup-token-0123456789 AUTH_SIGNIN_MAX_PER_MINUTE=1000 AI_PROVIDER=fake FEED_FETCH=fixtures FEED_FIXTURES=tests/fixtures/feed/manifest.json TTS_PROVIDER=fake STORAGE_PROVIDER=local STORAGE_LOCAL_DIR=.data/e2e-storage pnpm start",
     url: baseURL,
     // Never reuse a server already listening on baseURL: it would be
     // whatever `pnpm dev` or a stale `pnpm start` happens to have running,
     // built without this suite's SETUP_TOKEN, AUTH_SIGNIN_MAX_PER_MINUTE and
     // AI_PROVIDER, which would then fail in confusing ways rather than at
-    // startup.
+    // startup. TTS_PROVIDER=fake gives the voice specs deterministic silent
+    // clips with no network call; STORAGE_PROVIDER=local keeps them under the
+    // gitignored .data/ (global-setup empties that folder), because `memory` is
+    // refused by a production build.
     reuseExistingServer: false,
     timeout: 180_000,
   },

@@ -1,6 +1,7 @@
 import type { Db } from "../client";
 import { profileQueries } from "./profile";
 import { companyQueries } from "./company";
+import { companyAliasQueries } from "./company-alias";
 import { opportunityQueries } from "./opportunity";
 import { stageQueries } from "./stage";
 import { personQueries } from "./person";
@@ -8,11 +9,29 @@ import { opportunityPersonQueries } from "./opportunity-person";
 import { eventQueries } from "./event";
 import { artifactQueries } from "./artifact";
 import { apiTokenQueries } from "./api-token";
+import { prepQuestionQueries } from "./prep-question";
+import { prepMarkQueries } from "./prep-mark";
+import { prepSessionQueries } from "./prep-session";
+import { libraryItemQueries } from "./library-item";
+import { assetQueries } from "./asset";
+import { ttsSegmentQueries } from "./tts-segment";
+import { generationQueries } from "./generation";
+import { subscriptionQueries } from "./subscription";
+import { creditAccountQueries } from "./credit-account";
+import { creditLedgerQueries } from "./credit-ledger";
+import { feedSourceQueries } from "./feed-source";
+import { feedItemQueries } from "./feed-item";
+import { scanRunQueries } from "./scan-run";
+import { notificationQueries } from "./notification";
+import { notificationDeliveryQueries } from "./notification-delivery";
+import { telegramLinkQueries } from "./telegram-link";
+import { notifyChannelQueries } from "./notify-channel";
 import { getDb } from "../client";
 
 export * from "./strip";
 export * from "./profile";
 export * from "./company";
+export * from "./company-alias";
 export * from "./opportunity";
 export * from "./stage";
 export * from "./person";
@@ -20,6 +39,23 @@ export * from "./opportunity-person";
 export * from "./event";
 export * from "./artifact";
 export * from "./api-token";
+export * from "./prep-question";
+export * from "./prep-mark";
+export * from "./prep-session";
+export * from "./library-item";
+export * from "./asset";
+export * from "./tts-segment";
+export * from "./generation";
+export * from "./subscription";
+export * from "./credit-account";
+export * from "./credit-ledger";
+export * from "./feed-source";
+export * from "./feed-item";
+export * from "./notification";
+export * from "./notification-delivery";
+export * from "./telegram-link";
+export * from "./notify-channel";
+export * from "./scan-run";
 
 // Declared explicitly rather than as `ReturnType<typeof scoped>`. That
 // inferred form is circular: `scoped`'s own `transaction` method takes a
@@ -36,9 +72,14 @@ export * from "./api-token";
 // type, not a self-referential inference.
 export type Scoped = {
   userId: string;
+  // The handle this scope runs on: the pool, or the transaction handle inside
+  // `transaction`. A credit reservation must run on the same handle as the row it
+  // pays for, so lib/ code passes it on. app/ and components/ never import the client.
+  readonly db: Db;
   transaction<T>(fn: (tx: Scoped) => Promise<T>): Promise<T>;
   profile: ReturnType<typeof profileQueries>;
   company: ReturnType<typeof companyQueries>;
+  companyAlias: ReturnType<typeof companyAliasQueries>;
   opportunity: ReturnType<typeof opportunityQueries>;
   stage: ReturnType<typeof stageQueries>;
   person: ReturnType<typeof personQueries>;
@@ -46,16 +87,35 @@ export type Scoped = {
   event: ReturnType<typeof eventQueries>;
   artifact: ReturnType<typeof artifactQueries>;
   apiToken: ReturnType<typeof apiTokenQueries>;
+  prepQuestion: ReturnType<typeof prepQuestionQueries>;
+  prepMark: ReturnType<typeof prepMarkQueries>;
+  prepSession: ReturnType<typeof prepSessionQueries>;
+  libraryItem: ReturnType<typeof libraryItemQueries>;
+  asset: ReturnType<typeof assetQueries>;
+  ttsSegment: ReturnType<typeof ttsSegmentQueries>;
+  generation: ReturnType<typeof generationQueries>;
+  subscription: ReturnType<typeof subscriptionQueries>;
+  creditAccount: ReturnType<typeof creditAccountQueries>;
+  creditLedger: ReturnType<typeof creditLedgerQueries>;
+  feedSource: ReturnType<typeof feedSourceQueries>;
+  feedItem: ReturnType<typeof feedItemQueries>;
+  scanRun: ReturnType<typeof scanRunQueries>;
+  notification: ReturnType<typeof notificationQueries>;
+  notificationDelivery: ReturnType<typeof notificationDeliveryQueries>;
+  telegramLink: ReturnType<typeof telegramLinkQueries>;
+  notifyChannel: ReturnType<typeof notifyChannelQueries>;
 };
 
 export function scoped(db: Db, userId: string): Scoped {
   return {
     userId,
+    db,
     async transaction<T>(fn: (tx: Scoped) => Promise<T>): Promise<T> {
       return db.transaction((tx) => fn(scoped(tx, userId)));
     },
     profile: profileQueries(db, userId),
     company: companyQueries(db, userId),
+    companyAlias: companyAliasQueries(db, userId),
     opportunity: opportunityQueries(db, userId),
     stage: stageQueries(db, userId),
     person: personQueries(db, userId),
@@ -63,6 +123,23 @@ export function scoped(db: Db, userId: string): Scoped {
     event: eventQueries(db, userId),
     artifact: artifactQueries(db, userId),
     apiToken: apiTokenQueries(db, userId),
+    prepQuestion: prepQuestionQueries(db, userId),
+    prepMark: prepMarkQueries(db, userId),
+    prepSession: prepSessionQueries(db, userId),
+    libraryItem: libraryItemQueries(db, userId),
+    asset: assetQueries(db, userId),
+    ttsSegment: ttsSegmentQueries(db, userId),
+    generation: generationQueries(db, userId),
+    subscription: subscriptionQueries(db, userId),
+    creditAccount: creditAccountQueries(db, userId),
+    creditLedger: creditLedgerQueries(db, userId),
+    feedSource: feedSourceQueries(db, userId),
+    feedItem: feedItemQueries(db, userId),
+    scanRun: scanRunQueries(db, userId),
+    notification: notificationQueries(db, userId),
+    notificationDelivery: notificationDeliveryQueries(db, userId),
+    telegramLink: telegramLinkQueries(db, userId),
+    notifyChannel: notifyChannelQueries(db, userId),
   };
 }
 

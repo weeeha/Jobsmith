@@ -33,4 +33,24 @@ describe("splitFrontmatter", () => {
     const text = "---\nkind: debrief\nnot a valid line\nstage: Final loop\n---\nBody\n";
     expect(splitFrontmatter(text).data).toEqual({ kind: "debrief", stage: "Final loop" });
   });
+
+  it("reads the context pack line as one more key and leaves the others untouched", () => {
+    const text = '---\njobsmith: context/v1\ncurrent_stage_kind: saved\npack: product-design@1\ngenerated: 2026-09-23T18:00:00.000Z\n---\nBody\n';
+    expect(splitFrontmatter(text).data).toEqual({
+      jobsmith: "context/v1",
+      current_stage_kind: "saved",
+      pack: "product-design@1",
+      generated: "2026-09-23T18:00:00.000Z",
+    });
+  });
+
+  it("reads a double-quoted value with JSON.parse first, so escapes come back", () => {
+    const text = '---\ntitle: "The \\"big\\" brief"\nkey: "a\\\\b"\n---\nBody\n';
+    expect(splitFrontmatter(text).data).toEqual({ title: 'The "big" brief', key: "a\\b" });
+  });
+
+  it("falls back to stripping the quotes when the quoted value is not valid JSON", () => {
+    const text = '---\ntitle: "Say \\q"\nstage: \'Single\'\n---\nBody\n';
+    expect(splitFrontmatter(text).data).toEqual({ title: "Say \\q", stage: "Single" });
+  });
 });

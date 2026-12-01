@@ -12,9 +12,9 @@ export type ChipTone = "approved" | "pending" | "action" | "neutral" | "outline"
 // soft tokens; a weak score stays neutral. Tone always comes with a word on
 // screen or in screen-reader text, never with color alone.
 const TONE_CLASSES: Record<ChipTone, string> = {
-  approved: "bg-status-approved-soft text-status-approved",
-  pending: "bg-status-pending-soft text-status-pending",
-  action: "bg-status-action-soft text-status-action",
+  approved: "border-status-approved-border bg-status-approved-soft text-status-approved",
+  pending: "border-status-pending-border bg-status-pending-soft text-status-pending",
+  action: "border-status-action-border bg-status-action-soft text-status-action",
   neutral: "",
   outline: "",
 };

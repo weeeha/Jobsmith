@@ -1,0 +1,563 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "properties": {
+    "schema": {
+      "type": "string",
+      "const": "jobsmith-pack/v1"
+    },
+    "id": {
+      "type": "string",
+      "minLength": 3,
+      "maxLength": 40,
+      "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$"
+    },
+    "version": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 9999
+    },
+    "name": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 40
+    },
+    "description": {
+      "default": "",
+      "type": "string",
+      "minLength": 0,
+      "maxLength": 160
+    },
+    "stages": {
+      "type": "object",
+      "properties": {
+        "saved": {
+          "type": "object",
+          "properties": {
+            "label": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 40
+            },
+            "column": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 24
+            },
+            "hidden": {
+              "default": false,
+              "type": "boolean"
+            }
+          },
+          "required": [
+            "label",
+            "column"
+          ],
+          "additionalProperties": false
+        },
+        "applied": {
+          "type": "object",
+          "properties": {
+            "label": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 40
+            },
+            "column": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 24
+            },
+            "hidden": {
+              "default": false,
+              "type": "boolean"
+            }
+          },
+          "required": [
+            "label",
+            "column"
+          ],
+          "additionalProperties": false
+        },
+        "recruiter_screen": {
+          "type": "object",
+          "properties": {
+            "label": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 40
+            },
+            "column": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 24
+            },
+            "hidden": {
+              "default": false,
+              "type": "boolean"
+            }
+          },
+          "required": [
+            "label",
+            "column"
+          ],
+          "additionalProperties": false
+        },
+        "hiring_manager": {
+          "type": "object",
+          "properties": {
+            "label": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 40
+            },
+            "column": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 24
+            },
+            "hidden": {
+              "default": false,
+              "type": "boolean"
+            }
+          },
+          "required": [
+            "label",
+            "column"
+          ],
+          "additionalProperties": false
+        },
+        "portfolio_case": {
+          "type": "object",
+          "properties": {
+            "label": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 40
+            },
+            "column": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 24
+            },
+            "hidden": {
+              "default": false,
+              "type": "boolean"
+            }
+          },
+          "required": [
+            "label",
+            "column"
+          ],
+          "additionalProperties": false
+        },
+        "panel_final": {
+          "type": "object",
+          "properties": {
+            "label": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 40
+            },
+            "column": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 24
+            },
+            "hidden": {
+              "default": false,
+              "type": "boolean"
+            }
+          },
+          "required": [
+            "label",
+            "column"
+          ],
+          "additionalProperties": false
+        },
+        "offer": {
+          "type": "object",
+          "properties": {
+            "label": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 40
+            },
+            "column": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 24
+            },
+            "hidden": {
+              "default": false,
+              "type": "boolean"
+            }
+          },
+          "required": [
+            "label",
+            "column"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "required": [
+        "saved",
+        "applied",
+        "recruiter_screen",
+        "hiring_manager",
+        "portfolio_case",
+        "panel_final",
+        "offer"
+      ],
+      "additionalProperties": false
+    },
+    "seniority": {
+      "minItems": 2,
+      "maxItems": 9,
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "value": {
+            "type": "string",
+            "enum": [
+              "junior",
+              "mid",
+              "senior",
+              "staff",
+              "principal",
+              "lead",
+              "manager",
+              "director",
+              "executive"
+            ]
+          },
+          "label": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 24
+          }
+        },
+        "required": [
+          "value",
+          "label"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "titleSuggestions": {
+      "default": [],
+      "maxItems": 12,
+      "type": "array",
+      "items": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 80
+      }
+    },
+    "titleExcludeSuggestions": {
+      "default": [],
+      "maxItems": 12,
+      "type": "array",
+      "items": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 80
+      }
+    },
+    "prompts": {
+      "default": {},
+      "type": "object",
+      "properties": {
+        "extractPosting": {
+          "default": "",
+          "type": "string",
+          "maxLength": 1000
+        },
+        "scoreFit": {
+          "default": "",
+          "type": "string",
+          "maxLength": 1000
+        },
+        "generate": {
+          "default": {},
+          "type": "object",
+          "properties": {
+            "fitBrief": {
+              "default": "",
+              "type": "string",
+              "maxLength": 1500
+            },
+            "tailoredCv": {
+              "default": "",
+              "type": "string",
+              "maxLength": 1500
+            },
+            "coverLetter": {
+              "default": "",
+              "type": "string",
+              "maxLength": 1500
+            },
+            "questionBank": {
+              "default": "",
+              "type": "string",
+              "maxLength": 1500
+            }
+          },
+          "additionalProperties": false
+        },
+        "callCard": {
+          "default": "",
+          "type": "string",
+          "maxLength": 1500
+        },
+        "research": {
+          "default": "",
+          "type": "string",
+          "maxLength": 1500
+        }
+      },
+      "additionalProperties": false
+    },
+    "prep": {
+      "type": "object",
+      "properties": {
+        "questionCounts": {
+          "type": "object",
+          "properties": {
+            "recruiter_screen": {
+              "type": "integer",
+              "minimum": 4,
+              "maximum": 20
+            },
+            "hiring_manager": {
+              "type": "integer",
+              "minimum": 4,
+              "maximum": 20
+            },
+            "portfolio_case": {
+              "type": "integer",
+              "minimum": 4,
+              "maximum": 20
+            },
+            "panel_final": {
+              "type": "integer",
+              "minimum": 4,
+              "maximum": 20
+            }
+          },
+          "required": [
+            "recruiter_screen",
+            "hiring_manager",
+            "portfolio_case",
+            "panel_final"
+          ],
+          "additionalProperties": false
+        },
+        "sections": {
+          "type": "object",
+          "properties": {
+            "recruiter_screen": {
+              "default": [],
+              "maxItems": 8,
+              "type": "array",
+              "items": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 60
+              }
+            },
+            "hiring_manager": {
+              "default": [],
+              "maxItems": 8,
+              "type": "array",
+              "items": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 60
+              }
+            },
+            "portfolio_case": {
+              "default": [],
+              "maxItems": 8,
+              "type": "array",
+              "items": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 60
+              }
+            },
+            "panel_final": {
+              "default": [],
+              "maxItems": 8,
+              "type": "array",
+              "items": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 60
+              }
+            }
+          },
+          "additionalProperties": false
+        }
+      },
+      "required": [
+        "questionCounts",
+        "sections"
+      ],
+      "additionalProperties": false
+    },
+    "seed": {
+      "type": "object",
+      "properties": {
+        "headline": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200
+        },
+        "jobs": {
+          "minItems": 1,
+          "maxItems": 8,
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "company": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 100
+              },
+              "roleTitle": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 120
+              },
+              "location": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 100
+              },
+              "workMode": {
+                "type": "string",
+                "enum": [
+                  "remote",
+                  "hybrid",
+                  "onsite"
+                ]
+              },
+              "stage": {
+                "type": "string",
+                "enum": [
+                  "saved",
+                  "applied",
+                  "recruiter_screen",
+                  "hiring_manager",
+                  "portfolio_case",
+                  "panel_final",
+                  "offer"
+                ]
+              },
+              "schedule": {
+                "type": "object",
+                "properties": {
+                  "inDays": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 14
+                  },
+                  "format": {
+                    "type": "string",
+                    "enum": [
+                      "phone",
+                      "video",
+                      "onsite",
+                      "async"
+                    ]
+                  }
+                },
+                "required": [
+                  "inDays",
+                  "format"
+                ],
+                "additionalProperties": false
+              },
+              "people": {
+                "maxItems": 3,
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "name": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 80
+                    },
+                    "role": {
+                      "type": "string",
+                      "enum": [
+                        "recruiter",
+                        "hiring_manager",
+                        "interviewer",
+                        "referrer",
+                        "other"
+                      ]
+                    },
+                    "title": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 80
+                    }
+                  },
+                  "required": [
+                    "name",
+                    "role"
+                  ],
+                  "additionalProperties": false
+                }
+              },
+              "notes": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              },
+              "closed": {
+                "type": "string",
+                "enum": [
+                  "rejected",
+                  "withdrawn",
+                  "ghosted",
+                  "declined",
+                  "accepted"
+                ]
+              }
+            },
+            "required": [
+              "company",
+              "roleTitle",
+              "location",
+              "workMode",
+              "stage"
+            ],
+            "additionalProperties": false
+          }
+        }
+      },
+      "required": [
+        "headline",
+        "jobs"
+      ],
+      "additionalProperties": false
+    }
+  },
+  "required": [
+    "schema",
+    "id",
+    "version",
+    "name",
+    "stages",
+    "seniority",
+    "prep"
+  ],
+  "additionalProperties": false
+}

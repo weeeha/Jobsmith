@@ -4,6 +4,7 @@ import { act, fireEvent, render, screen } from "@testing-library/react";
 import { LiveAnnouncerProvider } from "@/components/live-announcer";
 import { savePreferencesAction } from "@/app/(app)/preferences/actions";
 import { PreferencesForm } from "@/components/preferences/preferences-form";
+import { productDesignPack } from "@/lib/packs/builtin";
 import { DEFAULT_PREFERENCES, type Preferences } from "@/lib/preferences/schema";
 
 vi.mock("@/app/(app)/preferences/actions", () => ({ savePreferencesAction: vi.fn() }));
@@ -14,6 +15,7 @@ const mockedAction = vi.mocked(savePreferencesAction);
 const saved: Preferences = {
   ...DEFAULT_PREFERENCES,
   titles: ["Product designer", "Design lead"],
+  titlesExclude: ["junior"],
   workModes: ["remote", "hybrid"],
   seniority: ["senior"],
   compFloor: 120000,
@@ -25,7 +27,7 @@ const saved: Preferences = {
 function renderForm() {
   return render(
     <LiveAnnouncerProvider>
-      <PreferencesForm preferences={saved} />
+      <PreferencesForm preferences={saved} levels={productDesignPack().seniority} />
     </LiveAnnouncerProvider>,
   );
 }
@@ -52,6 +54,8 @@ describe("PreferencesForm", () => {
     const values = (name: string) =>
       Array.from(container.querySelectorAll<HTMLInputElement>(`input[type="hidden"][name="${name}"]`)).map((i) => i.value);
     expect(values("titles")).toEqual(["Product designer", "Design lead"]);
+    expect(values("titlesExclude")).toEqual(["junior"]);
+    expect(screen.getByText("Title keywords to skip")).toBeTruthy();
     expect(values("workModes")).toEqual(["remote", "hybrid"]);
     expect(values("seniority")).toEqual(["senior"]);
     expect(screen.getByText("New and rescored jobs use the saved version.")).toBeTruthy();

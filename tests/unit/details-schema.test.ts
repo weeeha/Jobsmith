@@ -1,14 +1,8 @@
 import { describe, expect, it } from "vitest";
-import { updateOpportunityDetailsSchema, updateCompanyDetailsSchema } from "@/lib/pipeline/details";
+import { updateOpportunityDetailsSchema } from "@/lib/pipeline/details";
 
 function firstOpportunityMessage(input: unknown): string {
   const result = updateOpportunityDetailsSchema.safeParse(input);
-  if (result.success) throw new Error("expected validation to fail");
-  return result.error.issues[0]!.message;
-}
-
-function firstCompanyMessage(input: unknown): string {
-  const result = updateCompanyDetailsSchema.safeParse(input);
   if (result.success) throw new Error("expected validation to fail");
   return result.error.issues[0]!.message;
 }
@@ -45,42 +39,5 @@ describe("updateOpportunityDetailsSchema plain messages", () => {
     expect(result.success).toBe(false);
     if (result.success) return;
     expect(result.error.issues[0]!.message).toBe("Pay to must be at least pay from.");
-  });
-});
-
-describe("updateCompanyDetailsSchema plain messages", () => {
-  it("gives a plain message for a blank website", () => {
-    expect(firstCompanyMessage({ domain: "" })).toBe("Enter a website.");
-  });
-
-  it("gives a plain message for a bad careers link", () => {
-    expect(firstCompanyMessage({ careersUrl: "not a url" })).toBe(
-      "Enter a link that starts with http or https.",
-    );
-  });
-
-  it("gives a plain message for a blank size", () => {
-    expect(firstCompanyMessage({ size: "" })).toBe("Enter a company size.");
-  });
-
-  it("gives a plain message for a blank industry", () => {
-    expect(firstCompanyMessage({ industry: "" })).toBe("Enter an industry.");
-  });
-
-  it("gives a plain message for a blank headquarters", () => {
-    expect(firstCompanyMessage({ hq: "" })).toBe("Enter a headquarters location.");
-  });
-
-  it("still allows clearing every field with null", () => {
-    expect(
-      updateCompanyDetailsSchema.safeParse({
-        domain: null,
-        careersUrl: null,
-        size: null,
-        industry: null,
-        hq: null,
-        notesMd: null,
-      }).success,
-    ).toBe(true);
   });
 });

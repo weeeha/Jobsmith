@@ -53,3 +53,17 @@ skills-lock.json
 
 # the owner's personal import mapping, owner-gated and never committed
 /local/
+
+# local audio storage (Prep voice)
+/.data/
+# bundled commands, written by pnpm scripts:build
+/commands/
+
+# written by pnpm licenses:collect
+THIRD_PARTY_LICENSES.txt
+
+# Self-host backups
+deploy/backups/
+
+# Files the fake drivers write while the hosted suite runs.
+/.jobsmith/

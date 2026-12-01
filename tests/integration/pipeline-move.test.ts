@@ -1,9 +1,21 @@
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it } from "vitest";
 import { makeTestDb, createTestUser } from "../helpers/db";
 import { scoped } from "@/lib/db/scoped";
 import { seedOpportunity, stageIdsByKind, FIXTURE_NOW } from "../helpers/opportunity-fixture";
 import { moveOpportunity } from "@/lib/pipeline/move";
 import { expectOk, expectFail } from "../helpers/result";
+import { resetRegistry, withRegistry } from "../helpers/packs";
+import { parsePack, type Pack } from "@/lib/packs/schema";
+import validMinimal from "../fixtures/packs/valid-minimal.json";
+import hiddenKind from "../fixtures/packs/hidden-kind.json";
+
+function load(raw: unknown): Pack {
+  const parsed = parsePack(raw);
+  if (!parsed.ok) throw new Error("fixture invalid");
+  return parsed.pack;
+}
+
+afterEach(() => resetRegistry());
 
 describe("moveOpportunity", () => {
   it("moves forward, writes exactly one event, and keeps positions 0..n with no gaps", async () => {
@@ -133,6 +145,40 @@ describe("moveOpportunity", () => {
       const b = scoped(db, bob.id);
       const { id } = await seedOpportunity(a);
       expectFail(await moveOpportunity(b, id, { kind: "applied" }, FIXTURE_NOW), "not_found");
+    } finally {
+      await close();
+    }
+  });
+
+  it("a move to a kind the job lacks creates a stage with the active pack's label", async () => {
+    const { db, close } = await makeTestDb();
+    try {
+      const user = await createTestUser(db, "labels@example.com");
+      const s = scoped(db, user.id);
+      const raw = structuredClone(validMinimal) as typeof validMinimal;
+      raw.stages.portfolio_case = { label: "Craft review", column: "Craft", hidden: false };
+      withRegistry([load(raw)]);
+      const { id } = await seedOpportunity(s);
+      const stages = await s.stage.listForOpportunity(id);
+      await s.stage.remove(stages.find((st) => st.kind === "portfolio_case")!.id);
+      await s.profile.setPack("valid-minimal", 1);
+      const moved = expectOk(await moveOpportunity(s, id, { kind: "portfolio_case" }, FIXTURE_NOW));
+      expect(moved.to.label).toBe("Craft review");
+    } finally {
+      await close();
+    }
+  });
+
+  it("a hidden kind is still accepted as a move target", async () => {
+    const { db, close } = await makeTestDb();
+    try {
+      const user = await createTestUser(db, "hiddenmove@example.com");
+      const s = scoped(db, user.id);
+      withRegistry([load(hiddenKind)]);
+      await s.profile.setPack("hidden-kind", 1);
+      const { id } = await seedOpportunity(s);
+      const moved = expectOk(await moveOpportunity(s, id, { kind: "portfolio_case" }, FIXTURE_NOW));
+      expect(moved.to.kind).toBe("portfolio_case");
     } finally {
       await close();
     }

@@ -7,6 +7,10 @@ describe("htmlToMarkdown", () => {
     expect(htmlToMarkdown("<h1>Title</h1><h2>Sub</h2>")).toBe("# Title\n\n## Sub");
   });
 
+  it("turns a non-breaking space into a plain space", () => {
+    expect(htmlToMarkdown("<p>Senior&nbsp;Designer</p>")).toBe("Senior Designer");
+  });
+
   it("turns <ul> into - list items", () => {
     expect(htmlToMarkdown("<ul><li>One</li><li>Two</li></ul>")).toBe("- One\n- Two");
   });

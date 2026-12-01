@@ -1,0 +1,1 @@
+{"id":"evt_1NwTraders0002","object":"event","type":"customer.subscription.created","created":1795341601,"data":{"object":{"id":"sub_NwTraders01","object":"subscription","customer":"cus_NwTraders01","status":"active"}}}

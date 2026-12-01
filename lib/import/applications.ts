@@ -8,6 +8,7 @@ import { createOpportunity } from "@/lib/pipeline/create";
 import { placeOpportunity } from "@/lib/pipeline/place";
 import { addNote } from "@/lib/pipeline/notes";
 import { setNextAction } from "@/lib/pipeline/next-action";
+import { resolveCompany } from "@/lib/companies/match";
 
 export const importEntrySchema = z.object({
   company: z.string().trim().min(1),
@@ -45,7 +46,8 @@ export function parseApplications(json: unknown): Result<ImportEntry[], "invalid
 // match as a duplicate (it lets the owner knowingly re-apply to a role
 // they closed out), so that check is not enough on its own here.
 async function findExisting(s: Scoped, entry: ImportEntry) {
-  const company = await s.company.findByNameKey(companyNameKey(entry.company));
+  // Name key, then alias: an entry under a merged company's old name finds the job there.
+  const company = (await resolveCompany(s, entry.company))?.company ?? null;
   if (!company) return null;
   return s.opportunity.findByCompanyAndRole(company.id, entry.roleTitle);
 }

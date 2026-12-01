@@ -53,22 +53,6 @@ export const updateOpportunityDetailsSchema = z
     { message: "Pay to must be at least pay from.", path: ["compMax"] },
   );
 
-// The Edit company dialog has no separate "clear" control either, same
-// reasoning as updateOpportunityDetailsSchema above - every field is
-// nullable, not just optional, so a blanked field can actually clear the
-// column instead of being silently ignored.
-export const updateCompanyDetailsSchema = z.object({
-  domain: z.string().trim().min(1, "Enter a website.").nullable().optional(),
-  careersUrl: z
-    .url({ protocol: /^https?$/, error: "Enter a link that starts with http or https." })
-    .nullable()
-    .optional(),
-  size: z.string().trim().min(1, "Enter a company size.").nullable().optional(),
-  industry: z.string().trim().min(1, "Enter an industry.").nullable().optional(),
-  hq: z.string().trim().min(1, "Enter a headquarters location.").nullable().optional(),
-  notesMd: z.string().nullable().optional(),
-});
-
 export type UpdateOpportunityDetailsInput = Pick<Partial<CreateOpportunityInput>, "roleTitle"> & {
   location?: string | null;
   workMode?: WorkMode | null;
@@ -100,7 +84,7 @@ export async function updateOpportunityDetails(
   const patch: Partial<OpportunityFields> = { ...parsed.data, needsReview: false };
 
   // The hash only depends on company, role and location; the company
-  // itself never changes here (that is updateCompanyDetails's job), so a
+  // itself never changes here (that is updateCompany's job, lib/companies/edit.ts), so a
   // recompute is only needed when this save touches role or location.
   if ("roleTitle" in parsed.data || "location" in parsed.data) {
     const company = await s.company.getById(row.companyId);
@@ -119,31 +103,5 @@ export async function markOpportunityReviewed(s: Scoped, opportunityId: string):
     return fail("not_found", "This job no longer exists.");
   }
   await s.opportunity.update(opportunityId, { needsReview: false });
-  return ok(null);
-}
-
-export async function updateCompanyDetails(
-  s: Scoped,
-  companyId: string,
-  input: {
-    domain?: string | null;
-    careersUrl?: string | null;
-    size?: string | null;
-    industry?: string | null;
-    hq?: string | null;
-    notesMd?: string | null;
-  },
-): Promise<Result<null, "not_found" | "invalid">> {
-  const parsed = updateCompanyDetailsSchema.safeParse(input);
-  if (!parsed.success) {
-    return fail("invalid", parsed.error.issues[0]?.message ?? "That is not valid.");
-  }
-
-  const row = await s.company.getById(companyId);
-  if (!row) {
-    return fail("not_found", "This company no longer exists.");
-  }
-
-  await s.company.update(companyId, parsed.data);
   return ok(null);
 }

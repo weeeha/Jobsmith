@@ -4,6 +4,8 @@ import { act, fireEvent, render, screen, within } from "@testing-library/react";
 import { LiveAnnouncerProvider } from "@/components/live-announcer";
 import { addJobAction } from "@/app/(app)/board/actions";
 import { AddJobDialog } from "@/components/board/add-job-dialog";
+import { productDesignVocab } from "../helpers/packs";
+import { CREDITS_NEEDS_DETAILS_MESSAGE } from "@/lib/intake/messages";
 
 // This repo has no @testing-library/jest-dom (confirmed: grepping every
 // existing tests/unit/*.test.tsx for toBeInTheDocument/toHaveFocus/
@@ -26,7 +28,7 @@ async function renderDialog() {
   const onOpenChange = vi.fn();
   render(
     <LiveAnnouncerProvider>
-      <AddJobDialog open onOpenChange={onOpenChange} companyNames={["Northwind Traders"]} />
+      <AddJobDialog open onOpenChange={onOpenChange} companyNames={["Northwind Traders"]} vocabulary={productDesignVocab()} />
     </LiveAnnouncerProvider>,
   );
   const dialog = screen.getByRole("dialog", { name: "Add a job" });
@@ -292,5 +294,32 @@ describe("AddJobDialog", () => {
       await Promise.resolve();
     });
     expect(within(dialog).getByRole("status").textContent).toBe("");
+  });
+
+  it("credits ran out: says company and role are typed by hand, and the job can still be added", async () => {
+    mockedAction.mockResolvedValue({
+      ok: false,
+      code: "needs_details",
+      message: CREDITS_NEEDS_DETAILS_MESSAGE,
+      fieldErrors: { companyName: "Enter a company name.", roleTitle: "Enter a role." },
+      draft: '{"v":1,"bodyMd":"About the job"}',
+    });
+    const { dialog } = await renderDialog();
+    await fillAndSubmit({ "Posting text": "About the job" });
+    expect(within(dialog).getByRole("alert").textContent).toContain("Credits ran out");
+    expect(within(dialog).getByRole("alert").textContent).toContain("by hand");
+    mockedAction.mockResolvedValue({
+      ok: true,
+      data: { slug: "acme", roleTitle: "Designer", companyName: "Northwind Traders", note: "none", aiRefusal: "no_credits" },
+    });
+    await fillAndSubmit({ Company: "Northwind Traders", Role: "Designer" });
+    await act(async () => {
+      await new Promise((resolve) => setTimeout(resolve, 60));
+    });
+    const announced = screen
+      .getAllByRole("status", { hidden: true })
+      .map((node) => node.textContent)
+      .find((text) => text && text.length > 0);
+    expect(announced).toBe("Added Designer at Northwind Traders. Credits ran out, so the details were typed by hand.");
   });
 });

@@ -21,13 +21,13 @@ export function TabPeople({
       {people.length === 0 ? (
         <EmptyState size="panel" title="No people yet." />
       ) : (
-        <ul className="flex flex-col gap-2">
+        <ul className="flex flex-col border-b border-border">
           {people.map((link) => {
             const stageLabel = stages.find((stage) => stage.id === link.stageId)?.label;
             return (
               <li
                 key={link.linkId}
-                className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-border p-3"
+                className="flex flex-wrap items-center justify-between gap-3 border-t border-border py-3"
               >
                 <div className="flex min-w-0 flex-col">
                   {/* break-words: an unbroken long name or title has no

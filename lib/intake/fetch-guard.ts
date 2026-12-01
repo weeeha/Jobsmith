@@ -4,34 +4,22 @@ import dns from "node:dns";
 import net from "node:net";
 import zlib from "node:zlib";
 import type { Readable } from "node:stream";
-import type { Result } from "@/lib/result";
 import { ok, fail } from "@/lib/result";
 import { DEFAULT_POLICY, type AddressPolicy } from "./address-policy";
+import type { FetchFailure } from "./fetch-failures";
 
 export const FETCH_TIMEOUT_MS = 8_000;
 export const FETCH_MAX_BYTES = 2 * 1024 * 1024;
 export const FETCH_MAX_REDIRECTS = 3;
 
-export const FETCH_FAILURES = [
-  "invalid_url",
-  "blocked_scheme",
-  "blocked_port",
-  "blocked_address",
-  "dns_failed",
-  "too_many_redirects",
-  "timeout",
-  "too_large",
-  "unsupported_type",
-  "not_found",
-  "http_error",
-  "network_error",
-] as const;
-export type FetchFailure = (typeof FETCH_FAILURES)[number];
+export { FETCH_FAILURES, type FetchFailure } from "./fetch-failures";
 
 export type ResolveHost = (hostname: string) => Promise<{ address: string; family: 4 | 6 }[]>;
 
 export type GuardOptions = {
-  accept: "html" | "json";
+  accept: "html" | "json" | "xml" | "text";
+  // Sends If-None-Match and If-Modified-Since; a 304 answer resolves as a success with an empty body.
+  conditional?: { etag: string | null; lastModified: string | null };
   method?: "GET" | "POST";
   body?: string;
   headers?: Record<string, string>;
@@ -43,8 +31,27 @@ export type GuardOptions = {
   policy?: AddressPolicy;
 };
 
-export type GuardedResponse = { url: string; status: number; contentType: "html" | "json"; body: string; redirects: number };
-export type GuardedFetch = (url: string, options: GuardOptions) => Promise<Result<GuardedResponse, FetchFailure>>;
+export type GuardedResponse = {
+  url: string;
+  status: number;
+  contentType: "html" | "json" | "xml" | "text";
+  body: string;
+  redirects: number;
+  etag: string | null;
+  lastModified: string | null;
+  retryAfterSeconds: number | null;
+};
+// status only for http_error and rate_limited; retryAfterSeconds only for rate_limited.
+export type GuardFailure = { ok: false; code: FetchFailure; message: string; retryAfterSeconds?: number; status?: number };
+export type GuardResult = { ok: true; data: GuardedResponse } | GuardFailure;
+export type GuardedFetch = (url: string, options: GuardOptions) => Promise<GuardResult>;
+
+const ACCEPT_HEADERS: Record<GuardOptions["accept"], string> = {
+  html: "text/html,application/xhtml+xml",
+  json: "application/json",
+  xml: "application/rss+xml,application/atom+xml,application/xml,text/xml",
+  text: "text/plain",
+};
 
 const defaultResolve: ResolveHost = async (hostname) => {
   const rows = await dns.promises.lookup(hostname, { all: true, verbatim: true });
@@ -92,8 +99,10 @@ function charsetOf(header: string | undefined): string {
   return match ? match[1]!.toLowerCase() : "utf-8";
 }
 
-function kindOf(type: string | null): "html" | "json" | null {
+function kindOf(type: string | null): "html" | "json" | "xml" | "text" | null {
   if (type === "text/html" || type === "application/xhtml+xml") return "html";
+  if (type === "application/rss+xml" || type === "application/atom+xml" || type === "application/xml" || type === "text/xml") return "xml";
+  if (type === "text/plain") return "text";
   if (type === "application/json" || (type !== null && /^application\/[a-z0-9.+-]+\+json$/.test(type))) return "json";
   return null;
 }
@@ -116,7 +125,27 @@ function portOf(url: URL): number {
   return url.protocol === "https:" ? 443 : 80;
 }
 
-type Hop = { status: number; location: string | null; type: string | null; charset: string; body: string | null };
+// Retry-After is whole seconds or an HTTP date; the answer is never negative.
+function retryAfterOf(header: string | string[] | undefined, now: number = Date.now()): number | null {
+  const value = Array.isArray(header) ? header[0] : header;
+  if (!value) return null;
+  const trimmed = value.trim();
+  if (/^\d+$/.test(trimmed)) return Number(trimmed);
+  const at = Date.parse(trimmed);
+  if (Number.isNaN(at)) return null;
+  return Math.max(0, Math.ceil((at - now) / 1000));
+}
+
+type Hop = {
+  status: number;
+  location: string | null;
+  type: string | null;
+  charset: string;
+  body: string | null;
+  etag: string | null;
+  lastModified: string | null;
+  retryAfterSeconds: number | null;
+};
 
 function oneHop(url: URL, options: GuardOptions, policy: AddressPolicy, resolveHost: ResolveHost, signal: AbortSignal, maxBytes: number): Promise<Hop> {
   return new Promise<Hop>((resolve, reject) => {
@@ -134,8 +163,10 @@ function oneHop(url: URL, options: GuardOptions, policy: AddressPolicy, resolveH
         signal,
         headers: {
           "user-agent": "Mozilla/5.0 (compatible; Jobsmith)",
-          accept: options.accept === "json" ? "application/json" : "text/html,application/xhtml+xml",
+          accept: ACCEPT_HEADERS[options.accept],
           "accept-encoding": "gzip, deflate, br",
+          ...(options.conditional?.etag ? { "if-none-match": options.conditional.etag } : {}),
+          ...(options.conditional?.lastModified ? { "if-modified-since": options.conditional.lastModified } : {}),
           ...(options.body !== undefined ? { "content-type": "application/json" } : {}),
           ...options.headers,
         },
@@ -145,13 +176,23 @@ function oneHop(url: URL, options: GuardOptions, policy: AddressPolicy, resolveH
         const location = typeof response.headers.location === "string" ? response.headers.location : null;
         const type = mediaType(response.headers["content-type"]);
         const charset = charsetOf(response.headers["content-type"]);
+        const etag = typeof response.headers.etag === "string" ? response.headers.etag : null;
+        const lastModified =
+          typeof response.headers["last-modified"] === "string" ? response.headers["last-modified"] : null;
+        const retryAfterSeconds = retryAfterOf(response.headers["retry-after"]);
+        const extras = { etag, lastModified, retryAfterSeconds };
+        if (status === 304 && options.conditional) {
+          response.destroy();
+          resolve({ status, location, type, charset, body: "", ...extras });
+          return;
+        }
         if ((status >= 300 && status < 400) || status < 200 || status >= 300 || kindOf(type) !== options.accept) {
           // destroy(), not resume(): a redirect or error body is never
           // read, so draining it just keeps this socket open (agent: false
           // means it cannot be reused anyway) for as long as a hostile
           // server cares to keep streaming, up to the fetch's own timeout.
           response.destroy();
-          resolve({ status, location, type, charset, body: null });
+          resolve({ status, location, type, charset, body: null, ...extras });
           return;
         }
         const declared = Number(response.headers["content-length"] ?? NaN);
@@ -189,7 +230,7 @@ function oneHop(url: URL, options: GuardOptions, policy: AddressPolicy, resolveH
           } catch {
             text = new TextDecoder("utf-8").decode(Buffer.concat(chunks));
           }
-          resolve({ status, location, type, charset, body: text });
+          resolve({ status, location, type, charset, body: text, ...extras });
         });
         stream.on("error", reject);
         response.on("error", reject);
@@ -241,9 +282,37 @@ export const guardedFetch: GuardedFetch = async (rawUrl, options) => {
       continue;
     }
     if (hop.status === 404 || hop.status === 410) return fail("not_found", "not_found");
-    if (hop.status < 200 || hop.status >= 300) return fail("http_error", "http_error");
+    if (hop.status === 429 || hop.status === 503) {
+      const failure: GuardFailure = { ok: false, code: "rate_limited", message: "rate_limited", status: hop.status };
+      if (hop.retryAfterSeconds !== null) failure.retryAfterSeconds = hop.retryAfterSeconds;
+      return failure;
+    }
+    if (hop.status === 304 && options.conditional) {
+      return ok({
+        url: url.toString(),
+        status: 304,
+        contentType: options.accept,
+        body: "",
+        redirects,
+        etag: hop.etag ?? options.conditional.etag,
+        lastModified: hop.lastModified ?? options.conditional.lastModified,
+        retryAfterSeconds: null,
+      });
+    }
+    if (hop.status < 200 || hop.status >= 300) {
+      return { ok: false, code: "http_error", message: "http_error", status: hop.status };
+    }
     const kind = kindOf(hop.type);
     if (kind === null || kind !== options.accept || hop.body === null) return fail("unsupported_type", "unsupported_type");
-    return ok({ url: url.toString(), status: hop.status, contentType: kind, body: hop.body, redirects });
+    return ok({
+      url: url.toString(),
+      status: hop.status,
+      contentType: kind,
+      body: hop.body,
+      redirects,
+      etag: hop.etag,
+      lastModified: hop.lastModified,
+      retryAfterSeconds: null,
+    });
   }
 };

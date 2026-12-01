@@ -1,0 +1,13 @@
+# PLACEHOLDER LIST, NOT THE UPSTREAM LIST.
+# This file holds a handful of well-known throwaway domains so the sign-up check
+# has something to match. It is not the vendored CC0 list and it is far too
+# short for production. Replace it by running `pnpm refresh:disposable` on a
+# machine with network access (source: the disposable-email-domains project,
+# license CC0-1.0). The script rewrites this whole file with its own header.
+10minutemail.com
+guerrillamail.com
+mailinator.com
+tempmail.com
+throwawaymail.com
+trashmail.com
+yopmail.com

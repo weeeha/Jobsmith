@@ -16,8 +16,8 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
-import { STAGE_KINDS, type StageKind } from "@/lib/pipeline/kinds";
-import { columnTitle } from "@/lib/pipeline/labels";
+import { MIDDLE_KINDS, type StageKind } from "@/lib/pipeline/kinds";
+import { columnFor, visibleKinds, type StageVocabulary } from "@/lib/packs/vocabulary";
 import { messageFor } from "@/lib/pipeline/messages";
 import { focusWasLost } from "@/lib/dom/focus";
 import { submitViaTransition } from "@/lib/forms/submit";
@@ -25,21 +25,18 @@ import type { StageControls } from "@/lib/pipeline/stage-controls";
 import type { StageStatus } from "@/lib/pipeline/values";
 import type { FormState } from "@/lib/forms/state";
 
-const ADDABLE_STAGE_KINDS = STAGE_KINDS.filter(
-  (k) => k.kind !== "saved" && k.kind !== "applied" && k.kind !== "offer",
-);
-
 // Base UI's <Select.Value> resolves its label purely from the Root's own
 // `items` prop (node_modules/@base-ui/react/select/value/SelectValue.js:
 // resolveSelectedLabel(value, items) - verified by reading the source, not
 // guessed), never from having once rendered a matching <Select.Item>.
 // Without it, a closed Select shows the raw value ("recruiter_screen")
-// until the user opens the popup at least once. `columnTitle` is already
-// imported for the option list below; this is the same map, keyed for
-// `items` instead of iterated for children.
-const ADDABLE_STAGE_KIND_ITEMS: Record<string, string> = Object.fromEntries(
-  ADDABLE_STAGE_KINDS.map((entry) => [entry.kind, columnTitle(entry.kind)]),
-);
+// until the user opens the popup at least once. The option list below and
+// this map both come from the active pack's vocabulary, so a hidden kind is
+// not offered here while the server action still accepts all four.
+function addableKinds(vocabulary: StageVocabulary): StageKind[] {
+  const visible = new Set(visibleKinds(vocabulary));
+  return MIDDLE_KINDS.filter((kind) => visible.has(kind));
+}
 
 type EditStagesStage = { id: string; kind: StageKind; label: string; status: StageStatus };
 
@@ -49,13 +46,20 @@ interface EditStagesDialogProps {
   opportunity: { id: string };
   stages: EditStagesStage[];
   controls: Record<string, StageControls>;
+  vocabulary: StageVocabulary;
 }
 
-export function EditStagesDialog({ open, onOpenChange, opportunity, stages, controls }: EditStagesDialogProps) {
+export function EditStagesDialog({ open, onOpenChange, opportunity, stages, controls, vocabulary }: EditStagesDialogProps) {
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent>
-        <EditStagesDialogBody onOpenChange={onOpenChange} opportunity={opportunity} stages={stages} controls={controls} />
+        <EditStagesDialogBody
+          onOpenChange={onOpenChange}
+          opportunity={opportunity}
+          stages={stages}
+          controls={controls}
+          vocabulary={vocabulary}
+        />
       </DialogContent>
     </Dialog>
   );
@@ -66,6 +70,7 @@ function EditStagesDialogBody({
   opportunity,
   stages,
   controls,
+  vocabulary,
 }: Omit<EditStagesDialogProps, "open">) {
   // A stable fallback focus target for Remove: that row's own inputs are
   // about to unmount (the removed stage drops out of the `stages` prop on
@@ -130,7 +135,7 @@ function EditStagesDialogBody({
           ))}
         </ol>
 
-        <AddStageSection opportunity={opportunity} />
+        <AddStageSection opportunity={opportunity} vocabulary={vocabulary} />
       </div>
 
       <DialogFooter>
@@ -350,7 +355,9 @@ function StageRow({
   );
 }
 
-function AddStageSection({ opportunity }: { opportunity: { id: string } }) {
+function AddStageSection({ opportunity, vocabulary }: { opportunity: { id: string }; vocabulary: StageVocabulary }) {
+  const kinds = addableKinds(vocabulary);
+  const items: Record<string, string> = Object.fromEntries(kinds.map((kind) => [kind, columnFor(vocabulary, kind)]));
   const [state, formAction, pending] = React.useActionState<FormState, FormData>(
     addStageAction.bind(null, opportunity.id),
     undefined,
@@ -380,7 +387,7 @@ function AddStageSection({ opportunity }: { opportunity: { id: string } }) {
       <h3 className="text-sm font-medium text-foreground">Add a stage</h3>
       {/* Converted from <form action={formAction}> to submitViaTransition
           (lib/forms/submit.ts) - requestFormReset was reverting a chosen
-          (non-default) "Kind" back to ADDABLE_STAGE_KINDS[0] after a
+          (non-default) "Kind" back to the first kind after a
           rejected submit (a blank Label, say), not just leaving it as the
           user picked it. */}
       <form ref={formRef} onSubmit={(event) => submitViaTransition(event, formAction)} className="flex flex-col gap-3">
@@ -392,14 +399,14 @@ function AddStageSection({ opportunity }: { opportunity: { id: string } }) {
 
         <FieldRow label="Kind" hint={fieldErrors?.kind}>
           {(id) => (
-            <Select id={id} name="kind" defaultValue={ADDABLE_STAGE_KINDS[0]?.kind} items={ADDABLE_STAGE_KIND_ITEMS}>
+            <Select id={id} name="kind" defaultValue={kinds[0]} items={items}>
               <SelectTrigger>
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
-                {ADDABLE_STAGE_KINDS.map((entry) => (
-                  <SelectItem key={entry.kind} value={entry.kind}>
-                    {columnTitle(entry.kind)}
+                {kinds.map((kind) => (
+                  <SelectItem key={kind} value={kind}>
+                    {columnFor(vocabulary, kind)}
                   </SelectItem>
                 ))}
               </SelectContent>

@@ -1,0 +1,43 @@
+{
+  "surfaces": [
+    {
+      "id": "board-cold-load",
+      "title": "Board, cold load",
+      "metrics": [
+        { "id": "js-transferred", "title": "JavaScript transferred, compressed", "kind": "bytes", "budget": 570000, "unit": "bytes" },
+        { "id": "lcp", "title": "Largest contentful paint", "kind": "timing", "budget": 2000, "unit": "ms" },
+        { "id": "document-response", "title": "Document response", "kind": "timing", "budget": 500, "unit": "ms" }
+      ]
+    },
+    {
+      "id": "board-keyboard-move",
+      "title": "Board, keyboard move",
+      "metrics": [
+        { "id": "column", "title": "Card in the new column", "kind": "timing", "budget": 110, "unit": "ms" },
+        { "id": "server-confirm", "title": "Server confirmed (live announcement)", "kind": "timing", "budget": 800, "unit": "ms" }
+      ]
+    },
+    {
+      "id": "listen",
+      "title": "Listen",
+      "pending": "prep milestone 7 (the player) and, for the cached case, prep milestone 10",
+      "metrics": [
+        { "id": "js-transferred", "title": "JavaScript transferred, compressed", "kind": "bytes", "budget": 160000, "unit": "bytes" },
+        { "id": "first-audible-cached", "title": "First audible step, cached", "kind": "timing", "budget": 300, "unit": "ms" },
+        { "id": "first-audible-uncached", "title": "First audible step, uncached", "kind": "timing", "budget": 1000, "unit": "ms" },
+        { "id": "gap-600-error", "title": "Gap error at 600 ms", "kind": "timing", "budget": 100, "unit": "ms" },
+        { "id": "gap-1400-error", "title": "Gap error at 1,400 ms", "kind": "timing", "budget": 100, "unit": "ms" },
+        { "id": "longest-task", "title": "Longest task during playback", "kind": "timing", "budget": 100, "unit": "ms" }
+      ]
+    },
+    {
+      "id": "image",
+      "title": "Container image",
+      "pending": "milestone 33 (the Dockerfile and image.yml)",
+      "metrics": [
+        { "id": "size", "title": "Image size", "kind": "bytes", "budget": 400000000, "unit": "bytes" },
+        { "id": "healthy", "title": "Healthy on a migrated database", "kind": "timing", "budget": 20000, "unit": "ms" }
+      ]
+    }
+  ]
+}

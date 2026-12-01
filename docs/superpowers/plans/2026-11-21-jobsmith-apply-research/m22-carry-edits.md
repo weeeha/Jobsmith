@@ -88,13 +88,13 @@ git commit -m "feat(compare): three-way merge over diff units"
 - Test: `tests/unit/compare-two-way.test.ts`, `tests/unit/compare-choices.test.ts`, `tests/unit/compare-carry-model.test.ts`
 
 **Interfaces:**
-- Consumes: `threeWayMerge`, `diffUnits`, `unitsForDiff`, `bodyFromUnits`.
+- Consumes: `threeWayMerge`, `unitsForDiff`, `bodyFromUnits`. `twoWayMerge` diffs with `diffIndices` from `node-diff3`, not `diffUnits`, because it needs both sides of each region as units rather than a display diff. (Built before Milestone 21 landed with a line-only stand-in; on the integration branch the carry code imports `lib/compare/units.ts` and the stand-in is deleted.)
 - Produces:
 
 ```ts
 // two-way.ts
 export type TwoWayChunk = { type: "same"; units: string[] } | { type: "choice"; id: number; mine: string[]; theirs: string[] };
-export function twoWayMerge(mine: string[], theirs: string[]): { chunks: TwoWayChunk[]; choices: number }; // every changed pair is a choice; ids from 1
+export function twoWayMerge(mine: string[], theirs: string[]): { chunks: TwoWayChunk[]; choices: number }; // every changed region is a choice; ids from 1
 // choices.ts
 export type Resolution = "mine" | "theirs" | { write: string };
 export type Choices = Record<number, Resolution>;
@@ -102,7 +102,7 @@ export function applyChoices(chunks: (MergeChunk | TwoWayChunk)[], choices: Choi
 export function firstUnresolved(chunks: (MergeChunk | TwoWayChunk)[], choices: Choices): number | null;
 // carry-model.ts
 export type CarryModel = { mode: "three_way" | "two_way"; chunks: (MergeChunk | TwoWayChunk)[]; cleanEdits: number; open: number; summary: string };
-export function buildCarryModel(a: { bodyMd: string; sourceBodyMd: string | null }, b: { bodyMd: string }): CarryModel;
+export function buildCarryModel(a: { version: number; bodyMd: string; sourceBodyMd: string | null }, b: { bodyMd: string }): CarryModel; // a.version names the version in the two-way line
 export function canCarry(versions: Pick<ArtifactMeta, "version" | "origin" | "editedAt">[], a: number, b: number): boolean; // a has editedAt, b is newer, b's origin is pushed, pasted or generated, b is the latest
 ```
 
@@ -274,7 +274,7 @@ git commit -m "feat(artifacts): carry edits forward onto a newer version"
 ### Task 29: Carry panel and its actions
 
 **Files:**
-- Create: `components/compare/carry-panel.tsx`, `components/compare/conflict-card.tsx`, `app/(app)/jobs/[slug]/carry-actions.ts`, `app/(app)/companies/[id]/carry-actions.ts`
+- Create: `components/compare/carry-panel.tsx`, `components/compare/conflict-card.tsx`, `components/compare/carry-types.ts`, `lib/compare/carry-preview.ts`, `lib/compare/carry-input.ts`, `app/(app)/jobs/[slug]/carry-actions.ts`, `app/(app)/companies/[id]/carry-actions.ts`
 - Test: `tests/unit/carry-panel.test.tsx`, `tests/integration/carry-actions.test.ts`
 
 **Interfaces:**
@@ -372,6 +372,8 @@ git add components app lib tests
 git commit -m "feat(compare): offer to carry edits on the Documents tab and compare page"
 ```
 
+**Wired on the integration branch `build/core-plus-compare` (2026-11-22):** `lib/compare/carry-offer.ts` (`carryOfferFor`) builds the panel's props from the loaded comparison; `compare-page.tsx` takes an optional `carry` prop and the job compare page passes it; `carryHref` is in `lib/compare/links.ts`; the banner uses `editedBaseOf` in `tab-documents.tsx`; `tests/integration/carry-offer-model.test.ts` runs the offer over real stored versions. The company compare page and the company-scope wiring wait for the company page.
+
 **Acceptance:**
 - Spec 5.4 second paragraph (when the offer appears, the exact Documents tab sentence), 5.3 (the notice becomes a link; Milestone 21 already linked it).
 
@@ -420,6 +422,8 @@ Push the branch, open the pull request, deploy the preview and run the done-when
 git add tests playwright.config.ts README.md docs
 git commit -m "test(carry): carry edits forward end to end, docs"
 ```
+
+**Run on the integration branch (2026-11-22):** the gate is gone and all four specs pass in Chromium, WebKit and the phone project. The compare page URL is `/jobs/<slug>/compare?doc=job:<key>&a=<n>&b=<n>#carry`; the editor field is found with `getByLabel("Markdown", { exact: true })` and Save with `{ exact: true }`. Still open: Step 5's preview check, which needs a push.
 
 **Acceptance:**
 - Spec 9 Done-when sentence for Milestone 22, in Chromium and WebKit.

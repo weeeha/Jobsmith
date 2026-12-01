@@ -1,13 +1,14 @@
 import { DrizzleQueryError } from "drizzle-orm";
 import type { AiErrorCode } from "@/lib/ai/driver";
 import type { FitReadiness } from "./readiness";
+import type { MeterError } from "@/lib/credits/meter";
 
 // One line per scoring run. Ids, codes, the model id, durations and token
 // counts only: never posting text, resume text, preferences or summaries.
 export type FitLogLine = {
   opportunityId: string | null;
   outcome: "done" | "failed" | "none" | "test";
-  reason: FitReadiness | AiErrorCode | null;
+  reason: FitReadiness | AiErrorCode | MeterError | null;
   modelId: string | null;
   ms: number;
   inputTokens: number | null;

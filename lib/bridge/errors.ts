@@ -1,5 +1,8 @@
+import { QUOTA_MESSAGE } from "@/lib/quota/messages";
+
 export type BridgeErrorCode =
   | "unauthorized"
+  | "origin_refused"
   | "rate_limited"
   | "not_found"
   | "invalid_query"
@@ -8,7 +11,10 @@ export type BridgeErrorCode =
   | "duplicate_key"
   | "payload_too_large"
   | "too_many_artifacts"
+  | "too_many_segments"
   | "artifact_too_large"
+  | "quota_storage"
+  | "suspended"
   | "server_error";
 
 // text carries the already-composed message for the two codes whose wording
@@ -20,11 +26,15 @@ export type BridgeErrorDetail = { slug?: string; key?: string; seconds?: number;
 
 export const BRIDGE_ERRORS: Record<
   BridgeErrorCode,
-  { status: 400 | 401 | 404 | 413 | 429 | 500; message(detail: BridgeErrorDetail & { requestId: string }): string }
+  { status: 400 | 401 | 403 | 404 | 409 | 413 | 429 | 500; message(detail: BridgeErrorDetail & { requestId: string }): string }
 > = {
   unauthorized: {
     status: 401,
     message: () => "Missing, unknown or revoked token.",
+  },
+  origin_refused: {
+    status: 403,
+    message: () => "This endpoint does not accept requests from a browser origin.",
   },
   rate_limited: {
     status: 429,
@@ -32,7 +42,7 @@ export const BRIDGE_ERRORS: Record<
   },
   not_found: {
     status: 404,
-    message: (d) => `No job with the slug ${d.slug}.`,
+    message: (d) => (d.key ? `No document with the key ${d.key} on this job.` : `No job with the slug ${d.slug}.`),
   },
   invalid_query: {
     status: 400,
@@ -58,9 +68,21 @@ export const BRIDGE_ERRORS: Record<
     status: 413,
     message: () => "A push holds at most 50 documents.",
   },
+  too_many_segments: {
+    status: 413,
+    message: () => "An audio upload holds at most 50 clips.",
+  },
   artifact_too_large: {
     status: 413,
     message: (d) => `${d.key} is larger than 1 MB.`,
+  },
+  quota_storage: {
+    status: 403,
+    message: () => QUOTA_MESSAGE,
+  },
+  suspended: {
+    status: 403,
+    message: () => "This account is suspended. Writes are paused.",
   },
   server_error: {
     status: 500,

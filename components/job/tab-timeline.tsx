@@ -35,9 +35,9 @@ export function TabTimeline({
       {events.length === 0 ? (
         <EmptyState size="panel" title="Nothing here yet." />
       ) : (
-        <ol className="flex flex-col gap-2">
+        <ol className="flex flex-col border-b border-border">
           {events.map((event) => (
-            <li key={event.id} className="flex flex-col gap-0.5 rounded-lg border border-border p-3">
+            <li key={event.id} className="flex flex-col gap-0.5 border-t border-border py-3">
               <p className="text-xs text-muted-foreground">
                 <LocalTime value={event.occurredAt} mode="datetime" />
               </p>

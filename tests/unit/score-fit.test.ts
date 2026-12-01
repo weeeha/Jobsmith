@@ -192,3 +192,14 @@ describe("scoreFit", () => {
     expect(outcome.fit?.summary).toHaveLength(300);
   });
 });
+
+describe("scoreFit addendum", () => {
+  it("sends the baseline instructions with no addendum, and appends one after a blank line", async () => {
+    const plain = createFakeDriver({ score_fit: () => GOOD });
+    await scoreFit(plain, INPUT, { userId: "u1" });
+    const withExtra = createFakeDriver({ score_fit: () => GOOD });
+    await scoreFit(withExtra, INPUT, { userId: "u1", addendum: "Weigh craft." });
+    expect(withExtra.calls[0]?.instructions).toBe(`${plain.calls[0]?.instructions}\n\nWeigh craft.`);
+    expect(withExtra.calls[0]?.prompt).toBe(plain.calls[0]?.prompt);
+  });
+});

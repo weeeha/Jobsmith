@@ -19,6 +19,7 @@ export function preferencesFromForm(formData: FormData) {
   const currency = formData.get("currency");
   return {
     titles: strings(formData, "titles"),
+    titlesExclude: strings(formData, "titlesExclude"),
     seniority: strings(formData, "seniority"),
     locations: strings(formData, "locations"),
     workModes: strings(formData, "workModes"),

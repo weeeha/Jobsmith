@@ -1,10 +1,12 @@
 import { notFound } from "next/navigation";
 import { requireUser } from "@/lib/auth/session";
+import { userHash } from "@/lib/storage/keys";
 import { scopedFor } from "@/lib/db/scoped";
 import { getJobView } from "@/lib/pipeline/read";
 import { toOpportunityState, stageControlsFor } from "@/lib/pipeline/stage-controls";
 import { parseDocRef } from "@/lib/artifacts/tabs";
 import { JobHeader } from "@/components/job/job-header";
+import { CopyForClaude } from "@/components/job/copy-for-claude";
 import { StageStepper } from "@/components/job/stage-stepper";
 import { NextActionBar } from "@/components/job/next-action-bar";
 import { JobTabs, type JobTabId } from "@/components/job/job-tabs";
@@ -14,14 +16,21 @@ import { TabPeople } from "@/components/job/tab-people";
 import { TabDocuments } from "@/components/job/tab-documents";
 import { TabTimeline } from "@/components/job/tab-timeline";
 import { TabPrep } from "@/components/job/tab-prep";
+import { getActivePack } from "@/lib/packs/active";
+import { vocabularyOf } from "@/lib/packs/vocabulary";
 import { getAiDriver } from "@/lib/ai";
 import { fitCardModel } from "@/lib/fit/card";
 import { loadFitProfile } from "@/lib/fit/profile";
+import { getBalance, totalCredits } from "@/lib/credits/balance";
+import { TASK_COSTS } from "@/lib/credits/costs";
 
 // Sets the timeout of this page's own server actions (the Next 16 docs on
 // page-level maxDuration). Scoring a job from the fit card awaits one model
-// call of up to 20 seconds, past the framework's default.
-export const maxDuration = 60;
+// call of up to 20 seconds, past the framework's default. 300 seconds also
+// covers a document write: it runs inside after() on a server action from this
+// page, and after() runs within the route's configured maximum, while a question
+// bank can take four minutes.
+export const maxDuration = 300;
 
 const TAB_IDS: readonly JobTabId[] = ["overview", "research", "people", "documents", "timeline", "prep"];
 
@@ -45,6 +54,7 @@ export default async function JobPage(props: PageProps<"/jobs/[slug]">) {
     notFound();
   }
 
+  const vocabulary = vocabularyOf((await getActivePack(s)).pack);
   const state = toOpportunityState(view);
   const controls = stageControlsFor(state, new Date());
   const tab = resolveTab(searchParams.tab);
@@ -54,14 +64,20 @@ export default async function JobPage(props: PageProps<"/jobs/[slug]">) {
   const basePath = `/jobs/${slug}`;
 
   return (
-    <div className="flex flex-col gap-6 p-6">
-      <JobHeader opportunity={view.opportunity} companyName={view.company.name} needsReview={view.opportunity.needsReview} />
+    <div className="flex flex-col gap-4 px-4 pt-5 pb-6 md:px-6">
+      <JobHeader
+        opportunity={view.opportunity}
+        companyName={view.company.name}
+        needsReview={view.opportunity.needsReview}
+        actions={<CopyForClaude slug={view.opportunity.slug} tab={tab} />}
+      />
       <StageStepper
         opportunity={view.opportunity}
         companyName={view.company.name}
         stages={view.stages}
         currentStageId={view.opportunity.currentStageId!}
         controls={controls}
+        vocabulary={vocabulary}
       />
       <NextActionBar opportunity={view.opportunity} />
       <div>
@@ -76,12 +92,15 @@ export default async function JobPage(props: PageProps<"/jobs/[slug]">) {
               profile: await loadFitProfile(s),
               aiOn: getAiDriver() !== null,
               now: new Date(),
+              // Worked out once from the balance: a job already scored keeps its score.
+              outOfCredits: await outOfCredits(s),
             })}
           />
         )}
         {tab === "research" && (
           <TabResearch
             s={s}
+            slug={view.opportunity.slug}
             opportunityId={view.opportunity.id}
             companyId={view.company.id}
             companyName={view.company.name}
@@ -117,9 +136,15 @@ export default async function JobPage(props: PageProps<"/jobs/[slug]">) {
             basePath={basePath}
             stages={view.stages}
             slug={slug}
+            userHash={userHash(user.id)}
           />
         )}
       </div>
     </div>
   );
+}
+
+async function outOfCredits(s: ReturnType<typeof scopedFor>): Promise<boolean> {
+  const balance = await getBalance(s, new Date());
+  return balance !== null && totalCredits(balance) < TASK_COSTS.score_fit;
 }

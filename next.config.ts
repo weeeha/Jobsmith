@@ -1,6 +1,34 @@
 import type { NextConfig } from "next";
 
+// Computed once so the build id Next uses and the one the browser sends in
+// /sw.js?build=<id> (NEXT_PUBLIC_BUILD_ID) are the same value.
+const BUILD_ID = process.env.VERCEL_GIT_COMMIT_SHA ?? String(Date.now());
+
 const nextConfig: NextConfig = {
+  generateBuildId: async () => BUILD_ID,
+  env: { NEXT_PUBLIC_BUILD_ID: BUILD_ID },
+  // The self-host image sets JOBSMITH_STANDALONE=1 to get .next/standalone.
+  // Without it nothing changes, so the Vercel build stays as it was.
+  ...(process.env.JOBSMITH_STANDALONE === "1"
+    ? { output: "standalone" as const }
+    : {}),
+  // Files read at runtime by path, which the file tracer cannot see. Keys are
+  // route globs; "/*" applies to every route. A pattern that matches nothing
+  // yet is harmless.
+  outputFileTracingIncludes: {
+    "/*": [
+      "./content/legal/**",
+      "./lib/auth/disposable-domains.txt",
+      "./lib/doc-export/fonts/**",
+    ],
+  },
+  // Build and CI files the tracer can pull into .next/standalone because of a
+  // dynamic read elsewhere. Nothing reads them at runtime, and the Dockerfile
+  // and the image smoke script hold the build-stage placeholders, which the
+  // image check refuses to find in the image.
+  outputFileTracingExcludes: {
+    "/*": ["./Dockerfile", "./scripts/**"],
+  },
   // turndown ships a browser build and linkedom an optional `canvas` require;
   // this makes Next require them at runtime instead of bundling them, so the
   // bundler never has to choose between turndown's builds or resolve an
@@ -31,6 +59,21 @@ const nextConfig: NextConfig = {
           // content and executing it as something other than what the
           // Content-Type header says.
           { key: "X-Content-Type-Options", value: "nosniff" },
+        ],
+      },
+      {
+        // The worker script itself: never served from the HTTP cache, so a
+        // new build reaches the browser at its next update check. Listed after
+        // /:path*, so these values win for the same key; the policy repeats
+        // frame-ancestors 'none' because it replaces the global one.
+        source: "/sw.js",
+        headers: [
+          { key: "Content-Type", value: "application/javascript; charset=utf-8" },
+          { key: "Cache-Control", value: "no-cache, no-store, must-revalidate" },
+          {
+            key: "Content-Security-Policy",
+            value: "default-src 'self'; script-src 'self'; frame-ancestors 'none'",
+          },
         ],
       },
     ];

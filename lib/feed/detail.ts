@@ -1,0 +1,74 @@
+import type { FeedItemRow } from "@/lib/db/scoped/feed-item";
+import type { Scoped } from "@/lib/db/scoped";
+import { hardFilters, type HardFilterResult } from "@/lib/fit/hard-filters";
+import { loadFitProfile } from "@/lib/fit/profile";
+import { findActiveDuplicate, findClosedDuplicate } from "@/lib/pipeline/duplicates";
+import { feedFitView, type FeedFitModel } from "./sheet-model";
+
+export type ItemDetail = {
+  item: Pick<
+    FeedItemRow,
+    "id" | "companyName" | "roleTitle" | "location" | "workMode" | "postedAt" | "state" | "url" | "attribution" | "fitStatus" | "filterPass"
+  >;
+  bodyMd: string | null;
+  hardFilters: HardFilterResult;
+  fit: FeedFitModel;
+  sourceLabel: string;
+  attribution: string | null;
+  originalUrl: string;
+  closedDuplicate: { slug: string } | null;
+  onBoard: { slug: string } | null;
+};
+
+function hostOf(url: string | null): string | null {
+  try {
+    return url ? new URL(url).hostname : null;
+  } catch {
+    return null;
+  }
+}
+
+// Everything the sheet shows for one item, recomputed from the current preferences.
+export async function loadItemDetail(s: Scoped, itemId: string, ctx: { now: Date; aiOn: boolean }): Promise<ItemDetail | null> {
+  const item = await s.feedItem.getById(itemId);
+  if (!item) return null;
+  const profile = await loadFitProfile(s);
+  const source = await s.feedSource.getById(item.sourceId);
+  const company = source?.companyId ? await s.company.getById(source.companyId) : null;
+
+  const job = item.opportunityId ? await s.opportunity.getById(item.opportunityId) : null;
+  const facts = { roleTitle: item.roleTitle, companyName: item.companyName, location: item.location };
+  const active = job ? { slug: job.slug } : item.state === "saved" ? null : await findActiveDuplicate(s, facts);
+  const closed = active || item.state === "saved" ? null : await findClosedDuplicate(s, facts);
+
+  return {
+    item: {
+      id: item.id,
+      companyName: item.companyName,
+      roleTitle: item.roleTitle,
+      location: item.location,
+      workMode: item.workMode,
+      postedAt: item.postedAt,
+      state: item.state,
+      url: item.url,
+      attribution: item.attribution,
+      fitStatus: item.fitStatus,
+      filterPass: item.filterPass,
+    },
+    bodyMd: item.postingMd,
+    hardFilters: hardFilters(item, profile.preferences),
+    fit: feedFitView({
+      item,
+      aiOn: ctx.aiOn,
+      hasBody: item.postingMd !== null && item.postingMd.trim() !== "",
+      hasResume: profile.resumeMd !== null && profile.resumeMd.trim() !== "",
+      threshold: profile.preferences.scoreThreshold,
+      now: ctx.now,
+    }),
+    sourceLabel: source?.label ?? company?.name ?? hostOf(source?.url ?? null) ?? "Source",
+    attribution: item.attribution,
+    originalUrl: item.url,
+    closedDuplicate: closed ? { slug: closed.slug } : null,
+    onBoard: active ? { slug: active.slug } : null,
+  };
+}

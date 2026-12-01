@@ -81,3 +81,16 @@ export function addZonedDays(instant: Date, days: number, timeZone: string, hour
   const w = wallClock(instant, timeZone);
   return zonedAt(w.year, w.month, w.day + days, hour, 0, timeZone);
 }
+
+/** `YYYY-MM-DD` of the zone's calendar day that contains `instant`. */
+export function zonedDate(instant: Date, timeZone: string): string {
+  const w = wallClock(instant, timeZone);
+  const pad = (n: number, width = 2) => String(n).padStart(width, "0");
+  return `${pad(w.year, 4)}-${pad(w.month)}-${pad(w.day)}`;
+}
+
+/** The zone's wall clock at `instant`: calendar date and time of day. Month is 1-based. */
+export function zonedParts(instant: Date, timeZone: string): { year: number; month: number; day: number; hour: number; minute: number } {
+  const w = wallClock(instant, timeZone);
+  return { year: w.year, month: w.month, day: w.day, hour: w.hour, minute: w.minute };
+}

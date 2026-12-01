@@ -131,3 +131,63 @@ export async function unlinkPerson(
   await s.opportunityPerson.unlink(linkId);
   return ok(null);
 }
+
+// People at company level (the company page): the same fields as a job's
+// person dialog, without the job's role and stage.
+export const companyPersonInputSchema = personInputSchema.omit({ role: true, stageId: true });
+
+export type CompanyPersonInput = {
+  name: string;
+  title?: string | null;
+  linkedinUrl?: string | null;
+  email?: string | null;
+  notesMd?: string | null;
+};
+
+function invalid(error: z.ZodError) {
+  return fail("invalid", error.issues[0]?.message ?? "That is not valid.");
+}
+
+async function personAt(s: Scoped, companyId: string, personId: string) {
+  const person = await s.person.getById(personId);
+  return person && person.companyId === companyId ? person : null;
+}
+
+export async function addPersonToCompany(
+  s: Scoped,
+  companyId: string,
+  input: CompanyPersonInput,
+): Promise<Result<{ personId: string }, "not_found" | "invalid">> {
+  const parsed = companyPersonInputSchema.safeParse(input);
+  if (!parsed.success) return invalid(parsed.error);
+  if (!(await s.company.getById(companyId))) return fail("not_found", "This company no longer exists.");
+  const person = await s.person.insert({ companyId, ...parsed.data });
+  return ok({ personId: person.id });
+}
+
+export async function updateCompanyPerson(
+  s: Scoped,
+  companyId: string,
+  personId: string,
+  input: CompanyPersonInput,
+): Promise<Result<null, "not_found" | "invalid">> {
+  const parsed = companyPersonInputSchema.safeParse(input);
+  if (!parsed.success) return invalid(parsed.error);
+  if (!(await personAt(s, companyId, personId))) return fail("not_found", "This person is no longer at this company.");
+  await s.person.update(personId, parsed.data);
+  return ok(null);
+}
+
+// Only a person linked to no job: a linked person is unlinked from the job's People tab first.
+export async function removeCompanyPerson(
+  s: Scoped,
+  companyId: string,
+  personId: string,
+): Promise<Result<null, "not_found" | "linked">> {
+  if (!(await personAt(s, companyId, personId))) return fail("not_found", "This person is no longer at this company.");
+  if ((await s.opportunityPerson.countForPerson(personId)) > 0) {
+    return fail("linked", "Unlink this person from the job on its People tab first.");
+  }
+  await s.person.deleteById(personId);
+  return ok(null);
+}

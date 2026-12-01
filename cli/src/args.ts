@@ -1,11 +1,13 @@
 import { parseArgs } from "node:util";
-import { SLUG_PATTERN } from "@/lib/bridge/wire";
+import { KEY_PATTERN, SLUG_PATTERN } from "@/lib/bridge/wire";
 
 export type Command =
   | { name: "login"; url: string }
   | { name: "list" }
-  | { name: "pull"; slug: string; out: string | null }
+  | { name: "pull"; slug: string; out: string | null; docs: string[]; requested: boolean }
   | { name: "push"; slug: string; dir: string | null; prefix: string | null; dryRun: boolean }
+  | { name: "audio"; slug: string; ttsUrl: string | null; voiceInterviewer: string | null; voiceCandidate: string | null }
+  | { name: "mcp"; allowEnvToken: boolean }
   | { name: "help" }
   | { name: "version" };
 
@@ -13,9 +15,14 @@ export const USAGE = `Usage: jobsmith <command> [options]
 
   login --url <base-url>          Save the Jobsmith URL and a token (read from standard input)
   list                            List active jobs and their slugs
-  pull <slug> [--out <dir>]       Write <slug>-context.md
+  pull <slug> [--out <dir>] [--doc <key>]... [--requested]
+                                  Write <slug>-context.md, plus <slug>-<key>.md per --doc,
+                                  and per document with an open refresh request (--requested)
   push <slug> [--dir <dir>] [--prefix <file-prefix>] [--dry-run]
                                   Push <prefix>-*.md files as documents
+  audio <slug> [--tts-url <base>] [--voice-interviewer <v>] [--voice-candidate <v>]
+                                  Make the missing audio clips on this computer and upload them
+  mcp [--allow-env-token]         Relay an MCP client on standard input and output to the Jobsmith server
 `;
 
 export function parseCommand(argv: string[]): { ok: true; command: Command } | { ok: false; message: string } {
@@ -35,9 +42,15 @@ export function parseCommand(argv: string[]): { ok: true; command: Command } | {
       options: {
         url: { type: "string" },
         out: { type: "string" },
+        doc: { type: "string", multiple: true },
+        requested: { type: "boolean" },
         dir: { type: "string" },
         prefix: { type: "string" },
         "dry-run": { type: "boolean" },
+        "tts-url": { type: "string" },
+        "voice-interviewer": { type: "string" },
+        "voice-candidate": { type: "string" },
+        "allow-env-token": { type: "boolean" },
         help: { type: "boolean" },
         version: { type: "boolean" },
       },
@@ -68,6 +81,11 @@ export function parseCommand(argv: string[]): { ok: true; command: Command } | {
       }
       case "list":
         return { ok: true, command: { name: "list" } };
+      case "mcp":
+        if (rest.length > 0) {
+          return { ok: false, message: USAGE };
+        }
+        return { ok: true, command: { name: "mcp", allowEnvToken: values["allow-env-token"] ?? false } };
       case "pull": {
         const slug = rest[0];
         if (!slug) {
@@ -79,7 +97,14 @@ export function parseCommand(argv: string[]): { ok: true; command: Command } | {
         if (!SLUG_PATTERN.test(slug)) {
           return { ok: false, message: USAGE };
         }
-        return { ok: true, command: { name: "pull", slug, out: values.out ?? null } };
+        const docs = values.doc ?? [];
+        if (!docs.every((doc) => KEY_PATTERN.test(doc))) {
+          return { ok: false, message: USAGE };
+        }
+        return {
+          ok: true,
+          command: { name: "pull", slug, out: values.out ?? null, docs, requested: values.requested ?? false },
+        };
       }
       case "push": {
         const slug = rest[0];
@@ -97,6 +122,26 @@ export function parseCommand(argv: string[]): { ok: true; command: Command } | {
             dir: values.dir ?? null,
             prefix: values.prefix ?? null,
             dryRun: values["dry-run"] ?? false,
+          },
+        };
+      }
+      case "audio": {
+        const slug = rest[0];
+        if (!slug || !SLUG_PATTERN.test(slug)) {
+          return { ok: false, message: USAGE };
+        }
+        const ttsUrl = values["tts-url"];
+        if (ttsUrl !== undefined && !/^https?:\/\//.test(ttsUrl)) {
+          return { ok: false, message: "Enter a URL that starts with http:// or https://." };
+        }
+        return {
+          ok: true,
+          command: {
+            name: "audio",
+            slug,
+            ttsUrl: ttsUrl ? ttsUrl.replace(/\/$/, "") : null,
+            voiceInterviewer: values["voice-interviewer"] || null,
+            voiceCandidate: values["voice-candidate"] || null,
           },
         };
       }

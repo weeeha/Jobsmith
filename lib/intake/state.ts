@@ -1,6 +1,14 @@
 import type { MoveError } from "@/lib/pipeline/rules";
+import type { MeterError } from "@/lib/credits/meter";
 
-export type AddedJob = { slug: string; roleTitle: string; companyName: string; note: "none" | "review" | "link_only" };
+export type AddedJob = {
+  slug: string;
+  roleTitle: string;
+  companyName: string;
+  note: "none" | "review" | "link_only";
+  // Set when the model was not asked because credits ran out or a limit hit.
+  aiRefusal?: MeterError | null;
+};
 
 export type AddJobFailureCode = "invalid" | "needs_text" | "needs_details" | "duplicate" | "server_error" | MoveError;
 

@@ -16,6 +16,7 @@ describe("guardedFetch", () => {
   // target (/html) answers, well before that first connection is torn down.
   let redirectDripClosedAt: number | null = null;
 
+  const conditionalHeaders: { inm: string; ims: string }[] = [];
   let server: http.Server;
   let port: number;
   let base: string;
@@ -134,6 +135,43 @@ describe("guardedFetch", () => {
         case "/post-redirect":
           res.writeHead(307, { location: "/post" });
           res.end();
+          return;
+        case "/rss":
+          res.writeHead(200, { "content-type": "application/rss+xml; charset=utf-8", etag: '"v1"', "last-modified": "Wed, 01 Jan 2026 00:00:00 GMT" });
+          res.end("<rss></rss>");
+          return;
+        case "/atom":
+          res.writeHead(200, { "content-type": "application/atom+xml" });
+          res.end("<feed></feed>");
+          return;
+        case "/textxml":
+          res.writeHead(200, { "content-type": "text/xml" });
+          res.end("<a/>");
+          return;
+        case "/conditional":
+          conditionalHeaders.push({ inm: String(req.headers["if-none-match"]), ims: String(req.headers["if-modified-since"]) });
+          res.writeHead(304);
+          res.end();
+          return;
+        case "/limited":
+          res.writeHead(429, { "retry-after": "120" });
+          res.end();
+          return;
+        case "/limited-date":
+          res.writeHead(503, { "retry-after": new Date(Date.now() + 90_000).toUTCString() });
+          res.end();
+          return;
+        case "/limited-past":
+          res.writeHead(503, { "retry-after": "Wed, 01 Jan 2020 00:00:00 GMT" });
+          res.end();
+          return;
+        case "/limited-bare":
+          res.writeHead(503);
+          res.end();
+          return;
+        case "/403":
+          res.writeHead(403, { "content-type": "text/html" });
+          res.end("no");
           return;
         default:
           res.writeHead(404);
@@ -375,6 +413,83 @@ describe("guardedFetch", () => {
       setTimeout(() => controller.abort(), 100);
       const result = await guardedFetch(`${base}/hang`, { accept: "html", signal: controller.signal, ...t });
       expect(code(result)).toBe("network_error");
+    });
+  });
+
+  describe("xml, text, conditional requests and rate limits", () => {
+    it("accepts application/rss+xml for accept 'xml' and returns the validators", async () => {
+      const result = await guardedFetch(`${base}/rss`, { accept: "xml", ...t });
+      expect(code(result)).toBe("ok:xml:0");
+      if (result.ok) {
+        expect(result.data.etag).toBe('"v1"');
+        expect(result.data.lastModified).toBe("Wed, 01 Jan 2026 00:00:00 GMT");
+        expect(result.data.body).toBe("<rss></rss>");
+      }
+    });
+
+    it("accepts text/xml and application/atom+xml", async () => {
+      expect(code(await guardedFetch(`${base}/textxml`, { accept: "xml", ...t }))).toBe("ok:xml:0");
+      expect(code(await guardedFetch(`${base}/atom`, { accept: "xml", ...t }))).toBe("ok:xml:0");
+    });
+
+    it("refuses text/html when accept is 'xml'", async () => {
+      expect(code(await guardedFetch(`${base}/html`, { accept: "xml", ...t }))).toBe("unsupported_type");
+    });
+
+    it("accepts text/plain for accept 'text'", async () => {
+      expect(code(await guardedFetch(`${base}/text`, { accept: "text", ...t }))).toBe("ok:text:0");
+    });
+
+    it("sends If-None-Match and If-Modified-Since when conditional is set", async () => {
+      await guardedFetch(`${base}/conditional`, { accept: "json", conditional: { etag: '"abc"', lastModified: "Wed, 01 Jan 2026 00:00:00 GMT" }, ...t });
+      expect(conditionalHeaders.at(-1)).toEqual({ inm: '"abc"', ims: "Wed, 01 Jan 2026 00:00:00 GMT" });
+    });
+
+    it("resolves a 304 to an empty body as a success", async () => {
+      const result = await guardedFetch(`${base}/conditional`, { accept: "json", conditional: { etag: '"abc"', lastModified: null }, ...t });
+      expect(result.ok).toBe(true);
+      if (result.ok) {
+        expect(result.data.status).toBe(304);
+        expect(result.data.body).toBe("");
+        expect(result.data.etag).toBe('"abc"');
+      }
+    });
+
+    it("a 304 with no conditional option is still an http_error", async () => {
+      const result = await guardedFetch(`${base}/conditional`, { accept: "json", ...t });
+      expect(result.ok).toBe(false);
+      if (!result.ok) expect(result.code).toBe("http_error");
+    });
+
+    it("a 429 with Retry-After: 120 fails rate_limited with retryAfterSeconds 120", async () => {
+      const result = await guardedFetch(`${base}/limited`, { accept: "json", ...t });
+      expect(result).toMatchObject({ ok: false, code: "rate_limited", retryAfterSeconds: 120, status: 429 });
+    });
+
+    it("a 503 with an HTTP-date Retry-After gives the seconds until that date, floored at 0", async () => {
+      const future = await guardedFetch(`${base}/limited-date`, { accept: "json", ...t });
+      expect(future.ok).toBe(false);
+      if (!future.ok) {
+        expect(future.code).toBe("rate_limited");
+        expect(future.retryAfterSeconds).toBeGreaterThan(80);
+        expect(future.retryAfterSeconds).toBeLessThanOrEqual(91);
+      }
+      const past = await guardedFetch(`${base}/limited-past`, { accept: "json", ...t });
+      expect(past).toMatchObject({ ok: false, code: "rate_limited", retryAfterSeconds: 0 });
+    });
+
+    it("a 503 with no header fails rate_limited with no retryAfterSeconds", async () => {
+      const result = await guardedFetch(`${base}/limited-bare`, { accept: "json", ...t });
+      expect(result.ok).toBe(false);
+      if (!result.ok) {
+        expect(result.code).toBe("rate_limited");
+        expect(result.retryAfterSeconds).toBeUndefined();
+      }
+    });
+
+    it("a 500 stays http_error and carries its status; so does a 403", async () => {
+      expect(await guardedFetch(`${base}/500`, { accept: "html", ...t })).toMatchObject({ ok: false, code: "http_error", status: 500 });
+      expect(await guardedFetch(`${base}/403`, { accept: "html", ...t })).toMatchObject({ ok: false, code: "http_error", status: 403 });
     });
   });
 });

@@ -35,7 +35,7 @@ export const FitFrame = React.forwardRef<
       ref={ref}
       aria-labelledby={id}
       tabIndex={-1}
-      className={cn("flex flex-col gap-3 rounded-xl bg-card p-4 text-sm ring-1 ring-foreground/10 outline-none", className)}
+      className={cn("flex flex-col gap-3 well p-4 text-sm outline-none", className)}
     >
       <div className="flex flex-wrap items-center gap-2">
         <Heading id={id} className="text-base font-semibold text-foreground">

@@ -1,16 +1,23 @@
 import Link from "next/link";
 
 import { getDocument } from "@/lib/artifacts/read";
+import { editedBaseOf } from "@/lib/artifacts/plan";
+import { carryHref } from "@/lib/compare/links";
+import { CarryBanner } from "@/components/compare/carry-banner";
 import { docsForTab, formatDocRef, selectDoc, type DocGroup, type DocRef } from "@/lib/artifacts/tabs";
 import { DEFAULT_KIND_FOR_TAB, kindInfo } from "@/lib/artifacts/kinds";
 import { DocumentList } from "@/components/job/document-list";
 import { DocumentView } from "@/components/job/document-view";
 import { DocumentEditor } from "@/components/job/document-editor";
 import { MarkSentDialogTrigger } from "@/components/job/mark-sent-dialog";
+import { CompareVersionsLink } from "@/components/compare/compare-links";
 import { VersionList } from "@/components/job/version-list";
 import { PasteDialogTrigger } from "@/components/job/paste-dialog";
 import { Markdown } from "@/components/markdown";
 import { EmptyState } from "@/components/super-ai/empty-state";
+import { GenerateSection } from "@/components/generate/generate-section";
+import { fromNoteOf } from "@/lib/generate/status";
+import { ARTIFACT_KEYS } from "@/lib/generate/values";
 import type { Scoped, ArtifactMeta } from "@/lib/db/scoped";
 
 export async function TabDocuments(props: {
@@ -37,10 +44,22 @@ export async function TabDocuments(props: {
     />
   );
 
+  const writer = (
+    <GenerateSection
+      s={props.s}
+      opportunityId={props.opportunityId}
+      entries={[
+        { task: "tailored_cv", documentKey: ARTIFACT_KEYS.tailored_cv },
+        { task: "cover_letter", documentKey: ARTIFACT_KEYS.cover_letter },
+      ]}
+    />
+  );
+
   if (selected === null) {
     return (
       <section aria-label="Documents" className="flex flex-col gap-4 py-4">
         <div>{pasteTrigger}</div>
+        {writer}
         <EmptyState
           size="panel"
           title="No documents yet."
@@ -58,12 +77,27 @@ export async function TabDocuments(props: {
     props.version,
   ))!;
   const isLatest = doc.current.version === doc.latestVersion;
+  // "Generated from fit brief version 2" under a generated version.
+  const generatedNotes: Record<string, string> = {};
+  for (const run of await props.s.generation.listForOpportunity(props.opportunityId, 50)) {
+    const note = run.artifactId ? fromNoteOf(run.inputs) : null;
+    if (run.artifactId && note) generatedNotes[run.artifactId] = note;
+  }
   const stageLabel = props.stages.find((st) => st.id === doc.current.stageId)?.label ?? null;
   const sendable = kindInfo(doc.current.kind).sendable;
+  // Only a latest version that was pushed or generated right after an edited
+  // one carries the notice; a pasted one is offered on the compare page only.
+  const carryBase = isLatest ? editedBaseOf(doc.versions, doc.current.version) : null;
+  const carryOrigin = doc.current.origin === "generated" ? "generated" : "pushed";
 
   return (
     <section aria-label="Documents" className="flex flex-col gap-4 py-4">
+      {/* Same order as the empty branch above (paste, then the writer): the
+          first paste turns this tab from empty to listed, and a paste dialog
+          that moved position would remount and lose its result before it
+          could announce "Saved ...". Research and Prep keep the same order. */}
       <div>{pasteTrigger}</div>
+      {writer}
       <div className="flex flex-col gap-6 md:flex-row md:items-start">
         <div className="md:w-64 md:shrink-0">
           <DocumentList
@@ -94,6 +128,14 @@ export async function TabDocuments(props: {
               </Link>
             </div>
           ) : null}
+          {carryBase !== null ? (
+            <CarryBanner
+              latestVersion={doc.current.version}
+              baseVersion={carryBase}
+              origin={carryOrigin}
+              href={carryHref(`${props.basePath}/compare`, selectedRef, carryBase, doc.current.version)}
+            />
+          ) : null}
           <DocumentView
             doc={doc.current}
             companyName={null}
@@ -120,6 +162,13 @@ export async function TabDocuments(props: {
                   label="Paste a new version"
                   ariaLabel={`Paste a new version of ${doc.current.title}`}
                   variant="outline"
+                />
+                <CompareVersionsLink
+                  key={`compare:${formatDocRef(selectedRef)}`}
+                  basePath={`${props.basePath}/compare`}
+                  docRef={selectedRef}
+                  versions={doc.versions.length}
+                  title={doc.current.title}
                 />
                 {sendable && !doc.current.sentAt ? (
                   <MarkSentDialogTrigger
@@ -157,7 +206,10 @@ export async function TabDocuments(props: {
             title={doc.current.title}
             documentKey={selected.key}
             basePath={props.basePath}
+            docRef={selectedRef}
+            compareBasePath={`${props.basePath}/compare`}
             versions={doc.versions}
+            generatedNotes={generatedNotes}
           />
         </div>
       </div>

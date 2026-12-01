@@ -1,8 +1,9 @@
 import type { Scoped } from "@/lib/db/scoped";
+import { parseFeedSettings } from "@/lib/feed/settings";
 import { parsePreferences } from "@/lib/preferences/schema";
 
 export const EXPORT_FORMAT = "jobsmith-export";
-export const EXPORT_VERSION = 1;
+export const EXPORT_VERSION = 4;
 
 export type ExportAccount = { email: string; name: string; createdAt: Date };
 
@@ -20,8 +21,30 @@ function withoutUserId<T extends { userId: string }>(rows: T[]): Omit<T, "userId
  * verification rows. Tokens appear only as name, prefix and dates.
  */
 export async function collectExport(s: Scoped, account: ExportAccount, now: Date) {
-  const [profile, companies, opportunities, stages, people, opportunityPeople, events, artifacts, apiTokens] =
-    await Promise.all([
+  const [
+    profile,
+    companies,
+    opportunities,
+    stages,
+    people,
+    opportunityPeople,
+    events,
+    artifacts,
+    apiTokens,
+    prepQuestions,
+    prepMarks,
+    libraryItems,
+    prepSessions,
+    assets,
+    ttsSegments,
+    subscription,
+    creditLedger,
+    generations,
+    feedSources,
+    feedItems,
+    scanRuns,
+    companyAliases,
+  ] = await Promise.all([
       s.profile.get(),
       s.company.list(),
       s.opportunity.listAll(),
@@ -31,6 +54,19 @@ export async function collectExport(s: Scoped, account: ExportAccount, now: Date
       s.event.listAll(),
       s.artifact.listAll(),
       s.apiToken.list(),
+      s.prepQuestion.listAll(),
+      s.prepMark.listAll(),
+      s.libraryItem.listAll(),
+      s.prepSession.listAll(),
+      s.asset.listAll(),
+      s.ttsSegment.listAll(),
+      s.subscription.get(),
+      s.creditLedger.listAll(),
+      s.generation.listAll(),
+      s.feedSource.listAll(),
+      s.feedItem.listAll(),
+      s.scanRun.listAll(),
+      s.companyAlias.listAll(),
     ]);
 
   return {
@@ -43,7 +79,11 @@ export async function collectExport(s: Scoped, account: ExportAccount, now: Date
           headline: profile.headline,
           timezone: profile.timezone,
           resumeMd: profile.resumeMd,
+          searchStartedOn: profile.searchStartedOn,
           preferences: parsePreferences(profile.preferences),
+          feed: parseFeedSettings(profile.feed),
+          // Stored, not resolved: a pack that is not installed still reads as itself.
+          pack: { id: profile.packId, version: profile.packVersion },
           updatedAt: profile.updatedAt.toISOString(),
         }
       : null,
@@ -54,6 +94,50 @@ export async function collectExport(s: Scoped, account: ExportAccount, now: Date
     opportunityPeople: withoutUserId(opportunityPeople),
     events: withoutUserId(events),
     artifacts: withoutUserId(artifacts),
+    prepQuestions: withoutUserId(prepQuestions),
+    prepMarks: withoutUserId(prepMarks),
+    libraryItems: withoutUserId(libraryItems),
+    prepSessions: withoutUserId(prepSessions),
+    // Metadata only: the table holds a storage key, a size and a hash, never the audio.
+    assets: withoutUserId(assets),
+    ttsSegments: withoutUserId(ttsSegments),
+    // The plan as it stands, without the payment provider's ids. Null on a copy
+    // that never made one (self-hosted, or an account from before credits).
+    subscription: subscription
+      ? {
+          plan: subscription.plan,
+          status: subscription.status,
+          trialEndsAt: subscription.trialEndsAt,
+          currentPeriodStart: subscription.currentPeriodStart,
+          currentPeriodEnd: subscription.currentPeriodEnd,
+          cancelAtPeriodEnd: subscription.cancelAtPeriodEnd,
+          graceEndsAt: subscription.graceEndsAt,
+        }
+      : null,
+    creditLedger: withoutUserId(creditLedger),
+    // Feed: what the user tracks, every role found (with its posting text and score) and the scan history.
+    feedSources: withoutUserId(feedSources),
+    feedItems: withoutUserId(feedItems),
+    scanRuns: withoutUserId(scanRuns),
+    // Old and merged names of the user's companies (Milestone 24).
+    companyAliases: withoutUserId(companyAliases),
+    // Metadata of every model run: never the stored draft and never the inputs.
+    generations: generations.map((g) => ({
+      id: g.id,
+      task: g.task,
+      status: g.status,
+      credits: g.credits,
+      modelId: g.modelId,
+      inputTokens: g.inputTokens,
+      outputTokens: g.outputTokens,
+      ms: g.ms,
+      errorCode: g.errorCode,
+      warnings: g.warnings,
+      startedAt: g.startedAt,
+      finishedAt: g.finishedAt,
+      artifactKey: g.artifactKey,
+      retryOf: g.retryOf,
+    })),
     apiTokens: apiTokens.map((t) => ({
       name: t.name,
       prefix: t.prefix,

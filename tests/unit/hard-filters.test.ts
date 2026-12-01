@@ -115,3 +115,43 @@ describe("hasHardFilters", () => {
     expect(hasHardFilters(prefs({ mustHaves: ["Design systems"], compTarget: 200, seniority: ["senior"] }))).toBe(false);
   });
 });
+
+describe("titlesExclude", () => {
+  const junior = { ...POSTING, roleTitle: "Junior Product Designer" };
+
+  it("fails a title that contains an excluded phrase, reason excluded, value the phrase", () => {
+    const result = hardFilters(junior, prefs({ titles: ["product designer"], titlesExclude: ["junior"] }));
+    expect(result.pass).toBe(false);
+    expect(result.failed).toEqual(["title"]);
+    expect(result.checks[0]).toMatchObject({ filter: "title", outcome: "fails", reason: "excluded", wanted: "junior" });
+  });
+
+  it("matches whole words on normalized text", () => {
+    const only = prefs({ titlesExclude: ["intern"] });
+    expect(hardFilters({ ...POSTING, roleTitle: "Internal Tools Designer" }, only).pass).toBe(true);
+    expect(hardFilters({ ...POSTING, roleTitle: "Product Designer Intern" }, only).pass).toBe(false);
+    expect(hardFilters({ ...POSTING, roleTitle: "Product Designer, Intern (Summer)" }, only).pass).toBe(false);
+  });
+
+  it("an exclusion fails even when a wanted phrase matches", () => {
+    expect(hardFilters(junior, prefs({ titles: ["Junior Product Designer"], titlesExclude: ["junior"] })).pass).toBe(false);
+  });
+
+  it("an exclusion applies when titles is empty, and passes a title with no excluded phrase", () => {
+    expect(hardFilters(junior, prefs({ titlesExclude: ["junior"] })).failed).toEqual(["title"]);
+    const ok = hardFilters(POSTING, prefs({ titlesExclude: ["junior"] }));
+    expect(ok.pass).toBe(true);
+    expect(ok.checks[0]).toMatchObject({ outcome: "passes" });
+  });
+
+  it("hasHardFilters is true when only titlesExclude is set", () => {
+    expect(hasHardFilters(prefs({}))).toBe(false);
+    expect(hasHardFilters(prefs({ titlesExclude: ["junior"] }))).toBe(true);
+  });
+
+  it("a missing title is not_checked, as before", () => {
+    const result = hardFilters({ ...POSTING, roleTitle: null }, prefs({ titlesExclude: ["junior"] }));
+    expect(result.checks[0]).toMatchObject({ outcome: "not_checked", reason: "missing" });
+    expect(result.pass).toBe(true);
+  });
+});

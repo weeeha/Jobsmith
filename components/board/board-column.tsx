@@ -4,19 +4,21 @@ import type { ReactNode } from "react";
 import { useDroppable } from "@dnd-kit/core";
 
 import { cn } from "@/lib/utils";
-import { KanbanColumn } from "@/components/super-ai/kanban-column";
-import { columnTitle } from "@/lib/pipeline/labels";
+import { groupAccessibleName } from "@/components/super-ai/data-views-shared";
 import type { StageKind } from "@/lib/pipeline/kinds";
 import type { BoardCard } from "@/lib/db/scoped";
 
 interface BoardColumnProps {
   kind: StageKind;
+  title: string;
   cards: BoardCard[];
   children: ReactNode;
 }
 
 /**
- * The droppable wrapper for one column, plus its own empty-rail mode.
+ * The droppable wrapper for one column, plus its own empty-rail mode. A lane
+ * is a sunken well with no border (the look-and-feel draft); the cards inside
+ * it carry the border and the card shadow, so they read as raised.
  *
  * `kind` doubles as the droppable's id, which is what lets board.tsx's
  * onDragEnd read `over.id` straight back as a StageKind. The wrapper `div`,
@@ -25,9 +27,8 @@ interface BoardColumnProps {
  * back, so a card being added or removed never remounts the drop target
  * mid-drag.
  */
-export function BoardColumn({ kind, cards, children }: BoardColumnProps) {
+export function BoardColumn({ kind, title, cards, children }: BoardColumnProps) {
   const { setNodeRef, isOver } = useDroppable({ id: kind });
-  const title = columnTitle(kind);
   const count = cards.length;
   const rail = count === 0 && !isOver;
 
@@ -46,21 +47,33 @@ export function BoardColumn({ kind, cards, children }: BoardColumnProps) {
       data-column-kind={kind}
       tabIndex={-1}
       className={cn(
-        "h-full shrink-0 overflow-hidden rounded-lg transition-all duration-base ease-standard focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
-        rail ? "w-12" : "w-64",
+        // No width transition: a lane snaps between its 40px strip and its
+        // open width (motion only on transform and opacity).
+        "overflow-hidden rounded-well focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
+        rail ? "w-10 shrink-0" : "min-w-54 flex-1 basis-0",
       )}
     >
       {count > 0 ? (
-        <KanbanColumn title={title} count={count} className="h-full w-full">
-          {children}
-        </KanbanColumn>
+        <section
+          aria-label={groupAccessibleName(title, count)}
+          className="flex h-full w-full flex-col gap-2 rounded-well bg-surface-sunken p-2"
+        >
+          <header className="flex h-7 items-center gap-2 px-1">
+            <h2 className="min-w-0 flex-1 truncate text-sm font-medium">{title}</h2>
+            <span className="text-xs font-medium tabular-nums text-muted-foreground">{count}</span>
+          </header>
+          <div className="flex min-h-0 flex-1 flex-col gap-2 overflow-y-auto">{children}</div>
+        </section>
       ) : (
         <section
           aria-label={`${title}, no jobs`}
-          className="flex h-full flex-col items-center gap-2 rounded-lg border bg-muted/40 px-1 py-2"
+          title={title}
+          className="flex h-full flex-col items-center gap-2.5 rounded-well bg-surface-sunken py-3 text-muted-foreground"
         >
-          <h2 className="truncate text-sm font-medium">{title}</h2>
-          <span className="text-xs tabular-nums opacity-70">0</span>
+          <span className="text-xs font-medium tabular-nums">0</span>
+          {/* Vertical, not truncated: the strip is 40px wide, so a horizontal
+              stage name was centred and clipped on both sides. */}
+          <h2 className="writing-vertical whitespace-nowrap text-sm font-medium">{title}</h2>
         </section>
       )}
     </div>

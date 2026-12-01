@@ -1,0 +1,30 @@
+name: Role pack
+description: Propose a role pack for a kind of job search
+labels: ["role-pack"]
+body:
+  - type: textarea
+    id: stage-flow
+    attributes:
+      label: Stage flow
+      description: The stages a typical search in this role moves through.
+    validations:
+      required: true
+  - type: textarea
+    id: levels
+    attributes:
+      label: Levels
+    validations:
+      required: true
+  - type: textarea
+    id: titles
+    attributes:
+      label: Typical titles
+    validations:
+      required: true
+  - type: input
+    id: reviewer
+    attributes:
+      label: A reviewer who works in this role
+      description: A GitHub handle.
+    validations:
+      required: true

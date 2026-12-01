@@ -179,7 +179,7 @@ describe("parseEnv: AI", () => {
 
   it("parses AI_PROVIDER=fake into the fake config", () => {
     const env = parseEnv({ ...validSource, AI_PROVIDER: "fake" });
-    expect(env.AI).toEqual({ provider: "fake", model: "fake-extractor" });
+    expect(env.AI).toEqual({ provider: "fake", model: "fake-extractor", modelWrite: "fake-writer" });
   });
 
   it("adds an invalid AI variable name to the same EnvError list as missing core variables", () => {
@@ -191,5 +191,92 @@ describe("parseEnv: AI", () => {
         "Invalid environment variables: DATABASE_URL, BETTER_AUTH_SECRET, APP_URL, AI_PROVIDER",
       );
     }
+  });
+});
+
+describe("parseEnv: STORAGE", () => {
+  it("carries STORAGE, local by default", () => {
+    const env = parseEnv(validSource);
+    expect(env.STORAGE).toEqual({ provider: "local", dir: ".data/storage" });
+  });
+
+  it("adds an invalid storage setting to the same EnvError list", () => {
+    expect(() => parseEnv({ ...validSource, STORAGE_PROVIDER: "gcs" })).toThrow(
+      "Invalid environment variables: STORAGE_PROVIDER",
+    );
+    expect(() => parseEnv({ ...validSource, VERCEL: "1" })).toThrow(
+      "Invalid environment variables: STORAGE_PROVIDER",
+    );
+  });
+});
+
+describe("parseEnv: TTS", () => {
+  it("is null when TTS_PROVIDER is unset", () => {
+    expect(parseEnv(validSource).TTS).toBeNull();
+  });
+
+  it("parses TTS_PROVIDER=fake into the fake config", () => {
+    expect(parseEnv({ ...validSource, TTS_PROVIDER: "fake" }).TTS).toEqual({
+      provider: "fake",
+      model: "fake-tts",
+      baseUrl: null,
+      apiKey: null,
+    });
+  });
+
+  it("adds an invalid TTS variable name to the same EnvError list", () => {
+    expect(() => parseEnv({ ...validSource, TTS_PROVIDER: "gemini" })).toThrow(
+      "Invalid environment variables: GEMINI_API_KEY",
+    );
+  });
+});
+
+describe("parseEnv hosted switch", () => {
+  it("leaves the hosted fields empty when HOSTED is unset", () => {
+    const env = parseEnv(validSource);
+    expect(env.HOSTED).toBeNull();
+    expect(env.CRON_SECRET).toBeUndefined();
+    expect(env.BILLING).toBeNull();
+  });
+
+  it("names every missing hosted variable in one error on a strict boot", () => {
+    try {
+      parseEnv({ ...validSource, NODE_ENV: "production", HOSTED: "true" });
+      throw new Error("expected a throw");
+    } catch (error) {
+      expect(error).toBeInstanceOf(EnvError);
+      const message = (error as Error).message;
+      for (const name of ["EMAIL_PROVIDER", "CRON_SECRET", "LEGAL_HOSTING", "ADMIN_EMAILS"]) {
+        expect(message).toContain(name);
+      }
+    }
+  });
+
+  it("refuses HOSTED together with DEMO_MODE", () => {
+    expect(() => parseEnv({ ...validSource, NODE_ENV: "test", HOSTED: "true", DEMO_MODE: "true" })).toThrow(
+      /DEMO_MODE/,
+    );
+  });
+
+  it("rejects an unknown BILLING_PROVIDER", () => {
+    expect(() => parseEnv({ ...validSource, BILLING_PROVIDER: "paypal" })).toThrow(/BILLING_PROVIDER/);
+  });
+
+  it("a bad FEED_MAX_COMPANIES makes parseEnv throw, naming it", () => {
+    expect(() => parseEnv({ ...validSource, FEED_MAX_COMPANIES: "abc" })).toThrow(EnvError);
+    expect(() => parseEnv({ ...validSource, FEED_MAX_COMPANIES: "abc" })).toThrow(/FEED_MAX_COMPANIES/);
+    expect(parseEnv(validSource).FEED.maxCompanies).toBe(100);
+  });
+});
+
+describe("alerts configuration", () => {
+  const base = { DATABASE_URL: "postgres://x/y", BETTER_AUTH_SECRET: "s".repeat(32), APP_URL: "http://localhost:3000" };
+  it("boot fails with the variable's name", () => {
+    expect(() => parseEnv({ ...base, NOTIFY_CHANNELS: "telegram" })).toThrow(/TELEGRAM_BOT_TOKEN/);
+    expect(() => parseEnv({ ...base, NOTIFY_CHANNELS: "bogus" })).toThrow(/NOTIFY_CHANNELS/);
+  });
+  it("unset means in-app only and fake needs nothing", () => {
+    expect(parseEnv(base).NOTIFY).toEqual({ channels: [], telegram: null });
+    expect(parseEnv({ ...base, NOTIFY_CHANNELS: "fake" }).NOTIFY.channels).toEqual(["fake"]);
   });
 });

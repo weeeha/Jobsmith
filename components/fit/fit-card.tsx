@@ -134,5 +134,7 @@ export function FitCard({ model }: { model: FitCardModel }) {
       return <Message frameRef={frameRef} text={FIT_MESSAGES.ai_off} />;
     case "no_posting":
       return <Message frameRef={frameRef} text={FIT_MESSAGES.no_posting} />;
+    case "out_of_credits":
+      return <Message frameRef={frameRef} text={FIT_MESSAGES.out_of_credits} />;
   }
 }

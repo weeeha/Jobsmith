@@ -10,12 +10,13 @@ import { useAnnounce } from "@/components/live-announcer";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
+import { SEGMENTED_GROUP_CLASS, SEGMENTED_ITEM_CLASS } from "@/components/segmented";
 import { focusWasLost } from "@/lib/dom/focus";
 import { submitViaTransition } from "@/lib/forms/submit";
 import type { FormState } from "@/lib/forms/state";
 import { WORK_MODE_LABELS } from "@/lib/pipeline/labels";
 import { WORK_MODES } from "@/lib/pipeline/values";
-import { SENIORITY_LEVELS, type Preferences } from "@/lib/preferences/schema";
+import { GENERIC_SENIORITY_LABELS, type Preferences, type Seniority } from "@/lib/preferences/schema";
 
 const SAVE_FAILED = "Not saved: the connection dropped. Your changes are still on this page.";
 
@@ -80,7 +81,13 @@ function Field({ label, hint, errors, group, children }: FieldProps) {
   );
 }
 
-export function PreferencesForm({ preferences }: { preferences: Preferences }) {
+export function PreferencesForm({
+  preferences,
+  levels,
+}: {
+  preferences: Preferences;
+  levels: { value: Seniority; label: string }[];
+}) {
   const [state, formAction, pending] = React.useActionState<FormState, FormData>(saveSafely, undefined);
   const announce = useAnnounce();
   const submitRef = React.useRef<HTMLButtonElement>(null);
@@ -88,6 +95,13 @@ export function PreferencesForm({ preferences }: { preferences: Preferences }) {
   // Toggles need their own state so they can submit one hidden input per choice.
   const [workModes, setWorkModes] = React.useState<string[]>(preferences.workModes);
   const [seniority, setSeniority] = React.useState<string[]>(preferences.seniority);
+  // The pack's list in its order, then any stored value outside it (still checked) under its generic label.
+  const shownLevels = [
+    ...levels,
+    ...preferences.seniority
+      .filter((value) => !levels.some((level) => level.value === value))
+      .map((value) => ({ value, label: GENERIC_SENIORITY_LABELS[value] })),
+  ];
   const [currency, setCurrency] = React.useState(preferences.currency);
 
   React.useEffect(() => {
@@ -123,6 +137,22 @@ export function PreferencesForm({ preferences }: { preferences: Preferences }) {
             />
           )}
         </Field>
+        <Field
+          label="Title keywords to skip"
+          hint="A title that contains one of these fails the title check."
+          errors={[e("titlesExclude")]}
+        >
+          {({ controlId, describedBy, invalid }) => (
+            <ChipField
+              id={controlId}
+              name="titlesExclude"
+              defaultValues={preferences.titlesExclude}
+              placeholder="Add a keyword to skip"
+              aria-describedby={describedBy}
+              invalid={invalid}
+            />
+          )}
+        </Field>
         <Field label="Locations" hint="Matched against the posting location." errors={[e("locations")]}>
           {({ controlId, describedBy, invalid }) => (
             <ChipField
@@ -140,16 +170,15 @@ export function PreferencesForm({ preferences }: { preferences: Preferences }) {
             <>
               <ToggleGroup
                 multiple
-                variant="outline"
-                spacing={1}
+                spacing={0.5}
                 value={workModes}
                 onValueChange={setWorkModes}
                 aria-labelledby={labelId}
                 aria-describedby={describedBy}
-                className="flex-wrap"
+                className={SEGMENTED_GROUP_CLASS}
               >
                 {WORK_MODES.map((mode) => (
-                  <ToggleGroupItem key={mode} value={mode} aria-invalid={invalid || undefined}>
+                  <ToggleGroupItem key={mode} value={mode} aria-invalid={invalid || undefined} className={SEGMENTED_ITEM_CLASS}>
                     {WORK_MODE_LABELS[mode]}
                   </ToggleGroupItem>
                 ))}
@@ -198,16 +227,15 @@ export function PreferencesForm({ preferences }: { preferences: Preferences }) {
             <>
               <ToggleGroup
                 multiple
-                variant="outline"
-                spacing={1}
+                spacing={0.5}
                 value={seniority}
                 onValueChange={setSeniority}
                 aria-labelledby={labelId}
                 aria-describedby={describedBy}
-                className="flex-wrap"
+                className={SEGMENTED_GROUP_CLASS}
               >
-                {SENIORITY_LEVELS.map((level) => (
-                  <ToggleGroupItem key={level.value} value={level.value} aria-invalid={invalid || undefined}>
+                {shownLevels.map((level) => (
+                  <ToggleGroupItem key={level.value} value={level.value} aria-invalid={invalid || undefined} className={SEGMENTED_ITEM_CLASS}>
                     {level.label}
                   </ToggleGroupItem>
                 ))}

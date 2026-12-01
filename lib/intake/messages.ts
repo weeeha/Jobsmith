@@ -17,6 +17,11 @@ export const NEEDS_DETAILS_MESSAGES: Record<"ai_off" | "ai_failed", string> = {
   ai_failed: "Jobsmith could not read the company and role from the posting. Add them to save the job.",
 };
 
+// Credits ran out (or a limit hit) before the posting could be read: the job is
+// still added, with the company and role typed by hand.
+export const CREDITS_NEEDS_DETAILS_MESSAGE =
+  "Credits ran out, so the posting was not read. Add the company and role by hand and the job is saved with the posting as it is.";
+
 export const DUPLICATE_MESSAGE = "You already have this job.";
 export const POSTING_TEXT_HINT = "Paste the posting here.";
 export const PENDING_MESSAGE = "Reading the posting. This can take a few seconds.";
@@ -30,5 +35,6 @@ export const REVIEW_NOTICE_TEXT = "Check this job's details. They were not read 
 export function addedAnnouncement(job: AddedJob): string {
   if (job.note === "review") return `Added ${job.roleTitle} at ${job.companyName}. Check its details on the job page.`;
   if (job.note === "link_only") return `Added ${job.roleTitle} at ${job.companyName}. Jobsmith could not read the posting, so only the link was saved.`;
+  if (job.aiRefusal) return `Added ${job.roleTitle} at ${job.companyName}. Credits ran out, so the details were typed by hand.`;
   return `Added ${job.roleTitle} at ${job.companyName}.`;
 }

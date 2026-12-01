@@ -51,6 +51,9 @@ test("first run: setup, board, logout and login round-trip", async ({ page }, te
   await expect(page).toHaveURL(/\/setup$/);
   await scanForViolations(page, "/setup", testInfo);
 
+  // Choosing nothing keeps product design.
+  await expect(page.getByRole("combobox", { name: "Roles you're looking for" })).toContainText("Product design");
+
   await page.getByLabel("Email").fill(EMAIL);
   await page.getByLabel("Password").fill(PASSWORD);
   await page.getByLabel("Setup token").fill(SETUP_TOKEN);

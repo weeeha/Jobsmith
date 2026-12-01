@@ -30,6 +30,7 @@ describe("needsTextReasonFor", () => {
     ["too_many_redirects", "fetch_failed"],
     ["http_error", "fetch_failed"],
     ["network_error", "fetch_failed"],
+    ["rate_limited", "fetch_failed"],
   ];
   it.each(cases)("%s -> %s", (failure, expected) => {
     expect(needsTextReasonFor(failure)).toBe(expected);
@@ -56,11 +57,22 @@ describe("resolvePosting", () => {
         fields: { companyName: "Northwind Traders", roleTitle: "Senior Product Designer", location: "Rotterdam, Netherlands (Hybrid)", workMode: "hybrid", compMin: null, compMax: null, compCurrency: null },
         extraction: "ats",
         needsReview: false,
-        ats: { kind: "greenhouse", org: "northwindtraders" },
+        ats: { kind: "greenhouse", org: "northwindtraders", region: "us" },
       },
       fetchFailure: null,
     });
     expect(driver.calls).toHaveLength(0);
+  });
+
+  it("keeps the EU region of a Greenhouse link", async () => {
+    const euUrl = "https://job-boards.eu.greenhouse.io/northwindtraders/jobs/4000000001";
+    const euRequest = atsApiRequest(matchAtsUrl(euUrl)!);
+    expect(euRequest.url).toContain("boards-api.eu.greenhouse.io");
+    const fetch = fakeGuardedFetch({ [euRequest.url]: { contentType: "json", body: ghJson } });
+    const outcome = await resolvePosting({ url: euUrl, userId: "u1" }, { fetch, ai: null });
+    expect(outcome.kind).toBe("resolved");
+    if (outcome.kind !== "resolved") return;
+    expect(outcome.posting.ats).toEqual({ kind: "greenhouse", org: "northwindtraders", region: "eu" });
   });
 
   it("an ATS 404 with no text gives needs_text not_found", async () => {

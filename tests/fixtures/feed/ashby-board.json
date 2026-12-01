@@ -1,0 +1,29 @@
+{
+  "data": {
+    "jobBoard": {
+      "jobPostings": [
+        {
+          "id": "00000000-0000-4000-8000-00000000a001",
+          "title": "Senior Product Designer",
+          "locationName": "Remote",
+          "publishedDate": "2026-11-02",
+          "jobPostingUrl": "https://jobs.ashbyhq.com/northwind/00000000-0000-4000-8000-00000000a001"
+        },
+        {
+          "id": "00000000-0000-4000-8000-00000000a002",
+          "title": "Product Designer",
+          "locationName": "Berlin, Germany (Hybrid)",
+          "publishedDate": "2026-11-05",
+          "jobPostingUrl": "https://jobs.ashbyhq.com/northwind/00000000-0000-4000-8000-00000000a002"
+        },
+        {
+          "id": "00000000-0000-4000-8000-00000000a003",
+          "title": "Brand Designer",
+          "locationName": "Lisbon, Portugal",
+          "publishedDate": "2026-11-08",
+          "jobPostingUrl": null
+        }
+      ]
+    }
+  }
+}
