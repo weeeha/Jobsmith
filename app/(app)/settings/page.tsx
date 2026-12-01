@@ -58,7 +58,7 @@ export default async function SettingsPage(props: PageProps<"/settings">) {
     });
 
   return (
-    <div className="flex max-w-4xl flex-col gap-8 px-4 pt-5 pb-6 md:px-6">
+    <div className="page-column flex flex-col gap-8 px-4 pt-5 pb-6 md:px-6">
       <h1 className="text-xl leading-7 font-semibold">Settings</h1>
       {/* Grouped so the first section is :first-child and drops its hairline. */}
       <div className="flex flex-col gap-8">

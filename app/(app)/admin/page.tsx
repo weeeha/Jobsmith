@@ -7,7 +7,7 @@ export default async function AdminPage() {
   const data = await adminOverview();
   const week = data.signups.slice(-7);
   return (
-    <div className="flex max-w-5xl flex-col gap-8 px-4 pt-5 pb-6 md:px-6">
+    <div className="page-column flex flex-col gap-8 px-4 pt-5 pb-6 md:px-6">
       <div className="flex flex-wrap items-baseline justify-between gap-3">
         <h1 className="text-xl leading-7 font-semibold">Admin</h1>
         <Link href="/admin/users" className="text-sm font-medium text-text-accent underline underline-offset-4">

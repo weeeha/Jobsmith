@@ -25,7 +25,7 @@ export default async function CompaniesPage({ searchParams }: { searchParams: Pr
 
   return (
     // One readable width; the header lines up with the cards under it.
-    <div className="flex w-full max-w-6xl flex-col gap-6 px-4 pt-5 pb-6 md:px-6">
+    <div className="page-column flex flex-col gap-6 px-4 pt-5 pb-6 md:px-6">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="flex min-w-0 flex-col gap-1">
           <h1 className="text-lg font-semibold">Companies</h1>
