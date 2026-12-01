@@ -63,6 +63,7 @@ describe("ItemRow", () => {
     show();
     expect(screen.getByRole("article", { name: "Product Designer" })).toBeTruthy();
     expect(screen.getByRole("link", { name: "Product Designer" }).getAttribute("href")).toBe("/feed?item=i1");
+    // unslop-waive CPY-8 · this asserts the card's meta line, whose middle dots are the owner's call of 2026-12-01 · a test of the shipped text, not new copy
     expect(screen.getByText(/Northwind Traders/).closest("p")?.textContent).toBe("Northwind Traders · Berlin · Hybrid · 85,000 to 100,000 EUR");
     expect(screen.getByText("New")).toBeTruthy();
     expect(within(screen.getByRole("list", { name: "Notes" })).getByText("82 Good fit")).toBeTruthy();
