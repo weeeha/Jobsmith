@@ -7,6 +7,7 @@ import { addJobAndOpen, login, uniqueName } from "./session";
 import { stubMedia } from "./stub-media";
 import { stubSpeech } from "./stub-speech";
 import { createToken } from "./token";
+import { hydrated } from "../helpers/hydrated";
 
 // The Drill specs run on the shared account, after the fit specs and one
 // engine at a time (playwright.config.ts). Headless browsers cannot be heard,
@@ -101,7 +102,11 @@ test("after one drill run, the next run starts with the questions marked shaky",
 
   // A new Drill from the hub: the shaky question comes first.
   await page.goto(`/jobs/${slug}?tab=prep`);
-  await page.getByRole("link", { name: "Drill", exact: true }).click();
+  const drill = page.getByRole("link", { name: "Drill", exact: true });
+  // On WebKit in CI a click 0.2 s after the load, while the page was still
+  // hydrating, was dropped: no request for /drill and the URL never changed.
+  await hydrated(drill);
+  await drill.click();
   await expect(page).toHaveURL(/\/drill\?doc=/);
   await start(page);
   await expect(page.getByText(/^Question 1 of \d+/)).toBeVisible();
