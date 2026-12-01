@@ -1,6 +1,7 @@
 import { expect, type Page, type TestInfo } from "@playwright/test";
 import AxeBuilder from "@axe-core/playwright";
 import { freezeTransitions } from "./freeze-transitions";
+import { evidenceShot } from "./evidence-shot";
 
 function slugify(label: string): string {
   return label
@@ -73,10 +74,7 @@ export async function scanOpenOverlay(
       // is what a reload gives scanForViolations for free.
       await page.waitForFunction(() => document.getAnimations().every((a) => a.playState !== "running"));
 
-      await page.screenshot({
-        path: `test-results/screens/${testInfo.project.name}-${slug}-${colorScheme}.png`,
-        fullPage: true,
-      });
+      await evidenceShot(page, `test-results/screens/${testInfo.project.name}-${slug}-${colorScheme}.png`);
 
       const results = await new AxeBuilder({ page }).include(scope).analyze();
       for (const violation of results.violations) {

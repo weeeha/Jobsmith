@@ -1,5 +1,6 @@
 import { expect, type Page, type TestInfo } from "@playwright/test";
 import AxeBuilder from "@axe-core/playwright";
+import { evidenceShot } from "./evidence-shot";
 
 // Lower-cases the label and collapses every run of non-alphanumeric
 // characters into a single hyphen, trimming any leading/trailing hyphen, so
@@ -29,10 +30,7 @@ export async function scanForViolations(page: Page, label: string, testInfo: Tes
     await page.emulateMedia({ colorScheme });
     await page.reload();
 
-    await page.screenshot({
-      path: `test-results/screens/${testInfo.project.name}-${slug}-${colorScheme}.png`,
-      fullPage: true,
-    });
+    await evidenceShot(page, `test-results/screens/${testInfo.project.name}-${slug}-${colorScheme}.png`);
 
     const results = await new AxeBuilder({ page }).analyze();
     for (const violation of results.violations) {
