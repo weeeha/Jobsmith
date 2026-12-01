@@ -21,7 +21,7 @@ import { cn } from "@/lib/utils";
 
 // The draft's quiet filter chips: the fill tint at rest, a raised white chip when on.
 const CHIP =
-  "inline-flex h-7 items-center gap-1 rounded-md bg-surface-fill px-2.5 text-sm font-medium whitespace-nowrap text-foreground transition-colors duration-fast ease-standard outline-none hover:bg-surface-hover focus-visible:ring-2 focus-visible:ring-ring aria-pressed:bg-card aria-pressed:shadow-lift aria-pressed:ring-1 aria-pressed:ring-border dark:aria-pressed:bg-surface-tertiary dark:aria-pressed:shadow-none dark:aria-pressed:ring-0";
+  "inline-flex h-7 items-center gap-1 rounded-md bg-surface-fill px-2.5 text-sm font-medium whitespace-nowrap text-foreground transition duration-fast ease-standard outline-none active:scale-97 motion-reduce:active:scale-100 hover:bg-surface-hover focus-visible:ring-2 focus-visible:ring-ring aria-pressed:bg-card aria-pressed:shadow-lift aria-pressed:ring-1 aria-pressed:ring-border dark:aria-pressed:bg-surface-tertiary dark:aria-pressed:shadow-none dark:aria-pressed:ring-0";
 
 export function sourcesLabel(selected: readonly string[], sources: readonly FeedSourceOption[]): string {
   if (selected.length === 0) return "All sources";

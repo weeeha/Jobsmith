@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { describe, expect, it } from "vitest";
-import { fireEvent, render, screen } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 
 import { COMPANY_LOGO_SIZES, CompanyLogo } from "@/components/companies/company-logo";
 
@@ -24,12 +24,30 @@ describe("CompanyLogo", () => {
     expect(tile(container).getAttribute("aria-hidden")).toBeNull();
   });
 
-  it("shows the image when given one, with an empty alt", () => {
+  // next/image reports a load on the next tick (it waits for the image to decode), so these wait for it.
+  it("shows the monogram until the image has loaded, then the image alone, with an empty alt", async () => {
     const { container } = render(<CompanyLogo name="Acme Robotics" src="/api/assets/acme" />);
     const img = container.querySelector("img")!;
     expect(img.getAttribute("alt")).toBe("");
+    // Still loading: the letters show and the image is transparent over them.
+    expect(tile(container).textContent).toBe("AR");
+    expect(tile(container).getAttribute("data-loaded")).toBeNull();
+    expect(img.className).toContain("opacity-0");
     expect(tile(container).getAttribute("data-fallback")).toBeNull();
+    fireEvent.load(img);
+    await waitFor(() => expect(tile(container).getAttribute("data-loaded")).toBe(""));
     expect(tile(container).textContent).toBe("");
+    expect(container.querySelector("img")!.className).toContain("opacity-100");
+  });
+
+  it("a replaced logo shows the monogram again until the new image has loaded", async () => {
+    const { container, rerender } = render(<CompanyLogo name="Acme Robotics" src="/api/assets/acme" />);
+    fireEvent.load(container.querySelector("img")!);
+    await waitFor(() => expect(tile(container).textContent).toBe(""));
+    rerender(<CompanyLogo name="Acme Robotics" src="/api/assets/acme-2" />);
+    expect(tile(container).textContent).toBe("AR");
+    fireEvent.load(container.querySelector("img")!);
+    await waitFor(() => expect(tile(container).textContent).toBe(""));
   });
 
   it("falls back to the monogram when the image fails to load, and tries again for a new image", () => {
