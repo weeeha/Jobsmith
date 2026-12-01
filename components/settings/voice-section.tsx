@@ -294,7 +294,7 @@ export function VoiceSection(props: {
         </div>
 
         <div className="flex flex-wrap items-center gap-3">
-          <Button type="submit" disabled={pending}>
+          <Button type="submit" variant="outline" disabled={pending}>
             {copy.save}
           </Button>
           {fieldErrors ? (

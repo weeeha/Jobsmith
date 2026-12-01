@@ -10,6 +10,7 @@ import { useAnnounce } from "@/components/live-announcer";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
+import { SEGMENTED_GROUP_CLASS, SEGMENTED_ITEM_CLASS } from "@/components/segmented";
 import { focusWasLost } from "@/lib/dom/focus";
 import { submitViaTransition } from "@/lib/forms/submit";
 import type { FormState } from "@/lib/forms/state";
@@ -169,16 +170,15 @@ export function PreferencesForm({
             <>
               <ToggleGroup
                 multiple
-                variant="outline"
-                spacing={1}
+                spacing={0.5}
                 value={workModes}
                 onValueChange={setWorkModes}
                 aria-labelledby={labelId}
                 aria-describedby={describedBy}
-                className="flex-wrap"
+                className={SEGMENTED_GROUP_CLASS}
               >
                 {WORK_MODES.map((mode) => (
-                  <ToggleGroupItem key={mode} value={mode} aria-invalid={invalid || undefined}>
+                  <ToggleGroupItem key={mode} value={mode} aria-invalid={invalid || undefined} className={SEGMENTED_ITEM_CLASS}>
                     {WORK_MODE_LABELS[mode]}
                   </ToggleGroupItem>
                 ))}
@@ -227,16 +227,15 @@ export function PreferencesForm({
             <>
               <ToggleGroup
                 multiple
-                variant="outline"
-                spacing={1}
+                spacing={0.5}
                 value={seniority}
                 onValueChange={setSeniority}
                 aria-labelledby={labelId}
                 aria-describedby={describedBy}
-                className="flex-wrap"
+                className={SEGMENTED_GROUP_CLASS}
               >
                 {shownLevels.map((level) => (
-                  <ToggleGroupItem key={level.value} value={level.value} aria-invalid={invalid || undefined}>
+                  <ToggleGroupItem key={level.value} value={level.value} aria-invalid={invalid || undefined} className={SEGMENTED_ITEM_CLASS}>
                     {level.label}
                   </ToggleGroupItem>
                 ))}

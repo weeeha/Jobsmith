@@ -122,7 +122,7 @@ export function ProfileSection({ profile, timeZones, pack }: ProfileSectionProps
         </div>
 
         <div className="flex flex-wrap items-center gap-3">
-          <Button ref={submitRef} type="submit" disabled={pending}>
+          <Button ref={submitRef} type="submit" variant="outline" disabled={pending}>
             Save profile
           </Button>
           <Link href="/welcome" className="text-sm underline underline-offset-4">

@@ -126,6 +126,8 @@ function ModeTabs({
       // explicitly, matching the fix already applied at modality-rail.tsx's
       // three call sites (see docs/design-system/a11y-baseline.md).
       aria-orientation={undefined}
+      // A 2px gap between items (not 0, which squares the items off).
+      spacing={0.5}
       className="bg-muted w-fit gap-0.5 rounded-lg p-0.5"
     >
       {items}
