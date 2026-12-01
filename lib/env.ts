@@ -21,6 +21,30 @@ const rawEnvSchema = z.object({
   SETUP_TOKEN: z.string().min(16).optional(),
 });
 
+export type IllustrateConfig = { driver: "local" | "fake"; command: string | null; dailyCap: number };
+
+function parseIllustrateConfig(
+  source: Record<string, string | undefined>,
+): { ok: true; config: IllustrateConfig | null } | { ok: false; invalid: string[]; message?: string } {
+  const driver = source.ILLUSTRATE_DRIVER;
+  if (!driver) return { ok: true, config: null };
+  if (driver !== "local" && driver !== "fake") return { ok: false, invalid: ["ILLUSTRATE_DRIVER"] };
+  const invalid: string[] = [];
+  let dailyCap = 20;
+  if (source.ILLUSTRATE_DAILY_CAP) {
+    if (/^\d+$/.test(source.ILLUSTRATE_DAILY_CAP)) dailyCap = Number(source.ILLUSTRATE_DAILY_CAP);
+    else invalid.push("ILLUSTRATE_DAILY_CAP");
+  }
+  if (driver === "local") {
+    if (source.VERCEL) {
+      return { ok: false, invalid: ["ILLUSTRATE_DRIVER"], message: "ILLUSTRATE_DRIVER=local only runs on your own machine" };
+    }
+    if (!source.ILLUSTRATE_COMMAND) invalid.push("ILLUSTRATE_COMMAND");
+  }
+  if (invalid.length > 0) return { ok: false, invalid };
+  return { ok: true, config: { driver, command: driver === "local" ? source.ILLUSTRATE_COMMAND! : null, dailyCap } };
+}
+
 export type Env = {
   DATABASE_URL: string;
   BETTER_AUTH_SECRET: string;
@@ -30,6 +54,7 @@ export type Env = {
   SETUP_TOKEN: string | undefined;
   TRUSTED_ORIGINS: string[];
   AI: AiConfig | null;
+  ILLUSTRATE: IllustrateConfig | null;
 };
 
 export class EnvError extends Error {
@@ -69,8 +94,11 @@ export function parseEnv(source: Record<string, string | undefined>): Env {
   const urlResult = appUrl ? z.url().safeParse(appUrl) : undefined;
 
   const aiResult = parseAiConfig(source);
+  const illustrateResult = parseIllustrateConfig(source);
 
-  if (!result.success || !urlResult?.success || !aiResult.ok) {
+  if (!illustrateResult.ok && illustrateResult.message) throw new EnvError(illustrateResult.message);
+
+  if (!result.success || !urlResult?.success || !aiResult.ok || !illustrateResult.ok) {
     const names = new Set<string>();
     if (!result.success) {
       for (const issue of result.error.issues) names.add(issue.path.join("."));
@@ -78,6 +106,9 @@ export function parseEnv(source: Record<string, string | undefined>): Env {
     if (!urlResult?.success) names.add("APP_URL");
     if (!aiResult.ok) {
       for (const name of aiResult.invalid) names.add(name);
+    }
+    if (!illustrateResult.ok) {
+      for (const name of illustrateResult.invalid) names.add(name);
     }
     throw new EnvError(`Invalid environment variables: ${[...names].join(", ")}`);
   }
@@ -91,6 +122,7 @@ export function parseEnv(source: Record<string, string | undefined>): Env {
     SETUP_TOKEN: result.data.SETUP_TOKEN,
     TRUSTED_ORIGINS: resolveTrustedOrigins(source, urlResult.data),
     AI: aiResult.config,
+    ILLUSTRATE: illustrateResult.config,
   };
 }
 
