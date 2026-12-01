@@ -74,6 +74,6 @@ describe("sceneSchema", () => {
     expect(sceneSchema.safeParse({ place: "p", metaphor: "m", scale: "mid", palette: ["red", "#000000", "#000000"], mood: "x", outfit: "o", props: "q" }).success).toBe(false);
   });
   it("instructions forbid naming the company", () => {
-    expect(SCENE_INSTRUCTIONS).toMatch(/company/i);
+    expect(SCENE_INSTRUCTIONS).toMatch(/do not name the company, real people, real places or brands/i);
   });
 });
