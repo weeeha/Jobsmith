@@ -35,15 +35,23 @@ async function setup(page: Page, testInfo: TestInfo) {
 }
 
 /**
- * Counts the server actions a page has had answered (they are POSTs to a page
- * address, not to /api), so a spec can wait for the last write before it
- * leaves the page.
+ * Counts the Drill writes a page has had answered (server actions are POSTs to
+ * a page address, not to /api), so a spec can wait for the last write before
+ * it leaves the page.
+ *
+ * The notification bell in the navigation rail is a server action too
+ * (bellStateAction): it refreshes on mount, on window focus and every minute.
+ * It is the only one sent with no arguments (body `[]`), while every Drill
+ * write carries its own, so it is left out. Counted, it made the total 6
+ * instead of 5, or reached 5 before the end-of-session write had landed.
  */
 function trackActions(page: Page) {
   let count = 0;
   page.on("response", (response) => {
     const request = response.request();
-    if (request.method() === "POST" && !new URL(request.url()).pathname.startsWith("/api/")) count += 1;
+    if (request.method() !== "POST" || new URL(request.url()).pathname.startsWith("/api/")) return;
+    if (!("next-action" in request.headers()) || request.postData() === "[]") return;
+    count += 1;
   });
   return () => count;
 }
