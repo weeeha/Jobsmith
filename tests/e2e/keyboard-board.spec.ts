@@ -44,11 +44,21 @@ test("digits move the focused card to the column of that digit, c opens Close, M
     const menu = page.getByRole("menu");
     await expect(menu).toBeVisible();
 
-    // Arrow down until the focused item reads "Offer", the seventh column.
+    // Arrow down until "Offer", the seventh column, is the highlighted item.
+    // WebKit moves focus a moment after the key press, so each press waits for
+    // the highlighted item to change before reading it.
+    const highlighted = () =>
+      page.evaluate(() => {
+        const item = document.querySelector('[role="menuitem"][data-highlighted]') ?? document.activeElement;
+        return item?.textContent?.trim() ?? "";
+      });
     let reached = false;
+    let previous = await highlighted();
     for (let i = 0; i < 12 && !reached; i += 1) {
       await page.keyboard.press("ArrowDown");
-      reached = (await page.evaluate(() => document.activeElement?.textContent?.trim())) === "Offer";
+      await expect.poll(highlighted, { timeout: 2000 }).not.toBe(previous).catch(() => undefined);
+      previous = await highlighted();
+      reached = previous === "Offer";
     }
     expect(reached, "ArrowDown never reached Offer").toBe(true);
     await page.keyboard.press("Enter");
