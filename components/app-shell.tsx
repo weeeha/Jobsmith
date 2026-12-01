@@ -5,13 +5,14 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useTheme } from "next-themes";
 
-import { AppSidebar } from "@/components/super-ai/app-sidebar";
-import { SidebarNav } from "@/components/super-ai/sidebar-nav";
+import { Building2, Ellipsis, Funnel, House, Kanban, Library, Rss, Settings, ShieldCheck, SlidersHorizontal } from "lucide-react";
+
 import { AppTopbar } from "@/components/super-ai/app-topbar";
 import { AccountMenu } from "@/components/super-ai/account-menu";
 import { Bell } from "@/components/notify/bell";
-import { SidebarInset, SidebarProvider } from "@/components/ui/sidebar";
+import { AppRail, type RailItem } from "@/components/shell/app-rail";
 import { Sheet, SheetContent, SheetHeader, SheetTitle } from "@/components/ui/sheet";
+import { TooltipProvider } from "@/components/ui/tooltip";
 import { clearOfflineData } from "@/lib/offline/clear";
 import { cn } from "@/lib/utils";
 
@@ -34,8 +35,50 @@ export const PHONE_TAB_IDS = ["home", "board", "companies"];
 const PHONE_TAB_ITEMS = NAV_ITEMS.filter((item) => PHONE_TAB_IDS.includes(item.id));
 const MORE_ITEMS = NAV_ITEMS.filter((item) => !PHONE_TAB_IDS.includes(item.id));
 
-const PHONE_NAV_ITEM_CLASS =
-  "rounded-md px-4 py-2 text-sm font-medium text-text-primary hover:bg-surface-hover aria-[current=page]:bg-secondary aria-[current=page]:text-text-accent";
+// One icon per page, lucide at one weight, 20px on the rail and the phone bar.
+const NAV_ICONS: Record<string, React.ReactNode> = {
+  home: <House aria-hidden className="size-5" />,
+  board: <Kanban aria-hidden className="size-5" />,
+  funnel: <Funnel aria-hidden className="size-5" />,
+  companies: <Building2 aria-hidden className="size-5" />,
+  feed: <Rss aria-hidden className="size-5" />,
+  library: <Library aria-hidden className="size-5" />,
+  preferences: <SlidersHorizontal aria-hidden className="size-5" />,
+  settings: <Settings aria-hidden className="size-5" />,
+  admin: <ShieldCheck aria-hidden className="size-5" />,
+};
+
+// The rail keeps Settings (and Admin) at its foot, as the draft does.
+const RAIL_FOOT_IDS = ["admin", "settings"];
+
+// A phone bar slot: icon over label, 44px at least, the current page in the
+// foreground colour and medium weight (a weight step, not colour alone).
+const PHONE_TAB_CLASS =
+  "flex min-h-11 flex-col items-center justify-center gap-1 rounded-lg text-xs text-muted-foreground transition-colors hover:text-foreground aria-[current=page]:font-medium aria-[current=page]:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring";
+
+const MORE_ITEM_CLASS =
+  "flex min-h-11 items-center gap-3 rounded-lg px-3 text-sm font-medium text-text-primary hover:bg-surface-hover aria-[current=page]:bg-secondary";
+
+const WIDE_QUERY = "(min-width: 48rem)";
+
+function subscribeWide(onChange: () => void) {
+  const query = window.matchMedia(WIDE_QUERY);
+  query.addEventListener("change", onChange);
+  return () => query.removeEventListener("change", onChange);
+}
+
+/**
+ * True on a wide screen (the rail shows), false on a phone (the top bar and
+ * bottom bar show), null while the server renders and during hydration. The
+ * bell polls, so it is mounted once, in whichever of the two places shows.
+ */
+function useWideScreen(): boolean | null {
+  return React.useSyncExternalStore(
+    subscribeWide,
+    () => window.matchMedia(WIDE_QUERY).matches,
+    () => null,
+  );
+}
 
 export function AppShell({
   email,
@@ -62,6 +105,7 @@ export function AppShell({
   const { theme, setTheme } = useTheme();
   const [moreOpen, setMoreOpen] = React.useState(false);
   const isMoreActive = moreItems.some((item) => item.href === pathname || (item.id === "admin" && pathname.startsWith("/admin")));
+  const wide = useWideScreen();
 
   // Saved jobs and queued marks leave this device before the session ends.
   // A failure to clear must never keep anyone signed in.
@@ -70,73 +114,71 @@ export function AppShell({
     await onSignOut();
   }, [userHash, onSignOut]);
 
-  return (
-    <SidebarProvider>
-      <AppSidebar
-        nav={
-          <SidebarNav
-            sections={[{ label: "Jobsmith", items: navItems }]}
-            activeId={activeId}
-          />
-        }
-        footer={
-          <AccountMenu
-            user={{ name: email, email }}
-            theme={theme ?? "system"}
-            onThemeChange={setTheme}
-            onSignOut={signOut}
-            balance={balance ?? undefined}
-          />
-        }
-      />
+  const railItems: RailItem[] = navItems.map((item) => ({ ...item, icon: NAV_ICONS[item.id] }));
 
-      {/* min-w-0: SidebarInset is a row-direction flex item of the sidebar
-          wrapper (components/ui/sidebar.tsx, vendored - not hand-edited).
-          Flex items keep the default `min-width: auto`, which floors this
-          item at its subtree's min-content width; wide, non-wrapping
-          content further down (the board's own horizontally-scrolling
-          section) then refuses to let SidebarInset shrink to the space the
-          sidebar actually leaves it, so the whole page grows wider than the
-          viewport and scrolls sideways instead of the board's own section
-          scrolling internally. min-w-0 (min-width: 0) removes that floor.
-          Confirmed empirically (scratch Playwright measurements): this is
-          the one element in the ancestor chain from the board's scrolling
-          section up to <body> where adding the constraint changes anything
-          - the section itself, its app-shell wrapper div, and the sidebar
-          wrapper each leave document.documentElement.scrollWidth unchanged
-          when tried alone. */}
-      <SidebarInset className="min-w-0">
-        <AppTopbar context="document" title="Jobsmith" actions={<Bell />} />
-        {/* A div, not <main>: SidebarInset already renders the page's one
-            <main> (data-slot="sidebar-inset"); a second <main> here would be
-            a duplicate top-level landmark. */}
-        <div className="flex-1 pb-16 md:pb-0">{children}</div>
-      </SidebarInset>
+  return (
+    <TooltipProvider>
+      <div className="flex min-h-dvh">
+        <AppRail
+          className="hidden md:flex"
+          items={railItems.filter((item) => !RAIL_FOOT_IDS.includes(item.id))}
+          footItems={railItems.filter((item) => RAIL_FOOT_IDS.includes(item.id))}
+          activeId={activeId}
+          bell={wide === true ? <Bell placement="rail" /> : null}
+          account={
+            <AccountMenu
+              user={{ name: email, email }}
+              theme={theme ?? "system"}
+              onThemeChange={setTheme}
+              onSignOut={signOut}
+              balance={balance ?? undefined}
+              // The avatar and its focus ring take the rail's own pair, which
+              // stays dark in both themes; the menu itself is portalled out
+              // of this wrapper and keeps the popover colours.
+              className="[&_[data-slot=account-menu-avatar]]:bg-surface-rail-active [&_[data-slot=account-menu-avatar]]:text-text-on-rail [&_[data-slot=account-menu-trigger]]:focus-visible:ring-text-on-rail"
+            />
+          }
+        />
+
+        {/* min-w-0: this column is a flex item of the row above, and a flex
+            item's default min-width is its content's min-content width. The
+            board's own horizontally scrolling section would otherwise make
+            the whole page scroll sideways instead of scrolling inside itself. */}
+        <div className="flex min-w-0 flex-1 flex-col md:p-2">
+          {/* The phone keeps a slim top bar: on a wide screen the rail holds
+              the bell, and the phone has no rail. */}
+          <AppTopbar className="md:hidden" context="document" title="Jobsmith" actions={wide === false ? <Bell /> : null} />
+          {/* The page panel: one rounded, bordered surface beside the rail on
+              a wide screen, the plain page on a phone. */}
+          <main className="min-w-0 flex-1 pb-16 md:rounded-xl md:border md:bg-card md:pb-0">{children}</main>
+        </div>
+      </div>
 
       <nav
         aria-label="Primary"
-        className="fixed inset-x-0 bottom-0 flex items-center justify-around border-t border-border bg-surface-sidebar pt-2 pb-safe md:hidden"
+        className="fixed inset-x-0 bottom-0 grid grid-cols-4 border-t border-border bg-card px-2 pt-2 pb-safe md:hidden"
       >
         {PHONE_TAB_ITEMS.map((item) => (
           <Link
             key={item.id}
             href={item.href}
             aria-current={item.href === pathname ? "page" : undefined}
-            className={PHONE_NAV_ITEM_CLASS}
+            className={PHONE_TAB_CLASS}
           >
+            {NAV_ICONS[item.id]}
             {item.label}
           </Link>
         ))}
         {/* A button, not a Link: it opens the sheet below rather than going
             anywhere itself, so it never carries aria-current="page" the way
-            the three links above do. It still needs to look selected while
-            one of the sheet's own pages is open, hence the same active
-            classes applied directly here instead of through that attribute. */}
+            the three links above do. It still looks current while one of the
+            sheet's own pages is open, through the same classes. */}
         <button
           type="button"
           onClick={() => setMoreOpen(true)}
-          className={cn(PHONE_NAV_ITEM_CLASS, isMoreActive && "bg-secondary text-text-accent")}
+          className={cn(PHONE_TAB_CLASS, isMoreActive && "font-medium text-foreground")}
         >
+          <Ellipsis aria-hidden className="size-5" />
           More
         </button>
       </nav>
@@ -153,14 +195,15 @@ export function AppShell({
                 href={item.href}
                 aria-current={item.href === pathname ? "page" : undefined}
                 onClick={() => setMoreOpen(false)}
-                className={cn(PHONE_NAV_ITEM_CLASS, "px-3")}
+                className={MORE_ITEM_CLASS}
               >
+                {NAV_ICONS[item.id]}
                 {item.label}
               </Link>
             ))}
           </div>
         </SheetContent>
       </Sheet>
-    </SidebarProvider>
+    </TooltipProvider>
   );
 }

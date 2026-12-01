@@ -8,12 +8,20 @@ import { bellStateAction, markAllReadAction, markReadAction } from "@/app/(app)/
 import { useAnnounce } from "@/components/live-announcer";
 import { NotificationList } from "@/components/notify/notification-list";
 import { Button } from "@/components/ui/button";
+import { cn } from "@/lib/utils";
+import { RAIL_ITEM_CLASS } from "@/components/shell/rail-classes";
 import { Popover, PopoverContent, PopoverHeader, PopoverTitle, PopoverTrigger } from "@/components/ui/popover";
 import { BELL_REFRESH_MS, unreadLabel, unreadText, type BellEntry, type BellState } from "@/lib/notify/bell";
 
 // The notification bell (spec 5.11 In-app): a count that refreshes on mount, on window focus and
 // every 60 seconds while the tab is visible; a popover with the last 20 entries.
-export function Bell() {
+/**
+ * The notification bell. `placement="rail"` dresses the trigger for the dark
+ * navigation rail (components/shell/app-rail.tsx) and opens the list to the
+ * rail's right; the default is the phone top bar.
+ */
+export function Bell({ placement = "bar" }: { placement?: "bar" | "rail" }) {
+  const inRail = placement === "rail";
   const router = useRouter();
   const announce = useAnnounce();
   const [state, setState] = React.useState<BellState>({ unread: 0, items: [] });
@@ -55,18 +63,22 @@ export function Bell() {
   const count = unreadText(state.unread);
   return (
     <Popover open={open} onOpenChange={setOpen}>
-      <PopoverTrigger render={<Button type="button" variant="ghost" size="icon" aria-label={unreadLabel(state.unread)} className="relative" />}>
+      <PopoverTrigger render={<Button type="button" variant="ghost" size="icon" aria-label={unreadLabel(state.unread)} className={cn("relative", inRail && RAIL_ITEM_CLASS)} />}>
         <BellIcon aria-hidden="true" />
         {count ? (
           <span
             aria-hidden="true"
-            className="absolute -top-0.5 -right-0.5 flex min-w-4 items-center justify-center rounded-full bg-primary px-1 text-xs leading-4 font-medium text-primary-foreground"
+            className={cn(
+              "absolute -top-0.5 -right-0.5 flex min-w-4 items-center justify-center rounded-full px-1 text-xs leading-4 font-medium",
+              // On the rail the primary fill is the rail colour itself in light mode, so the count takes the rail's own pair.
+              inRail ? "bg-text-on-rail text-surface-rail" : "bg-primary text-primary-foreground",
+            )}
           >
             {count}
           </span>
         ) : null}
       </PopoverTrigger>
-      <PopoverContent align="end" className="w-80">
+      <PopoverContent side={inRail ? "right" : "bottom"} align="end" className="w-80">
         <PopoverHeader className="flex-row items-center justify-between gap-2">
           <PopoverTitle>Notifications</PopoverTitle>
           {state.unread > 0 ? (

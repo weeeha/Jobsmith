@@ -57,6 +57,26 @@ describe("navigation", () => {
     expect(actions?.querySelector('[data-testid="bell"]')).not.toBeNull();
   });
 
+  it("on a wide screen the bell sits in the rail, once, and the rail names every page", () => {
+    vi.stubGlobal("matchMedia", (query: string) => ({ matches: true, media: query, addEventListener() {}, removeEventListener() {} }));
+    try {
+      render(
+        <AppShell email="a@example.test" userHash="aaaa" onSignOut={vi.fn()}>
+          <p>page</p>
+        </AppShell>,
+      );
+      const rail = screen.getByRole("navigation", { name: "Main" });
+      expect(rail.querySelectorAll('[data-testid="bell"]')).toHaveLength(1);
+      expect(document.querySelectorAll('[data-testid="bell"]')).toHaveLength(1);
+      for (const item of NAV_ITEMS) {
+        expect(within(rail).getByRole("link", { name: item.label }).getAttribute("href")).toBe(item.href);
+      }
+      expect(within(rail).getByRole("link", { name: "Funnel" }).getAttribute("aria-current")).toBe("page");
+    } finally {
+      vi.stubGlobal("matchMedia", (query: string) => ({ matches: false, media: query, addEventListener() {}, removeEventListener() {} }));
+    }
+  });
+
   it("an unknown ?window value falls back to the default and never throws", () => {
     expect(resolveWindow("nonsense", null)).toBe("90d");
     expect(resolveWindow("nonsense", "2026-09-01")).toBe("search");
