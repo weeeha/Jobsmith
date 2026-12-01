@@ -14,12 +14,15 @@ ENV PNPM_HOME=/pnpm \
 RUN corepack enable
 WORKDIR /app
 COPY package.json pnpm-lock.yaml pnpm-workspace.yaml ./
+# The licence report is written here, in the same step as the install, because
+# `pnpm licenses list` needs the store, which only this cache mount holds. The
+# report lands in the layer, so a layer restored from cache still has it.
 RUN --mount=type=cache,id=jobsmith-pnpm,target=/pnpm/store \
-    pnpm install --frozen-lockfile
+    pnpm install --frozen-lockfile \
+ && pnpm licenses list --prod --json > /app/licenses-report.json
 
 FROM node:24-slim@sha256:dc26ae92c9fb15cf6b1d63e20f0944b2efe0f115b20e00be48fb23fceb061c54 AS build
-ENV PNPM_HOME=/pnpm \
-    npm_config_store_dir=/pnpm/store
+ENV PNPM_HOME=/pnpm
 RUN corepack enable
 WORKDIR /app
 # Placeholders so `next build` can load the env module. They exist in this
@@ -30,13 +33,11 @@ ENV JOBSMITH_STANDALONE=1 \
     BETTER_AUTH_SECRET=build-only-placeholder-secret-0000 \
     APP_URL=http://build.invalid
 COPY --from=deps /app/node_modules ./node_modules
+COPY --from=deps /app/licenses-report.json ./licenses-report.json
 COPY . .
-# `pnpm licenses list` reads the store's package index, so this step mounts the
-# same store cache the deps stage filled; without it pnpm cannot find the index.
-RUN --mount=type=cache,id=jobsmith-pnpm,target=/pnpm/store \
-    pnpm build \
+RUN pnpm build \
  && pnpm scripts:build \
- && pnpm licenses:collect \
+ && pnpm licenses:collect --input licenses-report.json \
  && cp -r public .next/standalone/public \
  && mkdir -p .next/standalone/.next \
  && cp -r .next/static .next/standalone/.next/static
