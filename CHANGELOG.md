@@ -13,6 +13,7 @@ All notable changes to this project are recorded here. The format follows [Keep 
 
 ### Changed
 
+- The Feed has view tabs with counts, quieter filters, one card per role with its company logo, and a job panel that opens over the list. Company names open the company profile.
 - Grouped boxes such as Next action and the fit box are white with a hairline instead of a grey tint, so the app keeps three surface levels.
 - The sign-up page's not-found screen has a heading and a landmark, and every page is scanned by axe in CI. The README, an accessibility statement, performance budgets (with a `perf` CI job) and a Firefox smoke project are new.
 - `pnpm check:copy` and `pnpm check:licenses` run in CI, and a lint rule refuses inline `use server` functions.
