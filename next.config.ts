@@ -10,8 +10,12 @@ const nextConfig: NextConfig = {
     serverActions: {
       // The default 1 MB would reject a document near the 1 MiB artifact
       // limit (MAX_ARTIFACT_BYTES, lib/bridge/wire.ts) once multipart
-      // form-data overhead is added on top of the field's own bytes.
-      bodySizeLimit: "2mb",
+      // form-data overhead is added on top of the field's own bytes. The
+      // character photo (PHOTO_MAX_BYTES, lib/illustrate/character.ts) is
+      // 8 MB, so the framework limit sits just above it and the action
+      // answers "too large" itself instead of the request failing before it
+      // runs.
+      bodySizeLimit: "9mb",
     },
   },
   async headers() {

@@ -23,13 +23,13 @@ export default defineConfig({
     },
     {
       name: "chromium",
-      testMatch: /(shell|pipeline|job-page|job-illustration|documents|bridge|nav|intake|home|preferences|settings-profile)\.spec\.ts$/,
+      testMatch: /(shell|pipeline|job-page|job-illustration|character|documents|bridge|nav|intake|home|preferences|settings-profile)\.spec\.ts$/,
       dependencies: ["first-run"],
       use: { ...devices["Desktop Chrome"] },
     },
     {
       name: "webkit",
-      testMatch: /(shell|pipeline|job-page|job-illustration|documents|bridge|nav|intake|home|preferences|settings-profile)\.spec\.ts$/,
+      testMatch: /(shell|pipeline|job-page|job-illustration|character|documents|bridge|nav|intake|home|preferences|settings-profile)\.spec\.ts$/,
       dependencies: ["first-run"],
       use: { ...devices["Desktop Safari"] },
     },

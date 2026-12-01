@@ -3,6 +3,7 @@ import { scopedFor } from "@/lib/db/scoped";
 import { listApiTokens } from "@/lib/auth/api-token";
 import { getProfile, timeZoneOptions } from "@/lib/profile";
 import { ApiTokensSection } from "@/components/settings/api-tokens-section";
+import { CharacterSection } from "@/components/settings/character-section";
 import { ExportSection } from "@/components/settings/export-section";
 import { ProfileSection } from "@/components/settings/profile-section";
 
@@ -17,6 +18,7 @@ export default async function SettingsPage() {
       {/* Grouped so the first section is :first-child and drops its hairline. */}
       <div className="flex flex-col gap-8">
         <ProfileSection profile={profile} timeZones={timeZoneOptions()} />
+        <CharacterSection />
         <ApiTokensSection tokens={tokens} />
         <ExportSection />
       </div>

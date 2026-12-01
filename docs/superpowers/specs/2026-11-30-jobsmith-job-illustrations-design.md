@@ -10,7 +10,7 @@
 - Every job page gets a wide illustrated header that shows the company's world with the user, a designer, standing in it: a robotics startup is a hill with a giant friendly robot and tiny robots in the grass, a film tooling company is a projector beam turning into a path through a violet sky.
 - Two steps. A text model reads the posting and company once and writes a small `scene` (place, metaphor, scale, palette, mood, clothes). An image model turns scene plus style into a picture. The scene is stored, so changing style or regenerating never reads the posting again.
 - Five styles behind a switcher: Storybook card (default), Comic panel, GPT generic, Editorial collage, Surrealist. Style is one swappable block of the prompt.
-- The figure is the user. A user can upload one portrait in Profile; with none, a neutral stylized designer is drawn. The owner's reference is the portrait on vyhouski.com/about.
+- The figure is the user. A user can upload one portrait in Settings, Your character; with none, a neutral stylized designer is drawn. The owner's reference is the portrait on vyhouski.com/about.
 - Generation starts in the background when a job is added, the same way fit scoring does, and a style the user has not seen yet is generated the first time they pick it. Until an image exists, the header shows a drawn band in the scene's palette, so the page never waits.
 - One milestone. Nothing here blocks or changes the pipeline.
 
@@ -72,10 +72,10 @@ Style blocks live in one file, `lib/illustrate/styles.ts`, so tuning a style is 
 
 The figure is made in two steps, and the photo never reaches a scene prompt.
 
-1. **Make my character** (Profile, once). The user uploads a photo; the browser crops it to head and shoulders. The image model draws a character sheet from it (full body front, three-quarter, head and shoulders) in strong stylization, two candidates, and the user picks one. Only the picked sheet is stored (`profile.character_key`); the photo is discarded after the sheet is made.
+1. **Make my character** (Settings, once; Decision 3, 2026-12-01). The user uploads one photo; the browser crops it to a square and exports a 1024 px PNG. The image model draws one character sheet per style family from it (full body front, three-quarter, head and shoulders) in strong stylization: four sheets, `card`, `comic`, `surreal` and `gpt`, drawn at once, so a style never waits for its sheet. The user looks at all four and presses "Use these", or redoes one. Only then are the sheets accepted and the photo deleted. An unaccepted photo is deleted after 7 days. Scenes use only accepted sheets. Redo is possible only while the photo exists; after that, "Remove my character" and a new upload start over.
 2. **Scenes** pass the sheet as the reference, with the figure block: "draw him exactly in that sheet's style, head about one seventh of body height, never enlarged, full body, about one third of the image height".
 
-Why: passing the photo straight into scenes (first try, 2026-11-30) gave a photographic face pasted onto an illustrated body, an enlarged head, and whatever else was in the photo (the small robot on the owner's head). The owner called it creepy. A light-stylization sheet still came out photographic; the strong sheet kept the likeness through head shape, ears and smile, and three scenes drawn from it matched the style with normal proportions. A character sheet is drawn per style family: the `card` sheet serves `card` and `collage` (tested: the figure still matched); `comic`, `surreal` and `gpt` each get their own sheet the first time the user picks that style. In the five-style test (2026-12-01) comic held the likeness best, and surreal and gpt drew the face more realistically but at normal size.
+Why: passing the photo straight into scenes (first try, 2026-11-30) gave a photographic face pasted onto an illustrated body, an enlarged head, and whatever else was in the photo (the small robot on the owner's head). The owner called it creepy. A light-stylization sheet still came out photographic; the strong sheet kept the likeness through head shape, ears and smile, and three scenes drawn from it matched the style with normal proportions. A character sheet is drawn per style family: the `card` sheet serves `card` and `collage` (tested: the figure still matched); `comic`, `surreal` and `gpt` each have their own sheet. In the five-style test (2026-12-01) comic held the likeness best, and surreal and gpt drew the face more realistically but at normal size.
 
 When the user has no character, the figure block describes a neutral designer. The figure always holds a prop tied to their role (wireframe tablet, sketchbook, component swatches), from `roleTitle` and `props`.
 
@@ -160,7 +160,7 @@ The image fills a 3.2:1 band (`object-fit: cover`, focus slightly above center).
 
 ## 7. Privacy
 
-The photo is the user's face. It is sent once to the configured image driver to make the character sheet, never to the text model, and not kept afterwards. The sheet is stored privately and deleted with the account or from Profile with one button. The Profile upload says plainly where the photo goes. Postings are sent to the text model as fit scoring already does.
+The photo is the user's face. It is sent to the configured image driver to make the four character sheets (once for each, and again for each Redo), never to the text model, and never as a reference in a scene. It is stored privately only until the user presses "Use these" or 7 days pass, whichever comes first, and the character page shows whether it still exists. The sheets are stored privately and deleted with the account or from the character page with "Remove my character". The character page says plainly where the photo goes. Postings are sent to the text model as fit scoring already does.
 
 ## 8. Testing
 
@@ -187,3 +187,4 @@ Small square crops on board cards (needs a second, simpler composition), a compa
 - 2026-11-30: added what the portrait test showed (face crop, fully illustrated face).
 - 2026-12-01: all five styles tested with per-style sheets; collage shares the card sheet.
 - 2026-12-01: figure is now two steps (character sheet from the photo, scenes from the sheet) after the owner rejected photo-referenced scenes.
+- 2026-12-01: Decision 3: Make my character draws all four family sheets at once from one photo; the photo is deleted when the user accepts them, or after 7 days.

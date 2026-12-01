@@ -178,6 +178,9 @@ export function illustrationQueries(db: Db, userId: string) {
           .returning({ family: uc.family });
         return rows.length > 0;
       },
+      async deleteAll(): Promise<void> {
+        await db.delete(uc).where(eq(uc.userId, userId));
+      },
       async acceptAll(): Promise<void> {
         await db
           .update(uc)

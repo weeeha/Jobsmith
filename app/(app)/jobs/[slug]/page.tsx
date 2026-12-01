@@ -17,6 +17,7 @@ import { TabPrep } from "@/components/job/tab-prep";
 import { getAiDriver } from "@/lib/ai";
 import { fitCardModel } from "@/lib/fit/card";
 import { loadFitProfile } from "@/lib/fit/profile";
+import { expireCharacterPhoto } from "@/lib/illustrate/character";
 import { sceneSchema } from "@/lib/illustrate/scene";
 import { DEFAULT_STYLE, ILLUSTRATION_STYLES, type IllustrationStyle } from "@/lib/illustrate/values";
 import { getPreferences } from "@/lib/preferences/save";
@@ -72,6 +73,9 @@ export default async function JobPage(props: PageProps<"/jobs/[slug]">) {
   const { slug } = await props.params;
   const searchParams = await props.searchParams;
   const s = scopedFor(user.id);
+  // A photo left unaccepted for over 7 days is deleted whenever a page that
+  // could show or use it loads.
+  await expireCharacterPhoto(s, new Date());
   const view = await getJobView(s, slug);
   if (!view) {
     notFound();
