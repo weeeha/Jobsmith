@@ -75,7 +75,7 @@ The figure is made in two steps, and the photo never reaches a scene prompt.
 1. **Make my character** (Profile, once). The user uploads a photo; the browser crops it to head and shoulders. The image model draws a character sheet from it (full body front, three-quarter, head and shoulders) in strong stylization, two candidates, and the user picks one. Only the picked sheet is stored (`profile.character_key`); the photo is discarded after the sheet is made.
 2. **Scenes** pass the sheet as the reference, with the figure block: "draw him exactly in that sheet's style, head about one seventh of body height, never enlarged, full body, about one third of the image height".
 
-Why: passing the photo straight into scenes (first try, 2026-11-30) gave a photographic face pasted onto an illustrated body, an enlarged head, and whatever else was in the photo (the small robot on the owner's head). The owner called it creepy. A light-stylization sheet still came out photographic; the strong sheet kept the likeness through head shape, ears and smile, and three scenes drawn from it matched the style with normal proportions. A character is drawn per style family: the `card` sheet serves `card` and `collage`; `comic` and `surreal` get their own sheet the first time they are used.
+Why: passing the photo straight into scenes (first try, 2026-11-30) gave a photographic face pasted onto an illustrated body, an enlarged head, and whatever else was in the photo (the small robot on the owner's head). The owner called it creepy. A light-stylization sheet still came out photographic; the strong sheet kept the likeness through head shape, ears and smile, and three scenes drawn from it matched the style with normal proportions. A character sheet is drawn per style family: the `card` sheet serves `card` and `collage` (tested: the figure still matched); `comic`, `surreal` and `gpt` each get their own sheet the first time the user picks that style. In the five-style test (2026-12-01) comic held the likeness best, and surreal and gpt drew the face more realistically but at normal size.
 
 When the user has no character, the figure block describes a neutral designer. The figure always holds a prop tied to their role (wireframe tablet, sketchbook, component swatches), from `roleTitle` and `props`.
 
@@ -176,4 +176,5 @@ Small square crops on board cards (needs a second, simpler composition), a compa
 
 - 2026-11-30: first draft, after the five-style test.
 - 2026-11-30: added what the portrait test showed (face crop, fully illustrated face).
+- 2026-12-01: all five styles tested with per-style sheets; collage shares the card sheet.
 - 2026-12-01: figure is now two steps (character sheet from the photo, scenes from the sheet) after the owner rejected photo-referenced scenes.
