@@ -539,12 +539,28 @@ describe("redrawIllustrationAction", () => {
     }
   });
 
-  it("returns not_found for another user's job, an unknown style and a style with no row", async () => {
+  it("starts a drawing when the shown style has no row yet", async () => {
+    const { db, close } = await makeTestDb();
+    try {
+      const id = await jobPaying120To150(db);
+      harness.illustrate = fakeIllustrate();
+      vi.spyOn(console, "info").mockImplementation(() => {});
+      expect(await illustrationRows(db, id)).toHaveLength(0);
+      expect(await redrawIllustrationAction(id, "gpt")).toEqual({ ok: true, data: { status: "pending" } });
+      expect((await illustrationRows(db, id))[0]).toMatchObject({ style: "gpt", status: "pending" });
+      expect(harness.afterCallbacks).toHaveLength(1);
+      await runAfterCallbacks();
+      expect((await illustrationRows(db, id))[0]!.status).toBe("done");
+    } finally {
+      await close();
+    }
+  });
+
+  it("returns not_found for another user's job and invalid for an unknown style", async () => {
     const { db, close } = await makeTestDb();
     try {
       const id = await jobPaying120To150(db);
       await drawn(db, id);
-      expect(await redrawIllustrationAction(id, "gpt")).toMatchObject({ ok: false, code: "not_found" });
       expect(await redrawIllustrationAction(id, "neon" as never)).toMatchObject({ ok: false, code: "invalid" });
       harness.userId = (await createTestUser(db, "other@example.com")).id;
       expect(await redrawIllustrationAction(id, "comic")).toMatchObject({ ok: false, code: "not_found" });

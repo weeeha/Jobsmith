@@ -471,8 +471,18 @@ export async function redrawIllustrationAction(
   const opportunity = await s.opportunity.getById(opportunityId);
   if (!opportunity || opportunity.status === "closed") return fail("not_found", messageFor("not_found"));
   const row = await s.illustration.get(opportunityId, styleParsed.data);
-  if (!row) return fail("not_found", messageFor("not_found"));
   const deps = illustrateDeps();
+  if (!row) {
+    // Nothing was ever drawn for this style (off, capped or an older job): Redraw starts the first drawing.
+    const queued = await queueIllustration(s, opportunityId, styleParsed.data, deps);
+    if (queued === "not_found") return fail("not_found", messageFor("not_found"));
+    await revalidateJob(s, opportunityId);
+    if (queued === "off" || queued === "capped") return ok({ status: queued });
+    if (queued === "queued") {
+      after(() => illustrateSafely(scopedFor(user.id), opportunityId, styleParsed.data, deps));
+    }
+    return ok({ status: "pending" });
+  }
   // A fresh pending row is somebody's run in flight: nothing to do but report
   // it. One pending for more than 10 minutes is a dead run and is taken over.
   if (row.status === "pending" && !isStalePending(row.startedAt, deps.now())) return ok({ status: "pending" });

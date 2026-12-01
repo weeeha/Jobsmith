@@ -164,6 +164,9 @@ export function CharacterPanel({ sheets, hasPhoto, accepted }: CharacterPanelPro
           Remove my character
         </Button>
       </div>
+      <p className="max-w-prose text-sm text-muted-foreground" data-testid="character-remove-note">
+        Job pictures already drawn are kept. You can redraw them from each job.
+      </p>
     </div>
   );
 }

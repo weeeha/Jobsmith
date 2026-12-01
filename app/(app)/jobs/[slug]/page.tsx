@@ -1,3 +1,4 @@
+import { after } from "next/server";
 import { notFound } from "next/navigation";
 import { requireUser } from "@/lib/auth/session";
 import { scopedFor, type Scoped } from "@/lib/db/scoped";
@@ -17,11 +18,8 @@ import { TabPrep } from "@/components/job/tab-prep";
 import { getAiDriver } from "@/lib/ai";
 import { fitCardModel } from "@/lib/fit/card";
 import { loadFitProfile } from "@/lib/fit/profile";
-import { expireCharacterPhoto } from "@/lib/illustrate/character";
-import { sceneSchema } from "@/lib/illustrate/scene";
-import { DEFAULT_STYLE, ILLUSTRATION_STYLES, isStalePending, type IllustrationStyle } from "@/lib/illustrate/values";
-import { getPreferences } from "@/lib/preferences/save";
-import type { JobIllustrationData } from "@/components/job/job-illustration";
+import { illustrateDeps } from "@/lib/illustrate/deps";
+import { loadJobIllustration } from "@/lib/illustrate/page-load";
 
 // Sets the timeout of this page's own server actions (the Next 16 docs on
 // page-level maxDuration). Scoring a job from the fit card awaits one model
@@ -40,43 +38,11 @@ function resolveVersion(value: string | string[] | undefined): number | undefine
   return Number.isInteger(n) && n >= 1 ? n : undefined;
 }
 
-function resolveStyle(own: string | null, fallback: string): IllustrationStyle {
-  for (const value of [own, fallback]) {
-    if ((ILLUSTRATION_STYLES as readonly string[]).includes(value ?? "")) return value as IllustrationStyle;
-  }
-  return DEFAULT_STYLE;
-}
-
-// The style shown is the job's own choice, else the user's default. The scene
-// is the shown row's, or the one any other style of the job drew (one scene
-// belongs to all styles), so the band keeps its palette while a style is new.
-async function loadIllustration(
-  s: Scoped,
-  slug: string,
-  opportunity: { id: string; illustrationStyle: string | null },
-): Promise<JobIllustrationData> {
-  const style = resolveStyle(opportunity.illustrationStyle, (await getPreferences(s)).illustrationStyle);
-  const row = await s.illustration.get(opportunity.id, style);
-  const stored = row?.scene ?? (await s.illustration.anyScene(opportunity.id));
-  const parsed = sceneSchema.safeParse(stored);
-  return {
-    opportunitySlug: slug,
-    style,
-    status: row?.status ?? null,
-    stale: row?.status === "pending" && isStalePending(row.startedAt, new Date()),
-    imageVersion: row?.status === "done" ? row.updatedAt.getTime() : null,
-    scene: parsed.success ? parsed.data : null,
-  };
-}
-
 export default async function JobPage(props: PageProps<"/jobs/[slug]">) {
   const user = await requireUser();
   const { slug } = await props.params;
   const searchParams = await props.searchParams;
   const s = scopedFor(user.id);
-  // A photo left unaccepted for over 7 days is deleted whenever a page that
-  // could show or use it loads.
-  await expireCharacterPhoto(s, new Date());
   const view = await getJobView(s, slug);
   if (!view) {
     notFound();
@@ -96,7 +62,7 @@ export default async function JobPage(props: PageProps<"/jobs/[slug]">) {
         opportunity={view.opportunity}
         companyName={view.company.name}
         needsReview={view.opportunity.needsReview}
-        illustration={await loadIllustration(s, slug, view.opportunity)}
+        illustration={await loadJobIllustration(s, slug, view.opportunity, illustrateDeps(), (task) => after(task))}
       />
       <StageStepper
         opportunity={view.opportunity}

@@ -18,9 +18,10 @@ import type { Scene } from "@/lib/illustrate/scene";
 import { ILLUSTRATION_STYLES, STYLE_LABELS, type IllustrationStatus, type IllustrationStyle } from "@/lib/illustrate/values";
 
 // While a drawing is pending the page asks the server again every 5 seconds,
-// at most 24 times (2 minutes), then leaves the band as it is.
+// at most 72 times (6 minutes: an image run takes up to 5 minutes plus the
+// scene step), then leaves the band as it is.
 const POLL_EVERY_MS = 5_000;
-const POLL_LIMIT = 24;
+const POLL_LIMIT = 72;
 
 const DRAWING_OFF = "Drawing is not turned on for this install.";
 const DRAWING_CAPPED = "You have reached today's drawing limit. Try again tomorrow.";
@@ -39,7 +40,9 @@ interface JobIllustrationProps {
   status: IllustrationStatus | null;
   /** A pending row whose run is long dead: Redraw and New scene take it over. */
   stale?: boolean;
-  /** The row's updated-at in milliseconds: the cache key of the image address. */
+  /** The row's started-at in milliseconds: names one run, so polling restarts when a redraw takes the row over. */
+  startedAt?: number | null;
+  /** The row's updated-at in milliseconds, set whenever the row has an image: the cache key of the image address. */
   imageVersion: number | null;
   scene: Scene | null;
   companyName: string;
@@ -60,6 +63,7 @@ export function JobIllustration({
   opportunitySlug,
   style,
   status,
+  startedAt = null,
   imageVersion,
   scene,
   companyName,
@@ -69,13 +73,14 @@ export function JobIllustration({
   const { refresh } = useRouter();
   const [shownStyle, setShownStyle] = React.useOptimistic(style);
   const [, startTransition] = React.useTransition();
+  // A row keeps its last good image while a redraw is pending or after one failed.
   const src =
-    status === "done" && imageVersion !== null
+    imageVersion !== null
       ? `/jobs/${opportunitySlug}/illustration?style=${style}&v=${imageVersion}`
       : null;
-  // Which (style, status) polling gave up on, so the note shows only for it.
+  // Which run (style, status, startedAt) polling gave up on, so the note shows only for it.
   const [gaveUpOn, setGaveUpOn] = React.useState<string | null>(null);
-  const pollKey = `${style}:${status}`;
+  const pollKey = `${style}:${status}:${startedAt}`;
   const [brokenSrc, setBrokenSrc] = React.useState<string | null>(null);
   const showImage = src !== null && brokenSrc !== src;
 
@@ -86,13 +91,13 @@ export function JobIllustration({
       ticks += 1;
       if (ticks > POLL_LIMIT) {
         clearInterval(timer);
-        setGaveUpOn(`${style}:${status}`);
+        setGaveUpOn(pollKey);
         return;
       }
       refresh();
     }, POLL_EVERY_MS);
     return () => clearInterval(timer);
-  }, [status, style, refresh]);
+  }, [status, pollKey, refresh]);
 
   function handleStyleChange(next: unknown[]) {
     const picked = next[0];
@@ -240,7 +245,7 @@ export function IllustrationMenuItems({ opportunityId, style, status, stale = fa
     <>
       <DropdownMenuSeparator />
       <DropdownMenuItem
-        disabled={readOnly || pending || status === null}
+        disabled={readOnly || pending}
         onClick={() => run(() => redrawIllustrationAction(opportunityId, style))}
       >
         Redraw

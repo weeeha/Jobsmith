@@ -55,4 +55,11 @@ describe("CharacterPanel", () => {
     });
     expect(screen.getByText("Still drawing. Reload to check again.")).toBeTruthy();
   });
+
+  it("says near Remove my character that job pictures already drawn are kept", () => {
+    const { container } = render(<CharacterPanel sheets={[]} hasPhoto accepted />);
+    expect(container.querySelector('[data-testid="character-remove-note"]')?.textContent).toBe(
+      "Job pictures already drawn are kept. You can redraw them from each job.",
+    );
+  });
 });

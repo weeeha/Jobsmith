@@ -138,7 +138,7 @@ describe("JobIllustration", () => {
     expect(setIllustrationStyleAction).not.toHaveBeenCalled();
   });
 
-  it("polls with router.refresh every 5 seconds while pending, then stops after 2 minutes", () => {
+  it("polls with router.refresh every 5 seconds while pending, then stops after 6 minutes", () => {
     vi.useFakeTimers();
     band({ status: "pending", imageVersion: null });
     expect(refresh).not.toHaveBeenCalled();
@@ -147,13 +147,13 @@ describe("JobIllustration", () => {
     });
     expect(refresh).toHaveBeenCalledTimes(1);
     act(() => {
-      vi.advanceTimersByTime(115_000);
+      vi.advanceTimersByTime(355_000);
     });
-    expect(refresh).toHaveBeenCalledTimes(24);
+    expect(refresh).toHaveBeenCalledTimes(72);
     act(() => {
       vi.advanceTimersByTime(60_000);
     });
-    expect(refresh).toHaveBeenCalledTimes(24);
+    expect(refresh).toHaveBeenCalledTimes(72);
   });
 
   it("says so when polling stops while the drawing is still pending", () => {
@@ -161,9 +161,47 @@ describe("JobIllustration", () => {
     band({ status: "pending", imageVersion: null });
     expect(screen.queryByText("Still drawing. Reload to check again.")).toBeNull();
     act(() => {
-      vi.advanceTimersByTime(130_000);
+      vi.advanceTimersByTime(370_000);
     });
     expect(screen.getByText("Still drawing. Reload to check again.")).toBeTruthy();
+  });
+
+  it("restarts polling and clears the gave-up note when a new run takes over a pending row", () => {
+    vi.useFakeTimers();
+    const view = (startedAt: number) => (
+      <LiveAnnouncerProvider>
+        <JobIllustration
+          opportunityId="opp-1"
+          opportunitySlug="acme-designer"
+          style="card"
+          status="pending"
+          startedAt={startedAt}
+          imageVersion={null}
+          scene={scene}
+          companyName="Acme"
+        >
+          <h1>Product Designer</h1>
+        </JobIllustration>
+      </LiveAnnouncerProvider>
+    );
+    const { rerender } = render(view(1000));
+    act(() => {
+      vi.advanceTimersByTime(370_000);
+    });
+    expect(screen.getByText("Still drawing. Reload to check again.")).toBeTruthy();
+    const before = refresh.mock.calls.length;
+    rerender(view(2000));
+    expect(screen.queryByText("Still drawing. Reload to check again.")).toBeNull();
+    act(() => {
+      vi.advanceTimersByTime(5_000);
+    });
+    expect(refresh.mock.calls.length).toBe(before + 1);
+  });
+
+  it("keeps showing the last image while a redraw is pending", () => {
+    band({ status: "pending", startedAt: 5, imageVersion: 1700000000000 });
+    expect(screen.getByRole("img").getAttribute("src")).toMatch(/v=1700000000000$/);
+    expect(screen.getByText("Drawing")).toBeTruthy();
   });
 
   it("does not poll when the row is done, failed or missing", () => {
@@ -249,9 +287,9 @@ describe("IllustrationMenuItems", () => {
     expect(await screen.findByText("Drawing is not turned on for this install.")).toBeTruthy();
   });
 
-  it("disables Redraw without a row and both drawing items while one is pending", () => {
+  it("enables Redraw without a row and disables both drawing items while one is pending", () => {
     const { unmount } = menu({ status: null });
-    expect(screen.getByRole("menuitem", { name: "Redraw" }).getAttribute("aria-disabled")).toBe("true");
+    expect(screen.getByRole("menuitem", { name: "Redraw" }).getAttribute("aria-disabled")).not.toBe("true");
     unmount();
     menu({ status: "pending" });
     expect(screen.getByRole("menuitem", { name: "Redraw" }).getAttribute("aria-disabled")).toBe("true");
