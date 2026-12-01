@@ -16,11 +16,16 @@ export function rowChips(item: Pick<FeedRow, "isNew" | "changed" | "bandWords" |
 
 const MODE_WORDS = { remote: "Remote", hybrid: "Hybrid", onsite: "On-site" } as const;
 
-// "Berlin · Hybrid", the facts under the role title.
+// "Berlin · Hybrid", the facts under the role title. A location that already says the work mode
+// ("Remote", "Remote, Europe") is not followed by the same word again.
 export function rowFacts(item: Pick<FeedRow, "location" | "workMode">): string[] {
   const facts: string[] = [];
   if (item.location) facts.push(item.location);
-  if (item.workMode) facts.push(MODE_WORDS[item.workMode]);
+  if (item.workMode) {
+    const word = MODE_WORDS[item.workMode];
+    const letters = (text: string) => text.toLowerCase().replace(/[^a-z]/g, "");
+    if (!item.location || !letters(item.location).includes(letters(word))) facts.push(word);
+  }
   return facts;
 }
 

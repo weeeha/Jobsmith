@@ -28,7 +28,7 @@ export default async function CompaniesPage({ searchParams }: { searchParams: Pr
     <div className="page-column flex flex-col gap-6 px-4 pt-5 pb-6 md:px-6">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="flex min-w-0 flex-col gap-1">
-          <h1 className="text-lg font-semibold">Companies</h1>
+          <h1 className="text-xl leading-7 font-semibold">Companies</h1>
           {companies.length > 0 ? (
             <p className="text-sm text-muted-foreground">
               {companies.length} {companies.length === 1 ? "company" : "companies"}, {tracked} tracked, {activeJobs} active{" "}

@@ -34,6 +34,14 @@ describe("rowFacts", () => {
     expect(rowFacts({ location: null, workMode: "onsite" })).toEqual(["On-site"]);
     expect(rowFacts({ location: null, workMode: null })).toEqual([]);
   });
+
+  it("does not repeat a work mode the location already says", () => {
+    expect(rowFacts({ location: "Remote", workMode: "remote" })).toEqual(["Remote"]);
+    expect(rowFacts({ location: "Remote, Europe", workMode: "remote" })).toEqual(["Remote, Europe"]);
+    expect(rowFacts({ location: "On site, Austin", workMode: "onsite" })).toEqual(["On site, Austin"]);
+    // A different mode is still said.
+    expect(rowFacts({ location: "Remote, Europe", workMode: "hybrid" })).toEqual(["Remote, Europe", "Hybrid"]);
+  });
 });
 
 describe("payText", () => {

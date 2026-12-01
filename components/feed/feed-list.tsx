@@ -221,6 +221,7 @@ export function FeedList({ page, query }: { page: FeedPage; query: FeedQuery }) 
                 jobHref={item.opportunitySlug ? `/jobs/${item.opportunitySlug}` : null}
                 selected={query.item === item.id}
                 pending={pending}
+                showCompany={group.kind !== "company"}
                 onAdd={add}
                 onDismiss={dismiss}
                 onRestore={restore}

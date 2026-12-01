@@ -247,15 +247,18 @@
     max-height: min(36rem, 70dvh);
 }
 /* The one content width (owner decision 4 of 2026-12-01). Every page's outer
-   container is at most 72rem wide, padding included, and starts at the left
-   edge of the page panel, so the right edge of the content sits in the same
-   place from page to page. 72rem holds three company cards across; text
+   container is at most 72rem wide, padding included, and is centred in the
+   page panel, so both edges of the content sit in the same place from page
+   to page. 72rem holds three company cards across; text
    inside keeps its own narrower measure. The Board does not take it: its
    lanes use the full width. The drill and quick-fire modes stay a centred
    narrow column. */
 @utility page-column {
     width: 100%;
     max-width: 72rem;
+    /* Centred in a window wider than the column: left-aligned, it sat against
+       the rail with a third of the screen empty beside it. */
+    margin-inline: auto;
 }
 /* A grouped box inside the app (the look-and-feel draft's "well"): white
    (the raised surface in dark) with a hairline, on the soft grey page. Owner

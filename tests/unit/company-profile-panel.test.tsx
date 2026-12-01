@@ -96,9 +96,9 @@ function sparse(): CompanyProfile {
   };
 }
 
-// The Jobs button's name starts with its attention dot ("Needs attention Jobs 4"), so match anywhere.
+// A tab's name carries its count and attention mark ("Jobs, 4, needs attention"), so match anywhere.
 function pick(label: RegExp) {
-  fireEvent.click(within(screen.getByRole("navigation", { name: "Company sections" })).getByRole("button", { name: label }));
+  fireEvent.click(within(screen.getByRole("tablist", { name: "Company sections" })).getByRole("tab", { name: label }));
 }
 
 beforeEach(() => {
@@ -122,17 +122,22 @@ describe("CompanyProfilePanel", () => {
 
   it("lists five sections with counts, and marks Jobs when a role is new", () => {
     render(<CompanyProfilePanel profile={full()} closeHref="/companies" />);
-    const buttons = within(screen.getByRole("navigation", { name: "Company sections" })).getAllByRole("button");
-    expect(buttons.map((b) => b.textContent)).toEqual(["Overview", "Jobs4", "People2", "Reviews", "Research1"]);
-    expect(buttons[0].getAttribute("aria-current")).toBe("true");
-    expect(within(buttons[1]).getByRole("img", { name: "Needs attention" })).toBeTruthy();
-    expect(within(buttons[2]).queryByRole("img")).toBeNull();
+    const tabs = within(screen.getByRole("tablist", { name: "Company sections" })).getAllByRole("tab");
+    expect(tabs.map((b) => b.textContent)).toEqual(["Overview", "Jobs4", "People2", "Reviews", "Research1"]);
+    expect(tabs[0].getAttribute("aria-selected")).toBe("true");
+    expect(tabs[1].getAttribute("aria-label")).toBe("Jobs, 4, needs attention");
+    expect(tabs[1].querySelector('[data-slot="detail-tabs-attention"]')).toBeTruthy();
+    expect(tabs[2].getAttribute("aria-label")).toBe("People, 2");
+    expect(tabs[2].querySelector('[data-slot="detail-tabs-attention"]')).toBeNull();
+    // The tabs sit above the content, not beside it.
+    expect(document.querySelector('[data-slot="float-panel-nav"]')).toBeNull();
   });
 
   it("has no attention mark once every open role has been seen", () => {
     const profile = full();
     render(<CompanyProfilePanel profile={{ ...profile, openRoles: profile.openRoles.map((role) => ({ ...role, isNew: false })) }} closeHref="/companies" />);
-    expect(screen.queryByRole("img", { name: "Needs attention" })).toBeNull();
+    expect(document.querySelector('[data-slot="detail-tabs-attention"]')).toBeNull();
+    expect(screen.getByRole("tab", { name: "Jobs, 4" })).toBeTruthy();
   });
 
   it("Overview shows the known facts, where jobs are read from, tracking and the notes", () => {
