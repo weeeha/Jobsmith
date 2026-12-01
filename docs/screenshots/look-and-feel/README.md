@@ -26,6 +26,11 @@ Listed, not built (the draft shows a feature the app lacks):
 - Work mode and pay in the job header's meta row, and the company name as a link.
 - Counts on the job tabs.
 
+- On a job page no rail item is current; the draft marks Board. Job pages are not in the navigation, and marking Board `aria-current="page"` there would tell a screen reader the wrong page.
+- The current rail item shows a filled icon (added after the draft, on request); the draft's rail is outline only.
+
+Motion (button press, switch and tab fades, card hover shadow, dialog rise) does not show in a still. Try it in the running app.
+
 Small value differences left as they are:
 - Row hover is 10% ink (`--surface-hover`); the draft uses 6%.
 - Dark `--surface-tertiary` is #262626; the draft's stepper track uses #303030.
