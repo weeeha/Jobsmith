@@ -210,6 +210,14 @@ jobs:
       # is intact. Runs only if `git describe --tags --abbrev=0` finds a tag
       # and that image is on GHCR.
 
+      - name: Upload Playwright results
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: image-test-results
+          path: test-results/
+          if-no-files-found: ignore
+
       - name: Collect compose logs
         if: failure()
         working-directory: deploy
