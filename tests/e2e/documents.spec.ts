@@ -97,9 +97,9 @@ test("paste a CV, paste a second version, edit it with Write and Preview, mark i
     await page.getByLabel("Markdown", { exact: true }).fill(
       `# ${title}\n\nLed a design system used by four product teams.\n\nShipped it across three platforms.`,
     );
-    await page.getByRole("button", { name: "Preview" }).click();
+    await page.getByRole("button", { name: "Preview", exact: true }).click();
     await expect(article.getByText("Shipped it across three platforms.")).toBeVisible();
-    await page.getByRole("button", { name: "Write" }).click();
+    await page.getByRole("button", { name: "Write", exact: true }).click();
 
     await page.getByRole("button", { name: "Save", exact: true }).click();
     await expect(page.getByText(`Saved ${title}.`)).toBeAttached();
