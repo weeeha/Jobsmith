@@ -240,13 +240,14 @@
 @utility writing-vertical {
     writing-mode: vertical-rl;
 }
-/* A grouped box inside the app (the look-and-feel draft's "well"): the
-   fill tint on whatever is under it. With the three surface levels the page
-   is the soft grey panel on a phone too, so the tint reads everywhere and
-   the box needs no border or card of its own. */
+/* A grouped box inside the app (the look-and-feel draft's "well"): white
+   (the raised surface in dark) with a hairline, on the soft grey page. Owner
+   decision of 2026-12-01: wells are a surface with an edge, not a fourth
+   grey, so the app keeps exactly three surface levels. */
 @utility well {
+    border: 1px solid var(--border);
     border-radius: var(--radius-button);
-    background-color: var(--surface-fill);
+    background-color: var(--surface-card);
 }
 /* The floating side panel (FloatPanel): 12px off the top, right and bottom
    edges, at most 880px wide and never wider than the viewport less those
