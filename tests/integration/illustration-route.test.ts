@@ -4,6 +4,9 @@ import { scoped } from "@/lib/db/scoped";
 import { handleJobIllustration, handleCharacterImage } from "@/lib/illustrate/image-route";
 
 const BYTES = new Uint8Array([0x52, 0x49, 0x46, 0x46, 0, 1, 2, 3, 254, 255]);
+// RIFF, 4 size bytes, WEBP, then payload.
+const WEBP = new Uint8Array([0x52, 0x49, 0x46, 0x46, 9, 0, 0, 0, 0x57, 0x45, 0x42, 0x50, 1, 2, 3]);
+const PNG = new Uint8Array([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0, 0, 0, 0, 1, 2, 3]);
 
 async function setup() {
   const { db, close } = await makeTestDb();
@@ -63,6 +66,7 @@ describe("job illustration route", () => {
       expect(res.status).toBe(200);
       expect(res.headers.get("content-type")).toBe("image/webp");
       expect(res.headers.get("cache-control")).toBe("private, max-age=31536000, immutable");
+      expect(res.headers.get("x-content-type-options")).toBe("nosniff");
       expect(new Uint8Array(await res.arrayBuffer())).toEqual(BYTES);
     } finally { await close(); }
   });
@@ -88,7 +92,8 @@ describe("character image route", () => {
       const res = await handleCharacterImage({ db, userId: owner.id }, charUrl("family=card"));
       expect(res.status).toBe(200);
       expect(res.headers.get("content-type")).toBe("image/webp");
-      expect(res.headers.get("cache-control")).toBe("private, max-age=31536000, immutable");
+      expect(res.headers.get("cache-control")).toBe("private, no-store");
+      expect(res.headers.get("x-content-type-options")).toBe("nosniff");
       expect(new Uint8Array(await res.arrayBuffer())).toEqual(BYTES);
       expect((await handleCharacterImage({ db, userId: other.id }, charUrl("family=card"))).status).toBe(404);
     } finally { await close(); }
@@ -98,11 +103,24 @@ describe("character image route", () => {
     const { db, close, s, owner, other } = await setup();
     try {
       expect((await handleCharacterImage({ db, userId: owner.id }, charUrl("family=card&photo=1"))).status).toBe(404);
-      await s.illustration.photo.put(BYTES);
+      await s.illustration.photo.put(WEBP);
       const res = await handleCharacterImage({ db, userId: owner.id }, charUrl("family=card&photo=1"));
       expect(res.status).toBe(200);
-      expect(new Uint8Array(await res.arrayBuffer())).toEqual(BYTES);
+      expect(res.headers.get("cache-control")).toBe("private, no-store");
+      expect(res.headers.get("x-content-type-options")).toBe("nosniff");
+      expect(res.headers.get("content-type")).toBe("image/webp");
+      expect(new Uint8Array(await res.arrayBuffer())).toEqual(WEBP);
       expect((await handleCharacterImage({ db, userId: other.id }, charUrl("family=card&photo=1"))).status).toBe(404);
+    } finally { await close(); }
+  });
+
+  it("a stored photo that is not webp is 404", async () => {
+    const { db, close, s, owner } = await setup();
+    try {
+      await s.illustration.photo.put(PNG);
+      expect((await handleCharacterImage({ db, userId: owner.id }, charUrl("family=card&photo=1"))).status).toBe(404);
+      await s.illustration.photo.put(BYTES);
+      expect((await handleCharacterImage({ db, userId: owner.id }, charUrl("photo=1"))).status).toBe(404);
     } finally { await close(); }
   });
 });
