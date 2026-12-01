@@ -20,8 +20,8 @@ export default async function PlanPage(props: PageProps<"/settings/plan">) {
   const reading = await readPlanForUser(user.id);
   const paid = reading.plan === "standard" || reading.plan === "plus";
   return (
-    <div className="flex max-w-2xl flex-col gap-6 p-6">
-      <h1 className="text-lg font-semibold">Plan and billing</h1>
+    <div className="flex max-w-2xl flex-col gap-6 px-4 pt-5 pb-6 md:px-6">
+      <h1 className="text-xl leading-7 font-semibold">Plan and billing</h1>
       {returning ? <ReturnPoller initial={reading} readPlan={readPlanAction} /> : null}
       <p className="text-sm">
         Your plan is <span className="font-medium">{PLAN_LABELS[reading.plan]}</span>.

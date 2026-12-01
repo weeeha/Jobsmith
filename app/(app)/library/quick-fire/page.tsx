@@ -11,7 +11,7 @@ export default async function LibraryQuickFirePage() {
   const pool = await loadLibraryQuickFirePool(scopedFor(user.id));
   return (
     <div className="mx-auto flex w-full max-w-2xl flex-col gap-4 p-4 sm:p-6">
-      <h1 className="text-lg font-semibold text-foreground">{LIBRARY_COPY.quickFire}</h1>
+      <h1 className="text-xl leading-7 font-semibold text-foreground">{LIBRARY_COPY.quickFire}</h1>
       <QuickFireRound
         scope="library"
         questions={pool.map((q) => ({ questionKey: q.questionKey, question: q.question, spine: q.spine ?? "", level: q.level }))}

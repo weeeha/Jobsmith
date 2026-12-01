@@ -25,7 +25,7 @@ export function ItemView(props: {
         >
           Library
         </Link>
-        <h1 className="min-w-0 break-words text-lg font-semibold">{item.title}</h1>
+        <h1 className="min-w-0 break-words text-xl leading-7 font-semibold">{item.title}</h1>
         <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
           <ToneChip tone="neutral" data-kind={item.kind}>
             {LIBRARY_COPY.kinds[item.kind]}

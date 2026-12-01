@@ -10,8 +10,8 @@ export default async function AdminUsersPage(props: PageProps<"/admin/users">) {
   const term = typeof searchParams.q === "string" ? searchParams.q : "";
   const users = await adminSearch(term);
   return (
-    <div className="flex max-w-5xl flex-col gap-6 p-6">
-      <h1 className="text-lg font-semibold">Accounts</h1>
+    <div className="flex max-w-5xl flex-col gap-6 px-4 pt-5 pb-6 md:px-6">
+      <h1 className="text-xl leading-7 font-semibold">Accounts</h1>
       <form method="get" className="flex max-w-md items-end gap-2">
         <div className="flex flex-1 flex-col gap-1.5">
           <Label htmlFor="admin-search">Email contains</Label>

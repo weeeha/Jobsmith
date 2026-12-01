@@ -35,7 +35,7 @@ export default async function LibraryDrillPage(props: PageProps<"/library/drill"
   const runId = crypto.randomUUID();
   return (
     <div className="mx-auto flex w-full max-w-2xl flex-col gap-4 p-4 sm:p-6">
-      <h1 className="text-lg font-semibold text-foreground">{LIBRARY_COPY.drill}</h1>
+      <h1 className="text-xl leading-7 font-semibold text-foreground">{LIBRARY_COPY.drill}</h1>
       {loaded.ok ? (
         <DrillPlayer
           key={runId}

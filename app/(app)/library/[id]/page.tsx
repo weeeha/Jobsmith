@@ -27,7 +27,7 @@ export default async function LibraryItemPage(props: PageProps<"/library/[id]">)
   const history = item.questionKey === null ? null : await markHistory(s, item.questionKey);
 
   return (
-    <div className="p-6">
+    <div className="px-4 pt-5 pb-6 md:px-6">
       <ItemView item={item} source={source} used={used} history={history} />
     </div>
   );

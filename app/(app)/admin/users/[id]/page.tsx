@@ -9,9 +9,9 @@ export default async function AdminUserPage(props: PageProps<"/admin/users/[id]"
   if (!detail) notFound();
   const suspended = detail.account?.suspendedAt != null;
   return (
-    <div className="flex max-w-5xl flex-col gap-8 p-6">
+    <div className="flex max-w-5xl flex-col gap-8 px-4 pt-5 pb-6 md:px-6">
       <div className="flex flex-col gap-1">
-        <h1 className="break-all text-lg font-semibold">{detail.user.email}</h1>
+        <h1 className="break-all text-xl leading-7 font-semibold">{detail.user.email}</h1>
         <p className="text-sm text-muted-foreground">
           {detail.user.verified ? "Verified" : "Not verified"}, joined <LocalTime value={detail.user.createdAt} />
           {detail.subscription ? `, ${detail.subscription.plan} (${detail.subscription.status})` : ""}

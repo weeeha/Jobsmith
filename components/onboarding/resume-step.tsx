@@ -54,7 +54,7 @@ export function ResumeStep({
   return (
     <div className="flex max-w-2xl flex-col gap-6">
       <div className="flex flex-col gap-1">
-        <h1 className="text-lg font-semibold">Start with your resume</h1>
+        <h1 className="text-xl leading-7 font-semibold">Start with your resume</h1>
         <p className="text-sm text-muted-foreground">
           We read the text, suggest a headline and the roles you are after, and you check it all before anything is saved. The original file is never kept.
         </p>

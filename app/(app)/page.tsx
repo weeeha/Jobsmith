@@ -27,9 +27,9 @@ export default async function HomePage() {
   }
 
   return (
-    <div className="p-6">
+    <div className="px-4 pt-5 pb-6 md:px-6">
       {/* tabIndex -1: focus lands here when the last attention item goes away. */}
-      <h1 tabIndex={-1} className="text-lg font-semibold outline-none">
+      <h1 tabIndex={-1} className="text-xl leading-7 font-semibold outline-none">
         Home
       </h1>
       {/* A Suspense boundary here, not a loading.tsx, because a loading.tsx in

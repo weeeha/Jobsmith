@@ -21,7 +21,7 @@ export default async function WelcomePage(props: PageProps<"/welcome">) {
   if (draftId && draft) {
     const profile = await getProfile(s);
     return (
-      <div className="p-6">
+      <div className="px-4 pt-5 pb-6 md:px-6">
         <ReviewStep
           draft={draft}
           generationId={draftId}

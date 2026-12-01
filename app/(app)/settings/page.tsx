@@ -58,8 +58,8 @@ export default async function SettingsPage(props: PageProps<"/settings">) {
     });
 
   return (
-    <div className="flex max-w-4xl flex-col gap-8 p-6">
-      <h1 className="text-lg font-semibold">Settings</h1>
+    <div className="flex max-w-4xl flex-col gap-8 px-4 pt-5 pb-6 md:px-6">
+      <h1 className="text-xl leading-7 font-semibold">Settings</h1>
       {/* Grouped so the first section is :first-child and drops its hairline. */}
       <div className="flex flex-col gap-8">
         <ProfileSection profile={profile} timeZones={timeZoneOptions()} pack={{ packs, activeId: active.pack.id, notices: packNotices(active) }} />

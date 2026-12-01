@@ -18,7 +18,7 @@ export function CompareHeader({ comparison, title }: { comparison: Comparison; t
   const { a, b, diff, notice } = comparison;
   return (
     <header className="flex flex-col gap-1">
-      <h1 className="text-xl font-semibold text-foreground">{title}</h1>
+      <h1 className="text-xl leading-7 font-semibold text-foreground">{title}</h1>
       <p className="text-sm text-muted-foreground">
         <When v={a} lead />
         {" and "}
