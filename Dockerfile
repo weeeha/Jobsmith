@@ -18,7 +18,8 @@ RUN --mount=type=cache,id=jobsmith-pnpm,target=/pnpm/store \
     pnpm install --frozen-lockfile
 
 FROM node:24-slim@sha256:dc26ae92c9fb15cf6b1d63e20f0944b2efe0f115b20e00be48fb23fceb061c54 AS build
-ENV PNPM_HOME=/pnpm
+ENV PNPM_HOME=/pnpm \
+    npm_config_store_dir=/pnpm/store
 RUN corepack enable
 WORKDIR /app
 # Placeholders so `next build` can load the env module. They exist in this
@@ -30,7 +31,10 @@ ENV JOBSMITH_STANDALONE=1 \
     APP_URL=http://build.invalid
 COPY --from=deps /app/node_modules ./node_modules
 COPY . .
-RUN pnpm build \
+# `pnpm licenses list` reads the store's package index, so this step mounts the
+# same store cache the deps stage filled; without it pnpm cannot find the index.
+RUN --mount=type=cache,id=jobsmith-pnpm,target=/pnpm/store \
+    pnpm build \
  && pnpm scripts:build \
  && pnpm licenses:collect \
  && cp -r public .next/standalone/public \
