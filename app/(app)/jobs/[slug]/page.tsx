@@ -1,7 +1,7 @@
 import { after } from "next/server";
 import { notFound } from "next/navigation";
 import { requireUser } from "@/lib/auth/session";
-import { scopedFor, type Scoped } from "@/lib/db/scoped";
+import { scopedFor } from "@/lib/db/scoped";
 import { getJobView } from "@/lib/pipeline/read";
 import { toOpportunityState, stageControlsFor } from "@/lib/pipeline/stage-controls";
 import { parseDocRef } from "@/lib/artifacts/tabs";

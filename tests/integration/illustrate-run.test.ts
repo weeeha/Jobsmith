@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { eq } from "drizzle-orm";
-import { scoped, type Scoped } from "@/lib/db/scoped";
+import { scoped } from "@/lib/db/scoped";
 import type { Db } from "@/lib/db/client";
 import * as schema from "@/lib/db/schema";
 import type { StoredScene } from "@/lib/db/scoped/illustration";

@@ -1,3 +1,4 @@
+import { Pool } from "pg";
 import { test, expect, type Page, type TestInfo } from "@playwright/test";
 import { scanForViolations } from "./axe";
 import { EMAIL, PASSWORD } from "./account";
@@ -147,4 +148,33 @@ test("a 120 character role title stays clamped: stacked at 700 px, inside the ba
   const heading = page.getByRole("heading", { level: 1 });
   const lineHeight = await heading.evaluate((el) => parseFloat(getComputedStyle(el).lineHeight));
   expect((await heading.boundingBox())!.height).toBeLessThanOrEqual(lineHeight * 2 + 1);
+});
+
+test("an existing job with no illustration row starts drawing when it is opened", async ({ page }, testInfo) => {
+  await login(page);
+  await addJobAndOpen(page, testInfo);
+  await waitForImage(page);
+  const slug = new URL(page.url()).pathname.split("/")[2];
+
+  // Take the job back to how an older job looks: no row for the shown style.
+  // Only the dedicated e2e database is ever touched (see the E2E notes).
+  const url = process.env.DATABASE_URL ?? "";
+  expect(url).toContain("jobsmith_illustrations_e2e");
+  const pool = new Pool({ connectionString: url });
+  try {
+    const result = await pool.query(
+      "delete from job_illustration where opportunity_id = (select id from opportunity where slug = $1) returning id",
+      [slug],
+    );
+    expect(result.rowCount).toBeGreaterThan(0);
+  } finally {
+    await pool.end();
+  }
+
+  await page.reload();
+  // The page claimed the row before rendering: the drawing is in progress.
+  await expect(page.getByText("Drawing", { exact: true })).toBeVisible();
+  const image = await waitForImage(page);
+  await expect(image).toHaveAttribute("src", /\/illustration\?style=card&v=\d+$/);
+  await expect(page.getByText("Drawing", { exact: true })).toHaveCount(0);
 });
