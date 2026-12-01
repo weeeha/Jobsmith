@@ -186,7 +186,7 @@ export function FeedList({ page, query }: { page: FeedPage; query: FeedQuery }) 
               {group.kind === "company" && group.companyId ? (
                 <Link
                   href={`/companies/${group.companyId}`}
-                  className="rounded-sm underline-offset-4 outline-none hover:underline focus-visible:underline focus-visible:ring-2 focus-visible:ring-ring"
+                  className="inline-flex min-h-6 items-center rounded-sm underline-offset-4 outline-none hover:underline focus-visible:underline focus-visible:ring-2 focus-visible:ring-ring"
                 >
                   {group.label}
                 </Link>

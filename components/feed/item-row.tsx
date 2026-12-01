@@ -100,7 +100,7 @@ export function ItemRow({
           </div>
           {/* unslop-waive CPY-8 · the meta line joins short facts of one role · owner decision of
               2026-12-01: middle dots in meta lines stay */}
-          <p className="flex min-w-0 items-center gap-1.5 text-xs text-muted-foreground">
+          <p className="flex min-w-0 items-center gap-1.5 text-xs leading-5 text-muted-foreground">
             {/* LOGO SLOT: the company's 20px logo goes here (CompanyLogo, size "xs", from
                 components/companies/company-logo.tsx on feat/companies-redesign) once that
                 branch lands. There is one logo component; do not add a second here. */}

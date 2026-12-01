@@ -132,7 +132,7 @@ export function ItemPanel({ detail, closeHref, position }: { detail: ItemDetail;
                 {item.companyId ? (
                   <Link
                     href={`/companies/${item.companyId}`}
-                    className="rounded-sm font-medium text-foreground underline-offset-4 outline-none hover:underline focus-visible:underline focus-visible:ring-2 focus-visible:ring-ring"
+                    className="inline-flex min-h-6 items-center rounded-sm font-medium text-foreground underline-offset-4 outline-none hover:underline focus-visible:underline focus-visible:ring-2 focus-visible:ring-ring"
                   >
                     {item.companyName}
                   </Link>
@@ -276,7 +276,7 @@ export function ItemPanel({ detail, closeHref, position }: { detail: ItemDetail;
                   href={detail.originalUrl}
                   target="_blank"
                   rel="noopener noreferrer nofollow"
-                  className="min-w-0 flex-1 truncate font-mono text-xs text-foreground underline-offset-2 hover:underline"
+                  className="min-h-6 min-w-0 flex-1 truncate font-mono text-xs leading-6 text-foreground underline-offset-2 hover:underline"
                 >
                   {detail.originalUrl}
                 </a>
