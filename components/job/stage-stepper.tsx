@@ -61,7 +61,11 @@ export function StageStepper({ opportunity, companyName, stages, currentStageId,
           focus outline is not clipped, and the inner shape is the chevron.
           Done is a check and medium weight, current is filled and semibold,
           upcoming pale and regular, skipped struck through: never colour
-          alone. On a phone only the current stage shows. */}
+          alone. On a phone only the current stage shows.
+          unslop-waive STA-6 · in dark the done (#333) and upcoming (#2a2a2a)
+          fills are close · done carries a check and medium weight, skipped a
+          strike-through, current the primary fill and semibold, and every
+          segment's accessible name states its status */}
       <nav aria-label="Stages" className="w-full min-w-0">
         <ol className="flex w-full overflow-hidden rounded-well border bg-card p-1">
           {stages.map((stage, index) => {

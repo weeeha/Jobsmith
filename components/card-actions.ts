@@ -4,6 +4,8 @@
 // but it keeps its space, so the card never moves, and its buttons stay in
 // the tab order, so Tab reveals them. On a touch screen (no hover) the row
 // is hidden and the card shows a More menu instead.
+// unslop-waive STA-12 · on a touch screen the row takes no space · the More
+// menu in its place holds every one of the row's actions
 export const CARD_ACTIONS_CLASS =
   "pointer-events-none opacity-0 transition-opacity duration-fast ease-standard group-hover/card:pointer-events-auto group-hover/card:opacity-100 group-focus-within/card:pointer-events-auto group-focus-within/card:opacity-100 pointer-coarse:hidden";
 

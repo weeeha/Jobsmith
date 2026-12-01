@@ -45,6 +45,8 @@ export function DetailTabs({ items, activeId, onSelect, ariaLabel, className }: 
       setBar({ x: tab.offsetLeft, y: tab.offsetTop + tab.offsetHeight - 2, width: tab.offsetWidth });
     };
     measure();
+    // Tab widths change when the web font arrives; the list may not.
+    void document.fonts?.ready.then(measure);
     if (typeof ResizeObserver === "undefined") return;
     const observer = new ResizeObserver(measure);
     observer.observe(list);
