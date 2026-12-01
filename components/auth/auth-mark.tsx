@@ -1,16 +1,18 @@
-import Image from "next/image";
-
 /**
- * The Jobsmith mark at the top of a signed-out panel. The ink of the light
- * mark is near-black, so dark mode swaps in the on-dark file; only one of the
- * two is ever displayed, so a screen reader hears "Jobsmith" once.
+ * The Jobsmith mark at the top of a signed-out panel, drawn inline: the
+ * signed-out pages cannot load /brand/* (the session gate covers it), and
+ * inline the J follows the text colour in both themes. The bar is the
+ * logo-only brand orange.
  */
 export function AuthMark() {
   return (
-    <>
-      <Image src="/brand/mark.svg" alt="Jobsmith" width={32} height={32} unoptimized className="size-8 dark:hidden" />
-      <Image src="/brand/mark-on-dark.svg" alt="Jobsmith" width={32} height={32} unoptimized className="hidden size-8 dark:block" />
-    </>
+    <svg viewBox="0 0 100 100" role="img" aria-label="Jobsmith" className="size-8">
+      <path
+        className="fill-foreground"
+        d="M30 12 H88 V30 H70 V62 C70 80 56 92 38 92 C22 92 10 82 10 66 H30 C30 73 34 76 39 76 C46 76 50 72 50 62 V30 H30 Z"
+      />
+      <rect className="fill-brand-mark" x="30" y="12" width="58" height="18" rx="2" />
+    </svg>
   );
 }
 

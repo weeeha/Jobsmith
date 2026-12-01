@@ -26,7 +26,7 @@ export function WindowToggle({
       {OPTIONS.map((option) => {
         const active = option.window === current;
         const className = cn(
-          "inline-flex h-7 items-center rounded-md px-2.5 text-sm font-medium text-muted-foreground transition duration-base ease-standard hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
+          "inline-flex h-7 items-center rounded-md px-2.5 text-sm font-medium text-muted-foreground transition duration-base ease-standard hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring",
           active && "bg-card text-foreground shadow-card inset-ring inset-ring-border",
         );
         if (option.window === "search" && !searchEnabled) {

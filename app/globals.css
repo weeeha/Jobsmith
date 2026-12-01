@@ -77,6 +77,7 @@
     --color-surface-tooltip: var(--surface-tooltip);
     --color-surface-sidebar: var(--surface-sidebar);
     --color-surface-sunken: var(--surface-sunken);
+    --color-brand-mark: var(--brand-mark);
     --color-surface-rail: var(--surface-rail);
     --color-surface-rail-hover: var(--surface-rail-hover);
     --color-surface-rail-active: var(--surface-rail-active);
@@ -388,6 +389,9 @@
        10.0:1 on rail-active; on-rail-muted 7.0:1 on the rail, 5.9:1 on
        rail-hover. --text-tertiary reads 4.43:1 on --surface-sunken, so text
        inside a well takes --text-secondary (7.1:1) instead. */
+    /* The orange bar in the Jobsmith mark, and nothing else: logo only,
+       mode-invariant (the look-and-feel draft's --brand). */
+    --brand-mark: #e8632b;
     --surface-rail: var(--base-900);
     --surface-rail-hover: var(--base-800);
     --surface-rail-active: var(--ink-700);
