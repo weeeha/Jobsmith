@@ -111,7 +111,7 @@ function EditCompanyForm({
         </p>
       ) : null}
 
-      <div className="flex max-h-[min(36rem,70dvh)] flex-col gap-4 overflow-y-auto">
+      <div className="dialog-fields-tall flex flex-col gap-4 overflow-y-auto">
         <LogoField companyId={initialCompany.id} name={initialCompany.name} assetId={company.logoAssetId ?? null} />
 
         <FieldRow label="Short description" hint={fieldErrors?.summary ?? `Shows under the name on Companies. ${summary.length} of ${SUMMARY_MAX} characters.`}>

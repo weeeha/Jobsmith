@@ -1,18 +1,25 @@
 import { requireUser } from "@/lib/auth/session";
 import { scopedFor } from "@/lib/db/scoped";
 import { loadCompanyOverviews } from "@/lib/companies/load";
+import { loadCompanyProfile } from "@/lib/companies/profile";
 import { EmptyState } from "@/components/super-ai/empty-state";
 import { TrackCompanyDialog } from "@/components/feed/track-company-dialog";
 import { CompanyCard } from "@/components/companies/company-card";
+import { CompanyProfilePanel } from "@/components/companies/company-profile-panel";
 
 // The first scan of a newly tracked company runs inside the Track action (20 seconds), and
 // Check now and Edit link scan in the action too (docs on route segment config: maxDuration).
 export const maxDuration = 60;
 
-export default async function CompaniesPage() {
+export default async function CompaniesPage({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
   const user = await requireUser();
   const s = scopedFor(user.id);
   const companies = await loadCompanyOverviews(s);
+  // ?company=<id> opens that company's profile panel over the list. An id
+  // that is not one of the user's companies opens nothing.
+  const { company: openId } = await searchParams;
+  const open = typeof openId === "string" ? companies.find((company) => company.id === openId) : undefined;
+  const profile = open ? await loadCompanyProfile(s, open) : null;
   const tracked = companies.filter((company) => company.tracking !== null).length;
   const activeJobs = companies.reduce((sum, company) => sum + company.jobs.filter((job) => !job.closed).length, 0);
 
@@ -43,6 +50,7 @@ export default async function CompaniesPage() {
           ))}
         </ul>
       )}
+      {profile ? <CompanyProfilePanel key={profile.overview.id} profile={profile} closeHref="/companies" /> : null}
     </div>
   );
 }

@@ -37,7 +37,14 @@ export function CompanyCard({ company }: { company: CompanyOverview }) {
         <CompanyLogo name={company.name} src={company.logoUrl} />
         <div className="flex min-w-0 flex-1 flex-col gap-0.5">
           <h2 id={headingId} className="break-words text-base font-semibold text-foreground">
-            {company.name}
+            {/* A heading that opens the profile: no underline (design rule 7), the ring shows focus. */}
+            <Link
+              href={`/companies?company=${company.id}`}
+              scroll={false}
+              className="rounded-sm outline-none hover:text-muted-foreground focus-visible:ring-2 focus-visible:ring-ring"
+            >
+              {company.name}
+            </Link>
           </h2>
           {company.facts.length > 0 ? (
             <p className="break-words text-xs text-muted-foreground">{company.facts.join(" · ")}</p>

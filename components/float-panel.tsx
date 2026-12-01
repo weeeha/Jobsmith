@@ -76,6 +76,7 @@ export function FloatPanelHeader({
   label,
   actions,
   closeLabel,
+  className,
 }: {
   /** Accessible name of the back button, saying where it goes ("Back to the feed"). */
   backLabel: string;
@@ -84,6 +85,7 @@ export function FloatPanelHeader({
   actions?: React.ReactNode;
   /** Shows a close button with this accessible name; leave out when back already closes. */
   closeLabel?: string;
+  className?: string;
 }) {
   const back = (
     <Button variant="ghost" size="icon" aria-label={backLabel} onClick={onBack}>
@@ -91,7 +93,7 @@ export function FloatPanelHeader({
     </Button>
   );
   return (
-    <div data-slot="float-panel-header" className="flex flex-none items-center gap-1 border-b px-4 py-3">
+    <div data-slot="float-panel-header" className={cn("flex flex-none items-center gap-1 border-b px-4 py-3", className)}>
       {onBack ? back : <Dialog.Close render={back} />}
       <span className="min-w-0 flex-1 truncate text-xs text-muted-foreground">{label}</span>
       {actions}
