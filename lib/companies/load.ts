@@ -1,4 +1,6 @@
 import type { ArtifactMeta, Scoped } from "@/lib/db/scoped";
+import { canCheckNow } from "@/lib/feed/sources";
+import { trackingView, type TrackingView } from "@/lib/feed/tracking";
 import { buildCompanyOverviews, type CompanyOverview } from "./overview";
 
 /**
@@ -8,7 +10,7 @@ import { buildCompanyOverviews, type CompanyOverview } from "./overview";
  * page's view model. Kept separate from that pure function so the grouping
  * logic itself needs no database to test.
  */
-export async function loadCompanyOverviews(s: Scoped): Promise<CompanyOverview[]> {
+export async function loadCompanyOverviews(s: Scoped, now: Date = new Date()): Promise<CompanyOverview[]> {
   const companies = await s.company.list();
   const opportunities = await s.opportunity.listSummaries("all");
 
@@ -18,5 +20,29 @@ export async function loadCompanyOverviews(s: Scoped): Promise<CompanyOverview[]
     ),
   );
 
-  return buildCompanyOverviews(companies, opportunities, companyDocuments);
+  // Tracking: the enabled company sources, with their matching counts.
+  const [sources, matching, profile] = await Promise.all([
+    s.feedSource.list(),
+    s.feedItem.countMatchingBySource(),
+    s.profile.get(),
+  ]);
+  const timeZone = profile?.timezone ?? "UTC";
+  const trackingByCompany = new Map<string, TrackingView>();
+  for (const source of sources) {
+    if (source.kind !== "company" || !source.enabled || !source.companyId) continue;
+    const company = companies.find((c) => c.id === source.companyId);
+    if (!company || !company.tracked) continue;
+    trackingByCompany.set(
+      company.id,
+      trackingView({
+        source,
+        company,
+        matchingRoles: matching.get(source.id) ?? 0,
+        canCheckNow: await canCheckNow(s, source.id, now),
+        timeZone,
+      }),
+    );
+  }
+
+  return buildCompanyOverviews(companies, opportunities, companyDocuments, trackingByCompany);
 }

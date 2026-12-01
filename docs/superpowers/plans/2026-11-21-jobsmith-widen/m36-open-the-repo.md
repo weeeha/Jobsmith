@@ -4,6 +4,8 @@
 
 **Branch:** `feat/m36-open-the-repo`, cut from `main` after milestones 33 to 35 have merged. Tasks 41 to 52. Contract: `README.md`.
 
+**Stand-alone build (core-stack branch `build/open-repo-m36`):** Tasks 41 to 43 were built on Core before milestones 33 to 35 existed. The `Before starting` probes below fail there by design; nothing in Tasks 41 to 43 reads those files except the `release.yml` verify step and Task 52's `--require-words` call, which wait for them (see `docs/superpowers/plans/2026-11-22-decisions-core-stack.md`, section "Open repo (M36)").
+
 **Before starting:**
 
 ```bash
@@ -29,7 +31,7 @@ Owner and outside items (README items 4 to 7, 14 to 16): the CLA licensee name a
 
 **Interfaces:**
 - Consumes: spec 5.14 "Copy and hygiene".
-- Produces: `checkCopy(files: { path: string; text: string }[], words: string[]): { path: string; line: number; rule: "dash" | "exclamation" | "word" | "not-but"; text: string }[]`; the CLI scans copy modules (any file named `copy.ts` or `messages.ts` under `app`, `components`, `lib`), `content/**` and `docs/**` (`*.md`, `*.mdx`), exits 1 with `path:line: rule: text` lines, and prints `check:copy: the banned word list is empty` to stderr when `words` is empty; `--require-words` makes an empty list a failure (used by Task 52 and `release.yml`'s verify).
+- Produces: `checkCopy(files: { path: string; text: string }[], words: string[]): { path: string; line: number; rule: "dash" | "exclamation" | "word" | "not-but"; text: string }[]`; the CLI scans copy modules (any file named `copy.ts` or `messages.ts` under `app`, `components`, `lib`), `content/**` and `docs/**` (`*.md`, `*.mdx`; `docs/superpowers/**`, the internal plans and specs that quote the rules as data, is left out), exits 1 with `path:line: rule: text` lines, and prints `check:copy: the banned word list is empty` to stderr when `words` is empty; `--require-words` makes an empty list a failure (used by Task 52 and `release.yml`'s verify).
 
 Rules: no em dash (U+2014) or en dash (U+2013) anywhere in the scanned text; no `!`, checked inside string and template literals for `.ts` and `.tsx` files and in prose for Markdown (fenced code blocks and inline code skipped); a word from the list (case-insensitive, whole word); "not X but Y" patterns the script can match: `/\bnot\b[^.!?\n]{1,60}\bbut\b/i` and `/\b(?:isn't|is not|aren't|are not|wasn't|was not)\b[^.!?\n]{1,60}[,;] (?:it's|it is|they're|they are)\b/i`. A line preceded by `check-copy-ignore-next-line: <reason>` (as an HTML comment in Markdown, a `//` comment in code) is skipped, and the reason is required.
 
@@ -54,7 +56,7 @@ Expected: FAIL, script missing.
 
 - [ ] **Step 3: Implement, then run it on the repo**
 
-Run `pnpm check:copy`; fix each flagged line in existing docs and copy modules, or add an ignore with a reason for a true false positive. Core's rule "no exclamation marks in UI copy" means few hits are expected; report the count.
+Run `pnpm check:copy`; fix each flagged line in existing docs and copy modules, or add an ignore with a reason for a true false positive. Core's rule "no exclamation marks in UI copy" means few hits are expected; report the count. (Run on Core with `docs/superpowers` excluded: 9 files, 0 hits. Counting the planning documents too gave 43 lines, all quoting the rules or number ranges.)
 
 - [ ] **Step 4: Run the tests and the script**
 
@@ -78,7 +80,7 @@ git commit -m "feat(ci): check:copy for the writing rules with planted positives
 ### Task 42: `check:licenses` and notices
 
 **Files:**
-- Create: `scripts/check-licenses.mjs`, `scripts/licenses-allowlist.json`, `scripts/notices.config.json` (`{ "superAiComponentsLicensed": false }`), `THIRD_PARTY_NOTICES.md`, `tests/fixtures/check-licenses/*.json`, `tests/unit/check-licenses.test.ts`, `tests/unit/third-party-notices.test.ts`
+- Create: `scripts/check-licenses.mjs`, `scripts/render-notices.mjs` and `scripts/notices/*.txt` (upstream license texts), `scripts/licenses-allowlist.json`, `scripts/notices.config.json` (`{ "superAiComponentsLicensed": false }`), `THIRD_PARTY_NOTICES.md`, `tests/fixtures/check-licenses/*.json`, `tests/unit/check-licenses.test.ts`, `tests/unit/third-party-notices.test.ts`
 - Modify: `package.json` (`"check:licenses": "node scripts/check-licenses.mjs"`), `.github/workflows/ci.yml`
 - Test: both new test files
 
@@ -107,7 +109,7 @@ Expected: FAIL.
 
 - [ ] **Step 3: Implement; write the notices from the upstream files**
 
-`THIRD_PARTY_NOTICES.md` is produced by `scripts/render-notices.mjs` from `scripts/notices.config.json` plus the license files copied from each upstream source; copy each upstream's `LICENSE` text exactly (shadcn/ui, the Minimal Design System token file's repo, the Geist, Source Sans 3 and Source Serif 4 font licenses, the disposable-domain list's license) and record each source URL and commit in the report. Do not write a copyright holder's name from memory. Run `pnpm check:licenses` on the repo: report each current production dependency that fails, and ask the owner before adding any exception; add none by default.
+`THIRD_PARTY_NOTICES.md` is produced by `scripts/render-notices.mjs` (the entries are its `ENTRIES` constant) from `scripts/notices.config.json` plus the license files copied from each upstream source into `scripts/notices/`; copy each upstream's `LICENSE` text exactly (shadcn/ui, the Minimal Design System token file's repo, the Geist, Source Sans 3 and Source Serif 4 font licenses, the disposable-domain list's license) and record each source URL and commit in the report. Do not write a copyright holder's name from memory. Run `pnpm check:licenses` on the repo: report each current production dependency that fails (on Core today: `argparse` Python-2.0 and `caniuse-lite` CC-BY-4.0; the `-only` and `-or-later` spellings of LGPL-3.0 and AGPL-3.0 count as allowed, which clears `@img/sharp-libvips-*` LGPL-3.0-or-later), and ask the owner before adding any exception; add none by default.
 
 - [ ] **Step 4: Run the tests and the check**
 
@@ -180,12 +182,12 @@ git commit -m "feat(lint): refuse inline use server actions in app and component
 
 **Files:**
 - Create: `lib/source-url.ts`, `components/source-link.tsx`, `tests/unit/source-url.test.ts`, `tests/unit/source-link.test.tsx`
-- Modify: `lib/env.ts` (`SOURCE_URL` parsed, in `ENV_NAMES` and `Env`), `app/(auth)/login/page.tsx` (footer), `app/(app)/settings/page.tsx` (footer with the version), `.env.example`, `tests/unit/env-inventory.test.ts` (nothing: `lib/env.ts` is already a parser module), `tests/e2e/settings-profile.spec.ts` and `tests/e2e/shell.spec.ts` (link assertions)
+- Modify: `lib/env.ts` (`SOURCE_URL` parsed and in `Env`; on branches that have `ENV_NAMES` also add it there), `app/(auth)/login/page.tsx` (footer), `app/(app)/settings/page.tsx` (footer with the version), `.env.example`, `tests/e2e/settings-profile.spec.ts` and `tests/e2e/shell.spec.ts` (link assertions)
 - Test: the new unit tests and the two e2e specs
 
 **Interfaces:**
 - Consumes: `env()`, `JOBSMITH_VERSION`, `JOBSMITH_COMMIT`, `VERCEL_GIT_COMMIT_SHA`, `VERCEL`.
-- Produces: `Env.SOURCE_URL: string | undefined` (`z.url()` with protocol http or https, optional; invalid gives `EnvError` naming `SOURCE_URL`); `sourceUrl(source: Record<string, string | undefined>): string` with precedence: `SOURCE_URL`; on Vercel (`VERCEL` set) `https://github.com/weeeha/jobsmith/tree/<VERCEL_GIT_COMMIT_SHA>`; a release image (`JOBSMITH_VERSION` matching `^[0-9]+\.[0-9]+\.[0-9]+(-[A-Za-z0-9.]+)?$`) `https://github.com/weeeha/jobsmith/tree/v<version>`; an image with `JOBSMITH_COMMIT` the commit URL; else `https://github.com/weeeha/jobsmith`. `appVersion(source): string` (`JOBSMITH_VERSION`, else the `package.json` version). `SourceLink` (server component) renders `<a href rel="noopener noreferrer">Source code</a>`. Settings footer reads `Version <appVersion>` (the bug template asks for it) beside the link.
+- Produces: `Env.SOURCE_URL: string | undefined` (`z.url()` with protocol http or https, optional; invalid gives `EnvError` naming `SOURCE_URL`); `sourceUrl(source: Record<string, string | undefined>): string` with precedence: `SOURCE_URL`; on Vercel (`VERCEL` and `VERCEL_GIT_COMMIT_SHA` set) `https://github.com/weeeha/jobsmith/tree/<VERCEL_GIT_COMMIT_SHA>`; a release image (`JOBSMITH_VERSION` matching `^[0-9]+\.[0-9]+\.[0-9]+(-[A-Za-z0-9.]+)?$`, except `0.0.0-dev`) `https://github.com/weeeha/jobsmith/tree/v<version>`; an image with `JOBSMITH_COMMIT` the commit URL; else `https://github.com/weeeha/jobsmith`. `appVersion(source): string` (`JOBSMITH_VERSION`, else the `package.json` version). `SourceLink` (server component, reads `env().SOURCE_URL` and `process.env`) renders `<a href rel="noopener noreferrer">Source code</a>`. Settings footer reads `Version <appVersion>` (the bug template asks for it) beside the link.
 
 - [ ] **Step 1: Write the failing tests**
 
@@ -210,7 +212,7 @@ The login page is signed out, so `SourceLink` takes no session. `.env.example` g
 
 - [ ] **Step 4: Run the tests**
 
-Run: `pnpm vitest run tests/unit && pnpm typecheck && pnpm test:e2e --grep "Source code"`
+Run: `pnpm vitest run tests/unit && pnpm typecheck && APP_URL=http://localhost:<port> PORT=<port> pnpm test:e2e --grep "Source code|shell: login|Settings shows"` (the Playwright config reads `APP_URL` from the shell, not from `.env`)
 Expected: PASS.
 
 - [ ] **Step 5: Commit**
@@ -233,7 +235,7 @@ git commit -m "feat(license): AGPL source link on the sign-in page and in Settin
 - Create: `CONTRIBUTING.md`, `MAINTAINERS.md`, `CODEOWNERS` (repo root, one line `* @weeeha`), `.github/ISSUE_TEMPLATE/bug.yml`, `feature.yml`, `role-pack.yml`, `config.yml`, `.github/pull_request_template.md`, `scripts/set-project-email.mjs`, `tests/unit/community-files.test.ts`
 - Test: `tests/unit/community-files.test.ts`
 
-**Blocked on:** the project address (README item 5). Every place that needs it holds the marker text `PROJECT_EMAIL_NOT_SET`; `node scripts/set-project-email.mjs <address>` replaces the marker in `CONTRIBUTING.md`, `MAINTAINERS.md`, `CODE_OF_CONDUCT.md`, `SECURITY.md` and `.github/ISSUE_TEMPLATE/config.yml` (Tasks 45 and 47). Task 52's check fails while the marker exists.
+**Blocked on:** the project address (README item 5). Every place that needs it holds the marker text `PROJECT_EMAIL_NOT_SET`; `node scripts/set-project-email.mjs <address>` replaces the marker in `CONTRIBUTING.md`, `MAINTAINERS.md`, `CODE_OF_CONDUCT.md`, `CLA.md`, `SECURITY.md` and `.github/ISSUE_TEMPLATE/config.yml` (Tasks 45 to 47). Task 52's check fails while the marker exists.
 
 **Interfaces:**
 - Consumes: spec 5.14 in full; Tasks 41 and 42 (the commands `CONTRIBUTING.md` names must exist).
@@ -246,7 +248,7 @@ git commit -m "feat(license): AGPL source link on the sign-in page and in Settin
 ```ts
 it("CONTRIBUTING.md names every check command: pnpm typecheck, lint, check:tokens, check:copy, check:licenses, test, test:e2e")
 it("CONTRIBUTING.md lists the allowed licenses exactly and the refused ones")                 // against scripts/licenses-allowlist.json
-it("CONTRIBUTING.md lists all 18 single-writer modules")
+it("CONTRIBUTING.md lists all 18 single-writer modules")                           // a table; modules from later milestones are listed with a note that some paths do not exist in every branch
 it("CONTRIBUTING.md says about 400 changed lines and names the CLA and CHANGELOG")
 it("bug.yml has the required checkbox 'I removed company names, people and document text'")
 it("config.yml sets blank_issues_enabled false and links SECURITY.md")
@@ -265,7 +267,7 @@ Expected: FAIL.
 
 - [ ] **Step 3: Write the files**
 
-Follow the writing rules (no dashes, no exclamation marks). Issue form `type` values follow GitHub's issue-forms syntax; check it against GitHub's current docs and record the page.
+Follow the writing rules (no dashes, no exclamation marks). Issue form `type` values follow GitHub's issue-forms syntax; checked 2026-11-22 against https://docs.github.com/en/communities/using-templates-to-encourage-useful-issues-and-pull-requests/syntax-for-issue-forms (top-level `name`, `description`, `body`, optional `title` and `labels`; body types `markdown`, `textarea`, `input`, `dropdown`, `checkboxes`, `upload`; a checkbox option takes `required: true`).
 
 - [ ] **Step 4: Run the tests**
 
@@ -342,16 +344,16 @@ git commit -m "feat(cla): license-grant CLA forms and the CLA Assistant Lite wor
 ### Task 47: Conduct, security, CodeQL, Dependabot, changelog
 
 **Files:**
-- Create: `CODE_OF_CONDUCT.md`, `SECURITY.md`, `CHANGELOG.md`, `.github/workflows/codeql.yml`, `.github/workflows/changelog.yml`, `.github/dependabot.yml`, `scripts/changelog-check.mjs`, `tests/unit/policy-files.test.ts`, `tests/unit/changelog-check.test.ts`
+- Create: `CODE_OF_CONDUCT.md`, `SECURITY.md`, `CHANGELOG.md`, `.github/workflows/codeql.yml`, `.github/workflows/changelog.yml`, `.github/dependabot.yml`, `scripts/changelog-check.mjs` (reads `CHANGED_FILES` and `PR_LABELS` from the environment), `tests/unit/policy-files.test.ts`, `tests/unit/changelog-check.test.ts`
 - Test: both new test files
 
 **Blocked on:** the project address (README item 5) and the GitHub settings (item 6: private vulnerability reporting, Dependabot alerts). The files and their checks run without them.
 
 **Interfaces:**
-- Consumes: Contributor Covenant 2.1 (CC BY 4.0, attribution kept), Keep a Changelog 1.1.
+- Consumes: Contributor Covenant 2.1 (CC BY 4.0, attribution kept; source github.com/EthicalSource/contributor_covenant, `content/version/2/1/code_of_conduct.md`; one line of its text matches a `check:copy` pattern and carries an ignore comment with that reason), Keep a Changelog 1.1.
 - Produces: `changelogProblem(changedFiles: string[], labels: string[], changelogChanged: boolean): string | null` returning a message when any changed file starts with `app/`, `components/`, `lib/`, `cli/`, `packs/` or `deploy/` and `CHANGELOG.md` is untouched and no `no-changelog` label exists.
 
-Files: `CODE_OF_CONDUCT.md` is Contributor Covenant 2.1 with its attribution and the contact line set to the project address marker, plus the sentence that reports get an answer within 7 days. `SECURITY.md`: GitHub private vulnerability reporting first (`https://github.com/weeeha/jobsmith/security/advisories/new`), the project address second; scope: the code, the published image and the hosted service, tested with your own accounts only, no denial of service, no social engineering, no access to other users' data; acknowledgment within 3 business days; triage within 7 days; a fix released within 14 days for critical and 30 for high issues, others in the next minor; disclosure at the fix or after 90 days; credit in the advisory unless declined; advisories and CVEs through GitHub; supported: the latest minor of the current major, and the hosted service. `CHANGELOG.md`: Keep a Changelog 1.1 header, `## [Unreleased]` with one line per merged user-visible change of milestones 33 to 35 under Added and Changed, taken from those pull requests' titles. `codeql.yml`: on pull requests and weekly, language `javascript-typescript`, `github/codeql-action` pinned by SHA. `dependabot.yml`: weekly updates for `npm`, `docker` (directory `/`), `docker-compose` (directory `/deploy`, confirm the ecosystem name in Dependabot's docs and record it) and `github-actions`. `changelog.yml`: on pull requests, runs `scripts/changelog-check.mjs` over the changed file list and labels. The existing gitleaks job stays.
+Files: `CODE_OF_CONDUCT.md` is Contributor Covenant 2.1 with its attribution and the contact line set to the project address marker, plus the sentence that reports get an answer within 7 days. `SECURITY.md`: GitHub private vulnerability reporting first (`https://github.com/weeeha/jobsmith/security/advisories/new`), the project address second; scope: the code, the published image and the hosted service, tested with your own accounts only, no denial of service, no social engineering, no access to other users' data; acknowledgment within 3 business days; triage within 7 days; a fix released within 14 days for critical and 30 for high issues, others in the next minor; disclosure at the fix or after 90 days; credit in the advisory unless declined; advisories and CVEs through GitHub; supported: the latest minor of the current major, and the hosted service. `CHANGELOG.md`: Keep a Changelog 1.1 header, `## [Unreleased]` with one line per merged user-visible change of milestones 33 to 35 (and Tasks 44 to 47 of this one) under Added and Changed, taken from those pull requests' titles; on the stand-alone Core branch only this milestone's lines exist, and the 33 to 35 lines are added when those merge. `dependabot.yml`'s `docker-compose` entry names `/deploy`, which milestone 35 creates; until then Dependabot reports that directory as missing. `codeql.yml`: on pull requests and weekly, language `javascript-typescript`, `github/codeql-action` pinned by SHA. `dependabot.yml`: weekly updates for `npm`, `docker` (directory `/`), `docker-compose` (directory `/deploy`, confirm the ecosystem name in Dependabot's docs and record it) and `github-actions`. `changelog.yml`: on pull requests, runs `scripts/changelog-check.mjs` over the changed file list and labels. The existing gitleaks job stays.
 
 - [ ] **Step 1: Write the failing tests**
 
@@ -401,11 +403,11 @@ git commit -m "docs(policy): conduct, security policy, CodeQL, Dependabot and th
 
 **Files:**
 - Create: `docs/releasing.md`, `scripts/bump-version.mjs`, `tests/unit/bump-version.test.ts`, `tests/unit/releasing-doc.test.ts`
-- Modify: `package.json` (`engines.node` `>=24`), `cli/package.json` (`engines.node` `>=22`), `.github/workflows/ci.yml` (a `cli` job on Node 22 and 24), `scripts/check-version.mjs` (export `checkVersion` for the bump script)
+- Modify: `package.json` (`engines.node` `>=22` to `>=24`), `cli/package.json` (`engines.node` `>=20` to `>=22`; it was `>=20` on Core, not `>=22`), `.github/workflows/ci.yml` (a `cli` job on Node 22 and 24), `scripts/check-version.mjs` (export `checkVersion` for the bump script; absent on the stand-alone build, where `checkVersion` lives in `scripts/bump-version.mjs` and returns the files that differ)
 - Test: both new test files
 
 **Interfaces:**
-- Consumes: `checkVersion` from Task 38, `CHANGELOG.md`.
+- Consumes: `checkVersion` from Task 38 (stand-alone build: defined in `bump-version.mjs`), `CHANGELOG.md`.
 - Produces: `bumpVersion(files: { packageJson: string; cliPackageJson: string; cliVersionTs: string; changelog: string }, version: string, date: string): typeof files` (pure); CLI `node scripts/bump-version.mjs <version>` updates `package.json`, `cli/package.json` and `cli/src/version.ts` together, moves `## [Unreleased]` content under `## [<version>] - <date>` (date UTC) and leaves an empty `## [Unreleased]`, and `--check <version>` runs `checkVersion`.
 
 - [ ] **Step 1: Write the failing tests**
@@ -428,7 +430,7 @@ Expected: FAIL.
 
 - [ ] **Step 3: Write the script, the doc and the CI job**
 
-`ci.yml` `cli` job: matrix `node-version: [22, 24]`, install with `pnpm install --frozen-lockfile`, run `pnpm vitest run tests/unit/cli-*.test.ts tests/integration/cli-*.test.ts`. Confirm that `pnpm install` on Node 22 succeeds with `engines` `>=24` (pnpm warns unless `engine-strict` is set); if it fails, set the matrix job to install under Node 24 and run the CLI tests under Node 22 with `actions/setup-node` switched after install. Record the result. The doc states supported versions as in spec 5.15 (Node 24 LTS for the app, Node 22 or newer for the CLI, Postgres 17 with 16 untested, Chrome and Edge current and previous major, Safari 17 or newer on macOS and iOS, Firefox current through a smoke project, Docker Engine 24 or newer with Compose v2) and semantic versions over the public surface listed in the spec.
+`ci.yml` `cli` job: matrix `node-version: [22, 24]`, install with `pnpm install --frozen-lockfile`, run `pnpm vitest run tests/unit/cli-*.test.ts tests/integration/cli-*.test.ts`. The job installs under Node 24 and switches `actions/setup-node` to the matrix version before the tests, so it does not depend on how pnpm treats `engines` (no Node 22 was available to confirm the direct install; recorded as unverified). The doc states supported versions as in spec 5.15 (Node 24 LTS for the app, Node 22 or newer for the CLI, Postgres 17 with 16 untested, Chrome and Edge current and previous major, Safari 17 or newer on macOS and iOS, Firefox current through a smoke project, Docker Engine 24 or newer with Compose v2) and semantic versions over the public surface listed in the spec.
 
 - [ ] **Step 4: Run the tests and lint the workflow**
 
@@ -452,13 +454,13 @@ git commit -m "chore(release): bump script, releasing guide and Node 24 for the 
 ### Task 49: Accessibility statement and keyboard specs
 
 **Files:**
-- Create: `docs/accessibility.md`, `tests/e2e/routes.ts`, `tests/e2e/axe-routes.spec.ts`, `tests/e2e/keyboard-board.spec.ts`, `tests/e2e/keyboard-dialogs.spec.ts`, `tests/unit/a11y-routes.test.ts`, `tests/unit/accessibility-doc.test.ts`
+- Create: `app/(auth)/not-found.tsx`, `docs/accessibility.md`, `tests/e2e/routes.ts`, `tests/e2e/axe-routes.spec.ts`, `tests/e2e/keyboard-board.spec.ts`, `tests/e2e/keyboard-dialogs.spec.ts`, `tests/unit/a11y-routes.test.ts`, `tests/unit/accessibility-doc.test.ts`
 - Modify: `playwright.config.ts` (add the three specs to the `chromium`, `webkit` and `phone` `testMatch`; `axe-routes` and the keyboard specs run in all three)
 - Test: the new e2e specs and unit tests
 
 **Interfaces:**
 - Consumes: `tests/e2e/axe.ts`, `scanOpenOverlay`, existing dialogs and the board keys.
-- Produces: `ROUTES: { path: string; needsJob?: boolean; requiresFlag?: string }[]` in `tests/e2e/routes.ts` (every `page.tsx` under `app/`, with the job route using the seeded job).
+- Produces: `ROUTES: { path: string; file: string; query?: string; needsJob?: boolean; needsBank?: boolean; needsLibraryItem?: boolean; public?: boolean; requiresFlag?: string }[]` in `tests/e2e/routes.ts` (every `page.tsx` under `app/`; `file` is the page file the unit test matches, `needsBank` pushes `tests/fixtures/prep` to the seeded job, `needsLibraryItem` creates one library item), `missingRoutes()` (entries whose file is absent, skipped by name), and `app/(auth)/not-found.tsx` (the 404 of `/setup` after the first account had no landmark; axe found it).
 
 `docs/accessibility.md` (linked from the README, WCAG 2.2 AA): each public line ends with `Check:` and the job or record that tests it (principle 39). Tested on every pull request by the `e2e` job: axe with zero violations on every route in light and dark, in Chromium and WebKit; keyboard-only flows for the board (digits, `c`, Move to), every dialog, Drill and Quick-fire, compare and the pack switch; the phone layout at 390 px. Checked by hand for each release and recorded in its pull request: VoiceOver on macOS Safari and iOS Safari through sign-in, a board move, a job page and Listen. Known limits: exported PDFs are untagged (Apply and Research), browser voices vary by device (Prep), dragging has keyboard and menu equivalents. Reports use the `accessibility` label.
 
@@ -476,7 +478,7 @@ test("axe zero violations on every route in light and dark")             // loop
 // keyboard-board.spec.ts
 test("digits move the focused card to the visible column of that digit, c opens Close, Move to works with Enter and arrows, and focus lands on the moved card")
 // keyboard-dialogs.spec.ts
-test("every dialog opens from the keyboard, traps focus, closes on Escape and returns focus to its trigger")   // Add job, Close job, Edit details, Edit stages, Paste, Person, Mark sent, Edit company, Role pack switch
+test("every dialog opens from the keyboard, traps focus, closes on Escape and returns focus to its trigger")   // Add job, Close job, Edit details, Edit stages, Paste, Person, Mark sent (focus goes to the document's Edit button by design), Edit company, New library item, Create a token; Role pack switch waits for milestone 34. Focus is polled: Base UI focus guards hold focus for a tick.
 test("Drill, Quick-fire and compare are keyboard-operable")              // test.skip with 'prep milestone 8 and 9 / apply-research not merged' until their routes exist
 test("phone layout at 390 px has no axe violations on the board and a job page")
 ```
@@ -513,14 +515,14 @@ git commit -m "docs(a11y): accessibility statement with its checks, axe on every
 
 **Files:**
 - Create: `tests/perf/budgets.json`, `tests/perf/budget.ts`, `tests/perf/measure.ts`, `tests/perf/summary.ts`, `tests/perf/board.perf.ts`, `scripts/perf-seed.ts`, `docs/performance.md`, `.github/workflows/perf.yml`, `tests/unit/perf-budget.test.ts`, `tests/unit/performance-doc.test.ts`
-- Modify: `playwright.config.ts` (a `perf` project), `package.json` (`"test:perf": "playwright test --project=perf"`, `"perf:seed": "tsx --env-file-if-exists=.env scripts/perf-seed.ts"`), `.github/workflows/image.yml` (a `healthy` step), `scripts/image-smoke.mjs` (`healthy <container> <seconds>`)
+- Modify: `playwright.config.ts` (a `perf` project, defined only when `PERF_RUN` is set so a plain `pnpm test:e2e` never starts it, and the managed web server is off in that mode), `package.json` (`"test:perf": "PERF_RUN=1 playwright test --project=perf"`, `"perf:seed": "tsx --env-file-if-exists=.env scripts/perf-seed.ts"`), `.github/workflows/image.yml` (a `healthy` step), `scripts/image-smoke.mjs` (`healthy <container> <seconds>`; both are milestone 33 files and absent on the stand-alone build, so the step and its unit test wait for them), `tests/e2e/global-setup.ts` (no database reset when `PERF_RUN` is set)
 - Test: both unit tests; `board.perf.ts` runs in CI only
 
 **Blocked on:** the Listen row needs prep milestone 7 (`lib/tts`, the player) and its cached case prep milestone 10; the timing numbers on a hosted runner are a live check. Everything else runs now.
 
 **Interfaces:**
 - Consumes: Contract "Performance budgets", `createOpportunity`, `placeOpportunity`, `scoped`.
-- Produces: `budgets.json` shaped `{ surfaces: { id: string; metrics: { id: string; kind: "bytes" | "timing"; budget: number; unit: "bytes" | "ms" }[] }[] }`; `evaluate(budgets, runs: Record<string, Record<string, number[]>>): { surface: string; metric: string; kind: "bytes" | "timing"; measured: number; budget: number; status: "pass" | "fail" }[]`, where `measured` is the median of the runs and a bytes metric fails on any overage (`measured > budget`), a timing metric fails when `measured > budget * 1.15`; `median(values: number[]): number`; `renderSummary(results): string` (a Markdown table appended to `$GITHUB_STEP_SUMMARY`). `scripts/perf-seed.ts` seeds one account with 60 active jobs across the seven columns (visible kinds of product design), and, when `lib/tts` exists, one 40-question bank with clips from the fake TTS driver. The `perf` project: Chromium only, `testMatch: /\.perf\.ts$/` under `tests/perf`, CDP `Emulation.setCPUThrottlingRate` rate 4 and `Network.emulateNetworkConditions` with 40 ms latency and 10 Mbps down (upload throughput is not in the spec, so the project sets `-1`, unlimited), 5 runs per surface.
+- Produces: `budgets.json` shaped `{ surfaces: { id: string; metrics: { id: string; kind: "bytes" | "timing"; budget: number; unit: "bytes" | "ms" }[] }[] }`; `evaluate(budgets, runs: Record<string, Record<string, number[]>>): { surface: string; metric: string; kind: "bytes" | "timing"; unit: "bytes" | "ms"; measured: number | null; budget: number; status: "pass" | "fail" | "pending" }[]` (a surface with `pending` set in `budgets.json` reports `pending` and needs no runs; any other surface without runs throws), where `measured` is the median of the runs and a bytes metric fails on any overage (`measured > budget`), a timing metric fails when `measured > budget * 1.15`; `median(values: number[]): number`; `renderSummary(results): string` (a Markdown table appended to `$GITHUB_STEP_SUMMARY`). `scripts/perf-seed.ts` seeds one account with 60 active jobs across the seven columns (visible kinds of product design), and, when `lib/tts` exists, one 40-question bank with clips from the fake TTS driver. The `perf` project: Chromium only, `testMatch: /\.perf\.ts$/` under `tests/perf`, CDP `Emulation.setCPUThrottlingRate` rate 4 and `Network.emulateNetworkConditions` with 40 ms latency and 10 Mbps down (upload throughput is not in the spec, so the project sets `-1`, unlimited), 5 runs per surface.
 
 Budgets in `budgets.json`: board cold load: JavaScript transferred 220 KB compressed, LCP 2,000 ms, document response 500 ms; board keyboard move: new column within 100 ms, server confirm within 800 ms; Listen row (when present): JavaScript 160 KB, first audible step 300 ms cached and 1,000 ms uncached, gaps within 100 ms of 600 and 1,400 ms, no task over 100 ms during playback; image: 400 MB, healthy within 20 s.
 
@@ -533,8 +535,8 @@ it("a timing metric passes at +15% and fails above it")                     // b
 it("noise alone does not fail: one slow run in five leaves the median under the line")
 it("renderSummary prints every surface and metric with measured, budget and status")
 it("docs/performance.md lists each budget of budgets.json and names the CI job that measures it")
-it("the Listen metrics are present in budgets.json but marked pending until the player exists")
-it("the healthy step fails when the container is not healthy within 20 seconds")      // image-smoke healthy against a stub docker
+it("the Listen and image rows are present in budgets.json but marked pending until prep milestone 7 and milestone 33")
+it("the healthy step fails when the container is not healthy within 20 seconds")      // image-smoke healthy against a stub docker; waits for milestone 33
 ```
 
 - [ ] **Step 2: Run them and watch them fail**
@@ -568,7 +570,7 @@ git commit -m "feat(perf): perf project with budgets, median of five and a job s
 ### Task 51: Firefox smoke and README updates
 
 **Files:**
-- Modify: `playwright.config.ts` (project `firefox-smoke`, `devices["Desktop Firefox"]`, `testMatch: /(shell|pipeline)\.spec\.ts$/`, depends on `first-run`), `.github/workflows/ci.yml` (`playwright install --with-deps chromium webkit firefox`), `README.md` (replace line 387 "Outside pull requests are not merged until a contribution policy exists."; add Contributing, Security, Accessibility, Performance, Self-hosting, Trademarks), `docs/design-system.md` (nothing expected)
+- Modify: `playwright.config.ts` (project `firefox-smoke`, `devices["Desktop Firefox"]`, `testMatch: /(shell|pipeline)\.spec\.ts$/`, depends on `first-run`), `.github/workflows/ci.yml` (`playwright install --with-deps chromium webkit firefox`), `README.md` (replace the last line, "Outside pull requests are not merged until a contribution policy exists." (line 514 on Core, not 387); add Contributing, "More documents" with Security, Accessibility, Performance, Releasing and Self-hosting, Trademarks), `CHANGELOG.md`, `docs/design-system.md` (nothing expected)
 - Test: `tests/unit/readme.test.ts`, the Firefox project run
 
 **Interfaces:**
@@ -580,8 +582,8 @@ git commit -m "feat(perf): perf project with budgets, median of five and a job s
 ```ts
 it("README no longer says outside pull requests are not merged")
 it("README has the Trademarks line as the spec words it")
-it("README links CONTRIBUTING.md, CLA.md, CODE_OF_CONDUCT.md, SECURITY.md, docs/accessibility.md, docs/performance.md and docs/self-hosting.md")
-it("every relative link in README points at a file that exists")
+it("README names CONTRIBUTING.md, CLA.md, CODE_OF_CONDUCT.md, SECURITY.md, docs/accessibility.md, docs/performance.md and docs/self-hosting.md")
+it("every document README names exists")                                   // docs/self-hosting.md is exempt until milestone 35 adds it; README says it arrives with that milestone, and the test flips once the file exists
 ```
 
 - [ ] **Step 2: Run it and watch it fail**
@@ -615,7 +617,8 @@ git commit -m "docs(readme): contribution, security, trademark and statement lin
 ### Task 52: End to end, docs and ship
 
 **Files:**
-- Modify: `README.md`, `docs/self-hosting.md` (the pinned version in the clone command), `CHANGELOG.md` (via `scripts/bump-version.mjs` at release), `.github/workflows/release.yml` (verify step adds `pnpm check:copy --require-words` and `pnpm check:licenses` and `pnpm packs:check --repo`)
+- Create (stand-alone build): `docs/ship-1-0.md` (the owner checklist and the recorded one-time checks), `scripts/pending-markers.mjs` (lists the `*_NOT_SET` placeholders), `tests/unit/ship-checklist.test.ts`
+- Modify: `README.md`, `docs/self-hosting.md` (the pinned version in the clone command; the file arrives with milestone 35), `CHANGELOG.md` (via `scripts/bump-version.mjs` at release), `.github/workflows/release.yml` (verify step adds `pnpm check:copy --require-words` and `pnpm check:licenses` and `pnpm packs:check --repo`)
 - Test: the full suite and the recorded one-time checks
 
 **Blocked on:** every owner or outside item (README items 4 to 9, 14 to 16), as listed under each step.

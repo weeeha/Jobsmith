@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { withAddendum } from "@/lib/packs/prompts";
 import { WORK_MODE_LABELS } from "@/lib/pipeline/labels";
 import type { WorkMode } from "@/lib/pipeline/values";
 import type { Preferences } from "@/lib/preferences/schema";
@@ -118,14 +119,14 @@ export function scorePrompt(input: ScoreFitInput): string {
 export async function scoreFit(
   driver: AiDriver | null,
   input: ScoreFitInput,
-  context: { userId: string },
+  context: { userId: string; addendum?: string },
 ): Promise<ScoreOutcome> {
   if (!driver) return { status: "ai_off", fit: null, modelId: null, error: null, usage: null };
 
   const result = await driver.generate({
     task: "score_fit",
     schema: scoreSchema,
-    instructions: SCORE_INSTRUCTIONS,
+    instructions: withAddendum(SCORE_INSTRUCTIONS, context.addendum ?? ""),
     prompt: scorePrompt(input),
     maxOutputTokens: SCORE_MAX_OUTPUT_TOKENS,
     timeoutMs: SCORE_TIMEOUT_MS,

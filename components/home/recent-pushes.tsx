@@ -18,7 +18,7 @@ function hrefFor(push: RecentPush): string {
 
 export function RecentPushes({ pushes }: { pushes: RecentPush[] }) {
   return (
-    <section aria-labelledby="home-pushes" className="rounded-xl bg-card p-4 text-sm ring-1 ring-foreground/10">
+    <section aria-labelledby="home-pushes" className="well p-4 text-sm">
       <h2 id="home-pushes" className="font-medium text-foreground">
         {SIDE_COPY.pushes}
       </h2>

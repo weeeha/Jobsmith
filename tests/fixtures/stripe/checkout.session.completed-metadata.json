@@ -1,0 +1,1 @@
+{"id":"evt_1NwTraders0001m","object":"event","type":"checkout.session.completed","created":1795341600,"data":{"object":{"id":"cs_test_northwind02","object":"checkout.session","mode":"subscription","client_reference_id":null,"customer":"cus_NwTraders01","subscription":"sub_NwTraders01","metadata":{"userId":"user_northwind_2"}}}}

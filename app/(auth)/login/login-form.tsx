@@ -29,7 +29,9 @@ export function LoginForm({ from }: { from?: string }) {
       setError(
         result.error.status === 429
           ? "Too many attempts. Wait a minute and try again."
-          : "Wrong email or password.",
+          : result.error.status === 403
+            ? "Verify your email first. The link is in the message we sent."
+            : "Wrong email or password.",
       );
       return;
     }
@@ -53,7 +55,7 @@ export function LoginForm({ from }: { from?: string }) {
           {error}
         </p>
       )}
-      <Button type="submit" disabled={pending}>
+      <Button type="submit" className="h-9 w-full" disabled={pending}>
         Log in
       </Button>
     </form>

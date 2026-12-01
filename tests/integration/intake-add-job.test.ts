@@ -6,10 +6,16 @@ import { encodeDraft } from "@/lib/intake/form";
 import { readablePage } from "@/lib/intake/readable";
 import { fakeGuardedFetch, readFixture } from "../helpers/intake";
 import { createFakeDriver } from "@/lib/ai/fake";
+import type { AiDriver } from "@/lib/ai/driver";
 import { matchAtsUrl, atsApiRequest } from "@/lib/intake/ats/match";
 import type { AddJobDeps } from "@/lib/intake/deps";
 import { MAX_POSTING_CHARS } from "@/lib/intake/values";
+import { resetRegistry, withRegistry } from "../helpers/packs";
+import { parsePack } from "@/lib/packs/schema";
+import validMinimal from "../fixtures/packs/valid-minimal.json";
 import type { ResolvedPosting } from "@/lib/intake/resolve";
+import { dbMeter } from "@/lib/credits/meter";
+import { assertLedgerMatchesBalance, seedCreditsFor } from "../helpers/ledger";
 
 // readablePage is wrapped in a real vi.fn() (default behavior: the actual
 // reader), so every other test below still reads a real page; only the one
@@ -54,6 +60,26 @@ describe("addJob", () => {
       expect(opportunity?.postingMd).toContain("## About the role");
       const company = await s.company.getById(opportunity!.companyId);
       expect(company).toMatchObject({ name: "Northwind Traders", atsKind: "greenhouse", atsOrg: "northwindtraders" });
+    } finally {
+      await close();
+    }
+  });
+
+  it("a Greenhouse EU link adds a job and tags the company eu", async () => {
+    const { db, close } = await makeTestDb();
+    try {
+      const user = await createTestUser(db, "gh-eu@example.com");
+      const s = scoped(db, user.id);
+      const ghJson = readFixture("greenhouse-job.json");
+      const euUrl = "https://job-boards.eu.greenhouse.io/northwindtraders/jobs/4000000001";
+      const request = atsApiRequest(matchAtsUrl(euUrl)!);
+      const fetch = fakeGuardedFetch({ [request.url]: { contentType: "json", body: ghJson } });
+      const result = await addJob(s, user.id, { sourceUrl: euUrl }, deps({ fetch }));
+      expect(result.kind).toBe("added");
+      if (result.kind !== "added") throw new Error("expected added");
+      const opportunity = await s.opportunity.getById(result.id);
+      const company = await s.company.getById(opportunity!.companyId);
+      expect(company).toMatchObject({ atsKind: "greenhouse", atsOrg: "northwindtraders", atsRegion: "eu" });
     } finally {
       await close();
     }
@@ -305,6 +331,129 @@ describe("addJob", () => {
 
       expect(result).toEqual({ kind: "invalid", fieldErrors: {}, message: "Enter a location." });
       expect(await s.opportunity.listBoard()).toEqual([]);
+    } finally {
+      await close();
+    }
+  });
+});
+
+describe("addJob and packs", () => {
+  it("extracts with the active pack's extractPosting addendum", async () => {
+    const { db, close } = await makeTestDb();
+    try {
+      const raw = structuredClone(validMinimal) as typeof validMinimal;
+      raw.prompts.extractPosting = "Prefer remote.";
+      const parsed = parsePack(raw);
+      if (!parsed.ok) throw new Error("fixture invalid");
+      withRegistry([parsed.pack]);
+      const user = await createTestUser(db, "addendum@example.com");
+      const s = scoped(db, user.id);
+      await s.profile.setPack("valid-minimal", 1);
+      const driver = createFakeDriver();
+      const result = await addJob(
+        s,
+        user.id,
+        { postingText: "Company: Northwind Traders\nRole: Designer" },
+        deps({ ai: driver }),
+      );
+      expect(result.kind).toBe("added");
+      expect(driver.calls[0].instructions.endsWith("\n\nPrefer remote.")).toBe(true);
+    } finally {
+      resetRegistry();
+      await close();
+    }
+  });
+});
+
+describe("addJob with the credit meter", () => {
+  const meter = dbMeter({ globalCap: () => 100_000 });
+  const TEXT = "Company: Northwind Traders\nRole: Product Designer\n\nAbout the job";
+
+  it("spends one credit on extraction and keeps the charge for an incomplete answer", async () => {
+    const { db, close } = await makeTestDb();
+    try {
+      const user = await createTestUser(db, "m1@example.com");
+      const s = scoped(db, user.id);
+      await seedCreditsFor(db, user.id, { allowance: 2, now: NOW });
+      const done = await addJob(s, user.id, { postingText: TEXT }, deps({ ai: createFakeDriver(), meter }));
+      expect(done).toMatchObject({ kind: "added", aiRefusal: null });
+      expect((await s.creditAccount.get())?.allowance).toBe(1);
+      // No company in the text: the model answered, so the credit stays spent.
+      const partial = await addJob(s, user.id, { postingText: "Role: Designer\n\nAbout" }, deps({ ai: createFakeDriver(), meter }));
+      expect(partial.kind).toBe("needs_details");
+      expect((await s.creditAccount.get())?.allowance).toBe(0);
+      await assertLedgerMatchesBalance(db);
+    } finally {
+      await close();
+    }
+  });
+
+  it("still adds the job by hand at zero credits, without calling the model", async () => {
+    const { db, close } = await makeTestDb();
+    try {
+      const user = await createTestUser(db, "m2@example.com");
+      const s = scoped(db, user.id);
+      await seedCreditsFor(db, user.id, { now: NOW });
+      const ai = createFakeDriver();
+      const spy = vi.spyOn(ai, "generate");
+      const asked = await addJob(s, user.id, { postingText: TEXT }, deps({ ai, meter }));
+      // The text names the company and role but the model is not asked: company and role are typed.
+      expect(asked.kind).toBe("needs_details");
+      if (asked.kind !== "needs_details") throw new Error("expected needs_details");
+      expect(asked.draft.aiRefusal).toBe("no_credits");
+      expect(asked.reason).toBe("ai_off");
+      const added = await addJob(
+        s,
+        user.id,
+        { postingText: TEXT, companyName: "Northwind Traders", roleTitle: "Product Designer" },
+        deps({ ai, meter }),
+      );
+      expect(added).toMatchObject({ kind: "added", aiRefusal: "no_credits" });
+      expect(spy).not.toHaveBeenCalled();
+      expect(await s.creditLedger.listAll()).toHaveLength(0);
+    } finally {
+      await close();
+    }
+  });
+
+  it("refunds the credit when the driver fails", async () => {
+    const { db, close } = await makeTestDb();
+    try {
+      const user = await createTestUser(db, "m3@example.com");
+      const s = scoped(db, user.id);
+      await seedCreditsFor(db, user.id, { allowance: 1, now: NOW });
+      const failing: AiDriver = {
+        name: "fake",
+        modelId: "failing",
+        generate: async () => ({ ok: false, code: "ai_error", message: "down" }),
+        writeMarkdown: async () => ({ ok: false, code: "ai_error", message: "down" }),
+      };
+      const r = await addJob(s, user.id, { postingText: TEXT, companyName: "Northwind Traders", roleTitle: "Product Designer" }, deps({ ai: failing, meter }));
+      expect(r.kind).toBe("added");
+      expect((await s.creditAccount.get())?.allowance).toBe(1);
+      await assertLedgerMatchesBalance(db);
+    } finally {
+      await close();
+    }
+  });
+});
+
+describe("addJob through an alias", () => {
+  it("addJob with a typed company that is an alias attaches to the merged company and warns about the active duplicate", async () => {
+    const { db, close } = await makeTestDb();
+    try {
+      const user = await createTestUser(db, "alias-intake@example.com");
+      const s = scoped(db, user.id);
+      const first = await addJob(s, user.id, { companyName: "Northwind", roleTitle: "Product Designer" }, deps({}));
+      if (first.kind !== "added") throw new Error("expected added");
+      const nw = (await s.company.list())[0];
+      await s.companyAlias.insert({ companyId: nw.id, name: "Northwind Labs", nameKey: "northwindlabs", source: "merge" });
+      const dup = await addJob(s, user.id, { companyName: "Northwind Labs", roleTitle: "Product Designer" }, deps({}));
+      expect(dup.kind).toBe("duplicate");
+      const other = await addJob(s, user.id, { companyName: "Northwind Labs", roleTitle: "Researcher" }, deps({}));
+      if (other.kind !== "added") throw new Error("expected added");
+      expect((await s.opportunity.getById(other.id))?.companyId).toBe(nw.id);
+      expect(await s.company.list()).toHaveLength(1);
     } finally {
       await close();
     }

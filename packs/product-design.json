@@ -1,0 +1,165 @@
+{
+  "schema": "jobsmith-pack/v1",
+  "id": "product-design",
+  "version": 1,
+  "name": "Product design",
+  "description": "Designers: portfolio reviews, case studies and design panels.",
+  "stages": {
+    "saved": {
+      "label": "Saved",
+      "column": "Saved",
+      "hidden": false
+    },
+    "applied": {
+      "label": "Applied",
+      "column": "Applied",
+      "hidden": false
+    },
+    "recruiter_screen": {
+      "label": "Recruiter screen",
+      "column": "Recruiter",
+      "hidden": false
+    },
+    "hiring_manager": {
+      "label": "Hiring manager",
+      "column": "Hiring manager",
+      "hidden": false
+    },
+    "portfolio_case": {
+      "label": "Portfolio review",
+      "column": "Portfolio / case",
+      "hidden": false
+    },
+    "panel_final": {
+      "label": "Panel",
+      "column": "Panel / final",
+      "hidden": false
+    },
+    "offer": {
+      "label": "Offer",
+      "column": "Offer",
+      "hidden": false
+    }
+  },
+  "seniority": [
+    {
+      "value": "mid",
+      "label": "Mid"
+    },
+    {
+      "value": "senior",
+      "label": "Senior"
+    },
+    {
+      "value": "staff",
+      "label": "Staff"
+    },
+    {
+      "value": "principal",
+      "label": "Principal"
+    },
+    {
+      "value": "manager",
+      "label": "Manager"
+    }
+  ],
+  "titleSuggestions": [],
+  "titleExcludeSuggestions": [],
+  "prompts": {
+    "extractPosting": "",
+    "scoreFit": "",
+    "generate": {
+      "fitBrief": "",
+      "tailoredCv": "",
+      "coverLetter": "",
+      "questionBank": ""
+    },
+    "callCard": "",
+    "research": ""
+  },
+  "prep": {
+    "questionCounts": {
+      "recruiter_screen": 10,
+      "hiring_manager": 12,
+      "portfolio_case": 8,
+      "panel_final": 12
+    },
+    "sections": {
+      "recruiter_screen": [],
+      "hiring_manager": [],
+      "portfolio_case": [],
+      "panel_final": []
+    }
+  },
+  "seed": {
+    "headline": "Product designer exploring new roles",
+    "jobs": [
+      {
+        "company": "Acme Robotics",
+        "roleTitle": "Senior Product Designer",
+        "location": "Remote",
+        "workMode": "remote",
+        "stage": "saved"
+      },
+      {
+        "company": "Acme Robotics",
+        "roleTitle": "Staff Product Designer",
+        "location": "Remote",
+        "workMode": "remote",
+        "stage": "applied"
+      },
+      {
+        "company": "Northwind Labs",
+        "roleTitle": "Product Designer",
+        "location": "Berlin, Germany",
+        "workMode": "hybrid",
+        "stage": "recruiter_screen"
+      },
+      {
+        "company": "Northwind Labs",
+        "roleTitle": "Design Lead",
+        "location": "Berlin, Germany",
+        "workMode": "hybrid",
+        "stage": "hiring_manager",
+        "schedule": {
+          "inDays": 3,
+          "format": "video"
+        },
+        "people": [
+          {
+            "name": "Tomas Okafor",
+            "role": "hiring_manager",
+            "title": "Head of Design"
+          }
+        ],
+        "notes": [
+          "Hiring manager call moved earlier in the week, still video."
+        ]
+      },
+      {
+        "company": "Lumen Health",
+        "roleTitle": "Product Design Manager",
+        "location": "Remote",
+        "workMode": "remote",
+        "stage": "portfolio_case"
+      },
+      {
+        "company": "Lumen Health",
+        "roleTitle": "Principal Product Designer",
+        "location": "Remote",
+        "workMode": "remote",
+        "stage": "panel_final",
+        "people": [
+          {
+            "name": "Priya Raman",
+            "role": "recruiter"
+          }
+        ],
+        "notes": [
+          "Panel went well, but the team hired internally."
+        ],
+        "closed": "rejected"
+      }
+    ]
+  }
+}

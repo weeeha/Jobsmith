@@ -2,7 +2,7 @@
 
 import * as React from "react";
 
-import { updateCompanyDetailsAction } from "@/app/(app)/jobs/[slug]/actions";
+import { updateCompanyAction } from "@/app/(app)/jobs/[slug]/actions";
 import { FieldRow } from "@/components/super-ai/field-row";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
 import { Textarea } from "@/components/ui/textarea";
@@ -49,7 +49,7 @@ function EditCompanyForm({
   opportunityId: string;
 }) {
   const [state, formAction, pending] = React.useActionState<FormState, FormData>(
-    updateCompanyDetailsAction.bind(null, company.id, opportunityId),
+    updateCompanyAction.bind(null, company.id, opportunityId),
     undefined,
   );
   const submitRef = React.useRef<HTMLButtonElement>(null);

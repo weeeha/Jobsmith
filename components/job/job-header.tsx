@@ -22,7 +22,7 @@ import { actionFailureMessage } from "@/lib/board/messages";
 import { focusWasLost, correctFocusOnceLost } from "@/lib/dom/focus";
 import { CLOSED_REASON_LABELS } from "@/lib/pipeline/labels";
 import type { OpportunityStatus, ClosedReason, WorkMode } from "@/lib/pipeline/values";
-import { MoreVertical } from "lucide-react";
+import { Building2, MapPin, MoreVertical } from "lucide-react";
 
 // JobHeaderProps names only the fields JobHeader renders itself (roleTitle,
 // sourceUrl, location, status, closedReason, closedAt). JobHeader also owns
@@ -50,9 +50,11 @@ interface JobHeaderProps {
   needsReview: boolean;
   /** The illustrated band above the title; without it the header is text only. */
   illustration?: JobIllustrationData;
+  /** Extra controls shown before the Job actions menu (the job page's Copy context for Claude). */
+  actions?: React.ReactNode;
 }
 
-export function JobHeader({ opportunity, companyName, needsReview, illustration }: JobHeaderProps) {
+export function JobHeader({ opportunity, companyName, needsReview, illustration, actions }: JobHeaderProps) {
   const [editOpen, setEditOpen] = React.useState(false);
   const [closeOpen, setCloseOpen] = React.useState(false);
   const [isReopenPending, startReopenTransition] = React.useTransition();
@@ -142,14 +144,24 @@ export function JobHeader({ opportunity, companyName, needsReview, illustration 
   }
 
   const titleBlock = (
-      <div className="flex items-start justify-between gap-2">
+      <div className="flex items-start justify-between gap-4">
         <div className="min-w-0">
-          <h1 title={opportunity.roleTitle} className="line-clamp-2 text-xl font-semibold break-words text-foreground">
+          <h1 title={opportunity.roleTitle} className="line-clamp-2 text-xl leading-7 font-semibold break-words text-foreground">
             {opportunity.roleTitle}
           </h1>
-          <p className="text-muted-foreground">
-            {companyName}
-            {opportunity.location ? <> · {opportunity.location}</> : null}
+          {/* Company and place as separate spans with an icon each, spaced
+              apart rather than joined with a middle dot. */}
+          <p className="mt-1 flex flex-wrap gap-x-4 gap-y-1 text-muted-foreground">
+            <span className="inline-flex items-center gap-1.5">
+              <Building2 aria-hidden className="size-4 shrink-0" />
+              {companyName}
+            </span>
+            {opportunity.location ? (
+              <span className="inline-flex items-center gap-1.5">
+                <MapPin aria-hidden className="size-4 shrink-0" />
+                {opportunity.location}
+              </span>
+            ) : null}
           </p>
           {opportunity.sourceUrl ? (
             <a
@@ -163,8 +175,9 @@ export function JobHeader({ opportunity, companyName, needsReview, illustration 
           ) : null}
         </div>
         <div className="flex shrink-0 items-center gap-2">
+          {actions}
           <DropdownMenu>
-            <DropdownMenuTrigger render={<Button ref={jobActionsRef} variant="ghost" size="icon" aria-label="Job actions" />}>
+            <DropdownMenuTrigger render={<Button ref={jobActionsRef} variant="outline" size="icon" aria-label="Job actions" />}>
               <MoreVertical aria-hidden />
             </DropdownMenuTrigger>
             <DropdownMenuContent>
@@ -212,7 +225,7 @@ export function JobHeader({ opportunity, companyName, needsReview, illustration 
       ) : null}
 
       {opportunity.status === "closed" && opportunity.closedReason && opportunity.closedAt ? (
-        <div role="status" className="flex flex-wrap items-center gap-3 rounded-lg border border-border bg-muted p-3 text-sm">
+        <div role="status" className="flex flex-wrap items-center gap-3 rounded-lg bg-surface-fill p-3 text-sm">
           <p className="text-foreground">
             Closed: {CLOSED_REASON_LABELS[opportunity.closedReason]} on <LocalTime value={opportunity.closedAt} mode="date" />.
           </p>

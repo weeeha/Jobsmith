@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { makeTestDb, createTestUser } from "../helpers/db";
 import { scoped } from "@/lib/db/scoped";
 import { seedOpportunity, stageIdsByKind } from "../helpers/opportunity-fixture";
-import { addPersonToOpportunity, updateLinkedPerson, unlinkPerson } from "@/lib/people";
+import { addPersonToOpportunity, updateLinkedPerson, unlinkPerson, addPersonToCompany, updateCompanyPerson, removeCompanyPerson } from "@/lib/people";
 import { expectOk, expectFail } from "../helpers/result";
 
 describe("addPersonToOpportunity", () => {
@@ -173,6 +173,102 @@ describe("updateLinkedPerson and unlinkPerson", () => {
       const created = expectOk(await addPersonToOpportunity(a, id, { name: "Priya Raman", role: "recruiter" }));
       expectFail(await updateLinkedPerson(b, id, created.linkId, { name: "X", role: "recruiter" }), "not_found");
       expectFail(await unlinkPerson(b, id, created.linkId), "not_found");
+    } finally {
+      await close();
+    }
+  });
+});
+
+describe("people at company level", () => {
+  async function setup() {
+    const { db, close } = await makeTestDb();
+    const s = scoped(db, (await createTestUser(db, `cpeople-${crypto.randomUUID()}@example.com`)).id);
+    const { id: opportunityId } = await seedOpportunity(s);
+    const companyId = (await s.opportunity.getById(opportunityId))!.companyId;
+    return { db, close, s, opportunityId, companyId };
+  }
+
+  it("addPersonToCompany creates a person with no job link", async () => {
+    const { s, close, companyId } = await setup();
+    try {
+      const { personId } = expectOk(await addPersonToCompany(s, companyId, { name: "Priya Raman", title: "Recruiter" }));
+      expect(await s.person.getById(personId)).toMatchObject({ companyId, name: "Priya Raman", title: "Recruiter" });
+      expect(await s.opportunityPerson.countForPerson(personId)).toBe(0);
+    } finally {
+      await close();
+    }
+  });
+
+  it("updateCompanyPerson changes name, title, links and notes of any person at the company, linked or not, and leaves their job links untouched", async () => {
+    const { s, close, companyId, opportunityId } = await setup();
+    try {
+      const linked = expectOk(await addPersonToOpportunity(s, opportunityId, { name: "Sam Lee", role: "interviewer" }));
+      const person = (await s.opportunityPerson.listForOpportunity(opportunityId)).find((l) => l.person.name === "Sam Lee")!.person;
+      expectOk(
+        await updateCompanyPerson(s, companyId, person.id, {
+          name: "Sam K. Lee",
+          title: "Design lead",
+          linkedinUrl: "https://www.linkedin.com/in/sam-lee",
+          email: "sam@acme.example",
+          notesMd: "Friendly.",
+        }),
+      );
+      expect(await s.person.getById(person.id)).toMatchObject({ name: "Sam K. Lee", title: "Design lead", email: "sam@acme.example", notesMd: "Friendly." });
+      const links = await s.opportunityPerson.listForOpportunity(opportunityId);
+      expect(links.find((l) => l.person.id === person.id)?.role).toBe("interviewer");
+      expect(linked).toBeTruthy();
+    } finally {
+      await close();
+    }
+  });
+
+  it("removeCompanyPerson deletes an unlinked person; a person linked to a job returns linked 'Unlink this person from the job on its People tab first.' and deletes nothing", async () => {
+    const { s, close, companyId, opportunityId } = await setup();
+    try {
+      const { personId } = expectOk(await addPersonToCompany(s, companyId, { name: "Jordan Park" }));
+      expectOk(await removeCompanyPerson(s, companyId, personId));
+      expect(await s.person.getById(personId)).toBeNull();
+      expectOk(await addPersonToOpportunity(s, opportunityId, { name: "Sam Lee", role: "other" }));
+      const sam = (await s.opportunityPerson.listForOpportunity(opportunityId)).find((l) => l.person.name === "Sam Lee")!.person;
+      expect(await removeCompanyPerson(s, companyId, sam.id)).toEqual({
+        ok: false,
+        code: "linked",
+        message: "Unlink this person from the job on its People tab first.",
+      });
+      expect(await s.person.getById(sam.id)).not.toBeNull();
+    } finally {
+      await close();
+    }
+  });
+
+  it("a person of another company or another user is not_found", async () => {
+    const { db, s, close, companyId } = await setup();
+    try {
+      const other = await s.company.insert({ name: "Contoso", nameKey: "contoso" });
+      const { personId } = expectOk(await addPersonToCompany(s, other.id, { name: "Jordan Park" }));
+      expectFail(await updateCompanyPerson(s, companyId, personId, { name: "X" }), "not_found");
+      expectFail(await removeCompanyPerson(s, companyId, personId), "not_found");
+      const b = scoped(db, (await createTestUser(db, "cpeople-b@example.com")).id);
+      expectFail(await addPersonToCompany(b, companyId, { name: "Intruder" }), "not_found");
+      expectFail(await updateCompanyPerson(b, other.id, personId, { name: "X" }), "not_found");
+      expectFail(await removeCompanyPerson(b, other.id, personId), "not_found");
+    } finally {
+      await close();
+    }
+  });
+
+  it("an invalid email or LinkedIn link returns invalid with the schema's message", async () => {
+    const { s, close, companyId } = await setup();
+    try {
+      expect(await addPersonToCompany(s, companyId, { name: "Priya", email: "not-an-email" })).toEqual({
+        ok: false,
+        code: "invalid",
+        message: "Enter a real email address.",
+      });
+      expect(await addPersonToCompany(s, companyId, { name: "Priya", linkedinUrl: "linkedin" })).toMatchObject({
+        code: "invalid",
+        message: "Enter a link that starts with http or https.",
+      });
     } finally {
       await close();
     }

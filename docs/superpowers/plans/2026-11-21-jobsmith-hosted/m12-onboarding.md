@@ -121,7 +121,7 @@ git commit -m "feat(onboarding): sniff resume uploads by content"
 
 **Interfaces:**
 - Consumes: `sniffResume` results, limits from `lib/onboarding/values.ts`, the builders from Task 17.
-- Produces: `extractResumeText(file: { kind: "pdf" | "docx" | "text"; bytes: Uint8Array }, options?: { timeoutMs?: number }): Promise<Result<{ text: string; truncated: boolean }, UploadCode>>`. PDF through `unpdf` run with `isEvalSupported: false`, DOCX to markdown through `mammoth`, text as a UTF-8 read. Text is cut at `MAX_RESUME_CHARS` (`truncated` true when cut).
+- Produces: `extractResumeText(file: { kind: "pdf" | "docx" | "text"; bytes: Uint8Array }, options?: { timeoutMs?: number }): Promise<Result<{ text: string; truncated: boolean }, UploadCode>>`. PDF through `unpdf` (`getDocumentProxy(bytes, { isEvalSupported: false })`, then `extractText(doc, { mergePages: true })`; the bundled pdf.js build has no eval path, so the flag is a guard and needs a cast), DOCX to markdown through `mammoth.convertToMarkdown` (missing from its typings; markdown escapes are stripped). `options` also takes an optional `parsers` seam for tests, text as a UTF-8 read. Text is cut at `MAX_RESUME_CHARS` (`truncated` true when cut).
 
 - [ ] **Step 1: Write the failing test**
 
@@ -170,7 +170,7 @@ git commit -m "feat(onboarding): extract resume text from PDF, DOCX and text"
 - Test: `tests/unit/onboarding-coverage.test.ts`, `tests/unit/extract-resume.test.ts`, `tests/unit/ai-fake.test.ts` (extend)
 
 **Interfaces:**
-- Consumes: `AiDriver.generate`, `HEADLINE_MAX` from `lib/profile`, `SENIORITY_LEVELS` from `lib/preferences/schema`, `WORK_MODES` from `lib/pipeline/values`, the data-wrapper sentence of `lib/ai/score-fit.ts`.
+- Consumes: `AiDriver.generate`, `HEADLINE_MAX` from `lib/profile`, `SENIORITY_VALUES` from `lib/preferences/schema`, `WORK_MODES` from `lib/pipeline/values`, the data-wrapper sentence of `lib/ai/score-fit.ts`.
 - Produces: `coverageCheck(source: string, cleaned: string): { ok: boolean; coverage: number; extra: number }` (distinct words of four or more letters, `\p{L}{4,}` lower-cased; `coverage` is the share of the source's words found in `cleaned`; `extra` is the share of `cleaned`'s words missing from the source; `ok` when `coverage >= 0.85` and `extra <= 0.10`; an empty source gives `ok: false`); `ResumeDraft` (README: fields `extractedText`, `cleanedMd`, `headline`, `suggestions { titles, seniority, locations, workModes }`, `shown`, `reason`, `coverage`) in `draft-types.ts`; `extractResume(driver: AiDriver | null, text: string, context: { userId: string }): Promise<{ status: "extracted"; draft: ResumeDraft; modelId: string; usage: AiUsage } | { status: "ai_off" } | { status: "ai_failed"; error: AiErrorCode }>`; constants `EXTRACT_RESUME_TIMEOUT_MS = 30_000`, `EXTRACT_RESUME_MAX_OUTPUT_TOKENS = 4_000`, `EXTRACT_RESUME_INPUT_CHARS = 60_000`.
 
 - [ ] **Step 1: Write the failing test**

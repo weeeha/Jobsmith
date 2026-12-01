@@ -12,8 +12,12 @@ import {
   type NeedsTextReason,
 } from "./values";
 import type { GuardedFetch, FetchFailure } from "./fetch-guard";
-import { extractPosting } from "@/lib/ai/extract-posting";
+import type { AtsRegion } from "@/lib/pipeline/values";
+import { extractPosting, type ExtractOutcome } from "@/lib/ai/extract-posting";
 import type { AiDriver } from "@/lib/ai/driver";
+import type { Db } from "@/lib/db/client";
+import type { Meter, MeterError } from "@/lib/credits/meter";
+import { refundFor, reserveFor } from "@/lib/credits/metered";
 
 export type ResolvedPosting = {
   source: "url" | "text";
@@ -23,14 +27,53 @@ export type ResolvedPosting = {
   fields: PostingFields;
   extraction: Extraction;
   needsReview: boolean;
-  ats: { kind: AtsVendor; org: string } | null;
+  ats: { kind: AtsVendor; org: string; region: AtsRegion } | null;
+  // Set when the model was not called because credits ran out or a limit hit:
+  // the posting then reads as if the driver were off.
+  aiRefusal?: MeterError | null;
 };
 
 export type ResolveOutcome =
   | { kind: "resolved"; posting: ResolvedPosting; fetchFailure: FetchFailure | null }
   | { kind: "needs_text"; reason: NeedsTextReason; fetchFailure: FetchFailure | null };
 
-export type ResolveDeps = { fetch: GuardedFetch; ai: AiDriver | null; signal?: AbortSignal };
+export type ResolveDeps = {
+  fetch: GuardedFetch;
+  ai: AiDriver | null;
+  signal?: AbortSignal;
+  // A model call reserves one credit first when both are set; with neither the
+  // call is free, as on a self-hosted copy.
+  meter?: Meter;
+  db?: Db;
+  now?: () => Date;
+};
+
+// One posting extraction, paid for by the user's credits. A refusal answers as
+// if the driver were off (the person types company and role); a failed call is
+// refunded, an incomplete answer is not (the model did answer).
+async function extractMetered(
+  deps: ResolveDeps,
+  userId: string,
+  text: string,
+  kind: "plain" | "markdown",
+  addendum: string | undefined,
+): Promise<{ outcome: ExtractOutcome; aiRefusal: MeterError | null }> {
+  const now = deps.now?.() ?? new Date();
+  if (deps.ai === null) return { outcome: await extractPosting(null, text, kind, { userId, addendum }), aiRefusal: null };
+  const reserved = await reserveFor(deps, { userId, task: "extract_posting", now });
+  if (reserved.kind === "refused") {
+    return { outcome: await extractPosting(null, text, kind, { userId, addendum }), aiRefusal: reserved.code };
+  }
+  let outcome: ExtractOutcome;
+  try {
+    outcome = await extractPosting(deps.ai, text, kind, { userId, addendum });
+  } catch (error) {
+    await refundFor(deps, reserved.reservation, { userId, now });
+    throw error;
+  }
+  if (outcome.status === "ai_failed") await refundFor(deps, reserved.reservation, { userId, now });
+  return { outcome, aiRefusal: null };
+}
 
 export function needsTextReasonFor(failure: FetchFailure | "unreadable"): NeedsTextReason {
   switch (failure) {
@@ -57,10 +100,11 @@ async function resolveFromText(
   text: string,
   url: string | null,
   userId: string,
+  addendum: string | undefined,
   deps: ResolveDeps,
   fetchFailure: FetchFailure | null,
 ): Promise<ResolveOutcome> {
-  const outcome = await extractPosting(deps.ai, text, "plain", { userId });
+  const { outcome, aiRefusal } = await extractMetered(deps, userId, text, "plain", addendum);
   const extraction: Extraction = outcome.status === "extracted" ? "ai" : outcome.status;
   const posting: ResolvedPosting = {
     source: "text",
@@ -71,15 +115,16 @@ async function resolveFromText(
     extraction,
     needsReview: needsReviewFor(extraction),
     ats: null,
+    aiRefusal,
   };
   return { kind: "resolved", posting, fetchFailure };
 }
 
 export async function resolvePosting(
-  input: { url?: string; text?: string; userId: string },
+  input: { url?: string; text?: string; userId: string; addendum?: string },
   deps: ResolveDeps,
 ): Promise<ResolveOutcome> {
-  const { url, text, userId } = input;
+  const { url, text, userId, addendum } = input;
 
   if (url) {
     const ref = matchAtsUrl(url);
@@ -103,7 +148,7 @@ export async function resolvePosting(
           },
           extraction: "ats",
           needsReview: false,
-          ats: { kind: ref.kind, org: ref.org },
+          ats: { kind: ref.kind, org: ref.org, region: ref.region },
         };
         return { kind: "resolved", posting, fetchFailure: null };
       }
@@ -114,14 +159,14 @@ export async function resolvePosting(
       const reason = needsTextReasonFor(code);
       const fetchFailure = code === "unreadable" ? null : code;
       if (text) {
-        return resolveFromText(text, url, userId, deps, fetchFailure);
+        return resolveFromText(text, url, userId, addendum, deps, fetchFailure);
       }
       return { kind: "needs_text", reason, fetchFailure };
     }
   }
 
   if (text) {
-    return resolveFromText(text, url ?? null, userId, deps, null);
+    return resolveFromText(text, url ?? null, userId, addendum, deps, null);
   }
 
   // A non-ATS link, alone (an ATS link with no text already returned above;
@@ -170,7 +215,7 @@ export async function resolvePosting(
     return { kind: "needs_text", reason: "too_short", fetchFailure: null };
   }
 
-  const outcome = await extractPosting(deps.ai, page.bodyMd, "markdown", { userId });
+  const { outcome, aiRefusal } = await extractMetered(deps, userId, page.bodyMd, "markdown", addendum);
   const fields: PostingFields = {
     companyName: page.jsonLd?.companyName ?? outcome.fields.companyName,
     roleTitle: page.jsonLd?.roleTitle ?? outcome.fields.roleTitle,
@@ -193,6 +238,7 @@ export async function resolvePosting(
     extraction,
     needsReview: needsReviewFor(extraction),
     ats: null,
+    aiRefusal,
   };
   return { kind: "resolved", posting, fetchFailure: null };
 }

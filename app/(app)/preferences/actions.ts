@@ -6,8 +6,10 @@ import { scopedFor } from "@/lib/db/scoped";
 import { preferencesFromForm } from "@/lib/preferences/form";
 import { preferencesInputSchema } from "@/lib/preferences/schema";
 import { savePreferences } from "@/lib/preferences/save";
+import { refilterOpenItems } from "@/lib/feed/refilter";
 import { messageFor } from "@/lib/pipeline/messages";
 import { fieldErrorsFromZod, type FormState } from "@/lib/forms/state";
+import { getActivePack } from "@/lib/packs/active";
 import { loadFitProfile } from "@/lib/fit/profile";
 import { logFitError } from "@/lib/fit/log";
 import { testPosting, testPostingFormSchema, type TestPostingState } from "@/lib/fit/test-posting";
@@ -20,7 +22,10 @@ export async function savePreferencesAction(_prev: FormState, formData: FormData
   if (!parsed.success) {
     return { ok: false, code: "invalid", message: messageFor("invalid"), fieldErrors: fieldErrorsFromZod(parsed.error) };
   }
-  await savePreferences(scopedFor(user.id), parsed.data);
+  const s = scopedFor(user.id);
+  const saved = await savePreferences(s, parsed.data);
+  // Open feed items carry a stored filter result; it follows the new preferences.
+  if (saved.ok) await refilterOpenItems(s, saved.data);
   // Home reads the reminder days, and the board and every job page read the
   // hard filters and the score threshold.
   revalidatePath("/", "layout");
@@ -48,7 +53,7 @@ export async function testPostingAction(_prev: TestPostingState, formData: FormD
     const profile = await loadFitProfile(s);
     const outcome = await testPosting(
       { url: parsed.data.sourceUrl, text: parsed.data.postingText },
-      { userId: user.id, profile },
+      { userId: user.id, profile, addenda: (await getActivePack(s)).pack.prompts },
       intakeDeps(),
     );
     if (outcome.kind === "needs_text") {

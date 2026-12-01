@@ -1,0 +1,54 @@
+{
+  "https://boards-api.greenhouse.io/v1/boards/northwind/jobs": {
+    "file": "greenhouse-board.json",
+    "contentType": "json",
+    "etag": "\"northwind-v1\""
+  },
+  "https://boards-api.greenhouse.io/v1/boards/northwind/jobs/4000000001": {
+    "file": "greenhouse-detail.json",
+    "contentType": "json"
+  },
+  "https://boards-api.greenhouse.io/v1/boards/northwind/jobs/4000000002": {
+    "file": "greenhouse-detail.json",
+    "contentType": "json"
+  },
+  "https://boards-api.greenhouse.io/v1/boards/northwind/jobs/4000000003": {
+    "file": "greenhouse-detail.json",
+    "contentType": "json"
+  },
+  "https://boards-api.greenhouse.io/v1/boards/northwind/jobs/4000000004": {
+    "file": "greenhouse-detail.json",
+    "contentType": "json"
+  },
+  "https://boards-api.greenhouse.io/v1/boards/northwind/jobs/4000000005": {
+    "file": "greenhouse-detail.json",
+    "contentType": "json"
+  },
+  "https://boards-api.greenhouse.io/v1/boards/ghost/jobs": {
+    "file": "greenhouse-board.json",
+    "contentType": "json",
+    "status": 404
+  },
+  "https://boards-api.greenhouse.io/v1/boards/slowdown/jobs": {
+    "file": "greenhouse-board.json",
+    "contentType": "json",
+    "status": 429,
+    "retryAfter": 7200
+  },
+  "https://api.lever.co/v0/postings/northwind?mode=json&limit=50&skip=0": {
+    "file": "lever-page-short.json",
+    "contentType": "json"
+  },
+  "https://jobs.ashbyhq.com/api/non-user-graphql?op=ApiJobBoardWithTeams#northwind": {
+    "file": "ashby-board.json",
+    "contentType": "json"
+  },
+  "https://scripted.example/robots.txt": {
+    "file": "robots-allow.txt",
+    "contentType": "text"
+  },
+  "https://scripted.example/careers": {
+    "file": "careers-script.html",
+    "contentType": "html"
+  }
+}

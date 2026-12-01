@@ -102,5 +102,5 @@ The demo mode images in `public/demo/illustrations/` come from this generic set,
 ## Still open
 
 - Task 11, owner check: run with `ILLUSTRATE_DRIVER=local` and `ILLUSTRATE_COMMAND` pointing at `codex-image.sh`, make the character, open 10 real jobs and see whether the company can be named from the picture alone in 8 of 10, check in Safari.
-- Migrations 0004 and 0005 collide with numbers on other open branches; merge order decides who renumbers.
+- The schema change is one migration, `0019_job_illustrations`, regenerated on top of main on 2026-12-01; renumber again if another branch lands a 0019 first.
 - Before a hosted beta: photo expiry only runs on page load, review the image pixel limit, and first-open drawing must fit the 60 s page limit once a hosted image driver exists.

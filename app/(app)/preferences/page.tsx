@@ -1,5 +1,6 @@
 import { requireUser } from "@/lib/auth/session";
 import { scopedFor } from "@/lib/db/scoped";
+import { getActivePack } from "@/lib/packs/active";
 import { getPreferences } from "@/lib/preferences/save";
 import { PreferencesForm } from "@/components/preferences/preferences-form";
 import { TestPostingBox } from "@/components/preferences/test-posting-box";
@@ -11,17 +12,19 @@ export const maxDuration = 60;
 
 export default async function PreferencesPage() {
   const user = await requireUser();
-  const preferences = await getPreferences(scopedFor(user.id));
+  const s = scopedFor(user.id);
+  const preferences = await getPreferences(s);
+  const levels = (await getActivePack(s)).pack.seniority;
   return (
-    <div className="flex flex-col gap-6 p-6">
+    <div className="flex flex-col gap-6 px-4 pt-5 pb-6 md:px-6">
       <div className="flex flex-col gap-1">
-        <h1 className="text-lg font-semibold">Preferences</h1>
+        <h1 className="text-xl leading-7 font-semibold">Preferences</h1>
         <p className="max-w-160 text-sm text-muted-foreground">
           New jobs are checked against these. Hard filters run in code with no AI. The rest goes to the fit score,
           together with your resume.
         </p>
       </div>
-      <PreferencesForm preferences={preferences} />
+      <PreferencesForm preferences={preferences} levels={levels} />
       <TestPostingBox />
     </div>
   );

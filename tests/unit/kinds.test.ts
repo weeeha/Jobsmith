@@ -1,9 +1,9 @@
 import { describe, expect, it } from "vitest";
-import { STAGE_KINDS } from "@/lib/pipeline/kinds";
+import { STAGE_KIND_LIST } from "@/lib/pipeline/kinds";
 
-describe("STAGE_KINDS", () => {
+describe("STAGE_KIND_LIST", () => {
   it("lists the seven kinds in board-column order", () => {
-    expect(STAGE_KINDS.map((s) => s.kind)).toEqual([
+    expect([...STAGE_KIND_LIST]).toEqual([
       "saved",
       "applied",
       "recruiter_screen",
@@ -14,15 +14,7 @@ describe("STAGE_KINDS", () => {
     ]);
   });
 
-  it("has a unique kind for every entry", () => {
-    const kinds = STAGE_KINDS.map((s) => s.kind);
-    expect(new Set(kinds).size).toBe(kinds.length);
-  });
-
-  it("gives every entry a column title and a default label", () => {
-    for (const entry of STAGE_KINDS) {
-      expect(entry.columnTitle.length).toBeGreaterThan(0);
-      expect(entry.defaultLabel.length).toBeGreaterThan(0);
-    }
+  it("has a unique entry for every kind", () => {
+    expect(new Set(STAGE_KIND_LIST).size).toBe(STAGE_KIND_LIST.length);
   });
 });

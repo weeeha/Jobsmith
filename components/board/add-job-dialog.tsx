@@ -13,7 +13,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Button } from "@/components/ui/button";
-import { STAGE_KINDS } from "@/lib/pipeline/kinds";
+import { columnFor, visibleKinds, type StageVocabulary } from "@/lib/packs/vocabulary";
 import { submitViaTransition, submitFormData } from "@/lib/forms/submit";
 import { draftFor, type AddJobState } from "@/lib/intake/state";
 import { PENDING_MESSAGE, addedAnnouncement } from "@/lib/intake/messages";
@@ -24,9 +24,9 @@ import { PENDING_MESSAGE, addedAnnouncement } from "@/lib/intake/messages";
 // matching <Select.Item> - without it, a closed Select shows the raw
 // stored value ("saved") until the popup has been opened at least once.
 // Fixed here so every Select in the app follows the same pattern.
-const STAGE_KIND_ITEMS: Record<string, string> = Object.fromEntries(
-  STAGE_KINDS.map((stage) => [stage.kind, stage.columnTitle]),
-);
+function stageKindItems(vocabulary: StageVocabulary): Record<string, string> {
+  return Object.fromEntries(visibleKinds(vocabulary).map((kind) => [kind, columnFor(vocabulary, kind)]));
+}
 
 // Postgres's `integer` columns (comp_min, comp_max) top out here - matches
 // the bound createOpportunitySchema/addJobFormSchema enforce server-side;
@@ -46,9 +46,10 @@ interface AddJobDialogProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   companyNames: string[];
+  vocabulary: StageVocabulary;
 }
 
-export function AddJobDialog({ open, onOpenChange, companyNames }: AddJobDialogProps) {
+export function AddJobDialog({ open, onOpenChange, companyNames, vocabulary }: AddJobDialogProps) {
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent>
@@ -63,7 +64,7 @@ export function AddJobDialog({ open, onOpenChange, companyNames }: AddJobDialogP
           AddJobForm - with a fresh useActionState starting at `undefined` -
           mounts the next time it opens.
         */}
-        <AddJobForm onOpenChange={onOpenChange} companyNames={companyNames} />
+        <AddJobForm onOpenChange={onOpenChange} companyNames={companyNames} vocabulary={vocabulary} />
       </DialogContent>
     </Dialog>
   );
@@ -83,10 +84,13 @@ function computeHadSource(formData: FormData, draft: string): boolean {
 function AddJobForm({
   onOpenChange,
   companyNames,
+  vocabulary,
 }: {
   onOpenChange: (open: boolean) => void;
   companyNames: string[];
+  vocabulary: StageVocabulary;
 }) {
+  const stageItems = React.useMemo(() => stageKindItems(vocabulary), [vocabulary]);
   const [state, formAction, pending] = React.useActionState<AddJobState, FormData>(addJobAction, undefined);
   const announce = useAnnounce();
   const companyListId = React.useId();
@@ -415,14 +419,14 @@ function AddJobForm({
 
         <FieldRow label="Where is it now">
           {(id) => (
-            <Select id={id} name="whereIsItNow" defaultValue="saved" items={STAGE_KIND_ITEMS}>
+            <Select id={id} name="whereIsItNow" defaultValue="saved" items={stageItems}>
               <SelectTrigger>
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
-                {STAGE_KINDS.map((stage) => (
-                  <SelectItem key={stage.kind} value={stage.kind}>
-                    {stage.columnTitle}
+                {visibleKinds(vocabulary).map((kind) => (
+                  <SelectItem key={kind} value={kind}>
+                    {columnFor(vocabulary, kind)}
                   </SelectItem>
                 ))}
               </SelectContent>

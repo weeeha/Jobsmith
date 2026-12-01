@@ -12,7 +12,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Textarea } from "@/components/ui/textarea";
 import { Button } from "@/components/ui/button";
 import { LocalDateTimeInput } from "@/components/local-datetime-input";
-import { columnTitle } from "@/lib/pipeline/labels";
+import { columnFor, type StageVocabulary } from "@/lib/packs/vocabulary";
 import { STAGE_FORMATS, type StageFormat } from "@/lib/pipeline/values";
 import { STAGE_FORMAT_LABELS } from "@/lib/pipeline/labels";
 import { actionFailureMessage } from "@/lib/board/messages";
@@ -50,6 +50,7 @@ interface StageDetailSheetProps {
   companyName: string;
   stage: StageDetailStage;
   isCurrent: boolean;
+  vocabulary: StageVocabulary;
 }
 
 export function StageDetailSheet({
@@ -59,6 +60,7 @@ export function StageDetailSheet({
   companyName,
   stage,
   isCurrent,
+  vocabulary,
 }: StageDetailSheetProps) {
   return (
     <Sheet open={open} onOpenChange={onOpenChange}>
@@ -75,6 +77,7 @@ export function StageDetailSheet({
           companyName={companyName}
           stage={stage}
           isCurrent={isCurrent}
+          vocabulary={vocabulary}
         />
       </SheetContent>
     </Sheet>
@@ -87,6 +90,7 @@ function StageDetailSheetBody({
   companyName,
   stage,
   isCurrent,
+  vocabulary,
 }: Omit<StageDetailSheetProps, "open">) {
   const [state, formAction, pending] = React.useActionState<FormState, FormData>(
     saveStageDetailAction.bind(null, opportunity.id, stage.id),
@@ -134,7 +138,7 @@ function StageDetailSheetBody({
           toast.error(actionFailureMessage("move", subject, result.code));
           return;
         }
-        announce(`Moved ${opportunity.roleTitle} at ${companyName} to ${columnTitle(result.data.to.kind)}.`);
+        announce(`Moved ${opportunity.roleTitle} at ${companyName} to ${columnFor(vocabulary, result.data.to.kind)}.`);
         onOpenChange(false);
       } catch (error) {
         // moveAction can reject before ever returning a Result - see

@@ -13,7 +13,7 @@ export function BridgePanel(props: {
   const pushCommand = `jobsmith push ${props.slug}`;
 
   return (
-    <div className="flex flex-col gap-3 rounded-lg border border-border p-4">
+    <div className="well flex flex-col gap-3 p-4">
       <div className="flex flex-col gap-1">
         <h3 className="text-sm font-medium text-foreground">Bring documents in</h3>
         <p className="text-sm text-muted-foreground">
@@ -42,7 +42,7 @@ export function BridgePanel(props: {
       </p>
 
       <div className="flex flex-wrap items-center gap-2">
-        <Link href="/settings" className="text-sm text-foreground underline underline-offset-4">
+        <Link href="/settings" className="inline-flex min-h-6 items-center text-sm text-foreground underline underline-offset-4">
           Create a token in Settings
         </Link>
         <PasteDialogTrigger

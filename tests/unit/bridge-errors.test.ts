@@ -23,6 +23,12 @@ describe("BRIDGE_ERRORS", () => {
     );
   });
 
+  it("not_found names the key when one is given", () => {
+    expect(BRIDGE_ERRORS.not_found.message({ requestId, slug: "acme-designer", key: "recon" })).toBe(
+      "No document with the key recon on this job.",
+    );
+  });
+
   it("invalid_query and invalid_payload are 400 and pass the given text straight through", () => {
     expect(BRIDGE_ERRORS.invalid_query.status).toBe(400);
     expect(BRIDGE_ERRORS.invalid_query.message({ requestId, text: "status must be active, closed or all." })).toBe(
@@ -64,5 +70,28 @@ describe("BRIDGE_ERRORS", () => {
     expect(BRIDGE_ERRORS.server_error.message({ requestId: "abc-123" })).toBe(
       "Something went wrong on the server. Request id abc-123.",
     );
+  });
+
+  it("origin_refused is status 403 with the Contract message", () => {
+    expect(BRIDGE_ERRORS.origin_refused.status).toBe(403);
+    expect(BRIDGE_ERRORS.origin_refused.message({ requestId })).toBe(
+      "This endpoint does not accept requests from a browser origin.",
+    );
+  });
+
+  it("every code's status is one of 400, 401, 403, 404, 409, 413, 429, 500", () => {
+    const allowed = [400, 401, 403, 404, 409, 413, 429, 500];
+    for (const entry of Object.values(BRIDGE_ERRORS)) {
+      expect(allowed).toContain(entry.status);
+    }
+  });
+
+  it("quota_storage and suspended are 403 with their own messages", () => {
+    expect(BRIDGE_ERRORS.quota_storage.status).toBe(403);
+    expect(BRIDGE_ERRORS.quota_storage.message({ requestId })).toBe(
+      "You have used all of your storage. Delete documents or audio, or upgrade your plan.",
+    );
+    expect(BRIDGE_ERRORS.suspended.status).toBe(403);
+    expect(BRIDGE_ERRORS.suspended.message({ requestId })).toBe("This account is suspended. Writes are paused.");
   });
 });

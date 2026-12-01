@@ -8,6 +8,9 @@ import { handleListOpportunities, handleGetContext, handlePushArtifacts } from "
 import { createApiToken, revokeApiToken } from "@/lib/auth/api-token";
 import { defaultStages } from "@/lib/pipeline/rules";
 import { RATE_LIMIT_PER_MINUTE } from "@/lib/bridge/wire";
+import { productDesignVocab } from "../helpers/packs";
+import { upsertArtifacts } from "@/lib/artifacts/upsert";
+import { requestRefresh } from "@/lib/research/refresh";
 
 // Wraps a real db so that any `.insert(...)` call, at any nesting depth
 // (including inside a transaction's own tx), throws instead of writing. Used
@@ -64,7 +67,7 @@ async function seedJob(
     slug: opts.slug,
     roleTitle: "Product Designer",
   });
-  const drafts = defaultStages();
+  const drafts = defaultStages(productDesignVocab());
   const stages = await s.stage.insertMany(
     drafts.map((d, i) => ({ opportunityId: opportunity.id, kind: d.kind, label: d.label, position: i })),
   );
@@ -299,6 +302,66 @@ describe("handleListOpportunities", () => {
 });
 
 describe("handleGetContext", () => {
+  it("includes a request made through requestRefresh", async () => {
+    const { db, close } = await makeTestDb();
+    try {
+      const { token, s, opportunity } = await seedJob(db, { slug: "acme-designer", email: "ctx-refresh@example.com" });
+      await upsertArtifacts(
+        s,
+        opportunity.id,
+        [{ key: "recon", kind: "research", title: "recon", scope: "opportunity", stage: null, bodyMd: "# Recon" }],
+        { origin: "pushed", now: new Date("2026-11-01T00:00:00Z") },
+      );
+      await requestRefresh(s, { opportunityId: opportunity.id }, "recon", { note: "Check funding" }, new Date("2026-11-02T09:00:00.000Z"));
+      const { deps } = testDeps(db);
+      const response = await handleGetContext(
+        deps,
+        new Request(`${BASE}/api/bridge/opportunities/acme-designer/context`, { headers: { authorization: `Bearer ${token}` } }),
+        "acme-designer",
+      );
+      const text = await response.text();
+      expect(text).toContain("## Refresh requests\n\nWrite a complete new version of each document under the same key and push it.");
+      expect(text).toContain("| recon | research | job | 1 | 2026-11-02T09:00:00.000Z | Check funding |");
+    } finally {
+      await close();
+    }
+  });
+
+  it("has the pack line with the active pack's ref and stays context/v1", async () => {
+    const { db, close } = await makeTestDb();
+    try {
+      const { token } = await seedJob(db, { slug: "acme-designer", email: "ctx-pack@example.com" });
+      const { deps } = testDeps(db);
+      const response = await handleGetContext(
+        deps,
+        new Request(`${BASE}/api/bridge/opportunities/acme-designer/context`, { headers: { authorization: `Bearer ${token}` } }),
+        "acme-designer",
+      );
+      const text = await response.text();
+      expect(text.startsWith("---\njobsmith: context/v1\n")).toBe(true);
+      expect(text).toMatch(/current_stage_kind: \w+\npack: product-design@1\ngenerated: /);
+    } finally {
+      await close();
+    }
+  });
+
+  it("uses the fallback pack's ref when the stored pack is not installed", async () => {
+    const { db, close } = await makeTestDb();
+    try {
+      const { token, s } = await seedJob(db, { slug: "acme-designer", email: "ctx-fallback@example.com" });
+      await s.profile.setPack("sales-team", 4);
+      const { deps } = testDeps(db);
+      const response = await handleGetContext(
+        deps,
+        new Request(`${BASE}/api/bridge/opportunities/acme-designer/context`, { headers: { authorization: `Bearer ${token}` } }),
+        "acme-designer",
+      );
+      expect(await response.text()).toContain("\npack: product-design@1\n");
+    } finally {
+      await close();
+    }
+  });
+
   it("200 with a markdown content type and every section heading", async () => {
     const { db, close } = await makeTestDb();
     try {
@@ -319,6 +382,52 @@ describe("handleGetContext", () => {
       expect(text).toContain("## People");
       expect(text).toContain("## Preferences");
       expect(text).toContain("## Artifacts");
+      expect(text).toContain("## Prep");
+      expect(text).toContain("## Library");
+    } finally {
+      await close();
+    }
+  });
+
+  it("loads the job's own prep and the user's library only", async () => {
+    const { db, close } = await makeTestDb();
+    try {
+      const mine = await seedJob(db, { slug: "acme-designer", email: "ctx-prep1@example.com" });
+      const other = await seedJob(db, { slug: "other-designer", email: "ctx-prep2@example.com", companyName: "Other Co", nameKey: "other-co" });
+      const addBank = async (s: ReturnType<typeof scoped>, opportunityId: string, question: string) => {
+        const artifact = await s.artifact.insert({
+          opportunityId,
+          companyId: null,
+          stageId: null,
+          key: "bank",
+          version: 1,
+          kind: "question_bank",
+          title: "The bank",
+          bodyMd: "x",
+          contentHash: "h",
+          sourceHash: "h",
+          origin: "pushed",
+        });
+        await s.prepQuestion.replaceForArtifactKey(opportunityId, "bank", [
+          { opportunityId, artifactId: artifact.id, artifactVersion: 1, artifactKey: "bank", number: 1, position: 0, question, questionKey: "0123456789abcdef", blocks: [] },
+        ]);
+      };
+      await addBank(mine.s, mine.opportunity.id, "My own question");
+      await addBank(other.s, other.opportunity.id, "Someone else's question");
+      await mine.s.libraryItem.insert({ kind: "story", title: "My story", bodyMd: "b", tags: ["x"], questionKey: null, sourceOpportunityId: null, sourceArtifactId: null });
+      await other.s.libraryItem.insert({ kind: "story", title: "Their story", bodyMd: "b", tags: [], questionKey: null, sourceOpportunityId: null, sourceArtifactId: null });
+      const { deps } = testDeps(db);
+      const response = await handleGetContext(
+        deps,
+        new Request(`${BASE}/api/bridge/opportunities/acme-designer/context`, { headers: { authorization: `Bearer ${mine.token}` } }),
+        "acme-designer",
+      );
+      const text = await response.text();
+      expect(text).toContain("### The bank (bank)");
+      expect(text).toContain("- 1. My own question. Mark: none. Last drilled: never.");
+      expect(text).not.toContain("Someone else's question");
+      expect(text).toContain("- My story (story). Tags: x.");
+      expect(text).not.toContain("Their story");
     } finally {
       await close();
     }
@@ -636,7 +745,7 @@ describe("handlePushArtifacts, applying a push", () => {
       const jobA = await s.opportunity.insert({ companyId: company.id, slug: "acme-designer-a", roleTitle: "Designer" });
       const jobB = await s.opportunity.insert({ companyId: company.id, slug: "acme-designer-b", roleTitle: "Design lead" });
       for (const opp of [jobA, jobB]) {
-        const drafts = defaultStages();
+        const drafts = defaultStages(productDesignVocab());
         const stages = await s.stage.insertMany(
           drafts.map((d, i) => ({ opportunityId: opp.id, kind: d.kind, label: d.label, position: i })),
         );

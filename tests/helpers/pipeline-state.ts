@@ -1,4 +1,5 @@
-import { STAGE_KINDS, type StageKind } from "@/lib/pipeline/kinds";
+import { funnelStages } from "@/lib/funnel/labels";
+import type { StageKind } from "@/lib/pipeline/kinds";
 import type { StageStatus } from "@/lib/pipeline/values";
 import type { OpportunityState, StageState } from "@/lib/pipeline/rules";
 
@@ -20,7 +21,7 @@ export function buildState(
   const stages: StageState[] = specs.map((spec, index) => ({
     id: `s${index}`,
     kind: spec.kind,
-    label: spec.label ?? STAGE_KINDS.find((k) => k.kind === spec.kind)!.defaultLabel,
+    label: spec.label ?? funnelStages().find((k) => k.kind === spec.kind)!.label,
     position: index,
     status: spec.status ?? "upcoming",
     scheduledAt: spec.scheduledAt ?? null,

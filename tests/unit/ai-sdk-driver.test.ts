@@ -165,3 +165,123 @@ describe("createSdkDriver", () => {
     expect(result).toEqual({ ok: false, code: "ai_error", message: "ai_error" });
   });
 });
+
+function textModel(opts: { text?: string; finish?: "stop" | "length"; throws?: Error } = {}) {
+  return new MockLanguageModelV4({
+    provider: "mock",
+    modelId: "m",
+    doGenerate: async () => {
+      if (opts.throws) throw opts.throws;
+      return {
+        content: [{ type: "text", text: opts.text ?? "# Riley Example" }],
+        finishReason: { unified: opts.finish ?? "stop", raw: opts.finish ?? "stop" },
+        usage: usage(30, 12),
+        warnings: [],
+      } as never;
+    },
+  });
+}
+
+const writeRequest = (overrides: Record<string, unknown> = {}) => ({
+  task: "tailored_cv" as const,
+  instructions: "i",
+  prompt: "<posting>\nx\n</posting>",
+  maxOutputTokens: 4000,
+  timeoutMs: 150_000,
+  userId: "user-should-never-appear",
+  ...overrides,
+});
+
+describe("createSdkDriver.writeMarkdown", () => {
+  it("returns the text, the model id and the usage", async () => {
+    const mock = textModel({ text: "# Riley Example\n\nDesigner." });
+    const driver = createSdkDriver({ name: "gateway", model: mock, modelId: "small" });
+    expect(await driver.writeMarkdown(writeRequest())).toEqual({
+      ok: true,
+      data: { text: "# Riley Example\n\nDesigner.", modelId: "small", usage: { inputTokens: 30, outputTokens: 12 } },
+    });
+  });
+
+  it("asks for no structured output, and passes the retention option and token cap on", async () => {
+    const mock = textModel();
+    const driver = createSdkDriver({
+      name: "gateway",
+      model: mock,
+      modelId: "small",
+      providerOptions: { gateway: { zeroDataRetention: true } },
+    });
+    await driver.writeMarkdown(writeRequest());
+    const call = mock.doGenerateCalls[0]!;
+    expect(call.providerOptions).toEqual({ gateway: { zeroDataRetention: true } });
+    expect(call.maxOutputTokens).toBe(4000);
+    expect(call.responseFormat?.type ?? "text").toBe("text");
+    expect(JSON.stringify(call)).not.toContain("user-should-never-appear");
+  });
+
+  it("maps a length finish to ai_truncated and empty text to ai_bad_output", async () => {
+    const cut = createSdkDriver({ name: "gateway", model: textModel({ finish: "length" }), modelId: "m" });
+    expect(await cut.writeMarkdown(writeRequest())).toEqual({ ok: false, code: "ai_truncated", message: "ai_truncated" });
+    const empty = createSdkDriver({ name: "gateway", model: textModel({ text: "   " }), modelId: "m" });
+    expect(await empty.writeMarkdown(writeRequest())).toEqual({ ok: false, code: "ai_bad_output", message: "ai_bad_output" });
+  });
+
+  it("maps a timeout and any other throw", async () => {
+    const timeout = Object.assign(new Error("t"), { name: "TimeoutError" });
+    const slow = createSdkDriver({ name: "gateway", model: textModel({ throws: timeout }), modelId: "m" });
+    expect(await slow.writeMarkdown(writeRequest())).toMatchObject({ ok: false, code: "ai_timeout" });
+    const broken = createSdkDriver({ name: "gateway", model: textModel({ throws: new Error("boom") }), modelId: "m" });
+    expect(await broken.writeMarkdown(writeRequest())).toMatchObject({ ok: false, code: "ai_error" });
+  });
+
+  it("builds the model named in the request, and the configured write model when none is named", async () => {
+    const small = textModel();
+    const named = textModel({ text: "from named" });
+    const write = textModel({ text: "from write model" });
+    const asked: string[] = [];
+    const driver = createSdkDriver({
+      name: "gateway",
+      model: small,
+      modelId: "small",
+      writeModelId: "big",
+      modelFor: (id) => {
+        asked.push(id);
+        return id === "x/y" ? named : write;
+      },
+    });
+    const one = await driver.writeMarkdown(writeRequest({ model: "x/y" }));
+    expect(one).toMatchObject({ ok: true, data: { text: "from named", modelId: "x/y" } });
+    const two = await driver.writeMarkdown(writeRequest());
+    expect(two).toMatchObject({ ok: true, data: { text: "from write model", modelId: "big" } });
+    expect(asked).toEqual(["x/y", "big"]);
+    expect(small.doGenerateCalls).toHaveLength(0);
+  });
+
+  it("generate honors request.model too and uses the configured model otherwise", async () => {
+    const small = new MockLanguageModelV4({
+      provider: "mock",
+      modelId: "m",
+      doGenerate: async () => ({
+        content: [{ type: "text", text: goodJson }],
+        finishReason: { unified: "stop", raw: "stop" },
+        usage: usage(1, 1),
+        warnings: [],
+      }) as never,
+    });
+    const other = new MockLanguageModelV4({
+      provider: "mock",
+      modelId: "o",
+      doGenerate: async () => ({
+        content: [{ type: "text", text: goodJson }],
+        finishReason: { unified: "stop", raw: "stop" },
+        usage: usage(1, 1),
+        warnings: [],
+      }) as never,
+    });
+    const driver = createSdkDriver({ name: "gateway", model: small, modelId: "small", modelFor: () => other });
+    await driver.generate(baseRequest());
+    expect(small.doGenerateCalls).toHaveLength(1);
+    const result = await driver.generate(baseRequest({ model: "x/y" }));
+    expect(other.doGenerateCalls).toHaveLength(1);
+    expect(result).toMatchObject({ ok: true, data: { modelId: "x/y" } });
+  });
+});

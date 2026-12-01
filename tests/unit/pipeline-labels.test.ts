@@ -1,13 +1,11 @@
 import { describe, expect, it } from "vitest";
 import { CLOSED_REASONS, WORK_MODES, STAGE_FORMATS, PERSON_ROLES, STAGE_STATUSES } from "@/lib/pipeline/values";
-import { STAGE_KINDS } from "@/lib/pipeline/kinds";
 import {
   CLOSED_REASON_LABELS,
   WORK_MODE_LABELS,
   STAGE_FORMAT_LABELS,
   PERSON_ROLE_LABELS,
   STAGE_STATUS_WORDS,
-  columnTitle,
 } from "@/lib/pipeline/labels";
 
 describe("pipeline labels", () => {
@@ -81,11 +79,5 @@ describe("pipeline labels", () => {
       done: "done",
       skipped: "skipped",
     });
-  });
-
-  it("gives every stage kind its column title", () => {
-    for (const entry of STAGE_KINDS) {
-      expect(columnTitle(entry.kind)).toBe(entry.columnTitle);
-    }
   });
 });

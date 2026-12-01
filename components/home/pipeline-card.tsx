@@ -3,7 +3,7 @@ import { SIDE_COPY } from "@/lib/attention/copy";
 
 export function PipelineCard({ columns }: { columns: ColumnCount[] }) {
   return (
-    <section aria-labelledby="home-pipeline" className="rounded-xl bg-card p-4 text-sm ring-1 ring-foreground/10">
+    <section aria-labelledby="home-pipeline" className="well p-4 text-sm">
       <h2 id="home-pipeline" className="font-medium text-foreground">
         {SIDE_COPY.pipeline}
       </h2>

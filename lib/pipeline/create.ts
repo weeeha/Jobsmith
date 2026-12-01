@@ -4,10 +4,14 @@ import { type Result, ok, fail } from "@/lib/result";
 import { companyNameKey } from "@/lib/companies/name-key";
 import { baseSlug, uniqueSlug } from "@/lib/pipeline/slug";
 import { defaultStages } from "@/lib/pipeline/rules";
+import { getActivePack } from "@/lib/packs/active";
+import { packRef } from "@/lib/packs/schema";
+import { vocabularyOf } from "@/lib/packs/vocabulary";
 import { createOpportunitySchema } from "@/lib/pipeline/create-schema";
 import { dedupeHash } from "@/lib/intake/dedupe";
+import { resolveCompany } from "@/lib/companies/match";
 import { findActiveDuplicate } from "@/lib/pipeline/duplicates";
-import type { WorkMode, OpportunitySource } from "@/lib/pipeline/values";
+import type { WorkMode, OpportunitySource, AtsRegion } from "@/lib/pipeline/values";
 import type { AtsVendor } from "@/lib/intake/values";
 
 export type CreateOpportunityInput = {
@@ -24,7 +28,9 @@ export type CreateOpportunityInput = {
   myAsk?: string;
   source?: OpportunitySource;
   needsReview?: boolean;
-  ats?: { kind: AtsVendor; org: string };
+  ats?: { kind: AtsVendor; org: string; region: AtsRegion };
+  // Extra keys for the `created` event's meta (Feed adds `via` and `sourceKind`).
+  eventMeta?: Record<string, unknown>;
 };
 
 // The slug handed to insert() below is allocated from a pre-commit read
@@ -57,26 +63,26 @@ export async function createOpportunity(
 
   const resolvedNow = now ?? new Date();
   const key = companyNameKey(input.companyName);
-  const hash = dedupeHash({ companyName: input.companyName, roleTitle: input.roleTitle, location: input.location });
 
   return s.transaction(async (tx) => {
-    let company = await tx.company.findByNameKey(key);
+    // Name key first, then an alias (a renamed or merged company's old name).
+    let company = (await resolveCompany(tx, input.companyName))?.company ?? null;
     if (!company) {
       company = await tx.company.insert({
         name: input.companyName.trim(),
         nameKey: key,
         tracked: false,
-        ...(input.ats ? { atsKind: input.ats.kind, atsOrg: input.ats.org } : {}),
+        ...(input.ats ? { atsKind: input.ats.kind, atsOrg: input.ats.org, atsRegion: input.ats.region } : {}),
       });
     } else if (input.ats && !company.atsKind) {
       // An ATS link tags the company only when it does not already
       // carry one - an earlier ATS or a manual edit is never overwritten.
-      company = (await tx.company.update(company.id, { atsKind: input.ats.kind, atsOrg: input.ats.org })) ?? company;
+      company = (await tx.company.update(company.id, { atsKind: input.ats.kind, atsOrg: input.ats.org, atsRegion: input.ats.region })) ?? company;
     }
 
     if (!options?.allowDuplicate) {
       const duplicate = await findActiveDuplicate(tx, {
-        companyName: input.companyName,
+        companyName: company.name,
         roleTitle: input.roleTitle,
         location: input.location,
       });
@@ -84,6 +90,10 @@ export async function createOpportunity(
         return fail("duplicate", "You already have an active job for this company and role.");
       }
     }
+
+    // Hashed with the company's own name, so a job added under an alias
+    // dedupes against the jobs already at that company.
+    const hash = dedupeHash({ companyName: company.name, roleTitle: input.roleTitle, location: input.location });
 
     const base = baseSlug(company.name, input.roleTitle.trim());
     const taken = await tx.opportunity.listSlugsWithPrefix(base);
@@ -117,7 +127,8 @@ export async function createOpportunity(
       throw err;
     }
 
-    const drafts = defaultStages();
+    const active = await getActivePack(tx);
+    const drafts = defaultStages(vocabularyOf(active.pack));
     const stageRows = await tx.stage.insertMany(
       drafts.map((d, i) => ({ opportunityId: opportunity.id, kind: d.kind, label: d.label, position: i })),
     );
@@ -129,7 +140,7 @@ export async function createOpportunity(
       opportunityId: opportunity.id,
       kind: "created",
       occurredAt: resolvedNow,
-      meta: {},
+      meta: { ...(input.eventMeta ?? {}), pack: packRef(active.pack) },
     });
 
     return ok({ id: opportunity.id, slug: opportunity.slug });

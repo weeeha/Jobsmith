@@ -11,7 +11,7 @@ export function HomeSkeleton() {
       <span className="sr-only" role="status">
         Loading Home
       </span>
-      <div className="min-w-0 flex-1 overflow-hidden rounded-xl bg-card ring-1 ring-foreground/10" aria-hidden="true">
+      <div className="min-w-0 flex-1 overflow-hidden well" aria-hidden="true">
         <ul className="divide-y">
           {Array.from({ length: ROWS }, (_, i) => (
             <li key={i} className="flex flex-col gap-3 px-4 py-4 lg:flex-row lg:items-center lg:justify-between lg:gap-4">

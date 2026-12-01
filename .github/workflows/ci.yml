@@ -31,14 +31,45 @@ jobs:
       - run: pnpm typecheck
       - run: pnpm lint
       - run: pnpm check:tokens
+      - run: pnpm check:copy
+      # Two production dependencies are refused today (argparse Python-2.0,
+      # caniuse-lite CC-BY-4.0). Not blocking until the owner rules on them.
+      - run: pnpm check:licenses
+        continue-on-error: true
+      # The Core and Prep suites must stand alone: HOSTED is explicitly empty here.
       - run: pnpm test
+        env:
+          HOSTED: ""
       - run: pnpm build
+
+  # The command line runs on Node 22 and 24. The app's engines field is >=24,
+  # so dependencies are installed under Node 24 and the tests then run under
+  # the matrix version, which does not depend on how pnpm treats engines.
+  cli:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        node-version: [22, 24]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ matrix.node-version }}
+      - run: node --version
+      - run: pnpm vitest run tests/unit/cli-*.test.ts tests/integration/cli-*.test.ts
 
   e2e:
     runs-on: ubuntu-latest
     services:
       postgres:
-        image: postgres:16-alpine
+        image: postgres:17-alpine
         env:
           POSTGRES_USER: postgres
           POSTGRES_PASSWORD: postgres
@@ -60,7 +91,7 @@ jobs:
           node-version: 24
           cache: pnpm
       - run: pnpm install --frozen-lockfile
-      - run: pnpm exec playwright install --with-deps chromium webkit
+      - run: pnpm exec playwright install --with-deps chromium webkit firefox
       - run: pnpm db:migrate
       - run: pnpm test:e2e
       - name: Upload Playwright report
@@ -74,6 +105,63 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: test-results
+          path: test-results/
+
+  # The hosted suite has its own server, port and database (D8). It runs the fake
+  # email and billing drivers, which a production build loads only because
+  # JOBSMITH_ALLOW_FAKE_DRIVERS is set in playwright.hosted.config.ts.
+  e2e-hosted:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:17-alpine
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: jobsmith
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm exec playwright install --with-deps chromium webkit
+      - name: Create the hosted test database
+        run: PGPASSWORD=postgres psql -h localhost -U postgres -c "create database jobsmith_hosted"
+      # Playwright starts the web server before the suite's global setup, and the
+      # server's ready check reads the user table, so the schema must exist first.
+      # The global setup still resets and migrates it before the tests run.
+      - name: Migrate the hosted test database
+        run: pnpm db:migrate
+        env:
+          DATABASE_URL: postgres://postgres:postgres@localhost:5432/jobsmith_hosted
+      - run: pnpm test:e2e:hosted
+      # PGlite runs one transaction at a time, so only real Postgres can show that
+      # the credit reservation's row lock holds (Review Focus 1).
+      - name: Credit reservations on real Postgres
+        run: pnpm vitest run tests/integration/credits-concurrency.pg.test.ts
+        env:
+          JOBSMITH_PG_TEST_URL: postgres://postgres:postgres@localhost:5432/jobsmith
+      - name: Upload Playwright report
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: playwright-hosted-report
+          path: playwright-report/
+      - name: Upload test results
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: test-results-hosted
           path: test-results/
 
   gitleaks:

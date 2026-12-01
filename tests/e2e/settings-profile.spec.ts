@@ -1,6 +1,8 @@
 import { test, expect } from "@playwright/test";
 import { scanOpenOverlay } from "./scan-open";
+import { scanForViolations } from "./axe";
 import { login } from "./session";
+import { EXPORT_FORMAT, EXPORT_VERSION } from "@/lib/export/collect";
 
 test("the time zone field suggests zones as you type and refuses one it does not know", async ({ page }, testInfo) => {
   await login(page);
@@ -9,8 +11,13 @@ test("the time zone field suggests zones as you type and refuses one it does not
 
   const zone = page.getByRole("combobox", { name: "Time zone" });
   const suggestions = page.getByRole("listbox");
-  await zone.fill("new_y");
-  await expect(suggestions.getByRole("option", { name: "America/New_York" })).toBeVisible();
+  // A fill that lands before the page has hydrated never reaches the
+  // combobox's state, so the list stays shut; fill again until it opens.
+  await expect(async () => {
+    await zone.fill("");
+    await zone.fill("new_y");
+    await expect(suggestions.getByRole("option", { name: "America/New_York" })).toBeVisible({ timeout: 2000 });
+  }).toPass({ timeout: 20_000 });
 
   await scanOpenOverlay(
     page,
@@ -76,8 +83,8 @@ test("Export my data downloads one JSON file with every table and no secrets", a
   expect(response.headers()["cache-control"]).toContain("no-store");
 
   const body = await response.json();
-  expect(body.format).toBe("jobsmith-export");
-  expect(body.version).toBe(1);
+  expect(body.format).toBe(EXPORT_FORMAT);
+  expect(body.version).toBe(EXPORT_VERSION);
   for (const key of ["companies", "opportunities", "stages", "people", "artifacts", "events", "apiTokens"]) {
     expect(Array.isArray(body[key]), `export has a ${key} list`).toBe(true);
   }
@@ -111,4 +118,15 @@ test("Export my data downloads one JSON file with every table and no secrets", a
   } finally {
     await forged.close();
   }
+});
+
+test("Settings shows the version and a link to the source code", async ({ page }, testInfo) => {
+  await login(page);
+  await page.goto("/settings");
+  await expect(page.getByText(/^Version \S+/)).toBeVisible();
+  const link = page.getByRole("link", { name: "Source code" });
+  await expect(link).toBeVisible();
+  await expect(link).toHaveAttribute("href", /^https:\/\/\S+/);
+  await expect(link).toHaveAttribute("rel", "noopener noreferrer");
+  await scanForViolations(page, "/settings", testInfo);
 });

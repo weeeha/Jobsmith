@@ -12,14 +12,16 @@ import { useAnnounce } from "@/components/live-announcer";
 import { MoveSheet } from "@/components/board/move-sheet";
 import { CloseDialog } from "@/components/board/close-dialog";
 import { AddJobDialog } from "@/components/board/add-job-dialog";
+import { AddJobButtonPortal } from "@/components/board/add-job-slot";
+import { useOpenAddFromLink } from "@/components/board/use-open-add";
 import { moveAction, closeAction } from "@/app/(app)/board/actions";
 import { applyMove, removeCard } from "@/lib/board/optimistic";
 import { actionFailureMessage } from "@/lib/board/messages";
 import { daysInStage } from "@/lib/board/days";
-import { columnTitle } from "@/lib/pipeline/labels";
 import { focusCardButton, focusGroupCardOrFallback } from "@/lib/dom/board-focus";
 import { correctFocusOnceLost } from "@/lib/dom/focus";
-import { STAGE_KINDS, type StageKind } from "@/lib/pipeline/kinds";
+import type { StageKind } from "@/lib/pipeline/kinds";
+import { boardColumns, columnFor, labelFor, type StageVocabulary } from "@/lib/packs/vocabulary";
 import type { BoardCard } from "@/lib/db/scoped";
 import type { CardFit } from "@/lib/fit/board";
 import { CardFitChips, hasCardFitChips } from "@/components/fit/fit-chips";
@@ -34,12 +36,6 @@ import type { ClosedReason } from "@/lib/pipeline/values";
  * lib/board/optimistic.ts.
  */
 type OptimisticAction = { type: "move"; id: string; toKind: StageKind } | { type: "remove"; id: string };
-
-function defaultLabelFor(kind: StageKind): string {
-  const entry = STAGE_KINDS.find((s) => s.kind === kind);
-  if (!entry) throw new Error(`Unknown stage kind: ${kind}`);
-  return entry.defaultLabel;
-}
 
 function daysLabel(days: number): string {
   if (days === 0) return "Today";
@@ -76,12 +72,16 @@ export function PhoneBoard({
   fits,
   nowIso,
   companyNames,
+  vocabulary,
+  initialAddOpen = false,
 }: {
+  initialAddOpen?: boolean;
   cards: BoardCard[];
   /** Each card's fit chips, by card id, worked out on the server. */
   fits: Record<string, CardFit>;
   nowIso: string;
   companyNames: string[];
+  vocabulary: StageVocabulary;
 }) {
   const now = new Date(nowIso);
   const announce = useAnnounce();
@@ -89,7 +89,7 @@ export function PhoneBoard({
   const [optimisticCards, dispatchOptimistic] = React.useOptimistic(
     cards,
     (state: BoardCard[], action: OptimisticAction) =>
-      action.type === "move" ? applyMove(state, { id: action.id, toKind: action.toKind }) : removeCard(state, action.id),
+      action.type === "move" ? applyMove(state, { id: action.id, toKind: action.toKind }, vocabulary) : removeCard(state, action.id),
   );
   const [moveSheetCardId, setMoveSheetCardId] = React.useState<string | null>(null);
   const [pendingCloseId, setPendingCloseId] = React.useState<string | null>(null);
@@ -101,6 +101,7 @@ export function PhoneBoard({
   // (that group's own heading disappears along with it, unlike the desktop
   // board's column rail, which stays in the DOM to be focused instead).
   const addJobButtonRef = React.useRef<HTMLButtonElement>(null);
+  useOpenAddFromLink(initialAddOpen, addJobButtonRef, setAddOpen);
 
   function runMove(cardId: string, target: MoveTarget) {
     const card = optimisticCards.find((c) => c.id === cardId);
@@ -119,7 +120,7 @@ export function PhoneBoard({
           toast.error(actionFailureMessage("move", card, result.code));
           return;
         }
-        announce(`Moved ${card.roleTitle} at ${card.companyName} to ${columnTitle(result.data.to.kind)}.`);
+        announce(`Moved ${card.roleTitle} at ${card.companyName} to ${columnFor(vocabulary, result.data.to.kind)}.`);
         // The sheet already tried to return focus to the "Move to" button
         // that opened it (Sheet's own default), but that button belonged to
         // this card's row in its OLD group, which unmounted the instant the
@@ -203,16 +204,19 @@ export function PhoneBoard({
           className="w-full"
         />
       ) : (
-        <div className="flex flex-col gap-4">
-          <div className="flex items-center justify-end">
-            <Button ref={addJobButtonRef} onClick={() => setAddOpen(true)}>
+        <div className="mt-4 flex flex-col gap-4">
+          <AddJobButtonPortal>
+            <Button ref={addJobButtonRef} size="touch" className="md:hidden" onClick={() => setAddOpen(true)}>
               Add job
             </Button>
-          </div>
-          {STAGE_KINDS.map((stage) => {
-            const stageCards = optimisticCards.filter((card) => card.stage.kind === stage.kind);
+          </AddJobButtonPortal>
+          {boardColumns(
+            vocabulary,
+            optimisticCards.map((card) => card.stage.kind),
+          ).map((kind) => {
+            const stageCards = optimisticCards.filter((card) => card.stage.kind === kind);
             if (stageCards.length === 0) return null;
-            const title = columnTitle(stage.kind);
+            const title = columnFor(vocabulary, kind);
             return (
               // data-group-kind: lib/dom/board-focus.ts's
               // focusGroupCardOrFallback reads this group's live contents
@@ -221,20 +225,21 @@ export function PhoneBoard({
               // empty (the check above), unlike the desktop board's own
               // column, which stays mounted as an empty rail - that
               // fallback function accounts for the difference.
-              <section key={stage.kind} data-group-kind={stage.kind}>
-                <div className="flex items-center gap-2">
-                  <h2 className="text-sm font-medium">{title}</h2>
-                  <span className="text-xs tabular-nums opacity-70">{stageCards.length}</span>
+              <section key={kind} data-group-kind={kind}>
+                <div className="flex items-center gap-2 pb-2">
+                  <h2 className="text-sm font-semibold">{title}</h2>
+                  <span className="text-xs font-medium tabular-nums text-muted-foreground">{stageCards.length}</span>
                 </div>
-                <ul className="mt-2 flex flex-col gap-2">
+                {/* Rows with a hairline between them, not cards: the phone
+                    list is one column, so a card's border adds nothing. */}
+                <ul>
                   {stageCards.map((card) => {
                     const days = daysInStage(card.stage.enteredAt, now);
-                    const showStageLabel = card.stage.label !== defaultLabelFor(card.stage.kind);
+                    const showStageLabel = card.stage.label !== labelFor(vocabulary, card.stage.kind);
                     const fit = fits[card.id];
                     const hasChips = (fit !== undefined && hasCardFitChips(fit)) || showStageLabel || days !== null;
                     return (
-                      <li key={card.id} className="rounded-lg border bg-card p-3">
-                        <div className="flex items-start justify-between gap-2">
+                      <li key={card.id} data-slot="board-card" className="border-t py-3">
                           {/* Same two-span shape as JobCard's own title link
                               (board/job-card.tsx): the company span's text
                               starts with the literal word "at" so the
@@ -245,14 +250,25 @@ export function PhoneBoard({
                           <Link
                             href={`/jobs/${card.slug}`}
                             title={`${card.roleTitle} at ${card.companyName}`}
-                            className="min-w-0 flex-1 rounded-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                            className="block min-w-0 rounded-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                           >
                             <span className="block truncate font-medium">{card.roleTitle}</span>
                             <span className="block truncate text-muted-foreground">at {card.companyName}</span>
                           </Link>
+                        {/* The chips, then Move to at the row's end: a 44px
+                            target, since this is the phone's one way to move. */}
+                        <div className="mt-2 flex flex-wrap items-center gap-2">
+                          {hasChips && (
+                            <div className="flex flex-wrap items-center gap-1">
+                              {fit !== undefined && <CardFitChips fit={fit} />}
+                              {showStageLabel && <Badge variant="outline">{card.stage.label}</Badge>}
+                              {days !== null && <Badge variant="outline">{daysLabel(days)}</Badge>}
+                            </div>
+                          )}
                           <Button
                             variant="outline"
-                            size="sm"
+                            size="touch"
+                            className="ms-auto"
                             data-card-id={card.id}
                             aria-label={`Move ${card.roleTitle} at ${card.companyName}`}
                             onClick={() => setMoveSheetCardId(card.id)}
@@ -260,13 +276,6 @@ export function PhoneBoard({
                             Move to
                           </Button>
                         </div>
-                        {hasChips && (
-                          <div className="mt-2 flex flex-wrap items-center gap-1.5">
-                            {fit !== undefined && <CardFitChips fit={fit} />}
-                            {showStageLabel && <Badge variant="outline">{card.stage.label}</Badge>}
-                            {days !== null && <Badge variant="outline">{daysLabel(days)}</Badge>}
-                          </div>
-                        )}
                         {card.nextAction !== null && (
                           <p className="mt-2 text-xs text-muted-foreground">
                             Next: {card.nextAction}
@@ -288,6 +297,7 @@ export function PhoneBoard({
         </div>
       )}
       <MoveSheet
+        vocabulary={vocabulary}
         card={moveSheetCard}
         onOpenChange={(open) => {
           if (!open) setMoveSheetCardId(null);
@@ -316,7 +326,7 @@ export function PhoneBoard({
           mid-submission is the exact bug board.tsx's own comment documents
           - one call site at a fixed position keeps this instance mounted
           across that transition, so its state survives. */}
-      <AddJobDialog open={addOpen} onOpenChange={setAddOpen} companyNames={companyNames} />
+      <AddJobDialog open={addOpen} onOpenChange={setAddOpen} companyNames={companyNames} vocabulary={vocabulary} />
     </div>
   );
 }

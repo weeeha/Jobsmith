@@ -1,9 +1,9 @@
-import { and, asc, desc, eq, like, sql } from "drizzle-orm";
+import { and, asc, desc, eq, like, ne, sql } from "drizzle-orm";
 import * as schema from "../schema";
 import type { Db } from "../client";
 import { stripScopedKeys } from "./strip";
 import type { StageKind } from "@/lib/pipeline/kinds";
-import type { ClosedReason, OpportunityStatus } from "@/lib/pipeline/values";
+import type { ClosedReason, OpportunitySource, OpportunityStatus } from "@/lib/pipeline/values";
 
 export type OpportunityRow = typeof schema.opportunity.$inferSelect;
 export type OpportunityFields = Omit<
@@ -45,6 +45,24 @@ export type OpportunitySummary = {
   companyId: string;
   status: OpportunityStatus;
   stage: { kind: StageKind; label: string };
+  fitScore: number | null;
+  nextAction: string | null;
+  nextActionAt: Date | null;
+  updatedAt: Date;
+};
+
+// Ids, dates, reasons and the source only: nothing a person wrote.
+export type FunnelJobRow = {
+  id: string;
+  companyId: string;
+  companyName: string;
+  source: OpportunitySource;
+  createdAt: Date;
+  status: OpportunityStatus;
+  closedReason: ClosedReason | null;
+  closedAt: Date | null;
+  closedStageId: string | null;
+  currentStageId: string | null;
 };
 
 export function opportunityQueries(db: Db, userId: string) {
@@ -82,6 +100,29 @@ export function opportunityQueries(db: Db, userId: string) {
         .from(schema.opportunity)
         .where(eq(schema.opportunity.userId, userId))
         .orderBy(asc(schema.opportunity.createdAt));
+    },
+    // Every job this user owns, active and closed, for the Funnel page.
+    async listForFunnel(): Promise<FunnelJobRow[]> {
+      return db
+        .select({
+          id: schema.opportunity.id,
+          companyId: schema.opportunity.companyId,
+          companyName: schema.company.name,
+          source: schema.opportunity.source,
+          createdAt: schema.opportunity.createdAt,
+          status: schema.opportunity.status,
+          closedReason: schema.opportunity.closedReason,
+          closedAt: schema.opportunity.closedAt,
+          closedStageId: schema.opportunity.closedStageId,
+          currentStageId: schema.opportunity.currentStageId,
+        })
+        .from(schema.opportunity)
+        .innerJoin(
+          schema.company,
+          and(eq(schema.company.userId, userId), eq(schema.company.id, schema.opportunity.companyId)),
+        )
+        .where(eq(schema.opportunity.userId, userId))
+        .orderBy(asc(schema.opportunity.createdAt), asc(schema.opportunity.id));
     },
     async listBoard(): Promise<BoardCard[]> {
       const rows = await db
@@ -158,6 +199,58 @@ export function opportunityQueries(db: Db, userId: string) {
         .orderBy(desc(schema.opportunity.createdAt));
       return rows;
     },
+    // The same shape as listActiveForDedupe, for closed jobs (a role the user had before).
+    async listClosedForDedupe(): Promise<
+      { id: string; slug: string; roleTitle: string; location: string | null; companyName: string; createdAt: Date }[]
+    > {
+      return db
+        .select({
+          id: schema.opportunity.id,
+          slug: schema.opportunity.slug,
+          roleTitle: schema.opportunity.roleTitle,
+          location: schema.opportunity.location,
+          companyName: schema.company.name,
+          createdAt: schema.opportunity.createdAt,
+        })
+        .from(schema.opportunity)
+        .innerJoin(
+          schema.company,
+          and(eq(schema.company.userId, userId), eq(schema.company.id, schema.opportunity.companyId)),
+        )
+        .where(and(eq(schema.opportunity.userId, userId), eq(schema.opportunity.status, "closed")))
+        .orderBy(desc(schema.opportunity.createdAt));
+    },
+    // The active job whose source_url is this link, newest first.
+    async findActiveBySourceUrl(url: string): Promise<{ id: string; slug: string } | null> {
+      const [row] = await db
+        .select({ id: schema.opportunity.id, slug: schema.opportunity.slug })
+        .from(schema.opportunity)
+        .where(
+          and(
+            eq(schema.opportunity.userId, userId),
+            eq(schema.opportunity.status, "active"),
+            eq(schema.opportunity.sourceUrl, url),
+          ),
+        )
+        .orderBy(desc(schema.opportunity.createdAt))
+        .limit(1);
+      return row ?? null;
+    },
+    // Active jobs that carry a link, for matching a batch of items without a query each.
+    async listActiveSourceUrls(): Promise<{ id: string; slug: string; sourceUrl: string }[]> {
+      const rows = await db
+        .select({ id: schema.opportunity.id, slug: schema.opportunity.slug, sourceUrl: schema.opportunity.sourceUrl })
+        .from(schema.opportunity)
+        .where(
+          and(
+            eq(schema.opportunity.userId, userId),
+            eq(schema.opportunity.status, "active"),
+            sql`${schema.opportunity.sourceUrl} is not null`,
+          ),
+        )
+        .orderBy(desc(schema.opportunity.createdAt));
+      return rows.flatMap((r) => (r.sourceUrl ? [{ id: r.id, slug: r.slug, sourceUrl: r.sourceUrl }] : []));
+    },
     async listClosed(): Promise<ClosedCard[]> {
       const rows = await db
         .select({
@@ -226,6 +319,22 @@ export function opportunityQueries(db: Db, userId: string) {
         .limit(1);
       return row ?? null;
     },
+    // Every job at a company, locked in id order: the first lock a company merge takes.
+    async lockAllForCompany(companyId: string): Promise<OpportunityRow[]> {
+      return db
+        .select()
+        .from(schema.opportunity)
+        .where(and(eq(schema.opportunity.userId, userId), eq(schema.opportunity.companyId, companyId)))
+        .orderBy(asc(schema.opportunity.id))
+        .for("update");
+    },
+    async listByCompany(companyId: string): Promise<OpportunityRow[]> {
+      return db
+        .select()
+        .from(schema.opportunity)
+        .where(and(eq(schema.opportunity.userId, userId), eq(schema.opportunity.companyId, companyId)))
+        .orderBy(asc(schema.opportunity.id));
+    },
     async listSlugsForCompany(companyId: string): Promise<string[]> {
       const rows = await db
         .select({ slug: schema.opportunity.slug })
@@ -243,6 +352,10 @@ export function opportunityQueries(db: Db, userId: string) {
           status: schema.opportunity.status,
           stageKind: schema.stage.kind,
           stageLabel: schema.stage.label,
+          fitScore: schema.opportunity.fitScore,
+          nextAction: schema.opportunity.nextAction,
+          nextActionAt: schema.opportunity.nextActionAt,
+          updatedAt: schema.opportunity.updatedAt,
         })
         .from(schema.opportunity)
         .innerJoin(
@@ -265,6 +378,10 @@ export function opportunityQueries(db: Db, userId: string) {
         companyId: r.companyId,
         status: r.status,
         stage: { kind: r.stageKind as StageKind, label: r.stageLabel },
+        fitScore: r.fitScore,
+        nextAction: r.nextAction,
+        nextActionAt: r.nextActionAt,
+        updatedAt: r.updatedAt,
       }));
     },
     async insert(values: OpportunityFields): Promise<OpportunityRow> {
@@ -287,6 +404,21 @@ export function opportunityQueries(db: Db, userId: string) {
             eq(schema.opportunity.id, id),
             eq(schema.opportunity.userId, userId),
             eq(schema.opportunity.fitStatus, "pending"),
+          ),
+        )
+        .returning({ id: schema.opportunity.id });
+      return rows.length > 0;
+    },
+    // Copies a score onto a job that has none done; a done score is never overwritten.
+    async adoptFitIfNotDone(id: string, values: { fitScore: number; fit: unknown }): Promise<boolean> {
+      const rows = await db
+        .update(schema.opportunity)
+        .set({ fitStatus: "done", fitScore: values.fitScore, fit: values.fit, updatedAt: new Date() })
+        .where(
+          and(
+            eq(schema.opportunity.id, id),
+            eq(schema.opportunity.userId, userId),
+            ne(schema.opportunity.fitStatus, "done"),
           ),
         )
         .returning({ id: schema.opportunity.id });

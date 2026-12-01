@@ -123,3 +123,24 @@ describe("sanitizeExtracted", () => {
     expect(sanitizeExtracted(badFormat).compCurrency).toBeNull();
   });
 });
+
+describe("extractPosting addendum", () => {
+  it("sends the baseline instructions without an addendum", async () => {
+    const driver = createFakeDriver();
+    await extractPosting(driver, "Company: Northwind Traders\nRole: Designer", "plain", { userId: "u1" });
+    const bare = driver.calls[0].instructions;
+    const blank = createFakeDriver();
+    await extractPosting(blank, "Company: Northwind Traders\nRole: Designer", "plain", { userId: "u1", addendum: "" });
+    expect(blank.calls[0].instructions).toBe(bare);
+  });
+
+  it("sends instructions, one blank line, then the addendum, and keeps the user text inside <posting>", async () => {
+    const base = createFakeDriver();
+    await extractPosting(base, "Company: Northwind Traders\nRole: Designer", "plain", { userId: "u1" });
+    const driver = createFakeDriver();
+    await extractPosting(driver, "Company: Northwind Traders\nRole: Designer", "plain", { userId: "u1", addendum: "Prefer remote." });
+    expect(driver.calls[0].instructions).toBe(`${base.calls[0].instructions}\n\nPrefer remote.`);
+    expect(driver.calls[0].prompt.startsWith("<posting>")).toBe(true);
+    expect(driver.calls[0].instructions).not.toContain("Northwind");
+  });
+});

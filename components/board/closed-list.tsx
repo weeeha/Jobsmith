@@ -48,7 +48,7 @@ export function ClosedList({ cards }: ClosedListProps) {
   }
 
   return (
-    <ul className="mt-4 flex flex-col gap-2">
+    <ul className="mt-4 border-t">
       {cards.map((card) => (
         <ClosedListRow key={card.id} card={card} />
       ))}
@@ -85,7 +85,7 @@ function ClosedListRow({ card }: { card: ClosedCard }) {
   }
 
   return (
-    <li className="flex items-center justify-between gap-3 rounded-lg border bg-card p-3">
+    <li className="flex items-center justify-between gap-3 border-b px-2 py-3 transition-colors hover:bg-surface-hover">
       <div className="min-w-0">
         {/* A link, not plain text: the row otherwise showed a job's name
             with no way to open it, so reading a stage's stored details
@@ -102,7 +102,8 @@ function ClosedListRow({ card }: { card: ClosedCard }) {
       </div>
       <Button
         variant="outline"
-        size="sm"
+        // 44px on a phone, the shared 32px from md up.
+        className="h-11 px-4 md:h-8 md:px-2.5"
         data-card-id={card.id}
         disabled={isPending}
         aria-label={`Reopen ${card.roleTitle} at ${card.companyName}`}

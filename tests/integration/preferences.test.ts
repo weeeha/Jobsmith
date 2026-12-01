@@ -65,4 +65,18 @@ describe("preferences store", () => {
       await close();
     }
   });
+
+  it("values stored under one pack stay intact after the pack changes", async () => {
+    const { db, close } = await makeTestDb();
+    try {
+      const user = await createTestUser(db, "prefs-packs@example.com");
+      const s = scoped(db, user.id);
+      const withLead = preferencesInputSchema.parse({ ...input, seniority: ["lead", "director"] });
+      expectOk(await savePreferences(s, withLead));
+      await s.profile.setPack("fixture-other", 1);
+      expect((await getPreferences(s)).seniority).toEqual(["lead", "director"]);
+    } finally {
+      await close();
+    }
+  });
 });

@@ -3,6 +3,7 @@ import * as React from "react";
 import { Markdown } from "@/components/markdown";
 import { LocalTime } from "@/components/local-time";
 import { kindInfo, ORIGIN_WORDS } from "@/lib/artifacts/kinds";
+import { staleNote } from "@/lib/research/panel";
 import type { ArtifactRow } from "@/lib/db/scoped";
 
 export function DocumentView(props: {
@@ -10,6 +11,10 @@ export function DocumentView(props: {
   companyName: string | null;
   stageLabel: string | null;
   actions: React.ReactNode;
+  /** Pass the page's clock to show the age of a stale research document. */
+  now?: Date;
+  /** Sits between the actions and the body, such as the what-changed panel. */
+  panel?: React.ReactNode;
   children?: React.ReactNode;
 }): React.ReactElement {
   const titleId = React.useId();
@@ -34,6 +39,10 @@ export function DocumentView(props: {
         Sent <LocalTime value={props.doc.sentAt} mode="date" />
       </React.Fragment>,
     );
+  }
+  const age = props.now ? staleNote(props.doc, props.now) : null;
+  if (age) {
+    metaParts.push(age);
   }
   if (props.stageLabel) {
     metaParts.push(props.stageLabel);
@@ -61,6 +70,7 @@ export function DocumentView(props: {
         <p className="break-words text-xs text-muted-foreground">{joinWithDot(metaParts)}</p>
       </div>
       <div className="flex flex-wrap items-center gap-2">{props.actions}</div>
+      {props.panel}
       {props.children ?? <Markdown source={props.doc.bodyMd} headingBase={3} />}
     </article>
   );

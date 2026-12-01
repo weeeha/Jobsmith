@@ -1,5 +1,6 @@
 import type { StageKind } from "./kinds";
-import { STAGE_KINDS } from "./kinds";
+import { STAGE_KIND_LIST, FIXED_KINDS } from "./kinds";
+import { labelFor, visibleKinds, type StageVocabulary } from "@/lib/packs/vocabulary";
 import type { StageStatus } from "./values";
 import { type Result, ok, fail } from "@/lib/result";
 
@@ -54,18 +55,19 @@ export type EditError =
   | "not_skippable"
   | "not_skipped";
 
-const FIXED_KINDS = new Set<StageKind>(["saved", "applied", "offer"]);
+const FIXED_KIND_SET = new Set<StageKind>(FIXED_KINDS);
 
 function kindRank(kind: StageKind): number {
-  return STAGE_KINDS.findIndex((k) => k.kind === kind);
+  return STAGE_KIND_LIST.indexOf(kind);
 }
 
 function isFuture(date: Date | null, now: Date): boolean {
   return date !== null && date.getTime() > now.getTime();
 }
 
-export function defaultStages(): StageDraft[] {
-  return STAGE_KINDS.map((k) => ({ kind: k.kind, label: k.defaultLabel }));
+// One stage per visible kind, in kind order, labeled from the vocabulary.
+export function defaultStages(vocab: StageVocabulary): StageDraft[] {
+  return visibleKinds(vocab).map((kind) => ({ kind, label: labelFor(vocab, kind) }));
 }
 
 export function placementIndex(stages: StageState[], kind: StageKind): number {
@@ -93,7 +95,12 @@ export function nextStageId(state: OpportunityState): string | null {
   return null;
 }
 
-export function planMove(state: OpportunityState, target: MoveTarget, now: Date): Result<MovePlan, MoveError> {
+export function planMove(
+  state: OpportunityState,
+  target: MoveTarget,
+  now: Date,
+  vocab: StageVocabulary,
+): Result<MovePlan, MoveError> {
   if (state.status === "closed") {
     return fail("closed", "This job is closed. Reopen it first.");
   }
@@ -129,7 +136,7 @@ export function planMove(state: OpportunityState, target: MoveTarget, now: Date)
       .filter((entry) => entry.stage.kind === target.kind);
 
     if (sameKind.length === 0) {
-      const defaultLabel = STAGE_KINDS.find((k) => k.kind === target.kind)!.defaultLabel;
+      const defaultLabel = labelFor(vocab, target.kind);
       create = { kind: target.kind, label: defaultLabel };
       targetIndex = placementIndex(state.stages, target.kind);
       targetId = NEW_STAGE;
@@ -215,7 +222,7 @@ export function planAddStage(
   if (state.status === "closed") {
     return fail("closed", "This job is closed. Reopen it first.");
   }
-  if (FIXED_KINDS.has(kind)) {
+  if (FIXED_KIND_SET.has(kind)) {
     return fail("fixed_stage", "Saved, Applied and Offer always stay.");
   }
   const trimmed = label.trim();
@@ -321,7 +328,7 @@ export function planRemove(state: OpportunityState, stageId: string): Result<{ o
   if (!stage) {
     return fail("not_found", "This job no longer exists.");
   }
-  if (FIXED_KINDS.has(stage.kind)) {
+  if (FIXED_KIND_SET.has(stage.kind)) {
     return fail("fixed_stage", "Saved, Applied and Offer always stay.");
   }
   if (stageId === state.currentStageId) {

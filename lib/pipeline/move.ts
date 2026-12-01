@@ -2,6 +2,8 @@ import type { Scoped } from "@/lib/db/scoped";
 import { type Result, ok } from "@/lib/result";
 import { loadOrFail } from "@/lib/pipeline/snapshot";
 import { planMove, NEW_STAGE, type MoveTarget, type MoveError } from "@/lib/pipeline/rules";
+import { getActivePack } from "@/lib/packs/active";
+import { vocabularyOf } from "@/lib/packs/vocabulary";
 import type { StageKind } from "@/lib/pipeline/kinds";
 
 export async function moveOpportunity(
@@ -23,7 +25,8 @@ export async function moveOpportunity(
       return loaded;
     }
 
-    const plan = planMove(loaded.data.state, target, resolvedNow);
+    const active = await getActivePack(tx);
+    const plan = planMove(loaded.data.state, target, resolvedNow, vocabularyOf(active.pack));
     if (!plan.ok) {
       return plan;
     }

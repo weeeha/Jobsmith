@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { WORK_MODES, STAGE_KIND_VALUES } from "@/lib/pipeline/values";
+import { WORK_MODES, STAGE_KIND_VALUES, ATS_REGIONS } from "@/lib/pipeline/values";
 import { compFigureSchema, payInOrder, PAY_ORDER_ISSUE } from "@/lib/pipeline/create-schema";
 import { MAX_LINK_CHARS, MAX_POSTING_CHARS, MAX_FIELD_CHARS, VIAS, EXTRACTIONS } from "./values";
 import type { ResolvedPosting } from "./resolve";
@@ -76,7 +76,14 @@ export const intakeDraftSchema = z.object({
   }),
   extraction: z.enum(EXTRACTIONS),
   needsReview: z.boolean(),
-  ats: z.object({ kind: z.enum(["greenhouse", "ashby", "lever"]), org: z.string().max(MAX_FIELD_CHARS) }).nullable(),
+  ats: z
+    .object({
+      kind: z.enum(["greenhouse", "ashby", "lever"]),
+      org: z.string().max(MAX_FIELD_CHARS),
+      // A form opened before the region existed has none; that reads as us.
+      region: z.enum(ATS_REGIONS).default("us"),
+    })
+    .nullable(),
 });
 export type IntakeDraft = z.infer<typeof intakeDraftSchema>;
 

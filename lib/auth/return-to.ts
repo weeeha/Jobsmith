@@ -1,5 +1,5 @@
 const FALLBACK = "/board";
-const BLOCKED_PATHS = new Set(["/login", "/setup"]);
+const BLOCKED_PATHS = new Set(["/login", "/setup", "/signup", "/verify-email", "/reset-password"]);
 
 // Browsers drop tabs and line breaks inside URLs, so "/\t/evil.example"
 // would become "//evil.example". Reject control characters, spaces and

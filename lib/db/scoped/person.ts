@@ -36,6 +36,13 @@ export function personQueries(db: Db, userId: string) {
         .returning();
       return row;
     },
+    async deleteById(id: string): Promise<PersonRow | null> {
+      const [row] = await db
+        .delete(schema.person)
+        .where(and(eq(schema.person.id, id), eq(schema.person.userId, userId)))
+        .returning();
+      return row ?? null;
+    },
     async update(id: string, values: Partial<PersonFields>): Promise<PersonRow | null> {
       const fields = stripScopedKeys(values);
       const [row] = await db

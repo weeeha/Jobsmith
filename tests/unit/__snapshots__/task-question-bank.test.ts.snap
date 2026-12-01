@@ -1,0 +1,49 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`question bank task > builds the prompt from the tagged inputs 1`] = `
+"Stage: Hiring manager
+Questions: 12
+
+<posting>
+Company: Northwind Traders
+Role: Product Designer
+</posting>
+
+<resume>
+# Riley Example
+
+Product designer based in Montreal. Designs tools for logistics teams.
+
+## Experience
+
+### Senior Product Designer, Northwind Traders
+
+- Led the redesign of the shipment tracking dashboard for warehouse staff.
+- Ran weekly usability sessions with dispatchers and turned findings into prototypes.
+- Built a shared component library used by four product squads.
+
+### Product Designer, Lumen Freight
+
+- Shipped a mobile check-in flow for drivers across three depots.
+- Partnered with engineering to cut the booking form from nine steps to four.
+
+## Education
+
+BA Visual Communication, Example University
+
+## Skills
+
+Interaction design, prototyping, user research, design systems
+
+</resume>
+
+<fit_brief>
+## What they need
+
+- A tracking owner.
+</fit_brief>
+
+<library>
+Intro answer
+</library>"
+`;

@@ -1,13 +1,46 @@
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it } from "vitest";
 import { makeTestDb, createTestUser } from "../helpers/db";
 import { scoped } from "@/lib/db/scoped";
 import { createOpportunity } from "@/lib/pipeline/create";
 import { expectOk, expectFail } from "../helpers/result";
 import { dedupeHash } from "@/lib/intake/dedupe";
+import { resetRegistry, withRegistry } from "../helpers/packs";
+import { parsePack, type Pack } from "@/lib/packs/schema";
+import validMinimal from "../fixtures/packs/valid-minimal.json";
+import hiddenKind from "../fixtures/packs/hidden-kind.json";
+
+function load(raw: unknown): Pack {
+  const parsed = parsePack(raw);
+  if (!parsed.ok) throw new Error("fixture invalid");
+  return parsed.pack;
+}
+
+function craftPack(): Pack {
+  const raw = structuredClone(validMinimal) as typeof validMinimal;
+  raw.stages.portfolio_case = { label: "Craft review", column: "Craft", hidden: false };
+  return load(raw);
+}
+
+afterEach(() => resetRegistry());
 
 const NOW = new Date("2026-09-19T12:00:00.000Z");
 
 describe("createOpportunity", () => {
+  it("writes eventMeta next to the pack on the created event, and only the pack when absent", async () => {
+    const { db, close } = await makeTestDb();
+    try {
+      const user = await createTestUser(db, "event-meta@example.com");
+      const s = scoped(db, user.id);
+      const withMeta = await createOpportunity(s, { companyName: "Acme", roleTitle: "Designer", eventMeta: { via: "feed", sourceKind: "company" } }, NOW);
+      const without = await createOpportunity(s, { companyName: "Acme", roleTitle: "Writer" }, NOW);
+      if (!withMeta.ok || !without.ok) throw new Error("create failed");
+      expect((await s.event.listForOpportunity(withMeta.data.id))[0].meta).toEqual({ via: "feed", sourceKind: "company", pack: "product-design@1" });
+      expect((await s.event.listForOpportunity(without.data.id))[0].meta).toEqual({ pack: "product-design@1" });
+    } finally {
+      await close();
+    }
+  });
+
   it("creates seven default stages with Saved current and writes one created event", async () => {
     const { db, close } = await makeTestDb();
     try {
@@ -37,6 +70,7 @@ describe("createOpportunity", () => {
       const events = await s.event.listForOpportunity(created.id);
       expect(events).toHaveLength(1);
       expect(events[0].kind).toBe("created");
+      expect(events[0].meta).toEqual({ pack: "product-design@1" });
     } finally {
       await close();
     }
@@ -287,13 +321,77 @@ describe("createOpportunity", () => {
       const created = expectOk(
         await createOpportunity(
           s,
-          { companyName: "Northwind Traders", roleTitle: "Product Designer", ats: { kind: "greenhouse", org: "northwindtraders" } },
+          { companyName: "Northwind Traders", roleTitle: "Product Designer", ats: { kind: "greenhouse", org: "northwindtraders", region: "us" } },
           NOW,
         ),
       );
       const opportunity = await s.opportunity.getById(created.id);
       const company = await s.company.getById(opportunity!.companyId);
       expect(company).toMatchObject({ atsKind: "greenhouse", atsOrg: "northwindtraders" });
+    } finally {
+      await close();
+    }
+  });
+
+  it("writes ats_region on a new company", async () => {
+    const { db, close } = await makeTestDb();
+    try {
+      const user = await createTestUser(db, "ats-eu@example.com");
+      const s = scoped(db, user.id);
+      const created = expectOk(
+        await createOpportunity(
+          s,
+          { companyName: "Northwind Traders", roleTitle: "Product Designer", ats: { kind: "greenhouse", org: "northwindtraders", region: "eu" } },
+          NOW,
+        ),
+      );
+      const opportunity = await s.opportunity.getById(created.id);
+      const company = await s.company.getById(opportunity!.companyId);
+      expect(company).toMatchObject({ atsKind: "greenhouse", atsRegion: "eu" });
+    } finally {
+      await close();
+    }
+  });
+
+  it("fills ats_region when an existing company has no ats_kind yet", async () => {
+    const { db, close } = await makeTestDb();
+    try {
+      const user = await createTestUser(db, "ats-eu2@example.com");
+      const s = scoped(db, user.id);
+      await createOpportunity(s, { companyName: "Northwind Traders", roleTitle: "Product Designer" }, NOW);
+      const second = expectOk(
+        await createOpportunity(
+          s,
+          { companyName: "Northwind Traders", roleTitle: "Design Lead", ats: { kind: "lever", org: "northwind", region: "eu" } },
+          NOW,
+        ),
+      );
+      const company = await s.company.getById((await s.opportunity.getById(second.id))!.companyId);
+      expect(company).toMatchObject({ atsKind: "lever", atsRegion: "eu" });
+    } finally {
+      await close();
+    }
+  });
+
+  it("never overwrites an existing ats_kind, org or region", async () => {
+    const { db, close } = await makeTestDb();
+    try {
+      const user = await createTestUser(db, "ats-eu3@example.com");
+      const s = scoped(db, user.id);
+      await createOpportunity(
+        s,
+        { companyName: "Northwind Traders", roleTitle: "Product Designer", ats: { kind: "lever", org: "northwind", region: "us" } },
+        NOW,
+      );
+      const second = expectOk(
+        await createOpportunity(
+          s,
+          { companyName: "Northwind Traders", roleTitle: "Design Lead", ats: { kind: "greenhouse", org: "northwindtraders", region: "eu" } },
+          NOW,
+        ),
+      );
+      const company = await s.company.getById((await s.opportunity.getById(second.id))!.companyId);
+      expect(company).toMatchObject({ atsKind: "lever", atsOrg: "northwind", atsRegion: "us" });
     } finally {
       await close();
     }
@@ -308,7 +406,7 @@ describe("createOpportunity", () => {
       const second = expectOk(
         await createOpportunity(
           s,
-          { companyName: "Northwind Traders", roleTitle: "Design Lead", ats: { kind: "lever", org: "northwind-traders" } },
+          { companyName: "Northwind Traders", roleTitle: "Design Lead", ats: { kind: "lever", org: "northwind-traders", region: "us" } },
           NOW,
         ),
       );
@@ -327,19 +425,126 @@ describe("createOpportunity", () => {
       const s = scoped(db, user.id);
       await createOpportunity(
         s,
-        { companyName: "Northwind Traders", roleTitle: "Product Designer", ats: { kind: "greenhouse", org: "northwindtraders" } },
+        { companyName: "Northwind Traders", roleTitle: "Product Designer", ats: { kind: "greenhouse", org: "northwindtraders", region: "us" } },
         NOW,
       );
       const second = expectOk(
         await createOpportunity(
           s,
-          { companyName: "Northwind Traders", roleTitle: "Design Lead", ats: { kind: "lever", org: "northwind-traders" } },
+          { companyName: "Northwind Traders", roleTitle: "Design Lead", ats: { kind: "lever", org: "northwind-traders", region: "us" } },
           NOW,
         ),
       );
       const opportunity = await s.opportunity.getById(second.id);
       const company = await s.company.getById(opportunity!.companyId);
       expect(company).toMatchObject({ atsKind: "greenhouse", atsOrg: "northwindtraders" });
+    } finally {
+      await close();
+    }
+  });
+
+  it("a new job gets one stage per visible kind labeled from the active pack", async () => {
+    const { db, close } = await makeTestDb();
+    try {
+      const user = await createTestUser(db, "craft@example.com");
+      const s = scoped(db, user.id);
+      withRegistry([craftPack()]);
+      await s.profile.setPack("valid-minimal", 1);
+      const created = expectOk(await createOpportunity(s, { companyName: "Acme", roleTitle: "Designer" }, NOW));
+      const stages = await s.stage.listForOpportunity(created.id);
+      expect(stages).toHaveLength(7);
+      expect(stages.find((st) => st.kind === "portfolio_case")!.label).toBe("Craft review");
+    } finally {
+      await close();
+    }
+  });
+
+  it("a hidden kind gets no stage in the default template", async () => {
+    const { db, close } = await makeTestDb();
+    try {
+      const user = await createTestUser(db, "hidden@example.com");
+      const s = scoped(db, user.id);
+      withRegistry([load(hiddenKind)]);
+      await s.profile.setPack("hidden-kind", 1);
+      const created = expectOk(await createOpportunity(s, { companyName: "Acme", roleTitle: "Designer" }, NOW));
+      const stages = await s.stage.listForOpportunity(created.id);
+      expect(stages.map((st) => st.kind)).toEqual([
+        "saved",
+        "applied",
+        "recruiter_screen",
+        "hiring_manager",
+        "panel_final",
+        "offer",
+      ]);
+    } finally {
+      await close();
+    }
+  });
+
+  it("after setPack to the fixture, new jobs use the new label and older stages keep theirs", async () => {
+    const { db, close } = await makeTestDb();
+    try {
+      const user = await createTestUser(db, "switch@example.com");
+      const s = scoped(db, user.id);
+      withRegistry([craftPack()]);
+      const older = expectOk(await createOpportunity(s, { companyName: "Acme", roleTitle: "Designer" }, NOW));
+      await s.profile.setPack("valid-minimal", 1);
+      const newer = expectOk(await createOpportunity(s, { companyName: "Northwind", roleTitle: "Designer" }, NOW));
+      const label = async (id: string) =>
+        (await s.stage.listForOpportunity(id)).find((st) => st.kind === "portfolio_case")!.label;
+      expect(await label(older.id)).toBe("Portfolio review");
+      expect(await label(newer.id)).toBe("Craft review");
+    } finally {
+      await close();
+    }
+  });
+});
+
+describe("createOpportunity through an alias", () => {
+  it("createOpportunity for 'Northwind Labs' after the company was renamed from that name lands on the renamed company and creates no second company", async () => {
+    const { db, close } = await makeTestDb();
+    try {
+      const s = scoped(db, (await createTestUser(db, "alias-create@example.com")).id);
+      const nw = await s.company.insert({ name: "Northwind", nameKey: "northwind" });
+      await s.companyAlias.insert({ companyId: nw.id, name: "Northwind Labs", nameKey: "northwindlabs", source: "rename" });
+      const created = expectOk(await createOpportunity(s, { companyName: "Northwind Labs", roleTitle: "Product Designer" }, NOW));
+      expect((await s.opportunity.getById(created.id))?.companyId).toBe(nw.id);
+      expect((await s.company.list()).map((c) => c.id)).toEqual([nw.id]);
+      expect(created.slug.startsWith("northwind-")).toBe(true);
+    } finally {
+      await close();
+    }
+  });
+
+  it("createOpportunity creates a company only when neither table matches", async () => {
+    const { db, close } = await makeTestDb();
+    try {
+      const s = scoped(db, (await createTestUser(db, "alias-none@example.com")).id);
+      const nw = await s.company.insert({ name: "Northwind", nameKey: "northwind" });
+      await s.companyAlias.insert({ companyId: nw.id, name: "Northwind Labs", nameKey: "northwindlabs", source: "rename" });
+      const created = expectOk(await createOpportunity(s, { companyName: "Contoso", roleTitle: "Product Designer" }, NOW));
+      const companies = await s.company.list();
+      expect(companies.map((c) => c.name).sort()).toEqual(["Contoso", "Northwind"]);
+      expect((await s.opportunity.getById(created.id))?.companyId).not.toBe(nw.id);
+    } finally {
+      await close();
+    }
+  });
+
+  it("duplicate check through an alias: an active 'Product Designer' at Northwind and a new add for 'Northwind Labs' / 'Product Designer' returns duplicate, and the stored dedupe_hash uses the resolved name", async () => {
+    const { db, close } = await makeTestDb();
+    try {
+      const s = scoped(db, (await createTestUser(db, "alias-dup@example.com")).id);
+      const first = expectOk(await createOpportunity(s, { companyName: "Northwind", roleTitle: "Product Designer" }, NOW));
+      const nw = (await s.company.list())[0];
+      await s.companyAlias.insert({ companyId: nw.id, name: "Northwind Labs", nameKey: "northwindlabs", source: "rename" });
+      expectFail(await createOpportunity(s, { companyName: "Northwind Labs", roleTitle: "Product Designer" }, NOW), "duplicate");
+      const second = expectOk(
+        await createOpportunity(s, { companyName: "Northwind Labs", roleTitle: "Product Designer" }, NOW, { allowDuplicate: true }),
+      );
+      const row = await s.opportunity.getById(second.id);
+      expect(row?.dedupeHash).toBe(dedupeHash({ companyName: "Northwind", roleTitle: "Product Designer" }));
+      expect(row?.dedupeHash).toBe((await s.opportunity.getById(first.id))?.dedupeHash);
     } finally {
       await close();
     }

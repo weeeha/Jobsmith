@@ -86,21 +86,23 @@ export function NextActionBar({ opportunity }: NextActionBarProps) {
   }
 
   return (
-    <section className="flex flex-col gap-2">
-      <h2 className="text-base font-semibold text-foreground">Next action</h2>
+    // One sunken well, heading and content on a row (the draft's "Next
+    // action" band); the edit form takes the rest of the row and wraps.
+    <section className="well flex flex-wrap items-center gap-x-4 gap-y-2 p-3">
+      <h2 className="flex-none text-base font-semibold text-foreground">Next action</h2>
 
       {editing ? (
         <NextActionForm opportunity={opportunity} onSaved={() => setEditing(false)} />
       ) : opportunity.nextAction === null ? (
-        <div className="flex items-center gap-2">
-          <p className="text-muted-foreground">No next action.</p>
+        <div className="flex min-w-50 flex-1 flex-wrap items-center gap-2">
+          <p className="flex-1 text-muted-foreground">No next action.</p>
           <Button ref={addRef} variant="outline" size="sm" onClick={() => setEditing(true)}>
             Add
           </Button>
         </div>
       ) : (
-        <div className="flex flex-wrap items-center gap-2">
-          <p className="text-foreground">
+        <div className="flex min-w-50 flex-1 flex-wrap items-center gap-2">
+          <p className="flex-1 text-foreground">
             {opportunity.nextAction}
             {opportunity.nextActionAt ? (
               <>
@@ -112,7 +114,7 @@ export function NextActionBar({ opportunity }: NextActionBarProps) {
           <Button ref={doneRef} variant="outline" size="sm" disabled={isDonePending} onClick={handleDone}>
             Done
           </Button>
-          <Button ref={editRef} variant="outline" size="sm" onClick={() => setEditing(true)}>
+          <Button ref={editRef} variant="ghost" size="sm" onClick={() => setEditing(true)}>
             Edit
           </Button>
         </div>
@@ -170,7 +172,7 @@ function NextActionForm({
     // (lib/forms/submit.ts) - requestFormReset was wiping "What is
     // next"/"When" back to initialOpportunity's values after a rejected
     // save (for example a blank "What is next" with "When" filled in).
-    <form onSubmit={(event) => submitViaTransition(event, formAction)} className="flex flex-col gap-3">
+    <form onSubmit={(event) => submitViaTransition(event, formAction)} className="flex w-full flex-col gap-3">
       {state?.ok === false ? (
         <p role="alert" className="text-sm text-destructive">
           {state.message}

@@ -18,4 +18,11 @@ describe("fitReadiness", () => {
     expect(fitReadiness({ ...READY, postingMd: "  \n " })).toBe("no_posting");
     expect(fitReadiness({ ...READY, resumeMd: "" })).toBe("no_resume");
   });
+
+  it("says out_of_credits after the three other checks", () => {
+    expect(fitReadiness({ ...READY, outOfCredits: true })).toBe("out_of_credits");
+    expect(fitReadiness({ aiOn: false, postingMd: null, resumeMd: null, outOfCredits: true })).toBe("ai_off");
+    expect(fitReadiness({ aiOn: true, postingMd: null, resumeMd: null, outOfCredits: true })).toBe("no_posting");
+    expect(fitReadiness({ aiOn: true, postingMd: "About", resumeMd: null, outOfCredits: true })).toBe("no_resume");
+  });
 });

@@ -18,6 +18,7 @@ async function main() {
   await s.profile.upsert({
     headline: "Product designer exploring new roles",
     resumeMd: "# Demo resume\n\nThis is fictional seed data for local development.",
+    onboardedAt: new Date(),
   });
 
   await seedJobs(s);

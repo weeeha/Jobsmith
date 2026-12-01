@@ -44,7 +44,7 @@ function turndown(): TurndownService {
 export function tidyMarkdown(markdown: string): string {
   return markdown
     .replace(/\r\n?/g, "\n")
-    .replace(/ /g, " ")
+    .replace(/\u00a0/g, " ")
     .replace(/^(\s*)-\s{2,}/gm, "$1- ")
     .replace(/^(\s*\d+\.)\s{2,}/gm, "$1 ")
     .replace(/[ \t]+$/gm, "")

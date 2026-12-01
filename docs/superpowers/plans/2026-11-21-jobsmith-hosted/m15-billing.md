@@ -168,7 +168,7 @@ git commit -m "feat(billing): idempotent webhook route, event table and proxy ex
 ### Task 54: Subscription transitions
 
 **Files:**
-- Modify: `lib/billing/state.ts` (adds the functions below), `lib/credits/ledger.ts` (`carryToBonus`, `renewAllowance`), `lib/credits/ledger.ts` `rollPeriodIfDue` (also calls `endLapsedIfDue`), `lib/billing/webhook.ts` wiring (`applyBillingEvent` is passed as `apply`)
+- Modify: `lib/billing/state.ts` (adds the functions below), `lib/credits/ledger.ts` (`carryToBonus`, `renewAllowance`), `lib/credits/ledger.ts` (also `grantUpgradeDifference`, `hasBillingGrantInPeriod`), `lib/credits/meter.ts` (the lazy roll also calls `endLapsedIfDue`; calling it from `ledger.ts` would make an import cycle), `lib/billing/webhook.ts` wiring (`applyBillingEvent` is passed as `apply`)
 - Test: `tests/integration/billing-transitions.test.ts`, `tests/integration/billing-state.test.ts` (extend)
 
 **Interfaces:**
@@ -324,7 +324,7 @@ git commit -m "feat(billing): trial and grace tick steps, payment emails and ban
 ### Task 57: Billing in account deletion
 
 **Files:**
-- Create: `lib/account/deps.ts` (`deletionDeps(): DeletionDeps` wiring `storage` (from `lib/storage` when it exists, else null), `billing: getBillingDriver()`, `email: getEmailDriver()`, `now`)
+- Modify: `lib/account/deps.ts` (it exists from Milestone 11; `deletionDeps(): DeletionDeps` wiring `storage` (from `lib/storage` when it exists, else null), `billing: getBillingDriver()`, `email: getEmailDriver()`, `now`)
 - Modify: `lib/account/delete.ts` (no signature change; make sure the billing branch is exercised), `app/(app)/settings/account-actions.ts` and `lib/jobs/tick.ts` (use `deletionDeps()`), `components/settings/delete-account-dialog.tsx` (paid-plan sentence driven by `effectivePlan`)
 - Test: `tests/integration/account-delete-billing.test.ts`
 

@@ -76,6 +76,16 @@
     --color-surface-tertiary: var(--surface-tertiary);
     --color-surface-tooltip: var(--surface-tooltip);
     --color-surface-sidebar: var(--surface-sidebar);
+    --color-surface-sunken: var(--surface-sunken);
+    --color-surface-panel: var(--surface-panel);
+    --color-surface-fill: var(--surface-fill);
+    --color-border-control: var(--border-control);
+    --color-brand-mark: var(--brand-mark);
+    --color-surface-rail: var(--surface-rail);
+    --color-surface-rail-hover: var(--surface-rail-hover);
+    --color-surface-rail-active: var(--surface-rail-active);
+    --color-text-on-rail: var(--text-on-rail);
+    --color-text-on-rail-muted: var(--text-on-rail-muted);
     --color-text-primary: var(--text-primary);
     --color-text-secondary: var(--text-secondary);
     --color-text-tertiary: var(--text-tertiary);
@@ -144,6 +154,7 @@
     --radius-lg: var(--radius-button);     /* 8px — buttons, inputs, menus, popovers */
     --radius-xl: var(--radius-card);       /* 16px — cards */
     --radius-2xl: var(--radius-popup);     /* 24px — dialogs */
+    --radius-well: var(--radius-group);    /* 12px — board lanes, menus, toasts */
     --radius-3xl: 32px;
     --radius-4xl: 40px;
     /* Elevation → utilities (shadow-card, shadow-popover, shadow-overlay).
@@ -161,6 +172,8 @@
     --shadow-card: var(--elevation-card);
     --shadow-popover: var(--elevation-popover);
     --shadow-overlay: var(--elevation-overlay);
+    --shadow-lift: var(--elevation-lift);
+    --shadow-lift-hover: var(--elevation-lift-hover);
     --font-sans: var(--font-sans);
     --font-site: var(--font-site);
     --font-serif: var(--font-serif);
@@ -219,6 +232,45 @@
 @utility duration-ambient {
     --tw-duration: var(--motion-ambient);
     transition-duration: var(--motion-ambient);
+}
+/* Tailwind v4 ships no writing-mode utility, and check-tokens refuses the
+   arbitrary [writing-mode:vertical-rl] form, so it lives here. Used by the
+   board's empty-column rail, whose 48px width cannot hold a stage name
+   laid out horizontally ("Panel / final" clipped to "nel / fir"). */
+@utility writing-vertical {
+    writing-mode: vertical-rl;
+}
+/* A grouped box inside the app (the look-and-feel draft's "well"): the
+   fill tint on whatever is under it. With the three surface levels the page
+   is the soft grey panel on a phone too, so the tint reads everywhere and
+   the box needs no border or card of its own. */
+@utility well {
+    border-radius: var(--radius-button);
+    background-color: var(--surface-fill);
+}
+/* The Job page's stage strip: joined chevrons with the stage name inside.
+   Padding is a clamp so it shrinks before the text does; the first and last
+   segments have a flat outer end. unslop-waive EFF-9 · the clip-path draws
+   the chevron the stage strip is made of, it does not stand in for a cut-out
+   of a subject · Nick asked for the stages as arrows with the names inside. */
+@utility chevron {
+    padding: 4px clamp(8px, 1.2vw, 20px) 4px clamp(14px, 1.6vw, 24px);
+    clip-path: polygon(0 0, calc(100% - 12px) 0, 100% 50%, calc(100% - 12px) 100%, 0 100%, 12px 50%);
+}
+@utility chevron-first {
+    padding-left: clamp(8px, 1vw, 14px);
+    border-radius: var(--radius-button) 0 0 var(--radius-button);
+    clip-path: polygon(0 0, calc(100% - 12px) 0, 100% 50%, calc(100% - 12px) 100%, 0 100%);
+}
+@utility chevron-last {
+    padding-right: clamp(8px, 1vw, 14px);
+    border-radius: 0 var(--radius-button) var(--radius-button) 0;
+    clip-path: polygon(0 0, 100% 0, 100% 100%, 0 100%, 12px 50%);
+}
+/* On a phone only the current stage shows, as a plain rounded block. */
+@utility chevron-none {
+    clip-path: none;
+    border-radius: var(--radius-button);
 }
 @utility pb-safe {
     /* max(), not env() alone: on a device with no safe area (env() falls
@@ -326,7 +378,12 @@
     --accent-solid: var(--accent-900);
     --accent-on-solid: var(--accent-50);
     /* Surface */
-    --surface-page: var(--base-50);
+    /* Three levels (look-and-feel draft v10): the grey backdrop behind the
+       rail and the page panel, the soft grey page panel (what lanes and
+       flat content sit on), and white for everything raised: cards,
+       dialogs, sheets, menus, popovers, toasts and inputs. */
+    --surface-page: var(--ink-200);        /* backdrop. Was base-50 */
+    --surface-panel: var(--ink-100);       /* the page panel */
     --surface-header: var(--base-50);
     --surface: var(--base-0);
     --surface-card: var(--base-0);
@@ -344,7 +401,34 @@
        drawer, where no consumer could reach it — the palette rule missed it
        because black carries no numeric step. Literal alpha hex for the same
        reason as --surface-hover above. */
-    --surface-scrim: #0000001a;            /* black @ 10% (mode-invariant) */
+    --surface-scrim: #09090b4d;            /* ink/950 @ 30%. Was black @ 10% and mode-invariant;
+                                              the look-and-feel draft (2026-11-26) found 10% too
+                                              faint to separate a dialog from the page. Dark
+                                              declares its own (65%), because a 30% black over a
+                                              near-black page changes nothing. */
+    /* Board lanes and inset wells: a step below the card surface, so a card
+       sitting in it reads as raised without a border on the well. Dark goes
+       to the page colour for the same reason. */
+    --surface-sunken: #ececee;             /* a hair under the panel, so white cards on a lane
+                                              stand out (card on lane 1.18:1) */
+    /* A tint for chips, switch tracks, notes and wells: it reads on white,
+       on the panel and on a lane alike, where a flat grey would vanish on
+       the soft grey panel. Literal alpha hex, as --surface-hover. */
+    --surface-fill: #09090b0f;             /* ink/950 @ 6% */
+    /* The navigation rail. It keeps its colour in both themes (dark in light
+       mode too), so its text roles are fixed as well, never the flipping
+       text-* roles (unslop STA-5). Contrast: on-rail 17.2:1 on the rail and
+       10.0:1 on rail-active; on-rail-muted 7.0:1 on the rail, 5.9:1 on
+       rail-hover. --text-tertiary reads 4.43:1 on --surface-sunken, so text
+       inside a well takes --text-secondary (7.1:1) instead. */
+    /* The orange bar in the Jobsmith mark, and nothing else: logo only,
+       mode-invariant (the look-and-feel draft's --brand). */
+    --brand-mark: #e8632b;
+    --surface-rail: var(--base-900);
+    --surface-rail-hover: var(--base-800);
+    --surface-rail-active: var(--ink-700);
+    --text-on-rail: var(--ink-50);
+    --text-on-rail-muted: var(--ink-400);
     /* The knob of a range control. White in both modes today, which is what
        slider.tsx hardcoded; naming it is what makes it re-themable. Whether
        dark should instead take --surface-card, the way Switch's thumb takes
@@ -356,7 +440,10 @@
     /* Text */
     --text-primary: var(--ink-950);
     --text-secondary: var(--ink-600);
-    --text-tertiary: var(--ink-500);       /* NOT ink-400 (#a1a1aa), which reads 2.46:1 on
+    --text-tertiary: #60606a;              /* between ink-500 and ink-600: ink-500 read 4.4:1 on
+                                              the panel and 4.1:1 on a lane. #60606a: 5.7 panel,
+                                              5.3 lane, 6.2 white, 4.6 on a chip fill on a lane.
+                                              Before the three levels, NOT ink-400 (#a1a1aa), which reads 2.46:1 on
                                               --base-50 against a 4.5:1 floor; the kit's biggest
                                               contrast cluster traced here. ink-500: 4.63:1 on
                                               --base-50, 4.83:1 on white. Dark declares its own. */
@@ -429,6 +516,10 @@
     /* Border — note: --border and --input double as the shadcn names (same token) */
     --border: var(--ink-200);
     --border-hover: var(--ink-300);
+    /* Input borders: 3:1 or more on white, the panel and a lane (3.7, 3.3,
+       3.1), since a white field on the soft grey panel reads by its border
+       alone (fill contrast 1.10). */
+    --border-control: #85858e;
     --input: var(--ink-200);
     --border-focus-ring: var(--ink-500);   /* ink-400 read 2.46:1 on --base-50; focus indicators
                                               are non-text UI (3:1 floor, WCAG 1.4.11). ink-500
@@ -485,6 +576,10 @@
     --elevation-card: 0 1px rgb(0 0 0 / 0.05);
     --elevation-popover: 0 4px 6px -1px rgb(0 0 0 / 0.1), 0 2px 4px -2px rgb(0 0 0 / 0.1);
     --elevation-overlay: 0 10px 15px -3px rgb(0 0 0 / 0.1), 0 4px 6px -4px rgb(0 0 0 / 0.1);
+    /* A borderless card lifted off its ground (look-and-feel draft v10).
+       Dark mode lifts by a surface step instead; see the components. */
+    --elevation-lift: 0 1px 2px rgb(0 0 0 / 0.06), 0 2px 6px -2px rgb(0 0 0 / 0.06);
+    --elevation-lift-hover: 0 2px 4px rgb(0 0 0 / 0.07), 0 6px 14px -4px rgb(0 0 0 / 0.08);
 
     /* ═══ Layer 3 · shadcn compatibility aliases.
        Components consume these; values come from Layer 2. Tokens with no
@@ -536,6 +631,8 @@
     --radius-button: 8px;
     --radius-card: 16px;
     --radius-popup: 24px;
+    --radius-group: 12px;                  /* between button (8) and card (16): a lane inside
+                                              the 16px page panel, with 8px cards inside it */
 
     --radius: var(--radius-button);        /* base for the remaining var(--radius) refs */
 
@@ -557,14 +654,19 @@
     --accent-on-solid: var(--accent-900);
     --surface-page: var(--base-950);
     --surface-header: var(--base-950);
-    --surface: var(--base-900);
-    --surface-card: var(--base-900);
-    --surface-input: var(--base-900);
-    --surface-popover: var(--base-900);
+    --surface-panel: #161616;              /* the page panel, a step above the backdrop */
+    --surface: #212121;                    /* raised: a step above the panel (was base-900) */
+    --surface-card: #212121;
+    --surface-input: #212121;
+    --surface-popover: #212121;
     --surface-hover: #fafafa1a;            /* ink/50 @ 10% */
-    --surface-secondary: var(--base-800);  /* base/800 */
-    --surface-tertiary: var(--base-800);   /* base/800 */
+    --surface-secondary: #2a2a2a;          /* a step above raised (was base-800) */
+    --surface-tertiary: #333333;           /* and one more (was base-800, the same as secondary) */
     --surface-sidebar: var(--base-900);
+    --surface-sunken: #111111;             /* lanes, between the backdrop and the panel */
+    --surface-fill: #fafafa14;             /* ink/50 @ 8% */
+    --border-control: #737379;             /* 3.8 on the panel, 3.4 on raised */
+    --surface-scrim: #000000a6;            /* black @ 65% */
     --text-primary: var(--ink-50);
     --text-secondary: var(--ink-400);
     --text-tertiary: var(--ink-450);       /* ink-450 exists for this slot: 500 misses AA on

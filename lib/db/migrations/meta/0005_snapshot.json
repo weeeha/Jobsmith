@@ -1,6 +1,6 @@
 {
-  "id": "cb8e976d-a9af-42f0-9c6b-b0efa06184e0",
-  "prevId": "951e5133-46ab-4209-ad54-807244808dec",
+  "id": "b1d93a1c-b46b-4eca-819f-b3be8d158fd8",
+  "prevId": "c5f17d93-a7a3-471d-afcc-544767f0bea9",
   "version": "7",
   "dialect": "postgresql",
   "tables": {
@@ -433,6 +433,13 @@
           "notNull": true,
           "default": "'{}'::jsonb"
         },
+        "prep": {
+          "name": "prep",
+          "type": "jsonb",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "'{}'::jsonb"
+        },
         "timezone": {
           "name": "timezone",
           "type": "text",
@@ -762,7 +769,7 @@
       "checkConstraints": {
         "event_kind_check": {
           "name": "event_kind_check",
-          "value": "\"event\".\"kind\" in ('created', 'stage_moved', 'closed', 'reopened', 'note', 'interview_scheduled', 'document_sent', 'artifact_pushed', 'next_action_done')"
+          "value": "\"event\".\"kind\" in ('created', 'stage_moved', 'closed', 'reopened', 'note', 'interview_scheduled', 'document_sent', 'artifact_pushed', 'next_action_done', 'prep_drilled')"
         }
       },
       "isRLSEnabled": false
@@ -944,12 +951,6 @@
           "primaryKey": false,
           "notNull": false
         },
-        "illustration_style": {
-          "name": "illustration_style",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false
-        },
         "created_at": {
           "name": "created_at",
           "type": "timestamp with time zone",
@@ -1095,10 +1096,6 @@
         "opportunity_status_check": {
           "name": "opportunity_status_check",
           "value": "\"opportunity\".\"status\" in ('active', 'closed')"
-        },
-        "opportunity_illustration_style_check": {
-          "name": "opportunity_illustration_style_check",
-          "value": "\"opportunity\".\"illustration_style\" is null or \"opportunity\".\"illustration_style\" in ('card', 'comic', 'gpt', 'collage', 'surreal')"
         },
         "opportunity_closed_reason_check": {
           "name": "opportunity_closed_reason_check",
@@ -1908,8 +1905,8 @@
       "checkConstraints": {},
       "isRLSEnabled": false
     },
-    "public.illustration_run": {
-      "name": "illustration_run",
+    "public.prep_mark": {
+      "name": "prep_mark",
       "schema": "",
       "columns": {
         "id": {
@@ -1925,11 +1922,48 @@
           "primaryKey": false,
           "notNull": true
         },
-        "kind": {
-          "name": "kind",
+        "scope": {
+          "name": "scope",
           "type": "text",
           "primaryKey": false,
           "notNull": true
+        },
+        "opportunity_id": {
+          "name": "opportunity_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "question_key": {
+          "name": "question_key",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "level": {
+          "name": "level",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "marked_at": {
+          "name": "marked_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "drill_count": {
+          "name": "drill_count",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "default": 0
+        },
+        "last_drilled_at": {
+          "name": "last_drilled_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false
         },
         "created_at": {
           "name": "created_at",
@@ -1937,20 +1971,21 @@
           "primaryKey": false,
           "notNull": true,
           "default": "now()"
+        },
+        "updated_at": {
+          "name": "updated_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
         }
       },
       "indexes": {
-        "illustration_run_user_created_idx": {
-          "name": "illustration_run_user_created_idx",
+        "prep_mark_user_idx": {
+          "name": "prep_mark_user_idx",
           "columns": [
             {
               "expression": "user_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            },
-            {
-              "expression": "created_at",
               "isExpression": false,
               "asc": true,
               "nulls": "last"
@@ -1960,17 +1995,65 @@
           "concurrently": false,
           "method": "btree",
           "with": {}
+        },
+        "prep_mark_scope_key_unique": {
+          "name": "prep_mark_scope_key_unique",
+          "columns": [
+            {
+              "expression": "user_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "scope",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "coalesce(\"opportunity_id\"::text, '')",
+              "asc": true,
+              "isExpression": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "question_key",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": true,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
         }
       },
       "foreignKeys": {
-        "illustration_run_user_id_user_id_fk": {
-          "name": "illustration_run_user_id_user_id_fk",
-          "tableFrom": "illustration_run",
+        "prep_mark_user_id_user_id_fk": {
+          "name": "prep_mark_user_id_user_id_fk",
+          "tableFrom": "prep_mark",
           "tableTo": "user",
           "columnsFrom": [
             "user_id"
           ],
           "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        },
+        "prep_mark_opportunity_fk": {
+          "name": "prep_mark_opportunity_fk",
+          "tableFrom": "prep_mark",
+          "tableTo": "opportunity",
+          "columnsFrom": [
+            "user_id",
+            "opportunity_id"
+          ],
+          "columnsTo": [
+            "user_id",
             "id"
           ],
           "onDelete": "cascade",
@@ -1981,15 +2064,19 @@
       "uniqueConstraints": {},
       "policies": {},
       "checkConstraints": {
-        "illustration_run_kind_check": {
-          "name": "illustration_run_kind_check",
-          "value": "\"illustration_run\".\"kind\" in ('job', 'character')"
+        "prep_mark_scope_check": {
+          "name": "prep_mark_scope_check",
+          "value": "\"prep_mark\".\"scope\" in ('job', 'library')"
+        },
+        "prep_mark_level_check": {
+          "name": "prep_mark_level_check",
+          "value": "\"prep_mark\".\"level\" in ('shaky', 'okay', 'solid')"
         }
       },
       "isRLSEnabled": false
     },
-    "public.job_illustration": {
-      "name": "job_illustration",
+    "public.prep_question": {
+      "name": "prep_question",
       "schema": "",
       "columns": {
         "id": {
@@ -2011,24 +2098,272 @@
           "primaryKey": false,
           "notNull": true
         },
-        "scene": {
-          "name": "scene",
-          "type": "jsonb",
+        "artifact_id": {
+          "name": "artifact_id",
+          "type": "uuid",
           "primaryKey": false,
-          "notNull": false
+          "notNull": true
         },
-        "style": {
-          "name": "style",
+        "artifact_version": {
+          "name": "artifact_version",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "artifact_key": {
+          "name": "artifact_key",
           "type": "text",
           "primaryKey": false,
           "notNull": true
         },
-        "status": {
-          "name": "status",
+        "stage_id": {
+          "name": "stage_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "section": {
+          "name": "section",
           "type": "text",
           "primaryKey": false,
+          "notNull": false
+        },
+        "number": {
+          "name": "number",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "position": {
+          "name": "position",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "question": {
+          "name": "question",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "question_key": {
+          "name": "question_key",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "blocks": {
+          "name": "blocks",
+          "type": "jsonb",
+          "primaryKey": false,
           "notNull": true,
-          "default": "'pending'"
+          "default": "'[]'::jsonb"
+        },
+        "spine": {
+          "name": "spine",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "last_line": {
+          "name": "last_line",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "guard": {
+          "name": "guard",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "unfilled": {
+          "name": "unfilled",
+          "type": "boolean",
+          "primaryKey": false,
+          "notNull": true,
+          "default": false
+        },
+        "has_answer": {
+          "name": "has_answer",
+          "type": "boolean",
+          "primaryKey": false,
+          "notNull": true,
+          "default": false
+        },
+        "unresolved_includes": {
+          "name": "unresolved_includes",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "default": 0
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        },
+        "updated_at": {
+          "name": "updated_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        }
+      },
+      "indexes": {
+        "prep_question_job_key_idx": {
+          "name": "prep_question_job_key_idx",
+          "columns": [
+            {
+              "expression": "user_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "opportunity_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "artifact_key",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "prep_question_user_question_key_idx": {
+          "name": "prep_question_user_question_key_idx",
+          "columns": [
+            {
+              "expression": "user_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "question_key",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {
+        "prep_question_user_id_user_id_fk": {
+          "name": "prep_question_user_id_user_id_fk",
+          "tableFrom": "prep_question",
+          "tableTo": "user",
+          "columnsFrom": [
+            "user_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        },
+        "prep_question_stage_id_stage_id_fk": {
+          "name": "prep_question_stage_id_stage_id_fk",
+          "tableFrom": "prep_question",
+          "tableTo": "stage",
+          "columnsFrom": [
+            "stage_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "set null",
+          "onUpdate": "no action"
+        },
+        "prep_question_artifact_fk": {
+          "name": "prep_question_artifact_fk",
+          "tableFrom": "prep_question",
+          "tableTo": "artifact",
+          "columnsFrom": [
+            "user_id",
+            "artifact_id"
+          ],
+          "columnsTo": [
+            "user_id",
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        },
+        "prep_question_opportunity_fk": {
+          "name": "prep_question_opportunity_fk",
+          "tableFrom": "prep_question",
+          "tableTo": "opportunity",
+          "columnsFrom": [
+            "user_id",
+            "opportunity_id"
+          ],
+          "columnsTo": [
+            "user_id",
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {
+        "prep_question_artifact_position_unique": {
+          "name": "prep_question_artifact_position_unique",
+          "nullsNotDistinct": false,
+          "columns": [
+            "artifact_id",
+            "position"
+          ]
+        }
+      },
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    },
+    "public.prep_session": {
+      "name": "prep_session",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "uuid",
+          "primaryKey": true,
+          "notNull": true,
+          "default": "gen_random_uuid()"
+        },
+        "user_id": {
+          "name": "user_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "opportunity_id": {
+          "name": "opportunity_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "mode": {
+          "name": "mode",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
         },
         "started_at": {
           "name": "started_at",
@@ -2036,21 +2371,175 @@
           "primaryKey": false,
           "notNull": true
         },
-        "image": {
-          "name": "image",
-          "type": "bytea",
+        "ended_at": {
+          "name": "ended_at",
+          "type": "timestamp with time zone",
           "primaryKey": false,
           "notNull": false
         },
-        "model_id": {
-          "name": "model_id",
+        "questions": {
+          "name": "questions",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "default": 0
+        },
+        "marked": {
+          "name": "marked",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "default": 0
+        },
+        "meta": {
+          "name": "meta",
+          "type": "jsonb",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "'{}'::jsonb"
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        },
+        "updated_at": {
+          "name": "updated_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        }
+      },
+      "indexes": {
+        "prep_session_user_opportunity_idx": {
+          "name": "prep_session_user_opportunity_idx",
+          "columns": [
+            {
+              "expression": "user_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "opportunity_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {
+        "prep_session_user_id_user_id_fk": {
+          "name": "prep_session_user_id_user_id_fk",
+          "tableFrom": "prep_session",
+          "tableTo": "user",
+          "columnsFrom": [
+            "user_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        },
+        "prep_session_opportunity_fk": {
+          "name": "prep_session_opportunity_fk",
+          "tableFrom": "prep_session",
+          "tableTo": "opportunity",
+          "columnsFrom": [
+            "user_id",
+            "opportunity_id"
+          ],
+          "columnsTo": [
+            "user_id",
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {
+        "prep_session_mode_check": {
+          "name": "prep_session_mode_check",
+          "value": "\"prep_session\".\"mode\" in ('listen', 'drill', 'quick_fire')"
+        }
+      },
+      "isRLSEnabled": false
+    },
+    "public.library_item": {
+      "name": "library_item",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "uuid",
+          "primaryKey": true,
+          "notNull": true,
+          "default": "gen_random_uuid()"
+        },
+        "user_id": {
+          "name": "user_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "kind": {
+          "name": "kind",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "title": {
+          "name": "title",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "body_md": {
+          "name": "body_md",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "tags": {
+          "name": "tags",
+          "type": "jsonb",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "'[]'::jsonb"
+        },
+        "question_key": {
+          "name": "question_key",
           "type": "text",
           "primaryKey": false,
           "notNull": false
         },
-        "error": {
-          "name": "error",
-          "type": "text",
+        "source_opportunity_id": {
+          "name": "source_opportunity_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "source_artifact_id": {
+          "name": "source_artifact_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "archived_at": {
+          "name": "archived_at",
+          "type": "timestamp with time zone",
           "primaryKey": false,
           "notNull": false
         },
@@ -2070,8 +2559,23 @@
         }
       },
       "indexes": {
-        "job_illustration_user_created_idx": {
-          "name": "job_illustration_user_created_idx",
+        "library_item_user_idx": {
+          "name": "library_item_user_idx",
+          "columns": [
+            {
+              "expression": "user_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "library_item_user_question_key_idx": {
+          "name": "library_item_user_question_key_idx",
           "columns": [
             {
               "expression": "user_id",
@@ -2080,7 +2584,178 @@
               "nulls": "last"
             },
             {
-              "expression": "created_at",
+              "expression": "question_key",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "library_item_user_question_source_uniq": {
+          "name": "library_item_user_question_source_uniq",
+          "columns": [
+            {
+              "expression": "user_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "question_key",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "source_opportunity_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": true,
+          "where": "\"library_item\".\"question_key\" is not null and \"library_item\".\"source_opportunity_id\" is not null",
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {
+        "library_item_user_id_user_id_fk": {
+          "name": "library_item_user_id_user_id_fk",
+          "tableFrom": "library_item",
+          "tableTo": "user",
+          "columnsFrom": [
+            "user_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        },
+        "library_item_source_opportunity_id_opportunity_id_fk": {
+          "name": "library_item_source_opportunity_id_opportunity_id_fk",
+          "tableFrom": "library_item",
+          "tableTo": "opportunity",
+          "columnsFrom": [
+            "source_opportunity_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "set null",
+          "onUpdate": "no action"
+        },
+        "library_item_source_artifact_id_artifact_id_fk": {
+          "name": "library_item_source_artifact_id_artifact_id_fk",
+          "tableFrom": "library_item",
+          "tableTo": "artifact",
+          "columnsFrom": [
+            "source_artifact_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "set null",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {
+        "library_item_kind_check": {
+          "name": "library_item_kind_check",
+          "value": "\"library_item\".\"kind\" in ('answer', 'story', 'intro', 'fact')"
+        }
+      },
+      "isRLSEnabled": false
+    },
+    "public.asset": {
+      "name": "asset",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "uuid",
+          "primaryKey": true,
+          "notNull": true,
+          "default": "gen_random_uuid()"
+        },
+        "user_id": {
+          "name": "user_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "kind": {
+          "name": "kind",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "storage_key": {
+          "name": "storage_key",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "content_type": {
+          "name": "content_type",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "bytes": {
+          "name": "bytes",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "sha256": {
+          "name": "sha256",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "duration_ms": {
+          "name": "duration_ms",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "opportunity_id": {
+          "name": "opportunity_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        },
+        "updated_at": {
+          "name": "updated_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        }
+      },
+      "indexes": {
+        "asset_user_idx": {
+          "name": "asset_user_idx",
+          "columns": [
+            {
+              "expression": "user_id",
               "isExpression": false,
               "asc": true,
               "nulls": "last"
@@ -2093,9 +2768,9 @@
         }
       },
       "foreignKeys": {
-        "job_illustration_user_id_user_id_fk": {
-          "name": "job_illustration_user_id_user_id_fk",
-          "tableFrom": "job_illustration",
+        "asset_user_id_user_id_fk": {
+          "name": "asset_user_id_user_id_fk",
+          "tableFrom": "asset",
           "tableTo": "user",
           "columnsFrom": [
             "user_id"
@@ -2106,61 +2781,105 @@
           "onDelete": "cascade",
           "onUpdate": "no action"
         },
-        "job_illustration_opportunity_fk": {
-          "name": "job_illustration_opportunity_fk",
-          "tableFrom": "job_illustration",
+        "asset_opportunity_id_opportunity_id_fk": {
+          "name": "asset_opportunity_id_opportunity_id_fk",
+          "tableFrom": "asset",
           "tableTo": "opportunity",
           "columnsFrom": [
-            "user_id",
             "opportunity_id"
           ],
           "columnsTo": [
-            "user_id",
             "id"
           ],
-          "onDelete": "cascade",
+          "onDelete": "set null",
           "onUpdate": "no action"
         }
       },
       "compositePrimaryKeys": {},
       "uniqueConstraints": {
-        "job_illustration_opportunity_style_unique": {
-          "name": "job_illustration_opportunity_style_unique",
+        "asset_storage_key_unique": {
+          "name": "asset_storage_key_unique",
           "nullsNotDistinct": false,
           "columns": [
-            "opportunity_id",
-            "style"
+            "storage_key"
+          ]
+        },
+        "asset_user_id_id_unique": {
+          "name": "asset_user_id_id_unique",
+          "nullsNotDistinct": false,
+          "columns": [
+            "user_id",
+            "id"
           ]
         }
       },
       "policies": {},
       "checkConstraints": {
-        "job_illustration_style_check": {
-          "name": "job_illustration_style_check",
-          "value": "\"job_illustration\".\"style\" in ('card', 'comic', 'gpt', 'collage', 'surreal')"
-        },
-        "job_illustration_status_check": {
-          "name": "job_illustration_status_check",
-          "value": "\"job_illustration\".\"status\" in ('pending', 'done', 'failed')"
+        "asset_kind_check": {
+          "name": "asset_kind_check",
+          "value": "\"asset\".\"kind\" in ('tts_segment', 'recording', 'other')"
         }
       },
       "isRLSEnabled": false
     },
-    "public.user_character": {
-      "name": "user_character",
+    "public.tts_segment": {
+      "name": "tts_segment",
       "schema": "",
       "columns": {
+        "id": {
+          "name": "id",
+          "type": "uuid",
+          "primaryKey": true,
+          "notNull": true,
+          "default": "gen_random_uuid()"
+        },
         "user_id": {
           "name": "user_id",
           "type": "text",
           "primaryKey": false,
           "notNull": true
         },
-        "family": {
-          "name": "family",
+        "hash": {
+          "name": "hash",
           "type": "text",
           "primaryKey": false,
           "notNull": true
+        },
+        "provider": {
+          "name": "provider",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "model": {
+          "name": "model",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "voice": {
+          "name": "voice",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "style": {
+          "name": "style",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "text_chars": {
+          "name": "text_chars",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "asset_id": {
+          "name": "asset_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false
         },
         "status": {
           "name": "status",
@@ -2169,24 +2888,25 @@
           "notNull": true,
           "default": "'pending'"
         },
-        "started_at": {
-          "name": "started_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "image": {
-          "name": "image",
-          "type": "bytea",
+        "error_code": {
+          "name": "error_code",
+          "type": "text",
           "primaryKey": false,
           "notNull": false
         },
-        "accepted": {
-          "name": "accepted",
+        "suspect": {
+          "name": "suspect",
           "type": "boolean",
           "primaryKey": false,
           "notNull": true,
           "default": false
+        },
+        "attempts": {
+          "name": "attempts",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "default": 0
         },
         "created_at": {
           "name": "created_at",
@@ -2205,9 +2925,9 @@
       },
       "indexes": {},
       "foreignKeys": {
-        "user_character_user_id_user_id_fk": {
-          "name": "user_character_user_id_user_id_fk",
-          "tableFrom": "user_character",
+        "tts_segment_user_id_user_id_fk": {
+          "name": "tts_segment_user_id_user_id_fk",
+          "tableFrom": "tts_segment",
           "tableTo": "user",
           "columnsFrom": [
             "user_id"
@@ -2217,65 +2937,17 @@
           ],
           "onDelete": "cascade",
           "onUpdate": "no action"
-        }
-      },
-      "compositePrimaryKeys": {
-        "user_character_pk": {
-          "name": "user_character_pk",
-          "columns": [
-            "user_id",
-            "family"
-          ]
-        }
-      },
-      "uniqueConstraints": {},
-      "policies": {},
-      "checkConstraints": {
-        "user_character_family_check": {
-          "name": "user_character_family_check",
-          "value": "\"user_character\".\"family\" in ('card', 'comic', 'surreal', 'gpt')"
         },
-        "user_character_status_check": {
-          "name": "user_character_status_check",
-          "value": "\"user_character\".\"status\" in ('pending', 'done', 'failed')"
-        }
-      },
-      "isRLSEnabled": false
-    },
-    "public.user_character_photo": {
-      "name": "user_character_photo",
-      "schema": "",
-      "columns": {
-        "user_id": {
-          "name": "user_id",
-          "type": "text",
-          "primaryKey": true,
-          "notNull": true
-        },
-        "image": {
-          "name": "image",
-          "type": "bytea",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "created_at": {
-          "name": "created_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "now()"
-        }
-      },
-      "indexes": {},
-      "foreignKeys": {
-        "user_character_photo_user_id_user_id_fk": {
-          "name": "user_character_photo_user_id_user_id_fk",
-          "tableFrom": "user_character_photo",
-          "tableTo": "user",
+        "tts_segment_asset_fk": {
+          "name": "tts_segment_asset_fk",
+          "tableFrom": "tts_segment",
+          "tableTo": "asset",
           "columnsFrom": [
-            "user_id"
+            "user_id",
+            "asset_id"
           ],
           "columnsTo": [
+            "user_id",
             "id"
           ],
           "onDelete": "cascade",
@@ -2283,9 +2955,23 @@
         }
       },
       "compositePrimaryKeys": {},
-      "uniqueConstraints": {},
+      "uniqueConstraints": {
+        "tts_segment_user_hash_unique": {
+          "name": "tts_segment_user_hash_unique",
+          "nullsNotDistinct": false,
+          "columns": [
+            "user_id",
+            "hash"
+          ]
+        }
+      },
       "policies": {},
-      "checkConstraints": {},
+      "checkConstraints": {
+        "tts_segment_status_check": {
+          "name": "tts_segment_status_check",
+          "value": "\"tts_segment\".\"status\" in ('pending', 'done', 'failed')"
+        }
+      },
       "isRLSEnabled": false
     }
   },

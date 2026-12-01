@@ -3,15 +3,18 @@ import { scanForViolations } from "./axe";
 import { scanOpenOverlay } from "./scan-open";
 import { login, uniqueName, addJobAndOpen } from "./session";
 
-test("desktop: the sidebar lists six sections, Companies shows a job under its company, and the holding pages render", async ({
+test("desktop: the sidebar lists eight sections, Companies shows a job under its company, and the holding pages render", async ({
   page,
 }, testInfo) => {
   test.skip(testInfo.project.name === "phone", "desktop nav only; the phone project has its own test below");
 
   await login(page);
 
-  const sidebar = page.getByRole("navigation", { name: "Sidebar" });
-  await expect(sidebar.getByRole("link")).toHaveText(["Home", "Board", "Companies", "Library", "Preferences", "Settings"]);
+  // The rail shows icons; each link's page name is its accessible name.
+  const rail = page.getByRole("navigation", { name: "Main" });
+  await expect
+    .poll(() => rail.getByRole("link").evaluateAll((links) => links.map((link) => link.getAttribute("aria-label"))))
+    .toEqual(["Jobsmith, go to Home", "Home", "Board", "Funnel", "Companies", "Feed", "Library", "Preferences", "Settings"]);
 
   const company = uniqueName(testInfo, "Beacon Robotics");
   const role = "Staff Product Designer";
@@ -34,9 +37,13 @@ test("desktop: the sidebar lists six sections, Companies shows a job under its c
 
   await page.goto("/library");
   await expect(page.getByRole("heading", { level: 1, name: "Library" })).toBeVisible();
-  await expect(page.getByText("Your library comes with interview prep.")).toBeVisible();
+  // Other specs in this project may already have saved an item (axe-routes
+  // does), so the page is only required to show either its empty state or a
+  // list of items.
   await expect(
-    page.getByText("Stories, pitches and question banks you reuse across jobs will live here."),
+    page
+      .getByText("Your library is empty. Save an answer from a question, or add a story, an intro or a fact.")
+      .or(page.getByRole("link", { name: /story/i }).first()),
   ).toBeVisible();
   await scanForViolations(page, "library", testInfo);
 

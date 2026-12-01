@@ -4,6 +4,7 @@ import { auth } from "@/lib/auth";
 import { getDb } from "@/lib/db/client";
 import { scopedFor } from "@/lib/db/scoped";
 import * as schema from "@/lib/db/schema";
+import { demoProfileValues } from "./profile-values";
 import { seedJobs } from "./seed-jobs";
 import { seedDemoIllustrationsSafely } from "./illustrations";
 import { DEMO_SIGNUP_HEADER, demoSignupKey } from "./signup-key";
@@ -58,11 +59,7 @@ export async function createDemoAccount(now = new Date()): Promise<DemoResult> {
     });
     userId = result.user.id;
     const s = scopedFor(userId);
-    await s.profile.upsert({
-      headline: "Product designer exploring new roles",
-      resumeMd:
-        "# Demo resume\n\nFictional data. This demo copy and everything in it is deleted after 24 hours.",
-    });
+    await s.profile.upsert(demoProfileValues(now));
     await seedJobs(s);
     await seedDemoIllustrationsSafely(s);
     return { ok: true };

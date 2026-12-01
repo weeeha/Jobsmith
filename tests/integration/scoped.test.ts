@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { makeTestDb, createTestUser } from "../helpers/db";
 import { scoped } from "@/lib/db/scoped";
+import * as schema from "@/lib/db/schema";
 
 describe("scoped profile isolation", () => {
   it("prevents one user from reading or overwriting another user's profile", async () => {
@@ -78,6 +79,38 @@ describe("opportunity.findByCompanyAndRole", () => {
       await s.opportunity.insert({ companyId: northwind.id, slug: "northwind-product-designer", roleTitle: "Product Designer" });
       const caseInsensitiveMatch = await s.opportunity.findByCompanyAndRole(northwind.id, "product designer");
       expect(caseInsensitiveMatch).not.toBeNull();
+    } finally {
+      await close();
+    }
+  });
+
+  it("exposes its database handle, and a transaction holds the transaction handle", async () => {
+    const { db, close } = await makeTestDb();
+    try {
+      const alice = await createTestUser(db, "alice-db@example.com");
+      const s = scoped(db, alice.id);
+      expect(s.db).toBe(db);
+      await s.transaction(async (tx) => {
+        expect(tx.db).toBeDefined();
+        expect(tx.db).not.toBe(s.db);
+      });
+    } finally {
+      await close();
+    }
+  });
+
+  it("rolls back a write made through tx.db when the callback throws", async () => {
+    const { db, close } = await makeTestDb();
+    try {
+      const alice = await createTestUser(db, "alice-rb@example.com");
+      const s = scoped(db, alice.id);
+      await expect(
+        s.transaction(async (tx) => {
+          await tx.db.insert(schema.profile).values({ userId: alice.id, headline: "gone" });
+          throw new Error("stop");
+        }),
+      ).rejects.toThrow("stop");
+      expect(await s.profile.get()).toBeNull();
     } finally {
       await close();
     }

@@ -36,7 +36,7 @@ export function ApiTokensSection({ tokens }: { tokens: ApiTokenListItem[] }) {
       {tokens.length === 0 ? (
         <EmptyState size="panel" title="No tokens yet." />
       ) : (
-        <ul aria-label="API tokens" className="flex flex-col gap-2">
+        <ul aria-label="API tokens" className="flex flex-col border-t border-border">
           {tokens.map((token) => (
             <TokenRow key={token.id} token={token} />
           ))}
@@ -52,7 +52,7 @@ function TokenRow({ token }: { token: ApiTokenListItem }) {
   const [revokeOpen, setRevokeOpen] = React.useState(false);
 
   return (
-    <li className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-border p-3">
+    <li className="flex flex-wrap items-center justify-between gap-3 border-b border-border py-3">
       <div className="flex min-w-0 flex-col gap-0.5">
         <span className="break-words font-medium text-foreground">{token.name}</span>
         <code className="break-all text-xs text-muted-foreground">{token.prefix}…</code>

@@ -25,7 +25,7 @@ export type FilterOutcome = "passes" | "fails" | "not_checked" | "not_set";
 export type HardFilterCheck = {
   filter: HardFilter;
   outcome: FilterOutcome;
-  reason: "missing" | "remote" | "other_currency" | null;
+  reason: "missing" | "remote" | "other_currency" | "excluded" | null;
   value: string | null;
   wanted: string | null;
 };
@@ -60,6 +60,16 @@ function phraseCheck(filter: "title" | "location", wanted: string[], value: stri
   return matched === undefined ? check(filter, "fails", { value }) : check(filter, "passes", { value, wanted: matched });
 }
 
+// An excluded phrase fails the title before the wanted phrases are looked at.
+function titleCheck(wanted: string[], excluded: string[], value: string | null): HardFilterCheck {
+  if (!isBlank(value)) {
+    const hit = excluded.find((entry) => containsPhrase(value, entry));
+    if (hit !== undefined) return check("title", "fails", { reason: "excluded", value, wanted: hit });
+  }
+  if (wanted.length === 0 && excluded.length > 0) return isBlank(value) ? check("title", "not_checked", { reason: "missing" }) : check("title", "passes", { value });
+  return phraseCheck("title", wanted, value);
+}
+
 function workModeCheck(posting: HardFilterPosting, preferences: Preferences): HardFilterCheck {
   if (preferences.workModes.length === 0) return check("work_mode", "not_set");
   if (posting.workMode === null) return check("work_mode", "not_checked", { reason: "missing" });
@@ -91,7 +101,7 @@ export function hardFilters(posting: HardFilterPosting, preferences: Preferences
       : phraseCheck("location", preferences.locations, posting.location);
 
   const checks = [
-    phraseCheck("title", preferences.titles, posting.roleTitle),
+    titleCheck(preferences.titles, preferences.titlesExclude, posting.roleTitle),
     location,
     workModeCheck(posting, preferences),
     payCheck(posting, preferences),
@@ -104,6 +114,7 @@ export function hardFilters(posting: HardFilterPosting, preferences: Preferences
 export function hasHardFilters(preferences: Preferences): boolean {
   return (
     preferences.titles.length > 0 ||
+    preferences.titlesExclude.length > 0 ||
     preferences.locations.length > 0 ||
     preferences.workModes.length > 0 ||
     preferences.compFloor !== null

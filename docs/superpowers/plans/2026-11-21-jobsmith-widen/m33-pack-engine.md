@@ -62,7 +62,7 @@ The tests record behavior; no product code changes in this task.
 
 - [ ] **Step 4: Run again and watch it pass without rewriting**
 
-Run: `pnpm vitest run tests/unit/product-design-baseline.test.ts tests/integration/product-design-seed-baseline.test.ts --ci`
+Run: `CI=1 pnpm vitest run tests/unit/product-design-baseline.test.ts tests/integration/product-design-seed-baseline.test.ts` (vitest 5 has no `--ci` flag; `CI=1` stops it writing snapshots)
 Expected: PASS, no snapshot written or updated.
 
 - [ ] **Step 5: Commit**
@@ -226,7 +226,7 @@ git commit -m "feat(packs): jobsmith-pack/v1 schema, limits and JSON Schema file
 ### Task 4: The product design pack and its guards
 
 **Files:**
-- Create: `packs/product-design.json`, `packs/pack-hashes.json`, `scripts/packs-hash.ts`, `lib/packs/builtin.ts`
+- Create: `packs/product-design.json`, `packs/pack-hashes.json`, `scripts/packs-hash.ts`, `lib/packs/hash.ts` (the pure hash and check functions the script and the guard test share), `lib/packs/builtin.ts`
 - Modify: `package.json` (script `"packs:hash": "tsx scripts/packs-hash.ts"`)
 - Test: `tests/unit/pack-builtin.test.ts`, `tests/unit/pack-hash-guard.test.ts`
 
@@ -267,7 +267,7 @@ Expected: PASS.
 - [ ] **Step 5: Commit**
 
 ```bash
-git add packs lib/packs/builtin.ts scripts/packs-hash.ts tests/unit package.json
+git add packs lib/packs/builtin.ts lib/packs/hash.ts scripts/packs-hash.ts tests/unit package.json
 git commit -m "feat(packs): the product design pack as data, with a content-hash guard"
 ```
 
@@ -628,7 +628,7 @@ Expected: FAIL.
 
 - [ ] **Step 4: Run the tests and watch them pass**
 
-Run: `pnpm vitest run tests/unit tests/integration/preferences.test.ts tests/unit/product-design-baseline.test.ts --ci && pnpm typecheck`
+Run: `pnpm vitest run tests/unit tests/integration/preferences.test.ts tests/unit/product-design-baseline.test.ts  && pnpm typecheck`
 Expected: PASS.
 
 - [ ] **Step 5: Commit**
@@ -683,7 +683,7 @@ Expected: FAIL.
 
 - [ ] **Step 4: Run the tests and watch them pass**
 
-Run: `pnpm vitest run --ci && pnpm typecheck`
+Run: `pnpm vitest run  && pnpm typecheck`
 Expected: PASS, Task 1 snapshots unchanged.
 
 - [ ] **Step 5: Commit**
@@ -859,8 +859,8 @@ git commit -m "feat(packs): pack in the export and the context frontmatter"
 ### Task 16: End to end, docs and ship
 
 **Files:**
-- Create: `tests/e2e/packs.spec.ts`, `tests/fixtures/packs/e2e/northwind-fixture.json` (id `fixture-pack`, name `Fixture pack`, `portfolio_case` label `Craft review` column `Craft`, `panel_final` label `Final loop` column `Final`, product design's other values and seniority, fictional, no copy of a real pack)
-- Modify: `playwright.config.ts` (add `packs` to the chromium, webkit and phone `testMatch`; add `PACKS_DIR=tests/fixtures/packs/e2e` to the `webServer` command), `tests/e2e/first-run.spec.ts` (assert the setup select defaults to Product design), `.env.example` (`PACKS_DIR` block), `README.md` (Role packs section: choosing, switching, adding a file, `PACKS_DIR`), `docs/design-system.md` (setup select and switch dialog reuse `base-nova` `select`, `radio-group` and `dialog`)
+- Create: `tests/e2e/packs.spec.ts`, `tests/fixtures/packs/e2e/northwind-fixture.json` (id `fixture-pack`, name `Fixture pack`, `portfolio_case` label `Craft review` column `Craft`, `panel_final` label `Final loop` column `Final`, product design's other values, seniority values with distinct labels (`Mid-level`, `Senior IC`, `Staff IC`, `Principal IC`, `People manager`), fictional, no copy of a real pack)
+- Modify: `playwright.config.ts` (three projects `packs-chromium`, `packs-webkit` and `packs-phone` chained after `carry-phone`, because the specs switch the shared account's pack; add `PACKS_DIR=tests/fixtures/packs/e2e` to the `webServer` command), `tests/e2e/settings-profile.spec.ts` (export version 2), `tests/e2e/first-run.spec.ts` (assert the setup select defaults to Product design), `.env.example` (`PACKS_DIR` block), `README.md` (Role packs section: choosing, switching, adding a file, `PACKS_DIR`), `docs/design-system.md` (setup select and switch dialog reuse `base-nova` `select`, `radio-group` and `dialog`)
 - Test: `tests/e2e/packs.spec.ts`
 
 **Interfaces:**
@@ -887,7 +887,7 @@ Expected: FAIL, fixture pack not offered until the `webServer` env is changed.
 
 - [ ] **Step 3: Wire config, docs and fixture**
 
-After the specs pass, run the full verification: `pnpm typecheck && pnpm lint && pnpm test && pnpm test:e2e` and `git diff --exit-code main -- tests/unit/__snapshots__/product-design-baseline.test.ts.snap tests/integration/__snapshots__/product-design-seed-baseline.test.ts.snap` (no output).
+After the specs pass, run the full verification: `pnpm typecheck && pnpm lint && pnpm test && pnpm test:e2e` and `git diff --exit-code <Task 1 commit> -- tests/unit/__snapshots__/product-design-baseline.test.ts.snap tests/integration/__snapshots__/product-design-seed-baseline.test.ts.snap` (no output; the files do not exist on `main`, so a diff against `main` shows them as new).
 
 - [ ] **Step 4: Preview check**
 
@@ -903,5 +903,5 @@ git commit -m "test(packs): end to end for the pack engine, docs and design syst
 **Acceptance:**
 1. Spec section 9 Milestone 33 done-when: snapshot diff is empty; switching renames columns, keeps stages, adds chips; a `PACKS_DIR` file appears in Settings after restart; a broken file stops boot naming it.
 2. Spec 8 End to end and Accessibility: Chromium, WebKit and phone; axe in light and dark; keyboard-only switch.
-3. `rg "STAGE_KINDS|SENIORITY_LEVELS" app components lib scripts` returns nothing.
+3. `rg -w "STAGE_KINDS|SENIORITY_LEVELS" app components lib scripts` returns nothing (without `-w` it also matches `ADDABLE_STAGE_KINDS`).
 4. Left out and named in the pull request: Hosted `ROLE_PACK` lines, `work_request.pack_id`, Feed's scoring addendum call, the product design title suggestion lists.

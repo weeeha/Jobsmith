@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { makeTestDb, createTestUser, seedOneOfEach, type SeededIds } from "../helpers/db";
 import { scoped, type Scoped } from "@/lib/db/scoped";
+import { seedFeedSource, seedFeedItem, seedNotification } from "../helpers/feed";
 
 type Case = {
   name: string;
@@ -8,6 +9,31 @@ type Case = {
 };
 
 const cases: Case[] = [
+  {
+    name: "profile.acceptTerms and touchLastSeen change only the caller's row",
+    run: async (a, b) => {
+      await b.profile.upsert({ headline: "B" });
+      await a.profile.acceptTerms("2026-12-01", new Date("2026-12-01T10:00:00Z"));
+      expect(await a.profile.touchLastSeen("2026-12-01")).toBe(true);
+      const rowA = await a.profile.get();
+      const rowB = await b.profile.get();
+      expect(rowA?.termsVersion).toBe("2026-12-01");
+      expect(rowA?.lastSeenOn).toBe("2026-12-01");
+      expect(rowB?.termsVersion).toBeNull();
+      expect(rowB?.lastSeenOn).toBeNull();
+    },
+  },
+  {
+    name: "profile.setPack by B leaves A's pack alone",
+    run: async (a, b) => {
+      await a.profile.setPack("sales", 2);
+      await b.profile.setPack("data", 3);
+      const rowA = await a.profile.get();
+      const rowB = await b.profile.get();
+      expect([rowA?.packId, rowA?.packVersion]).toEqual(["sales", 2]);
+      expect([rowB?.packId, rowB?.packVersion]).toEqual(["data", 3]);
+    },
+  },
   {
     name: "company.getById hides A's row from B",
     run: async (a, b, ids) => {
@@ -266,6 +292,14 @@ const cases: Case[] = [
     },
   },
   {
+    name: "event.listFeed excludes A's rows for B",
+    run: async (a, b) => {
+      const since = new Date(Date.now() - 3_600_000);
+      expect(await b.event.listFeed({ since, after: null, limit: 10 })).toEqual([]);
+      expect((await a.event.listFeed({ since, after: null, limit: 10 })).length).toBeGreaterThan(0);
+    },
+  },
+  {
     name: "event.insert ignores a smuggled userId",
     run: async (a, b, ids) => {
       const row = await a.event.insert({
@@ -465,6 +499,273 @@ const cases: Case[] = [
         b.illustration.claimPending(ids.opportunityId, "card", null, new Date()),
       ).rejects.toThrow();
       expect(await a.illustration.get(ids.opportunityId, "card")).toBeNull();
+    },
+  },
+  {
+    name: "prepQuestion.listForJob and listByQuestionKey hide A's rows from B",
+    run: async (a, b, ids) => {
+      expect(await b.prepQuestion.listForJob(ids.opportunityId)).toEqual([]);
+      expect(await b.prepQuestion.listByQuestionKey("0123456789abcdef")).toEqual([]);
+      expect(await b.prepQuestion.listAll()).toEqual([]);
+      expect(await a.prepQuestion.listForJob(ids.opportunityId)).toHaveLength(1);
+      expect((await b.prepQuestion.countsByOpportunity()).size).toBe(0);
+      expect((await b.prepQuestion.countJobsByQuestionKey(["0123456789abcdef"])).size).toBe(0);
+      expect((await a.prepQuestion.countJobsByQuestionKey(["0123456789abcdef"])).get("0123456789abcdef")).toBe(1);
+    },
+  },
+  {
+    name: "prepQuestion.replaceForArtifactKey cannot delete A's rows from B",
+    run: async (a, b, ids) => {
+      expect(await b.prepQuestion.replaceForArtifactKey(ids.opportunityId, "cv", [])).toBe(0);
+      expect(await a.prepQuestion.listForJob(ids.opportunityId)).toHaveLength(1);
+    },
+  },
+  {
+    name: "prepMark.listForJob, find and listForQuestionKey hide A's rows from B",
+    run: async (a, b, ids) => {
+      expect(await b.prepMark.listForJob(ids.opportunityId)).toEqual([]);
+      expect(await b.prepMark.find("job", ids.opportunityId, "0123456789abcdef")).toBeNull();
+      expect(await b.prepMark.listForQuestionKey("0123456789abcdef")).toEqual([]);
+      expect((await b.prepMark.levelsByOpportunity()).size).toBe(0);
+      expect(await a.prepMark.find("job", ids.opportunityId, "0123456789abcdef")).not.toBeNull();
+    },
+  },
+  {
+    name: "prepMark.applyMark from B never changes A's mark",
+    run: async (a, b, ids) => {
+      // B's own library mark under the same key is a different row.
+      const { row } = await b.prepMark.applyMark({
+        scope: "library",
+        opportunityId: null,
+        questionKey: "0123456789abcdef",
+        level: "shaky",
+        markedAt: new Date("2030-01-01T00:00:00Z"),
+        drilled: true,
+      });
+      expect(row.userId).toBe(b.userId);
+      const mine = await a.prepMark.find("job", ids.opportunityId, "0123456789abcdef");
+      expect(mine?.level).toBe("okay");
+      expect(mine?.drillCount).toBe(0);
+    },
+  },
+  {
+    name: "prepMark.applyMark ignores a smuggled userId in its input",
+    run: async (a, b) => {
+      const { row } = await a.prepMark.applyMark({
+        scope: "library",
+        opportunityId: null,
+        questionKey: "fedcba9876543210",
+        level: "solid",
+        markedAt: new Date("2026-11-02T00:00:00Z"),
+        drilled: false,
+        userId: b.userId,
+      } as never);
+      expect(row.userId).toBe(a.userId);
+      expect(await b.prepMark.listLibrary()).toEqual([]);
+    },
+  },
+  {
+    name: "prepSession.getById and listForJob hide A's rows from B",
+    run: async (a, b, ids) => {
+      expect(await b.prepSession.getById(ids.prepSessionId)).toBeNull();
+      expect(await b.prepSession.listForJob(ids.opportunityId)).toEqual([]);
+      expect(await b.prepSession.update(ids.prepSessionId, { questions: 99 })).toBeNull();
+      expect((await a.prepSession.getById(ids.prepSessionId))?.questions).toBe(0);
+    },
+  },
+  {
+    name: "libraryItem.getById, list and findBySource hide A's rows from B",
+    run: async (a, b, ids) => {
+      expect(await b.libraryItem.getById(ids.libraryItemId)).toBeNull();
+      expect(await b.libraryItem.list({ includeArchived: true })).toEqual([]);
+      expect(await b.libraryItem.findBySource("0123456789abcdef", null)).toBeNull();
+      expect(await b.libraryItem.update(ids.libraryItemId, { title: "Hacked" })).toBeNull();
+      expect((await a.libraryItem.getById(ids.libraryItemId))?.title).toBe("Intro");
+    },
+  },
+  {
+    name: "asset.getById and delete cannot reach A's row from B; totals counts only the caller's",
+    run: async (a, b, ids) => {
+      expect(await b.asset.getById(ids.assetId)).toBeNull();
+      expect(await b.asset.delete(ids.assetId)).toBeNull();
+      expect(await b.asset.totals()).toEqual({ bytes: 0, clips: 0 });
+      expect(await a.asset.totals()).toEqual({ bytes: 100, clips: 1 });
+      expect(await a.asset.getById(ids.assetId)).not.toBeNull();
+    },
+  },
+  {
+    name: "ttsSegment.listByHashes hides A's rows from B and insert ignores a smuggled userId",
+    run: async (a, b) => {
+      const [seeded] = await a.ttsSegment.listAll();
+      expect(await b.ttsSegment.listByHashes([seeded.hash])).toEqual([]);
+      expect(await b.ttsSegment.deleteByIds([seeded.id])).toBe(0);
+      const row = await a.ttsSegment.insert({
+        hash: "smuggled0000000a",
+        provider: "fake",
+        model: "fake",
+        voice: "v",
+        style: "v1",
+        textChars: 3,
+        userId: b.userId,
+      } as never);
+      expect(row?.userId).toBe(a.userId);
+      expect(await b.ttsSegment.listByHashes(["smuggled0000000a"])).toEqual([]);
+      expect(await b.ttsSegment.statusCounts()).toEqual({ pending: 0, done: 0, failed: 0 });
+    },
+  },
+  {
+    name: "funnel loaders hide A's jobs, stages and sent documents from B",
+    run: async (a, b, ids) => {
+      await a.event.insert({
+        opportunityId: ids.opportunityId,
+        kind: "document_sent",
+        meta: { key: "cv", version: 1, title: "CV" },
+      });
+      expect((await a.opportunity.listForFunnel()).map((r) => r.id)).toEqual([ids.opportunityId]);
+      expect((await a.stage.listForFunnel()).map((r) => r.id)).toEqual([ids.stageId]);
+      expect(await a.event.listSentDocumentKinds()).toEqual([{ opportunityId: ids.opportunityId, kind: "cv" }]);
+      expect(await b.opportunity.listForFunnel()).toEqual([]);
+      expect(await b.stage.listForFunnel()).toEqual([]);
+      expect(await b.event.listSentDocumentKinds()).toEqual([]);
+    },
+  },
+  {
+    name: "event.opportunityIdsWithKind sees only the caller's events",
+    run: async (a, b, ids) => {
+      await a.event.insert({ opportunityId: ids.opportunityId, kind: "research_acknowledged", body: "Marked as researched." });
+      expect(await a.event.opportunityIdsWithKind("research_acknowledged")).toEqual(new Set([ids.opportunityId]));
+      expect(await b.event.opportunityIdsWithKind("research_acknowledged")).toEqual(new Set());
+    },
+  },
+  {
+    name: "generation getById, update and clearOutput cannot reach A's row from B",
+    run: async (a, b, ids) => {
+      const row = await a.generation.insert({
+        task: "fit_brief",
+        opportunityId: ids.opportunityId,
+        inputHash: "iso-hash",
+        output: { text: "draft" },
+        userId: b.userId,
+      } as never);
+      expect(row.userId).toBe(a.userId);
+      expect(await b.generation.getById(row.id)).toBeNull();
+      expect(await b.generation.update(row.id, { status: "failed" })).toBeNull();
+      expect(await b.generation.clearOutput(row.id)).toBe(false);
+      expect(await b.generation.clearOutputsBefore("fit_brief", new Date(Date.now() + 86_400_000))).toBe(0);
+      expect(await b.generation.findRunningByHash(row.inputHash)).toBeNull();
+      expect(await b.generation.countRunning()).toBe(0);
+      expect(await b.generation.listForOpportunity(ids.opportunityId, 10)).toEqual([]);
+      expect(await b.generation.listRunningOlderThan(new Date(Date.now() + 86_400_000), 10)).toEqual([]);
+      expect(await b.generation.listAll()).toEqual([]);
+      expect(await b.generation.settleIfRunning(row.id, { status: "done" })).toBeNull();
+      const still = await a.generation.getById(row.id);
+      expect(still?.status).toBe("running");
+      expect(still?.output).toEqual({ text: "draft" });
+    },
+  },
+  {
+    name: "subscription, credit account and ledger helpers cannot read, lock, update or list A's rows from B",
+    run: async (a, b) => {
+      const periodId = crypto.randomUUID();
+      await a.subscription.insert({ provider: "fake", plan: "trial", status: "trialing" });
+      await a.creditAccount.insert({
+        allowance: 5,
+        periodAllowance: 5,
+        periodId,
+        periodStart: new Date("2026-11-01T00:00:00Z"),
+        periodEnd: new Date("2026-11-15T00:00:00Z"),
+      });
+      const reservationId = crypto.randomUUID();
+      await a.creditLedger.insertMany([
+        { kind: "debit", bucket: "allowance", delta: -5, task: "fit_brief", reservationId, periodId, balanceAfter: 0, ref: "iso-ref" },
+      ]);
+      expect(await b.subscription.get()).toBeNull();
+      expect(await b.subscription.update({ plan: "plus" })).toBeNull();
+      expect(await b.creditAccount.get()).toBeNull();
+      expect(await b.creditAccount.update({ allowance: 999 })).toBeNull();
+      await b.db.transaction(async (tx) => {
+        expect(await scoped(tx, b.userId).creditAccount.lockForUpdate()).toBeNull();
+      });
+      expect(await b.creditLedger.listAll()).toEqual([]);
+      expect(await b.creditLedger.listRecent(10)).toEqual([]);
+      expect(await b.creditLedger.listByReservation(reservationId)).toEqual([]);
+      expect(await b.creditLedger.listUsage(new Date(0))).toEqual([]);
+      expect(await b.creditLedger.hasRef("iso-ref")).toBe(false);
+      expect(await b.creditLedger.sumDeltas()).toEqual({ allowance: 0, bonus: 0 });
+      expect(await b.creditLedger.netToday(null, new Date(0))).toEqual({ reservations: 0, credits: 0 });
+      expect((await a.subscription.get())?.plan).toBe("trial");
+      expect((await a.creditAccount.get())?.allowance).toBe(5);
+    },
+  },
+  {
+    name: "feedSource, feedItem and scanRun hide A's rows from B and ignore a smuggled userId",
+    run: async (a, b) => {
+      const source = await seedFeedSource(a);
+      const item = await seedFeedItem(a, source.id);
+      await a.scanRun.insert({ sourceId: source.id, trigger: "manual", startedAt: new Date(), outcome: "ok" });
+      expect(await b.feedSource.getById(source.id)).toBeNull();
+      expect(await b.feedSource.getByCompanyId(source.companyId as string)).toBeNull();
+      expect(await b.feedSource.list()).toEqual([]);
+      expect(await b.feedSource.update(source.id, { enabled: false })).toBeNull();
+      expect(await b.feedSource.takeLease(source.id, new Date(), new Date(Date.now() + 1000))).toBe(false);
+      expect(await b.feedSource.delete(source.id)).toBe(false);
+      expect(await b.feedItem.getById(item.id)).toBeNull();
+      expect(await b.feedItem.getBySourceExternal(source.id, item.externalId)).toBeNull();
+      expect(await b.feedItem.listBySource(source.id)).toEqual([]);
+      expect(await b.feedItem.update(item.id, { state: "dismissed" })).toBeNull();
+      expect(await b.feedItem.deleteBySourceStates(source.id, ["new", "seen", "expired"])).toBe(0);
+      expect(await b.scanRun.listForSource(source.id, 10)).toEqual([]);
+      expect(await b.scanRun.latestStartedAt(source.id, ["manual"])).toBeNull();
+      expect((await a.feedItem.getById(item.id))?.state).toBe("new");
+      expect((await a.feedSource.getById(source.id))?.enabled).toBe(true);
+      const smuggled = await a.feedSource.insert({ kind: "rss", url: "https://x.test/f", userId: b.userId } as never);
+      expect(smuggled.userId).toBe(a.userId);
+      expect(await b.feedSource.list()).toEqual([]);
+    },
+  },
+  {
+    name: "notification, notificationDelivery, telegramLink and notifyChannel hide A's rows from B and ignore a smuggled userId",
+    run: async (a, b) => {
+      const note = await seedNotification(a);
+      await a.notificationDelivery.insert({ channel: "fake", kind: "digest", notificationIds: [note.id], status: "sent", sentAt: new Date() });
+      await a.telegramLink.upsert({ status: "pending", codeHash: "h".repeat(64) });
+      await a.notifyChannel.upsert("fake", { sentToday: 2 });
+      expect(await b.notification.getById(note.id)).toBeNull();
+      expect(await b.notification.listRecent(10)).toEqual([]);
+      expect(await b.notification.unreadCount()).toBe(0);
+      expect(await b.notification.markRead(note.id, new Date())).toBe(false);
+      expect(await b.notification.markAllRead(new Date())).toBe(0);
+      expect(await b.notification.listCreatedAfter(null, "feed_items")).toEqual([]);
+      expect(await b.notification.newestCreatedAt()).toBeNull();
+      expect(await b.notificationDelivery.listRecent("fake", 10)).toEqual([]);
+      expect(await b.notificationDelivery.countFailedForIds("fake", [note.id])).toBe(0);
+      expect(await b.notificationDelivery.deleteOlderThan(new Date("2100-01-01"))).toBe(0);
+      expect(await b.telegramLink.get()).toBeNull();
+      expect(await b.telegramLink.clearChat()).toBeNull();
+      expect(await b.notifyChannel.get("fake")).toBeNull();
+      expect(await b.notifyChannel.list()).toEqual([]);
+      expect(await b.notifyChannel.delete("fake")).toBe(false);
+      expect((await a.notification.unreadCount())).toBe(1);
+      expect((await a.telegramLink.get())?.status).toBe("pending");
+      expect((await a.notifyChannel.get("fake"))?.sentToday).toBe(2);
+      const smuggled = await a.notification.insert({ kind: "feed_items", title: "x", body: "", href: "/feed", itemIds: [], userId: b.userId } as never);
+      expect(smuggled.userId).toBe(a.userId);
+      expect(await b.notification.listRecent(10)).toEqual([]);
+    },
+  },
+  {
+    name: "companyAlias: B cannot read, delete or reassign A's aliases; insert ignores a smuggled userId",
+    run: async (a, b, ids) => {
+      const alias = await a.companyAlias.insert({ companyId: ids.companyId, name: "Acme Labs", nameKey: "acmelabs", source: "rename" });
+      expect(await b.companyAlias.findByNameKey("acmelabs")).toBeNull();
+      expect(await b.companyAlias.listForCompany(ids.companyId)).toEqual([]);
+      expect(await b.companyAlias.listAll()).toEqual([]);
+      expect(await b.companyAlias.deleteById(alias.id)).toBeNull();
+      expect(await b.companyAlias.reassign(ids.companyId, ids.companyId, ids.companyId)).toBe(0);
+      expect((await a.companyAlias.findByNameKey("acmelabs"))?.source).toBe("rename");
+      const other = await a.company.insert({ name: "Acme Two", nameKey: "acmetwo" });
+      const smuggled = await a.companyAlias.insert({ companyId: other.id, name: "Acme 2", nameKey: "acme2", source: "rename", userId: b.userId } as never);
+      expect(smuggled.userId).toBe(a.userId);
     },
   },
 ];

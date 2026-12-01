@@ -10,8 +10,8 @@ import { MoveMenu } from "@/components/board/move-menu";
 import { CardFitChips, hasCardFitChips } from "@/components/fit/fit-chips";
 import { daysInStage } from "@/lib/board/days";
 import { keyToAction } from "@/lib/board/keys";
-import { STAGE_KINDS, type StageKind } from "@/lib/pipeline/kinds";
 import { cn } from "@/lib/utils";
+import { labelFor, type StageVocabulary } from "@/lib/packs/vocabulary";
 import type { BoardCard } from "@/lib/db/scoped";
 import type { CardFit } from "@/lib/fit/board";
 import type { MoveTarget } from "@/lib/pipeline/rules";
@@ -21,15 +21,10 @@ interface JobCardProps {
   /** Missing only for a card the server did not see yet; it then shows no fit chips. */
   fit: CardFit | undefined;
   now: Date;
+  vocabulary: StageVocabulary;
   onMove: (target: MoveTarget) => void;
   onRequestClose: () => void;
   overlay?: boolean;
-}
-
-function defaultLabelFor(kind: StageKind): string {
-  const entry = STAGE_KINDS.find((s) => s.kind === kind);
-  if (!entry) throw new Error(`Unknown stage kind: ${kind}`);
-  return entry.defaultLabel;
 }
 
 function daysLabel(days: number): string {
@@ -38,7 +33,7 @@ function daysLabel(days: number): string {
   return `${days} days`;
 }
 
-export function JobCard({ card, fit, now, onMove, onRequestClose, overlay }: JobCardProps) {
+export function JobCard({ card, fit, now, vocabulary, onMove, onRequestClose, overlay }: JobCardProps) {
   const { setNodeRef, listeners, isDragging } = useDraggable({ id: card.id, disabled: overlay });
 
   function handleKeyDown(event: KeyboardEvent<HTMLDivElement>) {
@@ -56,7 +51,7 @@ export function JobCard({ card, fit, now, onMove, onRequestClose, overlay }: Job
     // Lets a future field inside the card (none exist yet) receive its own
     // keystrokes instead of the board's.
     if (target.tagName === "INPUT" || target.tagName === "TEXTAREA" || target.isContentEditable) return;
-    const action = keyToAction(event.key);
+    const action = keyToAction(event.key, vocabulary);
     if (!action) return;
     event.preventDefault();
     if (action.type === "close") onRequestClose();
@@ -64,15 +59,23 @@ export function JobCard({ card, fit, now, onMove, onRequestClose, overlay }: Job
   }
 
   const days = daysInStage(card.stage.enteredAt, now);
-  const showStageLabel = card.stage.label !== defaultLabelFor(card.stage.kind);
+  const showStageLabel = card.stage.label !== labelFor(vocabulary, card.stage.kind);
   const hasChips = (fit !== undefined && hasCardFitChips(fit)) || showStageLabel || days !== null;
 
   return (
     <div
       ref={setNodeRef}
+      data-slot="board-card"
       {...listeners}
       onKeyDown={handleKeyDown}
-      className={cn("rounded-lg border bg-card p-3", isDragging && "opacity-50")}
+      className={cn(
+        // Borderless, lifted off the lane by a soft shadow (dark: by the raised
+        // surface step, no shadow). Hover deepens the lift without moving the
+        // card; keyboard focus inside shows a 2px ring, and an open Move menu
+        // marks the card selected with a 2px primary ring.
+        "rounded-well bg-card px-3.5 py-3 shadow-lift transition duration-base ease-standard hover:shadow-lift-hover has-focus-visible:ring-2 has-focus-visible:ring-ring has-aria-expanded:ring-2 has-aria-expanded:ring-primary dark:shadow-none dark:hover:bg-surface-secondary",
+        isDragging && "opacity-50",
+      )}
     >
       <div className="flex items-start justify-between gap-2">
         {/* One link, two visible lines: role on top, company below. The
@@ -105,10 +108,10 @@ export function JobCard({ card, fit, now, onMove, onRequestClose, overlay }: Job
           <span className="block truncate font-medium">{card.roleTitle}</span>
           <span className="block truncate text-muted-foreground">at {card.companyName}</span>
         </Link>
-        <MoveMenu card={card} onMove={onMove} onRequestClose={onRequestClose} />
+        <MoveMenu card={card} vocabulary={vocabulary} onMove={onMove} onRequestClose={onRequestClose} />
       </div>
       {hasChips && (
-        <div className="mt-2 flex flex-wrap items-center gap-1.5">
+        <div className="mt-2 flex flex-wrap items-center gap-1">
           {fit !== undefined && <CardFitChips fit={fit} />}
           {showStageLabel && <Badge variant="outline">{card.stage.label}</Badge>}
           {days !== null && <Badge variant="outline">{daysLabel(days)}</Badge>}

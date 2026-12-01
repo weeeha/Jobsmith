@@ -48,6 +48,13 @@ export function companyQueries(db: Db, userId: string) {
         .returning();
       return row;
     },
+    async deleteById(id: string): Promise<CompanyRow | null> {
+      const [row] = await db
+        .delete(schema.company)
+        .where(and(eq(schema.company.id, id), eq(schema.company.userId, userId)))
+        .returning();
+      return row ?? null;
+    },
     async update(id: string, values: Partial<CompanyFields>): Promise<CompanyRow | null> {
       const fields = stripScopedKeys(values);
       const [row] = await db

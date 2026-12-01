@@ -71,50 +71,57 @@ export function TabOverview({
   ];
 
   return (
-    <section aria-label="Overview" className="flex flex-col gap-6 py-4">
-      {/* First, above a posting that can run to thousands of words. */}
-      <FitCard model={fit} />
-      <div className="flex flex-col gap-2">
-        <h2 className="text-base font-semibold text-foreground">Posting</h2>
-        {opportunity.postingMd ? (
-          <>
-            {opportunity.postingCapturedAt ? (
-              <p className="text-sm text-muted-foreground">
-                Captured <LocalTime value={opportunity.postingCapturedAt} mode="date" />.
-              </p>
-            ) : null}
-            {/* Sanitized markdown: a posting saved before links
-                were read was plain text and may run its lines
-                together, since Markdown does not invent paragraph breaks a
-                plain-text posting never had. headingBase={3}: this
-                section's own heading is an h2 ("Posting"), so a posting's
-                own # Title starts one level below it, never colliding with
-                it. */}
-            <Markdown source={opportunity.postingMd} headingBase={3} />
-          </>
-        ) : (
-          <p className="text-sm text-muted-foreground">No posting text saved.</p>
-        )}
-      </div>
-
-      <div className="flex flex-col gap-2">
-        <h2 className="text-base font-semibold text-foreground">Pay</h2>
-        <DetailFields fields={payFields} />
-      </div>
-
-      <div className="flex flex-col gap-2">
-        <h2 className="text-base font-semibold text-foreground">Company</h2>
-        <DetailFields fields={companyFields} />
-        {company.notesMd ? (
-          <div className="flex flex-col gap-1">
-            <h3 className="text-sm font-medium text-foreground">Notes</h3>
-            <div className="whitespace-pre-wrap break-words text-sm text-foreground">{company.notesMd}</div>
-          </div>
-        ) : null}
-        <div>
-          <EditCompanyDialogTrigger company={company} opportunityId={opportunityId} />
+    // Two columns from lg up (the draft's Overview): fit and posting on the
+    // left, pay and company in a narrower aside. One column below that.
+    // unslop-waive LAY-4 · the main column spans two of the three tracks, so the page holds two unequal columns, not three cards · the posting needs the wide track and pay and company fit the narrow one
+    <section aria-label="Overview" className="flex flex-col gap-8 py-6 lg:grid lg:grid-cols-3 lg:items-start lg:gap-x-12">
+      <div className="flex min-w-0 flex-col gap-8 lg:col-span-2">
+        {/* First, above a posting that can run to thousands of words. */}
+        <FitCard model={fit} />
+        <div className="flex flex-col gap-2 border-t pt-6 *:max-w-prose">
+          <h2 className="text-base font-semibold text-foreground">Posting</h2>
+          {opportunity.postingMd ? (
+            <>
+              {opportunity.postingCapturedAt ? (
+                <p className="text-sm text-muted-foreground">
+                  Captured <LocalTime value={opportunity.postingCapturedAt} mode="date" />.
+                </p>
+              ) : null}
+              {/* Sanitized markdown: a posting saved before links
+                  were read was plain text and may run its lines
+                  together, since Markdown does not invent paragraph breaks a
+                  plain-text posting never had. headingBase={3}: this
+                  section's own heading is an h2 ("Posting"), so a posting's
+                  own # Title starts one level below it, never colliding with
+                  it. */}
+              <Markdown source={opportunity.postingMd} headingBase={3} />
+            </>
+          ) : (
+            <p className="text-sm text-muted-foreground">No posting text saved.</p>
+          )}
         </div>
       </div>
+
+      <aside className="flex min-w-0 flex-col gap-8">
+        <div className="flex flex-col gap-2">
+          <h2 className="text-base font-semibold text-foreground">Pay</h2>
+          <DetailFields fields={payFields} />
+        </div>
+
+        <div className="flex flex-col gap-2">
+          <h2 className="text-base font-semibold text-foreground">Company</h2>
+          <DetailFields fields={companyFields} />
+          {company.notesMd ? (
+            <div className="flex flex-col gap-1">
+              <h3 className="text-sm font-medium text-foreground">Notes</h3>
+              <div className="whitespace-pre-wrap break-words text-sm text-foreground">{company.notesMd}</div>
+            </div>
+          ) : null}
+          <div>
+            <EditCompanyDialogTrigger company={company} opportunityId={opportunityId} />
+          </div>
+        </div>
+      </aside>
     </section>
   );
 }

@@ -1,0 +1,41 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`fit brief task > builds the prompt from the tagged inputs 1`] = `
+"<posting>
+Company: Northwind Traders
+Role: Product Designer
+
+Own the shipment tracking dashboard.
+</posting>
+
+<resume>
+Product designer in Montreal
+
+# Riley Example
+
+### Senior Product Designer, Northwind Traders
+
+- Led a tracking redesign.
+</resume>
+
+<preferences>
+Titles: Product Designer
+Work mode: hybrid
+</preferences>
+
+<fit>
+Score: 72 of 100
+Summary: A close match.
+Pro: Led a similar redesign.
+Con: Pay not stated.
+Does not meet: Location: Toronto only
+</fit>
+
+<company_notes>
+Mid-size logistics software company.
+</company_notes>
+
+<research>
+Series B, 120 people.
+</research>"
+`;

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { personInputSchema } from "@/lib/people";
+import { personInputSchema, companyPersonInputSchema } from "@/lib/people";
 
 const VALID = { name: "Priya Raman", role: "recruiter" as const };
 
@@ -41,5 +41,14 @@ describe("personInputSchema plain messages", () => {
       personInputSchema.safeParse({ ...VALID, title: null, linkedinUrl: null, email: null, notesMd: null, stageId: null })
         .success,
     ).toBe(true);
+  });
+});
+
+describe("companyPersonInputSchema", () => {
+  it("is personInputSchema without role and stageId: a name alone is valid, and role or stageId are not required", () => {
+    expect(companyPersonInputSchema.safeParse({ name: "Priya Raman" }).success).toBe(true);
+    const parsed = companyPersonInputSchema.safeParse({ name: "Priya Raman", role: "recruiter", stageId: crypto.randomUUID() });
+    expect(parsed.success && Object.keys(parsed.data).sort()).toEqual(["name"]);
+    expect(companyPersonInputSchema.safeParse({ name: " " }).success).toBe(false);
   });
 });

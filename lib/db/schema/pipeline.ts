@@ -24,6 +24,7 @@ import {
   CLOSED_REASONS,
   FIT_STATUSES,
   ATS_KINDS,
+  ATS_REGIONS,
   PERSON_ROLES,
   EVENT_KINDS,
 } from "@/lib/pipeline/values";
@@ -44,6 +45,7 @@ export const company = pgTable(
     careersUrl: text("careers_url"),
     atsKind: text("ats_kind", { enum: ATS_KINDS }),
     atsOrg: text("ats_org"),
+    atsRegion: text("ats_region", { enum: ATS_REGIONS }).notNull().default("us"),
     size: text("size"),
     industry: text("industry"),
     hq: text("hq"),
@@ -55,6 +57,7 @@ export const company = pgTable(
     unique("company_user_id_id_unique").on(t.userId, t.id),
     unique("company_user_name_key_unique").on(t.userId, t.nameKey),
     check("company_ats_kind_check", sql`${t.atsKind} in ('greenhouse', 'ashby', 'lever', 'other')`),
+    check("company_ats_region_check", sql`${t.atsRegion} in ('us', 'eu')`),
   ],
 );
 
@@ -238,7 +241,8 @@ export const event = pgTable(
     }).onDelete("cascade"),
     check(
       "event_kind_check",
-      sql`${t.kind} in ('created', 'stage_moved', 'closed', 'reopened', 'note', 'interview_scheduled', 'document_sent', 'artifact_pushed', 'next_action_done')`,
+      // Built from the list, so a new kind cannot be added to one and not the other.
+      sql`${t.kind} in (${sql.raw(EVENT_KINDS.map((kind) => `'${kind}'`).join(", "))})`,
     ),
   ],
 );

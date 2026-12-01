@@ -82,4 +82,21 @@ describe("fitCardModel", () => {
     expect(FIT_POLL_MAX).toBe(40);
     expect(FIT_PENDING_STALE_MS).toBe(120_000);
   });
+
+  it("shows out_of_credits with no score and no filters of its own when the account cannot pay", () => {
+    const m = fitCardModel({
+      opportunity: { ...OPPORTUNITY, fitStatus: "none", fit: null, fitScore: null },
+      profile: PROFILE,
+      aiOn: true,
+      now: NOW,
+      outOfCredits: true,
+    });
+    expect(m.view).toBe("out_of_credits");
+    expect(m.fit).toBeNull();
+    expect(m.band).toBeNull();
+    // A job already scored keeps its score at zero credits.
+    expect(
+      fitCardModel({ opportunity: OPPORTUNITY, profile: PROFILE, aiOn: true, now: NOW, outOfCredits: true }).view,
+    ).toBe("scored");
+  });
 });

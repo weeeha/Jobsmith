@@ -6,6 +6,9 @@ test("shell: login, board, home, navigation and accessibility", async ({ page },
   await test.step("an unauthenticated visit is sent to login and returns to the board", async () => {
     await page.goto("/board");
     await expect(page).toHaveURL(/\/login\?from=%2Fboard$/);
+    // AGPL-3.0 section 13: the signed-out page links to the source.
+    await expect(page.getByRole("link", { name: "Source code" })).toHaveAttribute("href", /^https:\/\//);
+    await scanForViolations(page, "/login", testInfo);
     await page.getByLabel("Email").fill(EMAIL);
     await page.getByLabel("Password").fill(PASSWORD);
     await page.getByRole("button", { name: "Log in" }).click();

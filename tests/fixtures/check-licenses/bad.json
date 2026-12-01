@@ -1,0 +1,7 @@
+{
+  "MIT": [{ "name": "fine-pkg", "versions": ["1.0.0"] }],
+  "GPL-2.0-only": [{ "name": "gpl-pkg", "versions": ["1.0.0"] }],
+  "SSPL-1.0": [{ "name": "sspl-pkg", "versions": ["1.0.0"] }],
+  "UNLICENSED": [{ "name": "private-pkg", "versions": ["1.0.0"] }],
+  "": [{ "name": "blank-pkg", "versions": ["1.0.0"] }]
+}

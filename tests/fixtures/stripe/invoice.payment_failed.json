@@ -1,0 +1,1 @@
+{"id":"evt_1NwTraders0006","object":"event","type":"invoice.payment_failed","created":1795600000,"data":{"object":{"id":"in_NwTraders02","object":"invoice","customer":"cus_NwTraders01","subscription":"sub_NwTraders01"}}}
