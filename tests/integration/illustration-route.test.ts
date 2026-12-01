@@ -30,9 +30,9 @@ async function seedDone(s: ReturnType<typeof scoped>, oppId: string) {
 
 describe("job illustration route", () => {
   it("signed out is 401", async () => {
-    const { db, close, slug } = await setup();
+    const { close, slug } = await setup();
     try {
-      const res = await handleJobIllustration({ db, userId: null }, slug, jobUrl(slug));
+      const res = await handleJobIllustration({ s: null }, slug, jobUrl(slug));
       expect(res.status).toBe(401);
     } finally { await close(); }
   });
@@ -41,7 +41,7 @@ describe("job illustration route", () => {
     const { db, close, s, ids, slug, other } = await setup();
     try {
       await seedDone(s, ids.opportunityId);
-      const res = await handleJobIllustration({ db, userId: other.id }, slug, jobUrl(slug));
+      const res = await handleJobIllustration({ s: scoped(db, other.id) }, slug, jobUrl(slug));
       expect(res.status).toBe(404);
     } finally { await close(); }
   });
@@ -49,7 +49,7 @@ describe("job illustration route", () => {
   it("missing row, pending row and unknown style are 404", async () => {
     const { db, close, s, owner, ids, slug } = await setup();
     try {
-      const deps = { db, userId: owner.id };
+      const deps = { s: scoped(db, owner.id) };
       expect((await handleJobIllustration(deps, slug, jobUrl(slug))).status).toBe(404);
       await s.illustration.claimPending(ids.opportunityId, "card", null, new Date());
       expect((await handleJobIllustration(deps, slug, jobUrl(slug))).status).toBe(404);
@@ -62,7 +62,7 @@ describe("job illustration route", () => {
     const { db, close, s, owner, ids, slug } = await setup();
     try {
       await seedDone(s, ids.opportunityId);
-      const res = await handleJobIllustration({ db, userId: owner.id }, slug, jobUrl(slug, "style=card&v=123"));
+      const res = await handleJobIllustration({ s: scoped(db, owner.id) }, slug, jobUrl(slug, "style=card&v=123"));
       expect(res.status).toBe(200);
       expect(res.headers.get("content-type")).toBe("image/webp");
       expect(res.headers.get("cache-control")).toBe("private, max-age=31536000, immutable");
@@ -76,9 +76,9 @@ describe("character image route", () => {
   it("signed out is 401, bad family is 404, missing is 404", async () => {
     const { db, close, owner } = await setup();
     try {
-      expect((await handleCharacterImage({ db, userId: null }, charUrl("family=card"))).status).toBe(401);
-      expect((await handleCharacterImage({ db, userId: owner.id }, charUrl("family=zzz"))).status).toBe(404);
-      expect((await handleCharacterImage({ db, userId: owner.id }, charUrl("family=card"))).status).toBe(404);
+      expect((await handleCharacterImage({ s: null }, charUrl("family=card"))).status).toBe(401);
+      expect((await handleCharacterImage({ s: scoped(db, owner.id) }, charUrl("family=zzz"))).status).toBe(404);
+      expect((await handleCharacterImage({ s: scoped(db, owner.id) }, charUrl("family=card"))).status).toBe(404);
     } finally { await close(); }
   });
 
@@ -87,30 +87,30 @@ describe("character image route", () => {
     try {
       const now = new Date("2026-12-01T10:00:00Z");
       await s.illustration.character.claim("card", now);
-      expect((await handleCharacterImage({ db, userId: owner.id }, charUrl("family=card"))).status).toBe(404);
+      expect((await handleCharacterImage({ s: scoped(db, owner.id) }, charUrl("family=card"))).status).toBe(404);
       await s.illustration.character.settle("card", now, { status: "done", image: BYTES });
-      const res = await handleCharacterImage({ db, userId: owner.id }, charUrl("family=card"));
+      const res = await handleCharacterImage({ s: scoped(db, owner.id) }, charUrl("family=card"));
       expect(res.status).toBe(200);
       expect(res.headers.get("content-type")).toBe("image/webp");
       expect(res.headers.get("cache-control")).toBe("private, no-store");
       expect(res.headers.get("x-content-type-options")).toBe("nosniff");
       expect(new Uint8Array(await res.arrayBuffer())).toEqual(BYTES);
-      expect((await handleCharacterImage({ db, userId: other.id }, charUrl("family=card"))).status).toBe(404);
+      expect((await handleCharacterImage({ s: scoped(db, other.id) }, charUrl("family=card"))).status).toBe(404);
     } finally { await close(); }
   });
 
   it("photo=1 serves the owner's pending photo only", async () => {
     const { db, close, s, owner, other } = await setup();
     try {
-      expect((await handleCharacterImage({ db, userId: owner.id }, charUrl("family=card&photo=1"))).status).toBe(404);
+      expect((await handleCharacterImage({ s: scoped(db, owner.id) }, charUrl("family=card&photo=1"))).status).toBe(404);
       await s.illustration.photo.put(WEBP);
-      const res = await handleCharacterImage({ db, userId: owner.id }, charUrl("family=card&photo=1"));
+      const res = await handleCharacterImage({ s: scoped(db, owner.id) }, charUrl("family=card&photo=1"));
       expect(res.status).toBe(200);
       expect(res.headers.get("cache-control")).toBe("private, no-store");
       expect(res.headers.get("x-content-type-options")).toBe("nosniff");
       expect(res.headers.get("content-type")).toBe("image/webp");
       expect(new Uint8Array(await res.arrayBuffer())).toEqual(WEBP);
-      expect((await handleCharacterImage({ db, userId: other.id }, charUrl("family=card&photo=1"))).status).toBe(404);
+      expect((await handleCharacterImage({ s: scoped(db, other.id) }, charUrl("family=card&photo=1"))).status).toBe(404);
     } finally { await close(); }
   });
 
@@ -118,9 +118,9 @@ describe("character image route", () => {
     const { db, close, s, owner } = await setup();
     try {
       await s.illustration.photo.put(PNG);
-      expect((await handleCharacterImage({ db, userId: owner.id }, charUrl("family=card&photo=1"))).status).toBe(404);
+      expect((await handleCharacterImage({ s: scoped(db, owner.id) }, charUrl("family=card&photo=1"))).status).toBe(404);
       await s.illustration.photo.put(BYTES);
-      expect((await handleCharacterImage({ db, userId: owner.id }, charUrl("photo=1"))).status).toBe(404);
+      expect((await handleCharacterImage({ s: scoped(db, owner.id) }, charUrl("photo=1"))).status).toBe(404);
     } finally { await close(); }
   });
 });

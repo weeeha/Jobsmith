@@ -1,10 +1,10 @@
-import type { Db } from "@/lib/db/client";
-import { scoped } from "@/lib/db/scoped";
+import type { Scoped } from "@/lib/db/scoped";
 import { CHARACTER_FAMILIES, ILLUSTRATION_STYLES, type CharacterFamily, type IllustrationStyle } from "./values";
 
 // Handlers behind the two private image routes. The route files resolve the
 // signed-in user and pass the id in, so these stay testable with PGlite.
-export type ImageRouteDeps = { db: Db; userId: string | null };
+// `s` is the signed-in user's scoped database, or null when signed out.
+export type ImageRouteDeps = { s: Scoped | null };
 
 // Job images get a new URL on every redraw (the client adds v=<updatedAt>), so
 // they can be cached for good. Character sheets and the photo are replaced at
@@ -39,10 +39,10 @@ function oneOf<T extends string>(list: readonly T[], value: string | null): T | 
 }
 
 export async function handleJobIllustration(deps: ImageRouteDeps, slug: string, url: URL): Promise<Response> {
-  if (!deps.userId) return unauthorized();
+  const s = deps.s;
+  if (!s) return unauthorized();
   const style: IllustrationStyle | null = oneOf(ILLUSTRATION_STYLES, url.searchParams.get("style"));
   if (!style) return notFound();
-  const s = scoped(deps.db, deps.userId);
   const opportunity = await s.opportunity.getBySlug(slug);
   if (!opportunity) return notFound();
   const row = await s.illustration.get(opportunity.id, style);
@@ -51,8 +51,8 @@ export async function handleJobIllustration(deps: ImageRouteDeps, slug: string, 
 }
 
 export async function handleCharacterImage(deps: ImageRouteDeps, url: URL): Promise<Response> {
-  if (!deps.userId) return unauthorized();
-  const s = scoped(deps.db, deps.userId);
+  const s = deps.s;
+  if (!s) return unauthorized();
   if (url.searchParams.get("photo") === "1") {
     const photo = await s.illustration.photo.get();
     return photo && isWebp(photo) ? webp(photo, CACHE_NONE) : notFound();
