@@ -32,6 +32,7 @@ import { cn } from "@/lib/utils";
 // white row over a hairline (design decision 1: no grey well). On a narrow
 // screen the box scrolls sideways inside itself and the Role column stays
 // pinned, so every row keeps its name in view while the rest slides under it.
+// unslop-waive LAY-12 · render tier at 375 flags only cells past the box's own scroll edge, the page itself has 0px overflow · the Table's phone strategy is sideways scroll inside this box with Role pinned
 const BOX = "overflow-x-auto rounded-well bg-card shadow-lift dark:shadow-none";
 const CELL = "px-3 py-2.5 align-top";
 const STICKY = "sticky left-0 z-10 bg-card max-lg:border-r max-lg:border-border";
@@ -82,7 +83,8 @@ function SortableHead<R, K extends string>({
 function RoleCell({ slug, role }: { slug: string; role: string }) {
   return (
     <th scope="row" className={cn(CELL, STICKY, "max-w-48 text-left font-medium md:max-w-64")}>
-      <Link href={`/jobs/${slug}`} className={PLAIN_LINK}>
+      {/* At least 24px tall, so a one-line role is still a fair tap target. */}
+      <Link href={`/jobs/${slug}`} className={cn(PLAIN_LINK, "inline-flex min-h-6 items-center")}>
         {role}
       </Link>
     </th>
