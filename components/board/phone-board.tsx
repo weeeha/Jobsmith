@@ -239,7 +239,7 @@ export function PhoneBoard({
                     const fit = fits[card.id];
                     const hasChips = (fit !== undefined && hasCardFitChips(fit)) || showStageLabel || days !== null;
                     return (
-                      <li key={card.id} className="border-t py-3">
+                      <li key={card.id} data-slot="board-card" className="border-t py-3">
                           {/* Same two-span shape as JobCard's own title link
                               (board/job-card.tsx): the company span's text
                               starts with the literal word "at" so the

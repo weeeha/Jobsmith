@@ -65,6 +65,7 @@ export function JobCard({ card, fit, now, vocabulary, onMove, onRequestClose, ov
   return (
     <div
       ref={setNodeRef}
+      data-slot="board-card"
       {...listeners}
       onKeyDown={handleKeyDown}
       className={cn(

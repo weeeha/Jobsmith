@@ -73,7 +73,7 @@ function jobLink(page: Page, facts: PostingFacts) {
 /** The visible board card (desktop column or phone list) holding a job's link. */
 function boardCard(page: Page, facts: PostingFacts) {
   return page
-    .locator("div.rounded-lg.border.bg-card.p-3, li.rounded-lg.border.bg-card.p-3")
+    .locator('[data-slot="board-card"]')
     .filter({ has: page.getByRole("link", { name: `${facts.role} at ${facts.company}` }) })
     .filter({ visible: true });
 }
