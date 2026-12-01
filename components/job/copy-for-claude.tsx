@@ -60,7 +60,7 @@ export function CopyForClaude({ slug, tab }: { slug: string; tab: string }) {
   }
 
   return (
-    <Button type="button" variant="outline" size="sm" disabled={state === "pending"} onClick={handleClick}>
+    <Button type="button" variant="outline" disabled={state === "pending"} onClick={handleClick}>
       {state === "copied" ? (
         "Copied"
       ) : (

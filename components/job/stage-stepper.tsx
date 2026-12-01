@@ -33,14 +33,16 @@ interface StageStepperProps {
   vocabulary: StageVocabulary;
 }
 
-// A status-colored dot is a rough visual hint only - the accessible name
-// below (aria-label) is the one thing that actually states the stage's
-// status, and is what the end-to-end tests and a screen reader read.
-const DOT_CLASS_BY_STATUS: Record<StageStatus, string> = {
-  upcoming: "border border-border bg-background",
-  scheduled: "border border-primary bg-background",
-  done: "border border-foreground bg-foreground",
-  skipped: "border border-muted-foreground bg-muted-foreground",
+// One bar per stage (the look-and-feel draft's stepper). The bar is a rough
+// visual hint only: the status word is written under each label, and the
+// accessible name (aria-label) states it too, which is what the end-to-end
+// tests and a screen reader read. Current is the solid primary bar plus a
+// weight step, done a mid grey, everything still ahead the track colour.
+const BAR_CLASS_BY_STATUS: Record<StageStatus, string> = {
+  upcoming: "bg-surface-tertiary",
+  scheduled: "bg-surface-tertiary",
+  done: "bg-text-tertiary",
+  skipped: "bg-surface-tertiary",
 };
 
 export function StageStepper({ opportunity, companyName, stages, currentStageId, controls, vocabulary }: StageStepperProps) {
@@ -51,55 +53,58 @@ export function StageStepper({ opportunity, companyName, stages, currentStageId,
 
   return (
     <div className="flex flex-col gap-3">
-      <div className="flex flex-col items-start gap-3 sm:flex-row sm:items-center sm:justify-between">
+      <div className="flex flex-col items-start gap-3 sm:flex-row sm:justify-between sm:gap-4">
         <nav aria-label="Stages" className="w-full min-w-0 sm:flex-1">
-          <ol className="flex flex-wrap items-center gap-x-2 gap-y-3">
+          {/* Two columns on a phone, one equal column per stage from md up.
+              The negative margin lines the labels up with the page edge
+              while each step keeps its own padding for the hover fill. */}
+          <ol className="-mx-2 grid grid-cols-2 gap-1 md:auto-cols-fr md:grid-flow-col md:grid-cols-none">
             {stages.map((stage) => {
               const isCurrent = stage.id === currentStageId;
               const statusWord = isCurrent ? "current" : STAGE_STATUS_WORDS[stage.status];
               return (
-                <li key={stage.id} className="flex flex-col items-start gap-1">
+                <li key={stage.id} className="flex min-w-0 flex-col">
                   <button
                     type="button"
                     aria-current={isCurrent ? "step" : undefined}
                     aria-label={`${stage.label}, ${statusWord}`}
                     onClick={() => setOpenStageId(stage.id)}
                     className={cn(
-                      "flex items-center gap-1.5 rounded-full border border-border bg-card px-2.5 py-1 text-sm text-foreground",
+                      "flex w-full flex-col items-start gap-1.5 rounded-lg p-2 text-left text-sm text-foreground transition-colors hover:bg-surface-hover",
                       "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
-                      // Current is marked by weight and a ring, not only the
-                      // dot's color: bg-primary and bg-foreground (the
-                      // current and done dot colors) render as
-                      // near-identical grays in this design system's tokens,
-                      // in both light and dark, so color alone left current
-                      // and done indistinguishable.
-                      isCurrent && "border-primary font-semibold ring-2 ring-primary",
                     )}
                   >
+                    <span aria-hidden className={cn("h-1 w-full rounded-full", isCurrent ? "bg-primary" : BAR_CLASS_BY_STATUS[stage.status])} />
+                    {/* Current is also a weight step, so it never rests on
+                        the bar's colour alone. */}
                     <span
-                      aria-hidden
-                      className={cn("size-2.5 shrink-0 rounded-full", isCurrent ? "bg-primary" : DOT_CLASS_BY_STATUS[stage.status])}
-                    />
-                    <span className="truncate">{stage.label}</span>
+                      className={cn(
+                        "w-full truncate font-medium",
+                        isCurrent && "font-semibold",
+                        !isCurrent && stage.status !== "done" && "text-muted-foreground",
+                      )}
+                    >
+                      {stage.label}
+                    </span>
                     {/* The status word: previously only in aria-label, so a
                         sighted user had no textual way to tell current, done,
                         scheduled, skipped and upcoming apart (WCAG 1.4.1) -
                         stated here as plain visible text too. aria-label
                         above still fixes the accessible name character for
                         character, so this addition does not change it. */}
-                    <span className="text-xs text-muted-foreground">{statusWord}</span>
+                    <span className="w-full truncate text-xs text-muted-foreground">{statusWord}</span>
                   </button>
                   {/* The date lives outside the button as plain adjacent
                       text, not inside the accessible name: only a scheduled
                       step's scheduledAt or a done step's completedAt has one
                       worth showing. */}
                   {stage.status === "scheduled" && stage.scheduledAt ? (
-                    <span className="pl-2.5 text-xs text-muted-foreground">
+                    <span className="truncate px-2 text-xs text-muted-foreground">
                       <LocalTime value={stage.scheduledAt} mode="datetime" />
                     </span>
                   ) : null}
                   {stage.status === "done" && stage.completedAt ? (
-                    <span className="pl-2.5 text-xs text-muted-foreground">
+                    <span className="truncate px-2 text-xs text-muted-foreground">
                       <LocalTime value={stage.completedAt} mode="date" />
                     </span>
                   ) : null}
@@ -108,7 +113,7 @@ export function StageStepper({ opportunity, companyName, stages, currentStageId,
             })}
           </ol>
         </nav>
-        <Button variant="outline" size="sm" disabled={isClosed} onClick={() => setEditStagesOpen(true)}>
+        <Button variant="outline" className="sm:mt-2" disabled={isClosed} onClick={() => setEditStagesOpen(true)}>
           Edit stages
         </Button>
       </div>
