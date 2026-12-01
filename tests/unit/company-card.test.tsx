@@ -68,7 +68,7 @@ describe("CompanyCard", () => {
     render(<CompanyCard company={overview()} />);
     // The card joins the facts it is given, in their order, on one line.
     const company = overview();
-    const line = screen.getByText(/Robotics/);
+    const line = screen.getByText(/^Robotics/);
     expect(line.tagName).toBe("P");
     expect(line.textContent?.split(" · ")).toEqual(company.facts);
     expect(screen.getByText("Builds warehouse picking robots.")).toBeTruthy();
