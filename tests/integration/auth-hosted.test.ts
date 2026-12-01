@@ -81,7 +81,7 @@ describe("hosted auth", () => {
 
       const mail = readOutbox(dir).filter((m) => m.to === "riley@example.com");
       expect(mail.map((m) => m.template)).toEqual(["verify_email"]);
-      expect(mail[0].links[0].startsWith(APP_URL)).toBe(true);
+      expect(new URL(mail[0].links[0]).origin).toBe(new URL(APP_URL).origin);
 
       await expect(
         auth.api.signInEmail({ body: { email: "riley@example.com", password: PASSWORD } }),

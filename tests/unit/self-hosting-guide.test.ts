@@ -3,7 +3,18 @@ import { readRepoFile, tableNames } from "../helpers/env-inventory";
 
 const guide = readRepoFile("docs/self-hosting.md");
 // HTML comments (the table markers) carry "<!" and are not prose.
-const prose = guide.replace(/<!--[\s\S]*?-->/g, "");
+function stripHtmlComments(s: string): string {
+  let out = "";
+  let i = 0;
+  for (;;) {
+    const start = s.indexOf("<!--", i);
+    const end = start < 0 ? -1 : s.indexOf("-->", start + 4);
+    if (end < 0) return out + s.slice(i);
+    out += s.slice(i, start);
+    i = end + 3;
+  }
+}
+const prose = stripHtmlComments(guide);
 
 describe("self-hosting guide", () => {
   it("contains the crontab line verbatim", () => {
@@ -45,7 +56,7 @@ describe("self-hosting guide", () => {
     expect(emails.filter((e) => !e.endsWith("@example.com"))).toEqual([]);
     const allowed = new Set(["github.com", "localhost", "127.0.0.1", "tts.internal"]);
     const hosts = [...prose.matchAll(/https?:\/\/([^\s/:`<>)]+)/g)].map((m) => m[1]);
-    const bad = hosts.filter((h) => !allowed.has(h) && !h.endsWith("example.com") && !h.startsWith("<your"));
+    const bad = hosts.filter((h) => !allowed.has(h) && h !== "example.com" && !h.endsWith(".example.com") && !h.startsWith("<your"));
     expect(bad).toEqual([]);
   });
 

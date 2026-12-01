@@ -81,7 +81,14 @@ describe("buildDigest", () => {
 
   it("plain text lines match the Telegram lines without tags", () => {
     const d = buildDigest(many(3), APP);
-    const strip = (s: string) => s.replace(/<[^>]+>/g, "");
+    const strip = (s: string) => {
+      let prev;
+      do {
+        prev = s;
+        s = s.replace(/<[^>]+>/g, "");
+      } while (s !== prev);
+      return s;
+    };
     expect(d.telegramHtml.split("\n").map(strip).slice(0, 4)).toEqual(d.text.split("\n").slice(0, 4));
   });
 });

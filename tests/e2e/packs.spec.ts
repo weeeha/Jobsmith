@@ -31,7 +31,7 @@ function column(page: Page, testInfo: TestInfo, title: string) {
   if (isPhone(testInfo)) {
     return page.locator("section:visible").filter({ has: page.getByRole("heading", { name: title, exact: true }) });
   }
-  return page.getByRole("region", { name: new RegExp(`^${title.replace(/[/]/g, "\\/")},`) });
+  return page.getByRole("region", { name: new RegExp(`^${title.replace(/[.*+?^${}()|[\]\\/]/g, "\\$&")},`) });
 }
 
 async function moveCard(page: Page, testInfo: TestInfo, company: string, target: string) {

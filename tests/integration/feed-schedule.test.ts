@@ -191,7 +191,7 @@ describe("runDueScans", () => {
       const fetch = stubFetch({ [board("aaa")]: limited, [board("bbb")]: limited, [board("ccc")]: limited });
       await runDueScans(db, pass(), sched(fetch));
       // Only the first request reached the host; the rest were refused by the limiter.
-      expect(fetch.calls.filter((c) => c.url.startsWith("https://boards-api.greenhouse.io"))).toHaveLength(1);
+      expect(fetch.calls.filter((c) => new URL(c.url).hostname === "boards-api.greenhouse.io")).toHaveLength(1);
     } finally {
       await close();
     }

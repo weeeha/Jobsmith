@@ -24,6 +24,21 @@ const NOT_BUT = [
   /\b(?:isn't|is not|aren't|are not|wasn't|was not)\b[^.!?\n]{1,60}[,;] (?:it's|it is|they're|they are)\b/i,
 ];
 
+// Removes <!-- ... --> spans, leftmost first; an unclosed one is kept as text,
+// the same result as a lazy regex replace, without a regex "sanitizer".
+function stripHtmlComments(s) {
+  let out = "";
+  let i = 0;
+  for (;;) {
+    const start = s.indexOf("<!--", i);
+    if (start < 0) return out + s.slice(i);
+    const end = s.indexOf("-->", start + 4);
+    if (end < 0) return out + s.slice(i);
+    out += s.slice(i, start);
+    i = end + 3;
+  }
+}
+
 function isMarkdown(file) {
   return /\.mdx?$/.test(file);
 }
@@ -41,7 +56,7 @@ function proseSegments(file, text) {
         return;
       }
       if (fence) return;
-      out.push({ line: i + 1, text: raw.replace(/`[^`]*`/g, "").replace(/<!--.*?-->/g, "") });
+      out.push({ line: i + 1, text: stripHtmlComments(raw.replace(/`[^`]*`/g, "")) });
     });
     return out;
   }
