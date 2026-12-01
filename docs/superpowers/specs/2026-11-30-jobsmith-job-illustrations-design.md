@@ -70,7 +70,7 @@ Style blocks live in one file, `lib/illustrate/styles.ts`, so tuning a style is 
 
 ### 2.3 The figure
 
-A user may upload one portrait in Profile. When set, it is passed to the image model as a reference with the line "draw this person as a stylized character in the style below, keep the likeness, not a photo". When unset, the figure block describes a neutral designer. The figure always holds a prop tied to their role (wireframe tablet, sketchbook, component swatches), from `roleTitle` and `props`.
+A user may upload one portrait in Profile. When set, it is passed to the image model as a reference with the line "draw this person as a stylized character in the style below, keep the likeness, not a photo". When unset, the figure block describes a neutral designer. The test with the owner's portrait kept his likeness in 3 of 3 images, but drew the face more like a photo than the scene and carried over what else was in the photo (a small robot on his head). So the upload is cropped to the face in the browser before saving, and the figure block asks for "the face fully illustrated in the same rendering as the scene". The figure always holds a prop tied to their role (wireframe tablet, sketchbook, component swatches), from `roleTitle` and `props`.
 
 ### Alternatives considered
 
@@ -168,3 +168,4 @@ Small square crops on board cards (needs a second, simpler composition), a compa
 ## Changelog
 
 - 2026-11-30: first draft, after the five-style test.
+- 2026-11-30: added what the portrait test showed (face crop, fully illustrated face).
