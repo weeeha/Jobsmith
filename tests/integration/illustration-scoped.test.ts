@@ -3,6 +3,17 @@ import { makeTestDb, createTestUser, seedOneOfEach } from "../helpers/db";
 import { scoped } from "@/lib/db/scoped";
 import * as schema from "@/lib/db/schema";
 import { eq } from "drizzle-orm";
+import type { StoredScene } from "@/lib/db/scoped/illustration";
+const scene = (place: string): StoredScene => ({
+  place,
+  metaphor: "m",
+  scale: "mid",
+  palette: ["#000000", "#111111", "#222222"],
+  mood: "x",
+  outfit: "o",
+  props: "p",
+});
+
 
 async function setup() {
   const { db, close } = await makeTestDb();
@@ -62,19 +73,19 @@ describe("illustration scoped queries", () => {
     const { close, s, ids } = await setup();
     try {
       const t1 = new Date("2026-12-01T10:00:00Z");
-      await s.illustration.claimPending(ids.opportunityId, "comic", { a: 1 }, t1);
+      await s.illustration.claimPending(ids.opportunityId, "comic", scene("a"), t1);
       const same = await s.illustration.reclaim(ids.opportunityId, "comic", "keep", new Date("2026-12-01T12:00:00Z"));
       expect(same.claimed).toBe(false);
       expect(same.startedAt.getTime()).toBe(t1.getTime());
       const row = (await s.illustration.get(ids.opportunityId, "comic"))!;
       await s.illustration.settle(row.id, t1, { status: "failed" });
       await s.illustration.reclaim(ids.opportunityId, "comic", "keep", new Date("2026-12-01T13:00:00Z"));
-      expect((await s.illustration.get(ids.opportunityId, "comic"))!.scene).toEqual({ a: 1 });
+      expect((await s.illustration.get(ids.opportunityId, "comic"))!.scene).toEqual(scene("a"));
       const row2 = (await s.illustration.get(ids.opportunityId, "comic"))!;
       await s.illustration.settle(row2.id, new Date("2026-12-01T13:00:00Z"), { status: "failed" });
-      await s.illustration.reclaim(ids.opportunityId, "comic", { b: 2 }, new Date("2026-12-01T14:00:00Z"));
-      expect((await s.illustration.get(ids.opportunityId, "comic"))!.scene).toEqual({ b: 2 });
-      expect(await s.illustration.anyScene(ids.opportunityId)).toEqual({ b: 2 });
+      await s.illustration.reclaim(ids.opportunityId, "comic", scene("b"), new Date("2026-12-01T14:00:00Z"));
+      expect((await s.illustration.get(ids.opportunityId, "comic"))!.scene).toEqual(scene("b"));
+      expect(await s.illustration.anyScene(ids.opportunityId)).toEqual(scene("b"));
     } finally {
       await close();
     }
@@ -87,10 +98,10 @@ describe("illustration scoped queries", () => {
       await s.illustration.claimPending(ids.opportunityId, "card", null, t);
       await s.illustration.claimPending(ids.opportunityId, "gpt", null, t);
       const row = (await s.illustration.get(ids.opportunityId, "card"))!;
-      await s.illustration.setScene(row.id, t, { x: 1 });
-      expect((await s.illustration.get(ids.opportunityId, "card"))!.scene).toEqual({ x: 1 });
-      await s.illustration.setScene(row.id, new Date("2020-01-01"), { x: 2 });
-      expect((await s.illustration.get(ids.opportunityId, "card"))!.scene).toEqual({ x: 1 });
+      await s.illustration.setScene(row.id, t, scene("x1"));
+      expect((await s.illustration.get(ids.opportunityId, "card"))!.scene).toEqual(scene("x1"));
+      await s.illustration.setScene(row.id, new Date("2020-01-01"), scene("x2"));
+      expect((await s.illustration.get(ids.opportunityId, "card"))!.scene).toEqual(scene("x1"));
       await s.illustration.deleteOtherStyles(ids.opportunityId, "card");
       expect(await s.illustration.get(ids.opportunityId, "gpt")).toBeNull();
       expect(await s.illustration.get(ids.opportunityId, "card")).not.toBeNull();

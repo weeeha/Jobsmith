@@ -1,6 +1,8 @@
 import type { AiDriver, AiErrorCode, AiRequest, AiTask } from "./driver";
 import type { PostingFields } from "@/lib/intake/values";
 import type { ScoreOutput } from "./score-fit";
+import type { Scene } from "@/lib/illustrate/scene";
+import { scaleFromSize } from "@/lib/illustrate/scene";
 
 export const FAKE_MODEL_ID = "fake-extractor";
 export type FakeHandler = (request: AiRequest<unknown>) => unknown | { error: AiErrorCode };
@@ -53,11 +55,33 @@ export function fakeScoreWaitMs(prompt: string): number {
   return value === undefined ? 0 : Math.min(FAKE_SCORE_WAIT_MAX_MS, Number(value));
 }
 
+/**
+ * A fixed scene chosen by keyword in the prompt (robot, film, bank, else a
+ * generic studio). Scale comes from a `Size:` line when present.
+ */
+export function fakeDescribeScene(prompt: string): Scene {
+  const lower = prompt.toLowerCase();
+  const size = /^Size:\s*(.+)$/im.exec(prompt)?.[1]?.trim() ?? null;
+  const scale = size === null || size === "Not stated" ? "mid" : scaleFromSize(size);
+  const base = { scale } as const;
+  if (lower.includes("robot")) {
+    return { ...base, place: "grassy hill at dawn beside a small garage lab full of friendly robots", metaphor: "sits in the open palm of a friendly giant robot, sketching", palette: ["#9fd3a8", "#f2c56b", "#5c7fa3"], mood: "scrappy, hands-on", outfit: "work apron over a hoodie", props: "notebook with a robot sketch" };
+  }
+  if (lower.includes("film")) {
+    return { ...base, place: "quiet back lot of a film studio at golden hour", metaphor: "pins storyboard frames along a long clothesline between two lamp posts", palette: ["#e8a87c", "#41486b", "#f4e3c1"], mood: "warm, cinematic", outfit: "linen jacket with rolled sleeves", props: "stack of storyboard cards" };
+  }
+  if (lower.includes("bank")) {
+    return { ...base, place: "marble hall of an old bank turned into a bright open studio", metaphor: "arranges glowing coins into a calm map of a river", palette: ["#2f4858", "#86bbd8", "#f6ae2d"], mood: "calm, trustworthy", outfit: "crisp shirt and a knitted vest", props: "tablet with a coin map" };
+  }
+  return { ...base, place: "sunlit design studio with long desks and tall windows", metaphor: "sketches a path of stepping stones across a quiet pond", palette: ["#a8c5d1", "#f0d9b5", "#6b8f71"], mood: "focused, friendly", outfit: "plain sweater and jeans", props: "sketchbook and a pencil" };
+}
+
 // One default per task. Typed as a full record so that adding a task to
 // AI_TASKS without a fake default fails the type check.
 export const FAKE_DEFAULTS: Record<AiTask, FakeHandler> = {
   extract_posting: (request) => fakeExtractFields(request.prompt),
   score_fit: (request) => fakeScoreFit(request.prompt),
+  describe_scene: (request) => fakeDescribeScene(request.prompt),
 };
 
 function isErrorResult(value: unknown): value is { error: AiErrorCode } {

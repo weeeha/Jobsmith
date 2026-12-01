@@ -446,7 +446,7 @@ const cases: Case[] = [
   {
     name: "illustration.get hides A's job illustration from B, and B's photo.get never returns A's photo",
     run: async (a, b, ids) => {
-      await a.illustration.claimPending(ids.opportunityId, "card", { k: 1 }, new Date());
+      await a.illustration.claimPending(ids.opportunityId, "card", { place: "k", metaphor: "m", scale: "mid", palette: ["#000000", "#111111", "#222222"], mood: "x", outfit: "o", props: "p" }, new Date());
       expect(await a.illustration.get(ids.opportunityId, "card")).not.toBeNull();
       expect(await b.illustration.get(ids.opportunityId, "card")).toBeNull();
       expect(await b.illustration.anyScene(ids.opportunityId)).toBeNull();

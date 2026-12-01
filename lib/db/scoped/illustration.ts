@@ -1,9 +1,9 @@
 import { and, eq, gte, lt, ne, sql } from "drizzle-orm";
 import * as schema from "../schema";
 import type { Db } from "../client";
+import type { Scene } from "../../illustrate/scene";
 
-// Task 2 narrows this to the real Scene type.
-export type StoredScene = Record<string, unknown>;
+export type StoredScene = Scene;
 
 export type IllustrationStyle = (typeof schema.ILLUSTRATION_STYLE_KEYS)[number];
 export type CharacterFamily = (typeof schema.CHARACTER_FAMILIES)[number];
