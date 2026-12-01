@@ -22,6 +22,13 @@ const nextConfig: NextConfig = {
       "./lib/doc-export/fonts/**",
     ],
   },
+  // Build and CI files the tracer can pull into .next/standalone because of a
+  // dynamic read elsewhere. Nothing reads them at runtime, and the Dockerfile
+  // and the image smoke script hold the build-stage placeholders, which the
+  // image check refuses to find in the image.
+  outputFileTracingExcludes: {
+    "/*": ["./Dockerfile", "./scripts/**"],
+  },
   // turndown ships a browser build and linkedom an optional `canvas` require;
   // this makes Next require them at runtime instead of bundling them, so the
   // bundler never has to choose between turndown's builds or resolve an
