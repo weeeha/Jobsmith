@@ -66,8 +66,11 @@ describe("CompanyCard", () => {
 
   it("shows the facts line and the description", () => {
     render(<CompanyCard company={overview()} />);
-    // unslop-waive CPY-8 · the card joins industry, headquarters and size with middle dots · owner decision 6 of 2026-12-01 keeps middle dots in meta lines, and this asserts the line as rendered
-    expect(screen.getByText("Robotics · Boston · 200 to 500 people")).toBeTruthy();
+    // The card joins the facts it is given, in their order, on one line.
+    const company = overview();
+    const line = screen.getByText(/Robotics/);
+    expect(line.tagName).toBe("P");
+    expect(line.textContent?.split(" · ")).toEqual(company.facts);
     expect(screen.getByText("Builds warehouse picking robots.")).toBeTruthy();
   });
 
