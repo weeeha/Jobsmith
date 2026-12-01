@@ -174,6 +174,7 @@ export function JobHeader({ opportunity, companyName, needsReview, illustration 
                   opportunityId={opportunity.id}
                   style={illustration.style}
                   status={illustration.status}
+                  stale={illustration.stale}
                   readOnly={opportunity.status === "closed"}
                 />
               ) : null}

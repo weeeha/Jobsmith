@@ -1,4 +1,6 @@
+import { randomBytes } from "node:crypto";
 import path from "node:path";
+import sharp from "sharp";
 import { test, expect } from "@playwright/test";
 import { scanForViolations } from "./axe";
 import { login } from "./session";
@@ -52,19 +54,49 @@ test("upload a photo, see four sheets, press Use these, and the photo is gone", 
   await expect(page.getByRole("button", { name: "Upload photo" })).toBeVisible();
 });
 
-test("a photo over 8 MB is refused in the browser before it is sent", async ({ page }) => {
+test("a photo over 4 MB is refused in the browser before it is sent", async ({ page }) => {
   await login(page);
   await page.goto("/settings/character");
   await page.locator('input[type="file"]').setInputFiles({
     name: "big.png",
     mimeType: "image/png",
-    buffer: Buffer.alloc(8 * 1024 * 1024 + 1),
+    buffer: Buffer.alloc(4 * 1024 * 1024 + 1),
   });
-  await expect(page.locator("p[role=alert]")).toHaveText("That photo is over 8 MB. Pick a smaller one.");
+  await expect(page.locator("p[role=alert]")).toHaveText("That photo is over 4 MB. Pick a smaller one.");
   await page.locator('input[type="file"]').setInputFiles({
     name: "notes.txt",
     mimeType: "text/plain",
     buffer: Buffer.from("hello"),
   });
   await expect(page.locator("p[role=alert]")).toHaveText("Upload a PNG or JPEG photo.");
+});
+
+test("a 3 MB photo goes through the real page and reaches the server action", async ({ page }) => {
+  await login(page);
+  await page.goto("/settings/character");
+  // Noise does not compress: about 3 MB as a PNG, over the old 2 MB limit.
+  const noise = await sharp(randomBytes(1000 * 1000 * 3), { raw: { width: 1000, height: 1000, channels: 3 } })
+    .png({ compressionLevel: 1 })
+    .toBuffer();
+  expect(noise.length).toBeGreaterThan(2.5 * 1024 * 1024);
+  await page.locator('input[type="file"]').setInputFiles({ name: "noise.png", mimeType: "image/png", buffer: noise });
+  await expect(page.getByRole("img", { name: /cropped to a square/ })).toBeVisible();
+
+  // The server action's POST, whatever the browser does with its body.
+  const posted = page.waitForResponse((r) => r.request().method() === "POST" && "next-action" in r.request().headers());
+  await page.getByRole("button", { name: "Draw my character" }).click();
+  const response = await posted;
+  // Chromium reports no body for a file-backed form, so read the length it sent.
+  const headers = await response.request().allHeaders();
+  const requestBodySize = Number(headers["content-length"]);
+  expect(requestBodySize).toBeGreaterThan(2 * 1024 * 1024);
+  expect(requestBodySize).toBeLessThan(4 * 1024 * 1024);
+  expect(response.status()).toBe(200);
+
+  // The action ran: four sheets are drawn and no error is shown.
+  await expect(page.getByTestId("character-sheets").getByRole("img")).toHaveCount(4, { timeout: 90_000 });
+  await expect(page.locator("p[role=alert]")).toHaveCount(0);
+
+  await page.getByRole("button", { name: "Remove my character" }).click();
+  await expect(page.getByRole("button", { name: "Upload photo" })).toBeVisible();
 });

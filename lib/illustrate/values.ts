@@ -32,3 +32,12 @@ export const STYLE_FAMILY: Record<IllustrationStyle, CharacterFamily> = {
 
 export const SCENE_SCALES = ["solo", "small", "mid", "large", "huge"] as const;
 export type SceneScale = (typeof SCENE_SCALES)[number];
+
+// A pending row whose run started longer ago than this is taken to be dead
+// (the function ended mid-draw) and may be claimed again. The image call
+// times out at 5 minutes, so 10 leaves room for the rest of a run.
+export const STALE_PENDING_MS = 600_000;
+
+export function isStalePending(startedAt: Date, now: Date): boolean {
+  return now.getTime() - startedAt.getTime() > STALE_PENDING_MS;
+}

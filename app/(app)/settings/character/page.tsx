@@ -4,7 +4,7 @@ import { scopedFor } from "@/lib/db/scoped";
 import { CharacterCrop } from "@/components/settings/character-crop";
 import { CharacterPanel, type SheetView } from "@/components/settings/character-panel";
 import { expireCharacterPhoto } from "@/lib/illustrate/character";
-import { CHARACTER_FAMILIES, STYLE_LABELS, type CharacterFamily } from "@/lib/illustrate/values";
+import { CHARACTER_FAMILIES, STYLE_LABELS, isStalePending, type CharacterFamily } from "@/lib/illustrate/values";
 
 // Four sheets can draw at once, each up to the image timeout, inside this
 // page's own server actions (the Next 16 docs on page-level maxDuration).
@@ -29,6 +29,8 @@ export default async function CharacterPage() {
     label: STYLE_LABELS[family],
     note: NOTES[family] ?? null,
     status: rows[index]?.status ?? null,
+    startedAt: rows[index]?.startedAt.getTime() ?? null,
+    stale: rows[index]?.status === "pending" && isStalePending(rows[index]!.startedAt, new Date()),
     version: rows[index]?.status === "done" ? rows[index]!.updatedAt.getTime() : null,
   }));
 

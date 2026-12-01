@@ -19,7 +19,7 @@ import { fitCardModel } from "@/lib/fit/card";
 import { loadFitProfile } from "@/lib/fit/profile";
 import { expireCharacterPhoto } from "@/lib/illustrate/character";
 import { sceneSchema } from "@/lib/illustrate/scene";
-import { DEFAULT_STYLE, ILLUSTRATION_STYLES, type IllustrationStyle } from "@/lib/illustrate/values";
+import { DEFAULT_STYLE, ILLUSTRATION_STYLES, isStalePending, type IllustrationStyle } from "@/lib/illustrate/values";
 import { getPreferences } from "@/lib/preferences/save";
 import type { JobIllustrationData } from "@/components/job/job-illustration";
 
@@ -63,6 +63,7 @@ async function loadIllustration(
     opportunitySlug: slug,
     style,
     status: row?.status ?? null,
+    stale: row?.status === "pending" && isStalePending(row.startedAt, new Date()),
     imageVersion: row?.status === "done" ? row.updatedAt.getTime() : null,
     scene: parsed.success ? parsed.data : null,
   };

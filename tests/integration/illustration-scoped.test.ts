@@ -69,12 +69,12 @@ describe("illustration scoped queries", () => {
     }
   });
 
-  it("reclaim leaves a pending row alone and keeps or replaces the scene", async () => {
+  it("reclaim leaves a fresh pending row alone and keeps or replaces the scene", async () => {
     const { close, s, ids } = await setup();
     try {
       const t1 = new Date("2026-12-01T10:00:00Z");
       await s.illustration.claimPending(ids.opportunityId, "comic", scene("a"), t1);
-      const same = await s.illustration.reclaim(ids.opportunityId, "comic", "keep", new Date("2026-12-01T12:00:00Z"));
+      const same = await s.illustration.reclaim(ids.opportunityId, "comic", "keep", new Date("2026-12-01T10:05:00Z"));
       expect(same.claimed).toBe(false);
       expect(same.startedAt.getTime()).toBe(t1.getTime());
       const row = (await s.illustration.get(ids.opportunityId, "comic"))!;
@@ -184,6 +184,73 @@ describe("illustration scoped queries", () => {
       await s.illustration.photo.put(new Uint8Array([5]));
       await s.illustration.photo.delete();
       expect(await s.illustration.photo.get()).toBeNull();
+    } finally {
+      await close();
+    }
+  });
+
+  it("every claim counts as a run, so repeated redos of one row move runsSince", async () => {
+    const { close, s, ids } = await setup();
+    try {
+      const day = new Date("2026-12-01T00:00:00Z");
+      await s.illustration.character.claim("card", new Date("2026-12-01T09:00:00Z"));
+      for (let i = 1; i < 10; i++) {
+        const row = (await s.illustration.character.get("card"))!;
+        await s.illustration.character.settle("card", row.startedAt, { status: "done", image: new Uint8Array([1]) });
+        const claim = await s.illustration.character.reclaim("card", new Date(Date.UTC(2026, 11, 1, 9, i)));
+        expect(claim.claimed).toBe(true);
+      }
+      expect(await s.illustration.runsSince(day)).toBe(10);
+
+      // A job Redraw counts too, a refused claim does not.
+      await s.illustration.claimPending(ids.opportunityId, "card", null, new Date("2026-12-01T10:00:00Z"));
+      expect(await s.illustration.runsSince(day)).toBe(11);
+      const row = (await s.illustration.get(ids.opportunityId, "card"))!;
+      await s.illustration.settle(row.id, row.startedAt, { status: "done", image: new Uint8Array([1]) });
+      await s.illustration.reclaim(ids.opportunityId, "card", "keep", new Date("2026-12-01T10:05:00Z"));
+      expect(await s.illustration.runsSince(day)).toBe(12);
+      const refused = await s.illustration.reclaim(ids.opportunityId, "card", "keep", new Date("2026-12-01T10:06:00Z"));
+      expect(refused.claimed).toBe(false);
+      expect(await s.illustration.runsSince(day)).toBe(12);
+      // A second claimPending that loses to the unique key does not count.
+      await s.illustration.claimPending(ids.opportunityId, "card", null, new Date("2026-12-01T10:07:00Z"));
+      expect(await s.illustration.runsSince(day)).toBe(12);
+    } finally {
+      await close();
+    }
+  });
+
+  it("job reclaim refuses a fresh pending row and takes over a stale one; a late settle writes nothing", async () => {
+    const { close, s, ids } = await setup();
+    try {
+      const t0 = new Date("2026-12-01T10:00:00Z");
+      await s.illustration.claimPending(ids.opportunityId, "card", null, t0);
+      const dead = (await s.illustration.get(ids.opportunityId, "card"))!;
+      const fresh = await s.illustration.reclaim(ids.opportunityId, "card", "keep", new Date(t0.getTime() + 5 * 60_000));
+      expect(fresh.claimed).toBe(false);
+      const stale = await s.illustration.reclaim(ids.opportunityId, "card", "keep", new Date(t0.getTime() + 11 * 60_000));
+      expect(stale.claimed).toBe(true);
+      expect(await s.illustration.settle(dead.id, dead.startedAt, { status: "done", image: new Uint8Array([7]) })).toBe(false);
+      const row = (await s.illustration.get(ids.opportunityId, "card"))!;
+      expect(row.status).toBe("pending");
+      expect(row.startedAt.getTime()).toBe(t0.getTime() + 11 * 60_000);
+    } finally {
+      await close();
+    }
+  });
+
+  it("character reclaim refuses a fresh pending row and takes over a stale one; a late settle writes nothing", async () => {
+    const { close, s } = await setup();
+    try {
+      const t0 = new Date("2026-12-01T10:00:00Z");
+      await s.illustration.character.claim("comic", t0);
+      expect((await s.illustration.character.reclaim("comic", new Date(t0.getTime() + 5 * 60_000))).claimed).toBe(false);
+      const stale = await s.illustration.character.reclaim("comic", new Date(t0.getTime() + 11 * 60_000));
+      expect(stale.claimed).toBe(true);
+      expect(await s.illustration.character.settle("comic", t0, { status: "done", image: new Uint8Array([7]) })).toBe(false);
+      const row = (await s.illustration.character.get("comic"))!;
+      expect(row.status).toBe("pending");
+      expect(row.image).toBeNull();
     } finally {
       await close();
     }

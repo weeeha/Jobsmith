@@ -156,6 +156,16 @@ describe("JobIllustration", () => {
     expect(refresh).toHaveBeenCalledTimes(24);
   });
 
+  it("says so when polling stops while the drawing is still pending", () => {
+    vi.useFakeTimers();
+    band({ status: "pending", imageVersion: null });
+    expect(screen.queryByText("Still drawing. Reload to check again.")).toBeNull();
+    act(() => {
+      vi.advanceTimersByTime(130_000);
+    });
+    expect(screen.getByText("Still drawing. Reload to check again.")).toBeTruthy();
+  });
+
   it("does not poll when the row is done, failed or missing", () => {
     vi.useFakeTimers();
     for (const status of ["done", "failed", null] as const) {
@@ -198,6 +208,16 @@ describe("IllustrationMenuItems", () => {
     });
     expect(redrawIllustrationAction).toHaveBeenCalledWith("opp-1", "comic");
     expect(refresh).toHaveBeenCalled();
+  });
+
+  it("disables Redraw and New scene for a fresh pending drawing, enables them for a stale one", () => {
+    const { unmount } = menu({ status: "pending" });
+    expect(screen.getByRole("menuitem", { name: "Redraw" }).getAttribute("aria-disabled")).toBe("true");
+    expect(screen.getByRole("menuitem", { name: "New scene" }).getAttribute("aria-disabled")).toBe("true");
+    unmount();
+    menu({ status: "pending", stale: true });
+    expect(screen.getByRole("menuitem", { name: "Redraw" }).getAttribute("aria-disabled")).not.toBe("true");
+    expect(screen.getByRole("menuitem", { name: "New scene" }).getAttribute("aria-disabled")).not.toBe("true");
   });
 
   it("runs New scene and refreshes", async () => {

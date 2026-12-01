@@ -1,7 +1,8 @@
 // Square crop geometry for the character photo, kept out of the component so
 // it can be tested without a browser.
 // Largest photo the server accepts; shared with the browser so both agree.
-export const PHOTO_MAX_BYTES = 8 * 1024 * 1024;
+// Vercel rejects request bodies over about 4.5 MB, so 4 MB is the most that works there.
+export const PHOTO_MAX_BYTES = 4 * 1024 * 1024;
 export const CROP_EXPORT_PX = 1024;
 export const CROP_MAX_ZOOM = 4;
 

@@ -89,3 +89,19 @@ export const userCharacterPhoto = pgTable("user_character_photo", {
   image: bytea("image").notNull(),
   createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
 });
+
+// One row per image run actually claimed, so the daily cap counts every
+// draw, including repeated redos of one row (which overwrite started_at).
+export const illustrationRun = pgTable(
+  "illustration_run",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    userId: text("user_id").notNull().references(() => user.id, { onDelete: "cascade" }),
+    kind: text("kind", { enum: ["job", "character"] }).notNull(),
+    createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
+  },
+  (t) => [
+    index("illustration_run_user_created_idx").on(t.userId, t.createdAt),
+    check("illustration_run_kind_check", sql`${t.kind} in ('job', 'character')`),
+  ],
+);

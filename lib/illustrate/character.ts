@@ -12,14 +12,15 @@ import { toWebp } from "./webp";
 export { PHOTO_MAX_BYTES };
 export const PHOTO_MAX_AGE_MS = 7 * 24 * 60 * 60 * 1000;
 
-export type StartError = "too_large" | "not_image" | "capped" | "off";
+export type StartError = "too_large" | "not_image" | "capped" | "off" | "exists";
 export type RedoError = "no_photo" | "capped" | "off";
 
 const MESSAGES: Record<StartError | RedoError | "not_ready", string> = {
-  too_large: "That photo is over 8 MB. Pick a smaller one.",
+  too_large: "That photo is over 4 MB. Pick a smaller one.",
   not_image: "Upload a PNG or JPEG photo.",
   capped: "You have reached today's drawing limit. Try again tomorrow.",
   off: "Drawing is not switched on for this app.",
+  exists: "You already have a character. Remove it first to make a new one.",
   no_photo: "The photo is gone, so the drawings cannot be redone. Upload a photo again.",
   not_ready: "Wait until all four drawings are done.",
 };
@@ -55,6 +56,10 @@ export async function startCharacter(
   if (deps.image === null) return fail("off", messageOf("off"));
   if (photo.byteLength > PHOTO_MAX_BYTES) return fail("too_large", messageOf("too_large"));
   if (!isPngOrJpeg(photo)) return fail("not_image", messageOf("not_image"));
+  // Accepted sheets are never overwritten: the user removes them first.
+  for (const family of CHARACTER_FAMILIES) {
+    if ((await s.illustration.character.get(family))?.accepted) return fail("exists", messageOf("exists"));
+  }
   // Four sheets are four image runs: all or none.
   if (!(await underCap(s, deps, CHARACTER_FAMILIES.length))) return fail("capped", messageOf("capped"));
   let webp: Uint8Array;

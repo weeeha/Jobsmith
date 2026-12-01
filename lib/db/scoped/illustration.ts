@@ -1,7 +1,8 @@
-import { and, eq, gte, lt, ne, sql } from "drizzle-orm";
+import { and, eq, gte, lt, ne, or, sql } from "drizzle-orm";
 import * as schema from "../schema";
 import type { Db } from "../client";
 import type { Scene } from "../../illustrate/scene";
+import { STALE_PENDING_MS } from "../../illustrate/values";
 
 export type StoredScene = Scene;
 
@@ -21,6 +22,17 @@ export function illustrationQueries(db: Db, userId: string) {
   const ji = schema.jobIllustration;
   const uc = schema.userCharacter;
   const up = schema.userCharacterPhoto;
+  const ir = schema.illustrationRun;
+
+  // Counted by the daily cap. `now` is the claim's clock, so a fake clock in
+  // tests and the real one in production agree with the caller's day.
+  const recordRun = async (kind: "job" | "character", now: Date) => {
+    await db.insert(ir).values({ userId, kind, createdAt: now });
+  };
+  // A pending row is somebody's run in flight, unless it began long enough ago
+  // that the run must be dead.
+  const claimable = (status: typeof ji.status | typeof uc.status, started: typeof ji.startedAt | typeof uc.startedAt, now: Date) =>
+    or(ne(status, "pending"), lt(started, new Date(now.getTime() - STALE_PENDING_MS)));
 
   const jobKey = (opportunityId: string, style: IllustrationStyle) =>
     and(eq(ji.userId, userId), eq(ji.opportunityId, opportunityId), eq(ji.style, style));
@@ -51,7 +63,10 @@ export function illustrationQueries(db: Db, userId: string) {
         .values({ userId, opportunityId, style, scene, status: "pending", startedAt: now })
         .onConflictDoNothing({ target: [ji.opportunityId, ji.style] })
         .returning({ startedAt: ji.startedAt });
-      if (inserted.length > 0) return { claimed: true, startedAt: inserted[0].startedAt };
+      if (inserted.length > 0) {
+        await recordRun("job", now);
+        return { claimed: true, startedAt: inserted[0].startedAt };
+      }
       const [row] = await db.select({ startedAt: ji.startedAt }).from(ji).where(jobKey(opportunityId, style));
       return { claimed: false, startedAt: row?.startedAt ?? now };
     },
@@ -74,9 +89,12 @@ export function illustrationQueries(db: Db, userId: string) {
       const rows = await db
         .update(ji)
         .set(set)
-        .where(and(jobKey(opportunityId, style), ne(ji.status, "pending")))
+        .where(and(jobKey(opportunityId, style), claimable(ji.status, ji.startedAt, now)))
         .returning({ startedAt: ji.startedAt });
-      if (rows.length > 0) return { claimed: true, startedAt: rows[0].startedAt };
+      if (rows.length > 0) {
+        await recordRun("job", now);
+        return { claimed: true, startedAt: rows[0].startedAt };
+      }
       const [row] = await db.select({ startedAt: ji.startedAt }).from(ji).where(jobKey(opportunityId, style));
       return { claimed: false, startedAt: row?.startedAt ?? now };
     },
@@ -113,18 +131,14 @@ export function illustrationQueries(db: Db, userId: string) {
         .where(and(eq(ji.userId, userId), eq(ji.opportunityId, opportunityId), ne(ji.style, keepStyle)));
     },
 
-    // Rows in both tables started at or after `since`. A row redrawn twice in
-    // a day counts once, an accepted undercount.
+    // Image runs claimed at or after `since`, jobs and characters together.
+    // One row per claim, so redoing the same row again and again counts each time.
     async runsSince(since: Date): Promise<number> {
-      const [jobs] = await db
+      const [runs] = await db
         .select({ n: sql<number>`count(*)::int` })
-        .from(ji)
-        .where(and(eq(ji.userId, userId), gte(ji.startedAt, since)));
-      const [chars] = await db
-        .select({ n: sql<number>`count(*)::int` })
-        .from(uc)
-        .where(and(eq(uc.userId, userId), gte(uc.startedAt, since)));
-      return (jobs?.n ?? 0) + (chars?.n ?? 0);
+        .from(ir)
+        .where(and(eq(ir.userId, userId), gte(ir.createdAt, since)));
+      return runs?.n ?? 0;
     },
 
     character: {
@@ -138,7 +152,10 @@ export function illustrationQueries(db: Db, userId: string) {
           .values({ userId, family, status: "pending", startedAt: now })
           .onConflictDoNothing({ target: [uc.userId, uc.family] })
           .returning({ startedAt: uc.startedAt });
-        if (inserted.length > 0) return { claimed: true, startedAt: inserted[0].startedAt };
+        if (inserted.length > 0) {
+          await recordRun("character", now);
+          return { claimed: true, startedAt: inserted[0].startedAt };
+        }
         const [row] = await db
           .select({ startedAt: uc.startedAt })
           .from(uc)
@@ -150,9 +167,12 @@ export function illustrationQueries(db: Db, userId: string) {
         const rows = await db
           .update(uc)
           .set({ status: "pending", startedAt: now, image: null, accepted: false, updatedAt: now })
-          .where(and(eq(uc.userId, userId), eq(uc.family, family), ne(uc.status, "pending")))
+          .where(and(eq(uc.userId, userId), eq(uc.family, family), claimable(uc.status, uc.startedAt, now)))
           .returning({ startedAt: uc.startedAt });
-        if (rows.length > 0) return { claimed: true, startedAt: rows[0].startedAt };
+        if (rows.length > 0) {
+          await recordRun("character", now);
+          return { claimed: true, startedAt: rows[0].startedAt };
+        }
         const [row] = await db
           .select({ startedAt: uc.startedAt })
           .from(uc)

@@ -33,7 +33,7 @@ export async function startCharacterAction(formData: FormData): Promise<Result<n
   const user = await requireUser();
   const file = formData.get("photo");
   if (!(file instanceof File)) return fail("not_image", "Upload a PNG or JPEG photo.");
-  if (file.size > PHOTO_MAX_BYTES) return fail("too_large", "That photo is over 8 MB. Pick a smaller one.");
+  if (file.size > PHOTO_MAX_BYTES) return fail("too_large", "That photo is over 4 MB. Pick a smaller one.");
   const s = scopedFor(user.id);
   const deps = illustrateDeps();
   const started = await startCharacter(s, new Uint8Array(await file.arrayBuffer()), deps);

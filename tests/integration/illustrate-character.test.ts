@@ -72,7 +72,7 @@ describe("startCharacter", () => {
     }
   });
 
-  it("refuses a photo over 8 MB, a non-image and a missing driver, storing nothing", async () => {
+  it("refuses a photo over 4 MB, a non-image and a missing driver, storing nothing", async () => {
     const { s, close } = await setup();
     try {
       const big = new Uint8Array(PHOTO_MAX_BYTES + 1);
@@ -366,6 +366,61 @@ describe("scenes after accept", () => {
       for (const call of fakeImageCalls) {
         for (const ref of call.refs) expect(Buffer.from(ref).equals(photo)).toBe(false);
       }
+    } finally {
+      await close();
+    }
+  });
+});
+
+describe("fix round 1", () => {
+  it("the photo limit is 4 MB", () => {
+    expect(PHOTO_MAX_BYTES).toBe(4 * 1024 * 1024);
+  });
+
+  it("repeated redos of one family hit the daily cap", async () => {
+    const { s, close } = await setup();
+    try {
+      const deps = makeDeps({ dailyCap: 10 });
+      await startCharacter(s, FACE, deps);
+      for (let i = 0; i < 6; i++) {
+        await drawCharacterSafely(s, "card", deps);
+        expect(await redoCharacter(s, "card", deps)).toEqual({ ok: true, data: { started: true } });
+      }
+      expect(await s.illustration.runsSince(new Date(NOW.getTime() - 3600_000))).toBe(10);
+      await drawCharacterSafely(s, "card", deps);
+      expect(await redoCharacter(s, "card", deps)).toMatchObject({ ok: false, code: "capped" });
+    } finally {
+      await close();
+    }
+  });
+
+  it("redo takes over a pending sheet whose run died more than 10 minutes ago", async () => {
+    const { s, close } = await setup();
+    try {
+      await startCharacter(s, FACE, makeDeps());
+      const later = makeDeps({ now: () => new Date(NOW.getTime() + 11 * 60_000) });
+      expect(await redoCharacter(s, "card", later)).toEqual({ ok: true, data: { started: true } });
+    } finally {
+      await close();
+    }
+  });
+
+  it("start after accept returns exists and leaves the accepted sheets byte for byte", async () => {
+    const { s, close } = await setup();
+    try {
+      const deps = makeDeps();
+      await startCharacter(s, FACE, deps);
+      await drawAll(s, deps);
+      await acceptCharacters(s);
+      const before = await Promise.all(CHARACTER_FAMILIES.map((f) => s.illustration.character.get(f)));
+      expect(await startCharacter(s, FACE, deps)).toMatchObject({ ok: false, code: "exists" });
+      const after = await Promise.all(CHARACTER_FAMILIES.map((f) => s.illustration.character.get(f)));
+      for (const [i, row] of after.entries()) {
+        expect(row?.accepted).toBe(true);
+        expect(row?.status).toBe("done");
+        expect(Buffer.from(row!.image!).equals(Buffer.from(before[i]!.image!))).toBe(true);
+      }
+      expect(await s.illustration.photo.get()).toBeNull();
     } finally {
       await close();
     }

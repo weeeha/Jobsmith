@@ -22,7 +22,7 @@ import { fitDeps } from "@/lib/fit/deps";
 import { queueFitScoring, scoreSafely, type FitRun } from "@/lib/fit/score-opportunity";
 import { illustrateDeps, type IllustrateDeps } from "@/lib/illustrate/deps";
 import { illustrateSafely, queueIllustration, startOfUtcDay } from "@/lib/illustrate/run";
-import { ILLUSTRATION_STYLES, type IllustrationStatus, type IllustrationStyle } from "@/lib/illustrate/values";
+import { ILLUSTRATION_STYLES, isStalePending, type IllustrationStatus, type IllustrationStyle } from "@/lib/illustrate/values";
 import { getPreferences, saveIllustrationStyle } from "@/lib/preferences/save";
 
 // A blank optional field on the Edit details form means "clear this
@@ -472,9 +472,10 @@ export async function redrawIllustrationAction(
   if (!opportunity || opportunity.status === "closed") return fail("not_found", messageFor("not_found"));
   const row = await s.illustration.get(opportunityId, styleParsed.data);
   if (!row) return fail("not_found", messageFor("not_found"));
-  // A pending row is somebody's run in flight: nothing to do but report it.
-  if (row.status === "pending") return ok({ status: "pending" });
   const deps = illustrateDeps();
+  // A fresh pending row is somebody's run in flight: nothing to do but report
+  // it. One pending for more than 10 minutes is a dead run and is taken over.
+  if (row.status === "pending" && !isStalePending(row.startedAt, deps.now())) return ok({ status: "pending" });
   const blocked = await illustrationBlock(s, deps);
   if (blocked) return ok({ status: blocked });
   const status = await redraw(s, user.id, opportunityId, styleParsed.data, "keep", deps);
@@ -494,8 +495,8 @@ export async function newSceneAction(
   const parsedStyle = illustrationStyleSchema.safeParse(opportunity.illustrationStyle);
   const style = parsedStyle.success ? parsedStyle.data : (await getPreferences(s)).illustrationStyle;
   const row = await s.illustration.get(opportunityId, style);
-  if (row?.status === "pending") return ok({ status: "pending" });
   const deps = illustrateDeps();
+  if (row?.status === "pending" && !isStalePending(row.startedAt, deps.now())) return ok({ status: "pending" });
   const blocked = await illustrationBlock(s, deps);
   if (blocked) return ok({ status: blocked });
 

@@ -12,10 +12,10 @@ const nextConfig: NextConfig = {
       // limit (MAX_ARTIFACT_BYTES, lib/bridge/wire.ts) once multipart
       // form-data overhead is added on top of the field's own bytes. The
       // character photo (PHOTO_MAX_BYTES, lib/illustrate/character.ts) is
-      // 8 MB, so the framework limit sits just above it and the action
+      // 4 MB, so the framework limit sits just above it and the action
       // answers "too large" itself instead of the request failing before it
       // runs.
-      bodySizeLimit: "9mb",
+      bodySizeLimit: "5mb",
     },
   },
   async headers() {

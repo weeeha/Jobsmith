@@ -63,7 +63,7 @@ export function CharacterCrop() {
       return;
     }
     if (file.size > PHOTO_MAX_BYTES) {
-      setError("That photo is over 8 MB. Pick a smaller one.");
+      setError("That photo is over 4 MB. Pick a smaller one.");
       return;
     }
     const url = URL.createObjectURL(file);

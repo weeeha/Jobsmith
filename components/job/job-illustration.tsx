@@ -37,6 +37,8 @@ interface JobIllustrationProps {
   style: IllustrationStyle;
   /** The row's status for that style, or null when there is no row (nothing drawn, or drawing is off). */
   status: IllustrationStatus | null;
+  /** A pending row whose run is long dead: Redraw and New scene take it over. */
+  stale?: boolean;
   /** The row's updated-at in milliseconds: the cache key of the image address. */
   imageVersion: number | null;
   scene: Scene | null;
@@ -71,6 +73,9 @@ export function JobIllustration({
     status === "done" && imageVersion !== null
       ? `/jobs/${opportunitySlug}/illustration?style=${style}&v=${imageVersion}`
       : null;
+  // Which (style, status) polling gave up on, so the note shows only for it.
+  const [gaveUpOn, setGaveUpOn] = React.useState<string | null>(null);
+  const pollKey = `${style}:${status}`;
   const [brokenSrc, setBrokenSrc] = React.useState<string | null>(null);
   const showImage = src !== null && brokenSrc !== src;
 
@@ -81,6 +86,7 @@ export function JobIllustration({
       ticks += 1;
       if (ticks > POLL_LIMIT) {
         clearInterval(timer);
+        setGaveUpOn(`${style}:${status}`);
         return;
       }
       refresh();
@@ -169,7 +175,7 @@ export function JobIllustration({
         </ToggleGroup>
         {status === "pending" ? (
           <span role="status" className="text-sm text-muted-foreground">
-            Drawing
+            {gaveUpOn === pollKey ? "Still drawing. Reload to check again." : "Drawing"}
           </span>
         ) : null}
       </div>
@@ -181,6 +187,7 @@ interface IllustrationMenuItemsProps {
   opportunityId: string;
   style: IllustrationStyle;
   status: IllustrationStatus | null;
+  stale?: boolean;
   readOnly?: boolean;
 }
 
@@ -191,9 +198,9 @@ function startedMessage(status: string): string | null {
 }
 
 /** The three illustration items of the header's "Job actions" menu. */
-export function IllustrationMenuItems({ opportunityId, style, status, readOnly = false }: IllustrationMenuItemsProps) {
+export function IllustrationMenuItems({ opportunityId, style, status, stale = false, readOnly = false }: IllustrationMenuItemsProps) {
   const { refresh } = useRouter();
-  const pending = status === "pending";
+  const pending = status === "pending" && !stale;
 
   function run(start: () => Promise<{ ok: true; data: { status: string } } | { ok: false; message: string }>) {
     React.startTransition(async () => {

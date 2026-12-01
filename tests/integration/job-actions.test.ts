@@ -520,6 +520,23 @@ describe("redrawIllustrationAction", () => {
     }
   });
 
+  it("takes over a row that has been pending for more than 10 minutes", async () => {
+    const { db, close } = await makeTestDb();
+    try {
+      const id = await jobPaying120To150(db);
+      harness.illustrate = fakeIllustrate();
+      await setIllustrationStyleAction(id, "comic");
+      harness.afterCallbacks.length = 0;
+      const before = (await illustrationRows(db, id))[0]!;
+      harness.illustrate = { ...fakeIllustrate(), now: () => new Date(before.startedAt.getTime() + 11 * 60_000) };
+      expect(await redrawIllustrationAction(id, "comic")).toEqual({ ok: true, data: { status: "pending" } });
+      expect(harness.afterCallbacks).toHaveLength(1);
+      expect((await illustrationRows(db, id))[0]!.startedAt.getTime()).toBe(before.startedAt.getTime() + 11 * 60_000);
+    } finally {
+      await close();
+    }
+  });
+
   it("returns not_found for another user's job, an unknown style and a style with no row", async () => {
     const { db, close } = await makeTestDb();
     try {
