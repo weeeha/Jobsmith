@@ -8,5 +8,7 @@ export const config: VercelConfig = {
   framework: "nextjs",
   // The maintenance tick. The route answers 404 until CRON_SECRET is set, so a
   // copy that is not hosted ignores it. Vercel sends the secret as a bearer.
-  crons: [{ path: "/api/jobs/tick", schedule: "*/15 * * * *" }],
+  // Once a day at 09:00 UTC: Vercel Hobby refuses a deploy with a cron more
+  // often than daily. On a plan that allows it, "*/15 * * * *" is the design.
+  crons: [{ path: "/api/jobs/tick", schedule: "0 9 * * *" }],
 };

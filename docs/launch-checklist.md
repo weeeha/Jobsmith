@@ -46,7 +46,7 @@ Everything the owner does before opening a hosted copy to the public. Each item 
 ## Cron
 
 - Who: the owner.
-- Set `CRON_SECRET` (32 or more characters). The 15-minute tick in `vercel.ts` needs a Vercel plan that allows it; on a daily-only plan the tick is lazy-only and trial, grace and lapse changes wait for the next visit or the daily run.
+- Set `CRON_SECRET` (32 or more characters). `vercel.ts` runs the tick once a day (09:00 UTC), the most Vercel Hobby allows; trial, grace and lapse changes wait for the next visit or that daily run. On a plan that allows it, set the schedule back to `*/15 * * * *`.
 - Proof: `GET /api/jobs/tick` with the bearer secret answers 200 with a count per step, and without it answers 401.
 
 ## Admin and invite
