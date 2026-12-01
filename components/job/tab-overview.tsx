@@ -73,6 +73,7 @@ export function TabOverview({
   return (
     // Two columns from lg up (the draft's Overview): fit and posting on the
     // left, pay and company in a narrower aside. One column below that.
+    // unslop-waive LAY-4 · the main column spans two of the three tracks, so the page holds two unequal columns, not three cards · the posting needs the wide track and pay and company fit the narrow one
     <section aria-label="Overview" className="flex flex-col gap-8 py-6 lg:grid lg:grid-cols-3 lg:items-start lg:gap-x-12">
       <div className="flex min-w-0 flex-col gap-8 lg:col-span-2">
         {/* First, above a posting that can run to thousands of words. */}
