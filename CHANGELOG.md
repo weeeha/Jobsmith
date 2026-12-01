@@ -6,6 +6,7 @@ All notable changes to this project are recorded here. The format follows [Keep 
 
 ### Added
 
+- Company notes: a company's profile has a Notes tab where you write and read your own notes on it, in place. Cmd/Ctrl+Enter saves. The notes are the same ones the Edit company form holds.
 - Search: a search button at the top of the rail and in the phone top bar, or Cmd/Ctrl+K, opens a popup that finds your jobs, companies and the app's pages. Arrow keys move through the results and Enter opens one.
 - Table and Calendar views of your jobs beside the Board, with a switch between them. The Table sorts by any column; the Calendar shows calls and next actions by month or week.
 - Companies show a logo and a short description, both set in Edit company (PNG, JPG or WebP up to 1 MB, stored with your other files). A company's name opens its profile: overview, open roles and your jobs there, people, and research.

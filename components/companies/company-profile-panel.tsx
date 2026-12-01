@@ -5,7 +5,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { ExternalLink, FileText } from "lucide-react";
 
-import { stopTrackingAction } from "@/app/(app)/companies/actions";
+import { saveCompanyNotesAction, stopTrackingAction } from "@/app/(app)/companies/actions";
 import { CompanyLogo } from "@/components/companies/company-logo";
 import { TrackCompanyDialog } from "@/components/feed/track-company-dialog";
 import { BAND_TONE, ToneChip } from "@/components/fit/fit-chips";
@@ -17,13 +17,14 @@ import { PersonAvatar } from "@/components/person-avatar";
 import { DetailTabs, type DetailTabItem } from "@/components/super-ai/detail-tabs";
 import { Badge } from "@/components/ui/badge";
 import { Button, buttonVariants } from "@/components/ui/button";
+import { Textarea } from "@/components/ui/textarea";
 import { formatDocRef } from "@/lib/artifacts/tabs";
 import type { CompanyProfile } from "@/lib/companies/profile";
 import { FIT_BAND_WORDS } from "@/lib/fit/bands";
 import { PERSON_ROLE_LABELS } from "@/lib/pipeline/labels";
 import { cn } from "@/lib/utils";
 
-type SectionId = "overview" | "jobs" | "people" | "reviews" | "research";
+type SectionId = "overview" | "jobs" | "people" | "notes" | "reviews" | "research";
 
 const ROW_LINK_CLASS =
   "-mx-2 flex min-h-10 items-center gap-3 rounded-lg px-2 py-1.5 outline-none transition-colors duration-fast ease-standard hover:bg-surface-hover focus-visible:ring-2 focus-visible:ring-ring";
@@ -32,8 +33,8 @@ const TEXT_LINK_CLASS =
 
 /**
  * The company profile, on the floating side panel: who the company is, the
- * roles it has open and the user's own jobs there, the people, and the
- * research, as tabs under the company's name. Opened by `?company=<id>` on
+ * roles it has open and the user's own jobs there, the people, the user's
+ * notes and the research, as tabs under the company's name. Opened by `?company=<id>` on
  * the Companies page; closing goes back to `closeHref`.
  *
  * It shows only what the app stores. Reviews have no saved form yet, so that
@@ -57,6 +58,7 @@ export function CompanyProfilePanel({ profile, closeHref }: { profile: CompanyPr
     // The dot marks roles the user has not opened in the Feed yet.
     { id: "jobs", label: "Jobs", count: profile.openRoles.length + profile.jobs.length, attention: profile.openRoles.some((role) => role.isNew) },
     { id: "people", label: "People", count: profile.people.length },
+    { id: "notes", label: "Notes" },
     { id: "reviews", label: "Reviews" },
     { id: "research", label: "Research", count: profile.research.length },
   ];
@@ -144,6 +146,10 @@ export function CompanyProfilePanel({ profile, closeHref }: { profile: CompanyPr
         {current.id === "overview" ? <OverviewSection profile={profile} /> : null}
         {current.id === "jobs" ? <JobsSection profile={profile} /> : null}
         {current.id === "people" ? <PeopleSection profile={profile} /> : null}
+        {/* Always mounted, so a note being written survives a look at another tab. */}
+        <div hidden={current.id !== "notes"}>
+          <NotesSection companyId={overview.id} notes={profile.notesMd} />
+        </div>
         {current.id === "reviews" ? <ReviewsSection /> : null}
         {current.id === "research" ? <ResearchSection profile={profile} /> : null}
       </FloatPanelBody>
@@ -217,13 +223,146 @@ function OverviewSection({ profile }: { profile: CompanyProfile }) {
           </div>
         ))}
       </dl>
-      {profile.notesMd ? (
-        <section className="flex flex-col gap-2">
-          <SectionHeading>Your notes</SectionHeading>
-          <Markdown source={profile.notesMd} headingBase={4} />
-        </section>
-      ) : null}
     </div>
+  );
+}
+
+/**
+ * The user's own notes on the company: read as written, or a text box to
+ * write them. With no notes yet the box is open from the start. Blank text
+ * clears the notes.
+ */
+function NotesSection({ companyId, notes }: { companyId: string; notes: string | null }) {
+  const id = React.useId();
+  // What the last save stored, shown until the page's own copy catches up.
+  const [saved, setSaved] = React.useState<{ from: string | null; text: string | null } | null>(null);
+  const shown = saved && saved.from === notes ? saved.text : notes;
+  const [draft, setDraft] = React.useState<string | null>(null);
+  const [pending, startTransition] = React.useTransition();
+  const [error, setError] = React.useState<string | null>(null);
+  const [status, setStatus] = React.useState<string | null>(null);
+  const fieldRef = React.useRef<HTMLTextAreaElement>(null);
+  const editRef = React.useRef<HTMLButtonElement>(null);
+  const focusNext = React.useRef<"field" | "edit" | null>(null);
+
+  const editing = draft !== null || !shown;
+  const value = draft ?? "";
+  const dirty = value !== (shown ?? "") && !(value.trim() === "" && !shown);
+
+  React.useEffect(() => {
+    if (focusNext.current === "field") fieldRef.current?.focus();
+    if (focusNext.current === "edit") editRef.current?.focus();
+    focusNext.current = null;
+  }, [editing]);
+
+  function save(event: React.FormEvent) {
+    event.preventDefault();
+    if (!dirty || pending) return;
+    startTransition(async () => {
+      const result = await saveCompanyNotesAction(companyId, value);
+      if (!result?.ok) {
+        setError(result?.message ?? "Something went wrong.");
+        return;
+      }
+      const text = value.trim() === "" ? null : value;
+      setError(null);
+      setSaved({ from: notes, text });
+      setDraft(null);
+      setStatus(text ? "Notes saved." : "Notes cleared.");
+      focusNext.current = "edit";
+    });
+  }
+
+  if (!editing && shown) {
+    return (
+      <section aria-labelledby={`${id}-heading`} className="flex max-w-2xl flex-col gap-3">
+        <div className="flex min-h-8 items-center gap-3">
+          <h3 id={`${id}-heading`} className="text-base font-semibold text-foreground">
+            Your notes
+          </h3>
+          {/* Beside the heading: at the far edge of a wide panel it sat alone. */}
+          <Button
+            ref={editRef}
+            type="button"
+            variant="outline"
+            size="sm"
+            onClick={() => {
+              focusNext.current = "field";
+              setStatus(null);
+              setDraft(shown);
+            }}
+          >
+            Edit notes
+          </Button>
+        </div>
+        <Markdown source={shown} headingBase={4} />
+        {status ? (
+          <p role="status" className="text-xs text-muted-foreground">
+            {status}
+          </p>
+        ) : null}
+      </section>
+    );
+  }
+
+  return (
+    <form onSubmit={save} aria-labelledby={`${id}-heading`} className="flex max-w-2xl flex-col gap-3">
+      <div className="flex min-h-8 items-center">
+        <h3 id={`${id}-heading`} className="text-base font-semibold text-foreground">
+          Your notes
+        </h3>
+      </div>
+      <Textarea
+        ref={fieldRef}
+        aria-labelledby={`${id}-heading`}
+        aria-describedby={`${id}-hint`}
+        aria-invalid={error ? true : undefined}
+        value={value}
+        onChange={(event) => {
+          setDraft(event.target.value);
+          setStatus(null);
+        }}
+        onKeyDown={(event) => {
+          if (event.key === "Enter" && (event.metaKey || event.ctrlKey)) event.currentTarget.form?.requestSubmit();
+          // Escape closes the panel; with unsaved text in the box it would take the text with it.
+          if (event.key === "Escape" && dirty) event.stopPropagation();
+        }}
+        placeholder="Who you met, what you learned, what to ask next time."
+        className="min-h-40"
+      />
+      <p id={`${id}-hint`} className="text-xs text-muted-foreground">
+        Only you see these notes. Markdown works.
+      </p>
+      {error ? (
+        <p role="alert" className="break-words text-foreground">
+          {error}
+        </p>
+      ) : null}
+      {status ? (
+        <p role="status" className="text-xs text-muted-foreground">
+          {status}
+        </p>
+      ) : null}
+      <div className="flex flex-wrap gap-2">
+        <Button type="submit" disabled={pending || !dirty}>
+          Save notes
+        </Button>
+        {shown ? (
+          <Button
+            type="button"
+            variant="ghost"
+            disabled={pending}
+            onClick={() => {
+              focusNext.current = "edit";
+              setError(null);
+              setDraft(null);
+            }}
+          >
+            Cancel
+          </Button>
+        ) : null}
+      </div>
+    </form>
   );
 }
 

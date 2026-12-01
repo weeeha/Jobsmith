@@ -9,7 +9,7 @@ import { logFeedError } from "@/lib/feed/log";
 import { runCheckNow, runEditLink, runStopTracking, runTrackCompany } from "@/lib/feed/track";
 import { fieldErrorsFromZod, type FormState, type FormStateWith } from "@/lib/forms/state";
 import { z } from "zod";
-import { companyInputFromForm, updateCompany, updateCompanySchema } from "@/lib/companies/edit";
+import { companyInputFromForm, companyNotesSchema, updateCompany, updateCompanySchema } from "@/lib/companies/edit";
 import { messageFor } from "@/lib/pipeline/messages";
 
 export type TrackActionState = FormStateWith<{ message: string }>;
@@ -99,6 +99,21 @@ export async function updateCompanyFromListAction(companyId: string, _prev: Form
     const message = result.code === "link_locked" || result.code === "name_taken" ? result.message : messageFor(result.code);
     return { ok: false, code: result.code, message };
   }
+  revalidatePath("/companies");
+  revalidatePath("/board");
+  return { ok: true };
+}
+
+export type SaveNotesState = { ok: true } | { ok: false; message: string };
+
+// The Notes tab of a company's profile: saves the user's notes and nothing else.
+export async function saveCompanyNotesAction(companyId: string, notes: string): Promise<SaveNotesState> {
+  const user = await requireUser();
+  if (!z.uuid().safeParse(companyId).success) return { ok: false, message: messageFor("not_found") };
+  const parsed = companyNotesSchema.safeParse(notes);
+  if (!parsed.success) return { ok: false, message: parsed.error.issues[0]?.message ?? messageFor("invalid") };
+  const result = await updateCompany(scopedFor(user.id), companyId, { notesMd: parsed.data });
+  if (!result.ok) return { ok: false, message: result.code === "not_found" ? messageFor("not_found") : result.message };
   revalidatePath("/companies");
   revalidatePath("/board");
   return { ok: true };
