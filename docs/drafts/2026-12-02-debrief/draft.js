@@ -41,15 +41,45 @@
       f.src = u.pathname.split("/").pop() + u.search;
     });
 
-    // Dialogs: [data-open="id"] opens, [data-close] closes
+    // Dialogs: [data-open="id"] opens, [data-close] closes.
+    // A small one (dialog.pop) opens in place: under the button that asked for it, on the button's side of the
+    // sheet, above it when there is no room below. On a phone the stylesheet centres it instead.
+    var phone = window.matchMedia("(max-width: 767px)");
+    function place(d) {
+      d.style.left = d.style.top = "";
+      var b = d._by;
+      if (!d.classList.contains("pop") || phone.matches || !b) return;
+      var r = b.getBoundingClientRect(), w = d.offsetWidth, h = d.offsetHeight, gap = 6, edge = 8;
+      var sheet = (document.querySelector(".panel") || document.body).getBoundingClientRect();
+      var left = (r.left + r.right) / 2 > (sheet.left + sheet.right) / 2 ? r.right - w : r.left;
+      left = Math.max(edge, Math.min(left, window.innerWidth - w - edge));
+      // a button in the sheet head opens its popover under the head's rule, not across it
+      var head = b.closest(".sheethead");
+      var top = Math.max(r.bottom, head ? head.getBoundingClientRect().bottom : 0) + gap;
+      if (top + h > window.innerHeight - edge && r.top - gap - h >= edge) top = r.top - gap - h;
+      d.style.left = Math.round(left) + "px"; d.style.top = Math.round(top) + "px";
+    }
+    function openDialog(d, b) { d._by = b || null; d.showModal(); place(d); }
+    function replaceOpen() { document.querySelectorAll("dialog.pop[open]").forEach(place); }
+    window.addEventListener("resize", replaceOpen);
+    var sheetEl = document.querySelector(".panel");
+    if (sheetEl) sheetEl.addEventListener("scroll", replaceOpen);
     document.querySelectorAll("[data-open]").forEach(function (b) {
-      b.addEventListener("click", function () { document.getElementById(b.getAttribute("data-open")).showModal(); });
+      b.addEventListener("click", function () { openDialog(document.getElementById(b.getAttribute("data-open")), b); });
     });
     document.querySelectorAll("dialog [data-close]").forEach(function (b) {
       b.addEventListener("click", function () { b.closest("dialog").close(); });
     });
     document.querySelectorAll("dialog").forEach(function (d) {
-      d.addEventListener("close", function () { d.querySelectorAll("[data-saved]").forEach(function (s) { s.hidden = true; }); });
+      d.addEventListener("close", function () {
+        d.querySelectorAll("[data-saved]").forEach(function (s) { s.hidden = true; });
+        // Safari does not focus a button on click, so the dialog cannot hand focus back by itself
+        var by = d._by || (d.id === "edit" ? editing : null);
+        d.style.left = d.style.top = ""; d._by = null;
+        // (focus stays on the closed dialog's button, then drops to the page body)
+        var at = document.activeElement;
+        if (by && by.getClientRects().length && (!at || at === document.body || d.contains(at))) by.focus();
+      });
       // A click on the backdrop (outside the dialog box) closes it, as the app's Dialog and Sheet do
       d.addEventListener("click", function (e) {
         if (e.target !== d) return;
@@ -234,7 +264,7 @@
     // Delete dialog: says nothing happened
     var del = document.getElementById("delete");
     if (del) del.querySelector("form").addEventListener("submit", function (e) {
-      e.preventDefault(); del.querySelector("[data-saved]").hidden = false;
+      e.preventDefault(); del.querySelector("[data-saved]").hidden = false; place(del);
     });
 
     // Which interview was this?
@@ -242,7 +272,7 @@
     if (pickDlg) pickDlg.querySelector("form").addEventListener("submit", function (e) {
       e.preventDefault();
       var c = pickDlg.querySelector("input:checked");
-      if (!c) { pickDlg.querySelector("[data-pick-err]").hidden = false; return; }
+      if (!c) { pickDlg.querySelector("[data-pick-err]").hidden = false; place(pickDlg); return; }
       document.body.setAttribute("data-stage-picked", "");
       document.querySelector("[data-which-banner]").hidden = true;
       document.querySelectorAll("[data-stage-label]").forEach(function (s) { s.textContent = c.value; });
@@ -261,6 +291,16 @@
 
     // Stage sheet open on load when asked
     if (params.get("sheet")) { var s = document.getElementById("stage"); if (s) s.showModal(); }
+    // An overlay open on load when asked: ?open=delete, ?open=which or ?open=edit
+    var want = params.get("open");
+    if (want === "delete" || want === "which" || want === "edit") {
+      (document.fonts ? document.fonts.ready : Promise.resolve()).then(function () {
+        if (want === "edit") { var first = document.querySelector(".row[data-state]"); if (first) openEdit(first); return; }
+        var od = document.getElementById(want), ob = null;
+        document.querySelectorAll("[data-open]").forEach(function (b) { if (!ob && b.getAttribute("data-open") === want && b.getClientRects().length) ob = b; });
+        if (od && ob) openDialog(od, ob);
+      });
+    }
     sync();
   });
 })();

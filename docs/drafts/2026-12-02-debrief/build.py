@@ -480,7 +480,7 @@ def form_rows(state="accepted"):
 
 def edit_dialog():
     return f'''<dialog id="edit" aria-labelledby="edit-title">
-  <form class="dlg wide" method="dialog">
+  <form class="dlg" method="dialog">
     <div><h2 id="edit-title">Edit this question</h2><p class="desc">Changes stay a suggestion until you apply.</p></div>
     <div data-for-kind="asked">
       <fieldset>
@@ -538,7 +538,7 @@ The team is six designers across two product areas.</textarea></div>
 
 
 def delete_dialog():
-    return f'''<dialog id="delete" aria-labelledby="del-title">
+    return f'''<dialog id="delete" class="pop" aria-labelledby="del-title">
   <form class="dlg" method="dialog">
     <div><h2 id="del-title">Delete this debrief</h2></div>
     <div class="body"><p>This removes every version of this debrief, its suggestions and any recording. Questions you recorded as asked and anything already applied stay.</p></div>
@@ -553,7 +553,7 @@ def delete_dialog():
 
 DOC = '<a class="linkish" data-page-link="index.html">Debrief, version 1</a>'
 WHEN = '<time datetime="2026-11-28T15:00">Nov 28, 2026, 3:00 PM</time>'
-DELETE = f'<button type="button" class="btn ghost del" data-open="delete" aria-label="Delete this debrief">{icon("trash")}<span>Delete this debrief</span></button>'
+DELETE = f'<button type="button" class="btn ghost del" data-open="delete" aria-haspopup="dialog" aria-label="Delete this debrief">{icon("trash")}<span>Delete this debrief</span></button>'
 KEYS = '<span class="keys">On a focused row <kbd>A</kbd> accepts <kbd>R</kbd> rejects <kbd>E</kbd> edits</span>'
 
 
@@ -591,7 +591,7 @@ def applybar(n_acc, n_wait):
 def review():
     body = draftnote("Review after Save debrief. Quick form answers start accepted, so the user checks and applies. Wired: Accept and Reject "
                      "(press the pressed one again to take it back), Edit on hover or focus (a dialog per kind), Accept all, keys A, E and R on a focused row, "
-                     "Delete, and Apply, which opens the applied state.") + "\n"
+                     "Delete (a popover under its button, a small centred popup on a phone), and Apply, which opens the applied state.") + "\n"
     body += review_head("Your quick form", "<span><b>4 of 5</b>, Good</span>")
     body += f'''
       <p class="reviewbar"><span>Nothing changes until you apply.</span>{KEYS}</p>
@@ -617,13 +617,13 @@ def review_pasted():
             [("Adds", f"Question 7 to {hm}, flagged unfilled")], "Edit this question", ' data-match="none" data-newq'),
     ])
     body = draftnote("A debrief pushed from a file with no interview named. Parser suggestions start undecided, a weak match says Check this match, "
-                     "and two lines the grammar could not read are listed. Wired: Pick the interview (Apply stays off until then), Accept, Reject, Edit, Accept all.") + "\n"
+                     "and two lines the grammar could not read are listed. Wired: Pick the interview, a popover under its button (Apply stays off until then), Accept, Reject, Edit, Accept all.") + "\n"
     body += doc_open("Debrief round 1", [("Interview", "<span data-stage-label></span>", " data-stage-picked-only hidden"), ("How it went", "<span><b>3 of 5</b>, Fine</span>", ""), ("From", "Your debrief", ""), ("Document", DOC, "")])
     body += f'''
       <section class="notice" data-which-banner aria-labelledby="h-which">
         {icon("help", "icon lg")}
         <div class="what"><h2 id="h-which">Which interview was this?</h2><p>The file was pushed without an interview, so it cannot be applied yet.</p></div>
-        <button type="button" class="btn" data-open="which">Pick the interview</button>
+        <button type="button" class="btn" data-open="which" aria-haspopup="dialog">Pick the interview</button>
       </section>
       <section class="notice" aria-labelledby="h-unread">
         {icon("alert", "icon lg")}
@@ -646,7 +646,7 @@ def review_pasted():
           {group("What's next", row("pipeline", "pending", "Move to Hiring manager", "<span>Next round: they will call next week.</span>", [], "Edit what's next"), 1)}
       </div>
 {applybar(0, 8)}'''
-    which = f'''<dialog id="which" aria-labelledby="which-title">
+    which = f'''<dialog id="which" class="pop" aria-labelledby="which-title">
   <form class="dlg" method="dialog">
     <div><h2 id="which-title">Which interview was this?</h2><p class="desc">The debrief moves to that stage. Saved and Applied are not interviews, so they are not listed.</p></div>
     <fieldset>
