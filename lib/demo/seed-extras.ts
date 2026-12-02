@@ -1,5 +1,5 @@
 // Fills a demo copy beyond the six seed jobs: company details, eight more
-// jobs, people, notes, calls, documents and Feed roles. The content is in
+// jobs, people, notes, calls, documents, messages and Feed roles. The content is in
 // content.ts; this file only writes it through the app's own functions.
 import type { OpportunityRow, Scoped } from "@/lib/db/scoped";
 import { createOpportunity } from "@/lib/pipeline/create";
@@ -11,6 +11,7 @@ import { addPersonToOpportunity } from "@/lib/people";
 import { pasteArtifact } from "@/lib/artifacts/paste";
 import { pasteCompanyArtifact } from "@/lib/artifacts/company";
 import { markArtifactSent } from "@/lib/artifacts/sent";
+import { addMessage, messageInputSchema } from "@/lib/messages";
 import { dedupeHash } from "@/lib/intake/dedupe";
 import { FIT_VERSION } from "@/lib/fit/stored";
 import type { Result } from "@/lib/result";
@@ -76,6 +77,19 @@ async function addExtras(s: Scoped, job: Pick<OpportunityRow, "id">, extras: Dem
     if (document.sent) {
       unwrap(await markArtifactSent(s, job.id, pasted.key, pasted.version, now), `mark ${document.title} sent on ${label}`);
     }
+  }
+  for (const [index, message] of (extras.messages ?? []).entries()) {
+    const input = messageInputSchema.parse({
+      direction: message.direction,
+      channel: message.channel,
+      personName: message.person,
+      subject: message.subject,
+      bodyMd: message.bodyMd,
+      sentAt: new Date(now.getTime() - message.hoursAgo * HOUR).toISOString(),
+      // A made-up mail id, as the bridge would pass for a filed email.
+      externalId: message.byClaude ? `<demo-${job.id}-${index}@mail.example>` : undefined,
+    });
+    unwrap(await addMessage(s, job.id, input, message.byClaude ? "claude" : "manual"), `file a message on ${label}`);
   }
 }
 

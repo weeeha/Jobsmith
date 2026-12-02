@@ -2,6 +2,7 @@ import { existsSync } from "node:fs";
 import { test, expect, type Page } from "@playwright/test";
 import { brokenReason, Frontier, linkKey, routePattern, shouldSkip, UNLINKED_ON_PURPOSE, type Landing } from "./crawl";
 import { ROUTES } from "./routes";
+import { JOB_TAB_IDS } from "@/lib/job/tabs";
 import { addJobAndOpen, createLibraryItem, login, uniqueName } from "./session";
 
 // No dead links: starting from Home, the search popup and the phone's More
@@ -55,11 +56,13 @@ test("no link in the app leads to a missing or broken page", async ({ page }, te
 
   // Something for the pages to link to: one job with its company, and one library item.
   const company = uniqueName(testInfo, "Linkwell");
-  await addJobAndOpen(page, company, "Crawl Designer");
+  const slug = await addJobAndOpen(page, company, "Crawl Designer");
   await createLibraryItem(page, uniqueName(testInfo, "Crawl story"));
 
   const frontier = new Frontier(ROUTES);
   frontier.add("/", "start");
+  // Job tabs are buttons, not links, so every tab of the seeded job is queued by hand.
+  for (const tab of JOB_TAB_IDS) frontier.add(`/jobs/${slug}?tab=${tab}`, "job tabs");
 
   // The search popup: its results are links too.
   await page.goto("/");
