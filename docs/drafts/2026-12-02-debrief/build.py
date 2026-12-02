@@ -23,6 +23,7 @@ I = {
     "hdots": '<circle cx="5" cy="12" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/>',
     "check": '<path d="M20 6 9 17l-5-5"/>',
     "circle": '<circle cx="12" cy="12" r="8"/>',
+    "chevr": '<path d="m9 6 6 6-6 6"/>',
     "plus": '<path d="M5 12h14M12 5v14"/>',
     "x": '<path d="M18 6 6 18M6 6l12 12"/>',
     "back": '<path d="m12 19-7-7 7-7M19 12H5"/>',
@@ -65,7 +66,26 @@ def draftnote(text):
 </aside>{NOTE_END}'''
 
 
-def page(title, body, dialogs="", body_attrs=""):
+JOB = "Design Lead, Northwind Labs"
+DOC_END = "\n        </div>\n      </div>"
+
+
+def sheethead(here=None, acts=""):
+    """The row at the top of the sheet: breadcrumb on the left, this page's actions on the right. On a phone it is a back link."""
+    sep = icon("chevr", "icon sep")
+    items = ["<li><span>Board</span></li>"]  # no Board page in this draft, so not a link
+    back, cls = "", "sheethead no-back"
+    if here:
+        items.append(f'<li>{sep}<a data-page-link="index.html">{JOB}</a></li>')
+        items.append(f'<li aria-current="page">{sep}<span>{here}</span></li>')
+        back, cls = f'<a class="back" data-page-link="index.html">{icon("back")}{JOB}</a>', "sheethead"
+    else:
+        items.append(f'<li aria-current="page">{sep}<span>{JOB}</span></li>')
+    acts_html = f'<div class="acts">{acts}</div>' if acts else ""
+    return f'<header class="{cls}"><nav class="crumbs" aria-label="Breadcrumb"><ol>{"".join(items)}</ol></nav>{back}{acts_html}</header>'
+
+
+def page(title, body, dialogs="", body_attrs="", here=None, acts=""):
     note, sep, rest = body.partition(NOTE_END)
     if not sep:
         note, rest = "", body
@@ -100,6 +120,7 @@ def page(title, body, dialogs="", body_attrs=""):
     <div class="foot"><a aria-label="Notifications">{icon("bell", "icon lg")}</a></div>
   </nav>
   <main class="panel">
+    {sheethead(here, acts)}
     <div class="col">
 {body}
     </div>
@@ -297,8 +318,8 @@ def new():
         for i, (q, _) in enumerate(HM_BANK, 1))
     body = draftnote("Quick debrief, filled in the way the done-when scenario fills it. Wired: pick a bank question, add a typed one, "
                      "add follow-ups up to six, read a text file into the notes, and Save debrief (empty shows the error; filled opens the review). Nothing is saved.") + "\n"
-    body += f'''      <a class="back" data-page-link="index.html">{icon("back")}Design Lead</a>
-      <div class="pagehead"><div class="what"><h1>Debrief: Recruiter screen</h1><p class="sub">Design Lead at Northwind Labs</p></div></div>
+    body += f'''      <div class="doc solo">
+      <header class="pagehead"><h1>Debrief: Recruiter screen</h1></header>
       <form id="dform" class="dform" novalidate>
         <div class="field" style="max-width:24rem">
           <label for="f-stage">Interview</label>
@@ -359,7 +380,7 @@ def new():
       <template id="tpl-qbank">{qitem_bank(9, "", "", None)}</template>
       <template id="tpl-q">{qitem_typed(9, "", None)}</template>
       <template id="tpl-fu">{fuitem(9, "", "")}</template>'''
-    return page("Quick debrief", body)
+    return page("Quick debrief", body + "\n      </div>", here="Debrief")
 
 
 # ---------------------------------------------------------------- review rows
@@ -532,6 +553,7 @@ def delete_dialog():
 
 DOC = '<a class="linkish" data-page-link="index.html">Debrief, version 1</a>'
 WHEN = '<time datetime="2026-11-28T15:00">Nov 28, 2026, 3:00 PM</time>'
+DELETE = f'<button type="button" class="btn ghost del" data-open="delete" aria-label="Delete this debrief">{icon("trash")}<span>Delete this debrief</span></button>'
 KEYS = '<span class="keys">On a focused row <kbd>A</kbd> accepts <kbd>R</kbd> rejects <kbd>E</kbd> edits</span>'
 
 
@@ -540,20 +562,20 @@ def facts(items):
     return '<dl class="factsrow">' + "".join(f"<div{a}><dt>{k}</dt><dd>{v}</dd></div>" for k, v, a in items) + "</dl>"
 
 
+def doc_open(title_html, items):
+    """Opens a document page: title, the details column, then the main column. Close it with DOC_END."""
+    return f'''      <div class="doc">
+        <header class="pagehead"><h1>{title_html}</h1></header>
+        <aside class="props" aria-label="Details">{facts(items)}</aside>
+        <div class="main">'''
+
+
 def review_head(source, went=None, stage_label="Recruiter screen"):
     items = [("Interview", WHEN, "")]
     if went:
         items.append(("How it went", went, ""))
     items += [("From", source, ""), ("Document", DOC, "")]
-    return f'''      <a class="back" data-page-link="index.html">{icon("back")}Design Lead</a>
-      <div class="pagehead">
-        <div class="what">
-          <h1>Debrief: <span data-stage-label>{stage_label}</span></h1>
-          <p class="sub">Design Lead at Northwind Labs</p>
-        </div>
-        <button type="button" class="btn ghost" data-open="delete">{icon("trash")}Delete this debrief</button>
-      </div>
-      {facts(items)}'''
+    return doc_open(f'Debrief: <span data-stage-label>{stage_label}</span>', items)
 
 
 def applybar(n_acc, n_wait):
@@ -577,7 +599,7 @@ def review():
           {form_rows()}
       </div>
 {applybar(7, 0)}'''
-    return page("Debrief review", body, edit_dialog() + delete_dialog())
+    return page("Debrief review", body + DOC_END, edit_dialog() + delete_dialog(), here="Debrief", acts=DELETE)
 
 
 def review_pasted():
@@ -596,12 +618,8 @@ def review_pasted():
     ])
     body = draftnote("A debrief pushed from a file with no interview named. Parser suggestions start undecided, a weak match says Check this match, "
                      "and two lines the grammar could not read are listed. Wired: Pick the interview (Apply stays off until then), Accept, Reject, Edit, Accept all.") + "\n"
-    body += f'''      <a class="back" data-page-link="index.html">{icon("back")}Design Lead</a>
-      <div class="pagehead">
-        <div class="what"><h1>Debrief round 1</h1><p class="sub">Design Lead at Northwind Labs</p></div>
-        <button type="button" class="btn ghost" data-open="delete">{icon("trash")}Delete this debrief</button>
-      </div>
-      {facts([("Interview", "<span data-stage-label></span>", " data-stage-picked-only hidden"), ("How it went", "<span><b>3 of 5</b>, Fine</span>", ""), ("From", "Your debrief", ""), ("Document", DOC, "")])}
+    body += doc_open("Debrief round 1", [("Interview", "<span data-stage-label></span>", " data-stage-picked-only hidden"), ("How it went", "<span><b>3 of 5</b>, Fine</span>", ""), ("From", "Your debrief", ""), ("Document", DOC, "")])
+    body += f'''
       <section class="notice" data-which-banner aria-labelledby="h-which">
         {icon("help", "icon lg")}
         <div class="what"><h2 id="h-which">Which interview was this?</h2><p>The file was pushed without an interview, so it cannot be applied yet.</p></div>
@@ -647,7 +665,7 @@ def review_pasted():
     </footer>
   </form>
 </dialog>'''
-    return page("Pasted debrief review", body, edit_dialog() + delete_dialog() + which, ' data-needs-stage')
+    return page("Pasted debrief review", body + DOC_END, edit_dialog() + delete_dialog() + which, ' data-needs-stage', here="Debrief", acts=DELETE)
 
 
 def review_empty():
@@ -664,7 +682,7 @@ def review_empty():
         {icon("file", "icon lg")}
         <div class="what"><h2>Your note</h2><p>Good call with Ines. Asked about the team and why Northwind. Need to send the case study. Next round likely.</p></div>
       </section>'''
-    return page("Debrief with no suggestions", body, delete_dialog())
+    return page("Debrief with no suggestions", body + DOC_END, delete_dialog(), here="Debrief", acts=DELETE)
 
 
 def applied():
@@ -692,7 +710,7 @@ def applied():
       </div>
       <div class="toast" role="status" data-clean-variant>{icon("check")}Applied 7 changes</div>
       <div class="toast warn" role="status" data-skip-variant hidden>{icon("alert")}Applied 6 changes. Skipped 1: the bank was removed.</div>'''
-    return page("Debrief applied", body, delete_dialog())
+    return page("Debrief applied", body + DOC_END, delete_dialog(), here="Debrief", acts=DELETE)
 
 
 def prep_after():
