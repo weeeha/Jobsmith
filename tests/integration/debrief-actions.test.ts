@@ -223,7 +223,7 @@ describe("debrief actions", () => {
 
       // (a) saving into a job that belongs to someone else
       const intoTheirJob = await saveDebriefAction(other.oppId, undefined, formData({ text: "Notes", stageId: other.stage.id }));
-      expect(intoTheirJob).toEqual({ ok: false, code: "not_found", message: "This job no longer exists." });
+      expect(intoTheirJob).toEqual({ ok: false, code: "not_found", message: NOT_FOUND });
 
       // (b) a stage that belongs to someone else, on my own job and my own debrief
       const foreignStageSave = await saveDebriefAction(c.oppId, undefined, formData({ text: "Notes", stageId: other.stage.id }));
