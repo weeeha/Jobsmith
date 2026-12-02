@@ -3,7 +3,7 @@ import path from "node:path";
 import { test, expect, type Page } from "@playwright/test";
 import { EMAIL } from "./account";
 import { runCli } from "./cli";
-import { readOwnerProfile, writeOwnerProfile, type OwnerProfile } from "./db";
+import { clearStrengthsData, readOwnerProfile, writeOwnerProfile, type OwnerProfile } from "./db";
 import { login, uniqueName } from "./session";
 import { createToken } from "./token";
 import { DEMO_RESUME_MD } from "@/lib/demo/me-resume";
@@ -158,7 +158,8 @@ test("Fill from resume proposes sections and Accept keeps one", async ({ page })
   await expect(page.getByRole("heading", { name: "Fill your profile from your resume" })).toBeVisible();
   await page.getByRole("button", { name: "Fill from resume" }).click();
   await expect(page.getByRole("heading", { name: "Proposed from your resume" })).toBeVisible();
-  await expect(page.getByText("4 sections left to check.")).toBeVisible();
+  const banner = page.locator('[data-slot="me-fill-banner"]');
+  await expect(banner.getByText("4 sections left to check.")).toBeVisible();
 
   const experience = region(page, "Experience");
   await expect(experience.getByText("Fernhill Health")).toBeVisible();
@@ -167,7 +168,7 @@ test("Fill from resume proposes sections and Accept keeps one", async ({ page })
   const about = region(page, "About");
   await about.getByRole("button", { name: "Accept", exact: true }).click();
   await expect(about.getByText("Accepted", { exact: true })).toBeVisible();
-  await expect(page.getByText("3 sections left to check.")).toBeVisible();
+  await expect(banner.getByText("3 sections left to check.")).toBeVisible();
   // Nothing else was kept.
   await experience.getByRole("button", { name: "Skip" }).click();
   await expect(experience.getByText("Skipped", { exact: true })).toBeVisible();
@@ -183,7 +184,9 @@ test("Drill this section opens a drill of that section", async ({ page }, testIn
   test.slow();
   await login(page);
   await asDemoPerson();
-  // One section of its own, so no other job's marks outrank it, and two questions both marked shaky.
+  // Only this test's marks may exist while the table is read: earlier specs' marks are cleared first, and
+  // cleared again at the end, so the section is in the top two whatever ran before and leaves nothing behind.
+  await clearStrengthsData(EMAIL);
   const section = `Zone${Math.random().toString(36).slice(2, 8)}`;
   const origin = new URL(page.url()).origin;
   const token = await createToken(page, uniqueName(testInfo, "CLI"), testInfo);
@@ -205,15 +208,19 @@ test("Drill this section opens a drill of that section", async ({ page }, testIn
   const pushed = await runCli(["push", slug, "--dir", dir, "--prefix", "me"], { configHome });
   expect(pushed.code, pushed.stderr).toBe(0);
 
-  await markShaky(page, slug, questions);
+  try {
+    await markShaky(page, slug, questions);
 
-  await page.goto("/me?tab=gaps");
-  const drill = page.getByRole("link", { name: `Drill this section, ${section}` });
-  await expect(drill).toBeVisible();
-  await drill.click();
-  await expect(page).toHaveURL(new RegExp(`/jobs/${slug}/drill\\?.*section=${section}`));
-  await expect(page.getByRole("heading", { level: 1, name: "Drill" })).toBeVisible();
-  await expect(page.getByText("2 questions.")).toBeVisible();
+    await page.goto("/me?tab=gaps");
+    const drill = page.getByRole("link", { name: `Drill this section, ${section}` });
+    await expect(drill).toBeVisible();
+    await drill.click();
+    await expect(page).toHaveURL(new RegExp(`/jobs/${slug}/drill\\?.*section=${section}`));
+    await expect(page.getByRole("heading", { level: 1, name: "Drill" })).toBeVisible();
+    await expect(page.getByText("2 questions.")).toBeVisible();
+  } finally {
+    await clearStrengthsData(EMAIL);
+  }
 });
 
 /** Marks each question Shaky from the job's Prep hub. */
@@ -230,6 +237,8 @@ async function markShaky(page: Page, slug: string, questions: string[]) {
 test("a new account shows the empty states and each action opens its form", async ({ page }) => {
   await login(page);
   await asNewAccount();
+  // Nothing marked and nothing scored, so all three blocks of Strengths and gaps are empty.
+  await clearStrengthsData(EMAIL);
 
   await page.goto("/me");
   await expect(page.getByRole("heading", { name: "Fill your profile from your resume" })).toBeVisible();
@@ -264,9 +273,15 @@ test("a new account shows the empty states and each action opens its form", asyn
   await page.getByRole("button", { name: "Cancel" }).click();
 
   await page.goto("/me?tab=gaps");
+  const prep = region(page, "Which prep sections are shakiest");
+  await expect(prep.getByText("No prep marks yet.")).toBeVisible();
+  await expect(prep.getByRole("link", { name: "Open Library" })).toHaveAttribute("href", "/library");
   const postings = region(page, "How often saved postings ask for your skills");
   await expect(postings.getByText("No skills listed yet.")).toBeVisible();
   await expect(postings.getByRole("link", { name: "Add skills" })).toHaveAttribute("href", "/me?tab=skills");
+  const fit = region(page, "Gaps fit scoring found in your last 5 scored jobs");
+  await expect(fit.getByText("No scored jobs yet.")).toBeVisible();
+  await expect(fit.getByRole("link", { name: "Open Board" })).toHaveAttribute("href", "/board");
 });
 
 test("at 375 a 60-character link and company name do not scroll the page sideways", async ({ page }) => {

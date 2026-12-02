@@ -100,3 +100,17 @@ export async function writeOwnerProfile(email: string, values: OwnerProfile): Pr
     await pool.end();
   }
 }
+
+/**
+ * Empties what Strengths and gaps reads besides the profile: the owner's prep marks and the fit scores
+ * on their jobs. For the Me specs, which run last and need the three blocks to start from nothing.
+ */
+export async function clearStrengthsData(email: string): Promise<void> {
+  const pool = localPool();
+  try {
+    await pool.query(`delete from prep_mark where user_id = (select id from "user" where email = $1)`, [email]);
+    await pool.query(`update opportunity set fit = null where user_id = (select id from "user" where email = $1)`, [email]);
+  } finally {
+    await pool.end();
+  }
+}
