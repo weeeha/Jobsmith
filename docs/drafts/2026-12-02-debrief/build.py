@@ -51,18 +51,24 @@ SCREENS = [
 ]
 
 
+NOTE_END = "<!--/draftnote-->"
+
+
 def draftnote(text):
+    """The strip above the mock. page() lifts it out of the body, so it is never inside the design."""
     links = "".join(f'<a data-page-link="{f}" data-mark>{label}</a>' for f, label in SCREENS)
-    return f'''<div class="draftnote">
-        <p>{text}</p>
-        <nav aria-label="Draft screens">
-          <div class="seg">{links}</div>
-          <div class="seg"><a data-theme-link="light">Light</a><a data-theme-link="dark">Dark</a></div>
-        </nav>
-      </div>'''
+    return f'''<aside class="draftbar" aria-label="About this draft">
+  <p><strong>Draft</strong>{text}</p>
+  <div class="seg"><a data-theme-link="light">Light</a><a data-theme-link="dark">Dark</a></div>
+  <nav aria-label="Draft screens">{links}</nav>
+</aside>{NOTE_END}'''
 
 
 def page(title, body, dialogs="", body_attrs=""):
+    note, sep, rest = body.partition(NOTE_END)
+    if not sep:
+        note, rest = "", body
+    body = rest.lstrip("\n")
     rail = "".join(
         f'<a aria-label="{label}"{" aria-current=\"page\"" if label == "Board" else ""}>{icon(i, "icon lg")}</a>'
         for i, label in [("search", "Search"), ("home", "Home"), ("board", "Board"), ("reports", "Reports"),
@@ -78,6 +84,7 @@ def page(title, body, dialogs="", body_attrs=""):
 <link rel="stylesheet" href="draft.css">
 </head>
 <body{body_attrs}>
+{note}
 <div class="shell">
   <div class="topbar">
     <span>Jobsmith</span>
@@ -355,39 +362,55 @@ def new():
 
 
 # ---------------------------------------------------------------- review rows
-def row(kind, state, lead, sub_html, effects, edit_title, extra_attrs="", rmain_extra="", ask=None):
-    eff = "".join(f"<li>{e}</li>" for e in effects)
+def row(kind, state, lead, sub_html, effects, edit_title, extra_attrs="", rmain_extra="", ask=None, written=None):
+    """One suggestion: what was heard, what Accept changes (key, value pairs), one decision control."""
+    eff = "".join(f'<li><span class="k">{k}</span><span class="v">{v}</span></li>' for k, v in effects)
+    if written:
+        eff += f'<li class="more"><details><summary>Show what is written to the bank</summary>{written}</details></li>'
     words = {"pending": "Not decided", "accepted": "Accepted", "rejected": "Rejected", "applied": "Applied"}
+    if kind == "asked" and not ask:
+        ask = lead
     ask_attr = f' data-ask="{ask}"' if ask else ""
-    return f'''<li class="row" tabindex="0" data-kind="{kind}" data-state="{state}" data-edit-title="{edit_title}"{ask_attr}{extra_attrs} aria-label="{lead.replace('"', '')}">
+
+    def pressed(s):
+        return str(state == s).lower()
+
+    label = lead.replace('"', "")
+    return f'''<li class="row" tabindex="0" data-kind="{kind}" data-state="{state}" data-edit-title="{edit_title}"{ask_attr}{extra_attrs} aria-label="{label}">
                 <div class="rmain">
                   <p class="lead">{lead}</p>
                   {f'<p class="sub">{sub_html}</p>' if sub_html else ''}
                   {rmain_extra}
-                  {f'<ul class="effects">{eff}</ul>' if eff else ''}
                 </div>
+                {f'<ul class="effects" aria-label="What Accept changes">{eff}</ul>' if eff else ''}
                 <div class="ract">
-                  <span class="state">{words[state]}</span>
-                  <button type="button" class="btn" data-accept aria-pressed="{str(state == 'accepted').lower()}">Accept</button>
-                  <button type="button" class="btn" data-edit>Edit</button>
-                  <button type="button" class="btn" data-reject aria-pressed="{str(state == 'rejected').lower()}">Reject</button>
-                  <button type="button" class="btn ghost undo" data-undo>Undo</button>
+                  <span class="state">{icon("check", "icon i-ok")}{icon("alert", "icon i-skip")}<span data-state-word>{words[state]}</span></span>
+                  <div class="decide" role="group" aria-label="Decision">
+                    <button type="button" class="dbtn" data-accept aria-pressed="{pressed('accepted')}">{icon("check")}Accept</button>
+                    <button type="button" class="dbtn" data-reject aria-pressed="{pressed('rejected')}">{icon("x")}Reject</button>
+                  </div>
+                  <button type="button" class="btn ghost edit" data-edit><span data-edit-word>Edit</span></button>
                 </div>
               </li>'''
 
 
-def group(title, rows_html, n):
+def group(title, rows_html, n, note=""):
     gid = "g-" + title.lower().replace(" ", "-").replace("'", "")
     return f'''<section class="group" aria-labelledby="{gid}">
-            <header><h2 id="{gid}">{title}</h2><span class="count">{n}</span><button type="button" class="btn" data-accept-all>Accept all</button></header>
+            <header><h2 id="{gid}">{title}<span class="count">{n}</span></h2>{f'<p class="gnote">{note}</p>' if note else ''}<button type="button" class="btn ghost" data-accept-all>Accept all</button></header>
             <ol class="rows">{rows_html}</ol>
           </section>'''
 
 
 def mark_effect(frm, to):
     if to is None:
-        return f'<span class="k">Mark</span>Already {chip(frm)}'
-    return f'<span class="k">Mark</span>{chip(frm)} to {chip(to)}'
+        return ("Mark", f"Already {chip(frm)}")
+    return ("Mark", f"{chip(frm)} to {chip(to)}")
+
+
+def asked_sub(went, where, check=False):
+    c = f'<span class="check">{icon("help")}Check this match</span>' if check else ""
+    return f'<span class="went">{went}</span><span>{where}</span>{c}'
 
 
 NEW_BLOCK = '''### 7. "How do you run a design critique when engineers are in the room?" ⚠️
@@ -397,34 +420,35 @@ NEW_BLOCK = '''### 7. "How do you run a design critique when engineers are in th
 **Why:** Asked in the Recruiter screen. Write the Say block.'''
 
 
+WAIVE_ICO2 = ("<!-- unslop-waive ICO-2 · the warning sign is in the markdown the app writes into the bank, "
+              "the spec's unfilled marker · document text shown in a pre, not chrome -->\n")
+
+
 def form_rows(state="accepted"):
-    r = []
-    r.append(row("asked", state, "They asked: 'Why Northwind Labs, and why now?'",
-                 "<span>Question 1 in Questions for the recruiter screen</span><span>Held</span>",
-                 ["<span class=\"k\">Records</span>Asked in the Recruiter screen", mark_effect(None, "okay")],
-                 "Edit this question", ' data-match="r1"', ask="Why Northwind Labs, and why now?"))
-    r.append(row("asked", state, "They asked: 'Tell me about a time a launch did not go to plan.'",
-                 "<span>Question 3 in Questions for the recruiter screen</span><span>Missed</span>",
-                 ["<span class=\"k\">Records</span>Asked in the Recruiter screen", mark_effect("okay", "shaky")],
-                 "Edit this question", ' data-match="r3"' + (' data-skip-row' if False else ''), ask="Tell me about a time a launch did not go to plan."))
-    r.append(row("asked", state, "They asked: 'How do you run a design critique when engineers are in the room?'",
-                 "<span>Not in your bank</span><span>Held</span>",
-                 ["<span class=\"k\">Records</span>Asked in the Recruiter screen",
-                  "<span class=\"k\">Adds</span>Question 7 to Questions for the hiring manager call, the next interview's bank, flagged unfilled"],
-                 "Edit this question", ' data-match="none" data-newq data-skip-row', f"<!-- unslop-waive ICO-2 · the warning sign is in the markdown the app writes into the bank, the spec's unfilled marker · document text shown in a pre, not chrome -->\n<pre>{NEW_BLOCK}</pre>",
-                 ask="How do you run a design critique when engineers are in the room?"))
-    asked = group("Asked", "".join(r), 3)
+    rb = "Questions for the recruiter screen"
+    r = [
+        row("asked", state, "Why Northwind Labs, and why now?", asked_sub("Held", f"Question 1 in {rb}"),
+            [mark_effect(None, "okay")], "Edit this question", ' data-match="r1"'),
+        row("asked", state, "Tell me about a time a launch did not go to plan.", asked_sub("Missed", f"Question 3 in {rb}"),
+            [mark_effect("okay", "shaky")], "Edit this question", ' data-match="r3"'),
+        row("asked", state, "How do you run a design critique when engineers are in the room?", asked_sub("Held", "Not in your bank"),
+            [("Adds", "Question 7 to Questions for the hiring manager call, the next interview's bank, flagged unfilled")],
+            "Edit this question", ' data-match="none" data-newq data-skip-row', written=f"{WAIVE_ICO2}<pre>{NEW_BLOCK}</pre>"),
+    ]
+    note = ("Recorded as asked in the Recruiter screen." if state == "applied"
+            else "Accept records each one as asked in the Recruiter screen.")
+    asked = group("Asked", "".join(r), 3, note)
     lib = group("Library", row("library", state, "New answer: Why Northwind Labs, and why now?",
                                "<span>For question 1, which has no Say block yet</span>",
-                               ["<span class=\"k\">Says</span>The notebook team ships weekly and I want to set up design review for a team that size."],
+                               [("Says", "The notebook team ships weekly and I want to set up design review for a team that size.")],
                                "Edit this library item"), 1)
     fu = group("Follow-ups", row("follow_up", state, "Send the booking flow case study",
                                  '<span>Due <time datetime="2026-12-04">Dec 4, 2026</time></span>',
-                                 ['<span class="k">Next action</span>Becomes this, due Dec 4, 2026, 9:00 AM. Today there is none.'],
+                                 [("Next action", "Becomes this, due Dec 4, 2026, 9:00 AM. Today there is none.")],
                                  "Edit this follow-up"), 1)
     notes = group("Stage notes", row("outcome", state, "Debrief 28 Nov 2026: 4 of 5.", "",
-                                     ['<span class="k">Adds</span>The team is six designers across two product areas.',
-                                      '<span class="k">To</span>The Recruiter screen notes, after what is there'],
+                                     [("Adds", "The team is six designers across two product areas."),
+                                      ("To", "The Recruiter screen notes, after what is there")],
                                      "Edit the stage notes"), 1)
     nxt = group("What's next", row("pipeline", state, "Move to Hiring manager",
                                    "<span>Next round: Ines will send times for the hiring manager call this week.</span>",
@@ -505,7 +529,21 @@ def delete_dialog():
 </dialog>'''
 
 
-def review_head(source, extra_meta="", stage_label="Recruiter screen"):
+DOC = '<a class="linkish" data-page-link="index.html">Debrief, version 1</a>'
+WHEN = '<time datetime="2026-11-28T15:00">Nov 28, 2026, 3:00 PM</time>'
+KEYS = '<span class="keys">On a focused row <kbd>A</kbd> accepts <kbd>R</kbd> rejects <kbd>E</kbd> edits</span>'
+
+
+def facts(items):
+    """The few facts about a debrief, as label and value pairs: (label, value html, extra attrs)."""
+    return '<dl class="factsrow">' + "".join(f"<div{a}><dt>{k}</dt><dd>{v}</dd></div>" for k, v, a in items) + "</dl>"
+
+
+def review_head(source, went=None, stage_label="Recruiter screen"):
+    items = [("Interview", WHEN, "")]
+    if went:
+        items.append(("How it went", went, ""))
+    items += [("From", source, ""), ("Document", DOC, "")]
     return f'''      <a class="back" data-page-link="index.html">{icon("back")}Design Lead</a>
       <div class="pagehead">
         <div class="what">
@@ -514,26 +552,26 @@ def review_head(source, extra_meta="", stage_label="Recruiter screen"):
         </div>
         <button type="button" class="btn ghost" data-open="delete">{icon("trash")}Delete this debrief</button>
       </div>
-      <p class="meta">{extra_meta}<span>{source}</span><a class="linkish" data-page-link="index.html">Debrief document, version 1</a></p>'''
+      {facts(items)}'''
 
 
 def applybar(n_acc, n_wait):
     label = "Apply 1 change" if n_acc == 1 else f"Apply {n_acc} changes"
-    return f'''      <div class="applybar" role="region" aria-label="Apply">
-        <p data-bar-text><b>{n_acc} accepted</b>, {n_wait} not decided.</p>
+    return f'''      <p class="hint" data-done-note role="status" hidden>Marked as reviewed. Suggestions you did not decide stay here, and Home stops listing this debrief. Draft only: nothing was saved.</p>
+      <div class="applybar" role="region" aria-label="Apply">
+        <p data-bar-text><b>{n_acc} accepted</b>, {n_wait} not decided</p>
         <button type="button" class="btn" data-done>Done reviewing</button>
         <button type="button" class="btn primary" data-apply>{label}</button>
-      </div>
-      <p class="hint" data-done-note role="status" hidden>Marked as reviewed. Suggestions you did not decide stay here, and Home stops listing this debrief. Draft only: nothing was saved.</p>'''
+      </div>'''
 
 
 def review():
-    body = draftnote("Review after Save debrief. Quick form answers start accepted, so the user checks and applies. Wired: Accept, Reject, Undo, "
-                     "Edit (a dialog per kind), Accept all, keys a, e and r on a focused row, Delete, and Apply, which opens the applied state.") + "\n"
-    body += review_head("From your quick form",
-                        '<span>Interview on <time datetime="2026-11-28T15:00">Nov 28, 2026, 3:00 PM</time></span><span><b>4 of 5</b> Good</span>')
+    body = draftnote("Review after Save debrief. Quick form answers start accepted, so the user checks and applies. Wired: Accept and Reject "
+                     "(press the pressed one again to take it back), Edit on hover or focus (a dialog per kind), Accept all, keys A, E and R on a focused row, "
+                     "Delete, and Apply, which opens the applied state.") + "\n"
+    body += review_head("Your quick form", "<span><b>4 of 5</b>, Good</span>")
     body += f'''
-      <p class="hint">Nothing changes until you apply. Each row says what Accept will do. On a focused row, <kbd>a</kbd> accepts, <kbd>e</kbd> edits and <kbd>r</kbd> rejects.</p>
+      <p class="reviewbar"><span>Nothing changes until you apply.</span>{KEYS}</p>
       <div class="groups">
           {form_rows()}
       </div>
@@ -542,24 +580,18 @@ def review():
 
 
 def review_pasted():
+    rb, hm = "Questions for the recruiter screen", "Questions for the hiring manager call"
     rows_asked = "".join([
-        row("asked", "pending", "They asked: 'Why Northwind Labs, and why now?'",
-            "<span>Question 1 in Questions for the recruiter screen</span><span>Held</span>",
-            ['<span class="k">Records</span>Asked in this interview', mark_effect(None, "okay")], "Edit this question", ' data-match="r1"',
-            ask="Why Northwind Labs, and why now?"),
-        row("asked", "pending", "They asked: 'How do you choose what the team does not build?'",
-            f'<span>Question 2 in Questions for the hiring manager call</span><span class="check">{icon("help")}Check this match</span><span>Wobbled</span>',
-            ['<span class="k">Records</span>Asked in this interview', mark_effect("shaky", None)], "Edit this question", ' data-match="h2"',
-            '<p class="why">Why: <q>I listed three things and lost the thread.</q></p>', ask="How do you choose what the team does not build?"),
-        row("asked", "pending", "They asked: 'Tell me about a time a launch did not go to plan.'",
-            "<span>Question 3 in Questions for the recruiter screen</span><span>Missed</span>",
-            ['<span class="k">Records</span>Asked in this interview', mark_effect("okay", "shaky")], "Edit this question", ' data-match="r3"',
-            '<p class="why">Why: I blanked on a second example.</p>', ask="Tell me about a time a launch did not go to plan."),
-        row("asked", "pending", "They asked: 'What would you change in our booking flow first?'",
-            "<span>Not in your bank</span><span>Unclear</span>",
-            ['<span class="k">Records</span>Asked in this interview, outcome unclear',
-             '<span class="k">Adds</span>Question 7 to Questions for the hiring manager call, flagged unfilled'],
-            "Edit this question", ' data-match="none" data-newq', ask="What would you change in our booking flow first?"),
+        row("asked", "pending", "Why Northwind Labs, and why now?", asked_sub("Held", f"Question 1 in {rb}"),
+            [mark_effect(None, "okay")], "Edit this question", ' data-match="r1"'),
+        row("asked", "pending", "How do you choose what the team does not build?", asked_sub("Wobbled", f"Question 2 in {hm}", check=True),
+            [mark_effect("shaky", None)], "Edit this question", ' data-match="h2"',
+            '<p class="why">Why: <q>I listed three things and lost the thread.</q></p>'),
+        row("asked", "pending", "Tell me about a time a launch did not go to plan.", asked_sub("Missed", f"Question 3 in {rb}"),
+            [mark_effect("okay", "shaky")], "Edit this question", ' data-match="r3"',
+            '<p class="why">Why: I blanked on a second example.</p>'),
+        row("asked", "pending", "What would you change in our booking flow first?", asked_sub("Unclear", "Not in your bank"),
+            [("Adds", f"Question 7 to {hm}, flagged unfilled")], "Edit this question", ' data-match="none" data-newq'),
     ])
     body = draftnote("A debrief pushed from a file with no interview named. Parser suggestions start undecided, a weak match says Check this match, "
                      "and two lines the grammar could not read are listed. Wired: Pick the interview (Apply stays off until then), Accept, Reject, Edit, Accept all.") + "\n"
@@ -568,7 +600,7 @@ def review_pasted():
         <div class="what"><h1>Debrief round 1</h1><p class="sub">Design Lead at Northwind Labs</p></div>
         <button type="button" class="btn ghost" data-open="delete">{icon("trash")}Delete this debrief</button>
       </div>
-      <p class="meta"><span data-stage-picked-only hidden><b data-stage-label></b></span><span><b>3 of 5</b> Fine</span><span>From your debrief</span><a class="linkish" data-page-link="index.html">Debrief document, version 1</a></p>
+      {facts([("Interview", "<span data-stage-label></span>", " data-stage-picked-only hidden"), ("How it went", "<span><b>3 of 5</b>, Fine</span>", ""), ("From", "Your debrief", ""), ("Document", DOC, "")])}
       <section class="notice" data-which-banner aria-labelledby="h-which">
         {icon("help", "icon lg")}
         <div class="what"><h2 id="h-which">Which interview was this?</h2><p>The file was pushed without an interview, so it cannot be applied yet.</p></div>
@@ -583,15 +615,15 @@ def review_pasted():
           </ul>
         </div>
       </section>
-      <p class="hint">Nothing changes until you apply. On a focused row, <kbd>a</kbd> accepts, <kbd>e</kbd> edits and <kbd>r</kbd> rejects.</p>
+      <p class="reviewbar"><span>Nothing changes until you apply.</span>{KEYS}</p>
       <div class="groups">
-          {group("Asked", rows_asked, 4)}
+          {group("Asked", rows_asked, 4, "Accept records each one as asked in this interview.")}
           {group("Library", row("library", "pending", "New story: Clinic calendar rebuild", "<span>From Landed</span>",
-                                ['<span class="k">Says</span>Cut the booking steps from seven to four after sitting at two clinic front desks.'], "Edit this library item"), 1)}
+                                [("Says", "Cut the booking steps from seven to four after sitting at two clinic front desks.")], "Edit this library item"), 1)}
           {group("Follow-ups", row("follow_up", "pending", "Share two references", "<span>No due date</span>",
-                                   ['<span class="k">Next action</span>Becomes this, due tomorrow at 9:00 AM. Today there is none.'], "Edit this follow-up"), 1)}
+                                   [("Next action", "Becomes this, due tomorrow at 9:00 AM. Today there is none.")], "Edit this follow-up"), 1)}
           {group("Stage notes", row("outcome", "pending", "Debrief 28 Nov 2026: 3 of 5.", "",
-                                    ['<span class="k">Adds</span>Did not land: the second launch example; the team-size question.'], "Edit the stage notes"), 1)}
+                                    [("Adds", "Did not land: the second launch example; the team-size question.")], "Edit the stage notes"), 1)}
           {group("What's next", row("pipeline", "pending", "Move to Hiring manager", "<span>Next round: they will call next week.</span>", [], "Edit what's next"), 1)}
       </div>
 {applybar(0, 8)}'''
@@ -620,8 +652,7 @@ def review_pasted():
 def review_empty():
     body = draftnote("A short note pasted as a debrief, under 200 characters and without the debrief headings: there is nothing to propose. "
                      "The way on is the quick form, whose save puts the form above the note as a new version.") + "\n"
-    body += review_head("From your debrief",
-                        '<span>Interview on <time datetime="2026-11-28T15:00">Nov 28, 2026, 3:00 PM</time></span>')
+    body += review_head("Your debrief")
     body += f'''
       <section class="empty" aria-labelledby="h-empty">
         <h2 id="h-empty">No suggestions in this debrief</h2>
@@ -639,8 +670,7 @@ def applied():
     rows = form_rows("applied")
     body = draftnote("After Apply 7 changes. Every row is applied, the bar is gone and a second Apply would find nothing. "
                      "The variant with one skipped row (the bank was deleted between review and Apply) keeps that row and offers Apply 1 change once the bank is back.") + "\n"
-    body += review_head("From your quick form",
-                        '<span>Interview on <time datetime="2026-11-28T15:00">Nov 28, 2026, 3:00 PM</time></span><span><b>4 of 5</b> Good</span>')
+    body += review_head("Your quick form", "<span><b>4 of 5</b>, Good</span>")
     body += f'''
       <section class="notice" aria-labelledby="h-applied" data-clean-variant>
         {icon("check", "icon lg")}
@@ -716,8 +746,8 @@ def phone():
 <link rel="stylesheet" href="draft.css">
 </head>
 <body>
+{draftnote("The Debrief screens at 375 wide, each in its own frame. Each frame scrolls and works like the full page. Dialogs open full screen on a phone.").replace(NOTE_END, "")}
 <div class="col wide">
-  {draftnote("The Debrief screens at 375 wide, each in its own frame. Each frame scrolls and works like the full page. Dialogs open full screen on a phone.")}
   <h1>On a phone</h1>
   <div class="frames">{figs}</div>
 </div>

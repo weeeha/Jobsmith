@@ -8,6 +8,11 @@
 <link rel="stylesheet" href="draft.css">
 </head>
 <body data-needs-stage>
+<aside class="draftbar" aria-label="About this draft">
+  <p><strong>Draft</strong>A debrief pushed from a file with no interview named. Parser suggestions start undecided, a weak match says Check this match, and two lines the grammar could not read are listed. Wired: Pick the interview (Apply stays off until then), Accept, Reject, Edit, Accept all.</p>
+  <div class="seg"><a data-theme-link="light">Light</a><a data-theme-link="dark">Dark</a></div>
+  <nav aria-label="Draft screens"><a data-page-link="index.html" data-mark>Prep tab</a><a data-page-link="index.html?sheet=1" data-mark>Stage sheet</a><a data-page-link="new.html" data-mark>Quick form</a><a data-page-link="new.html?empty=1" data-mark>Form, empty</a><a data-page-link="review.html" data-mark>Review</a><a data-page-link="review-pasted.html" data-mark>Pasted, no stage</a><a data-page-link="review-empty.html" data-mark>No suggestions</a><a data-page-link="applied.html" data-mark>Applied</a><a data-page-link="applied.html?skipped=1" data-mark>Applied, one skipped</a><a data-page-link="prep-after.html" data-mark>Prep after Apply</a><a data-page-link="phone.html" data-mark>Phone</a></nav>
+</aside>
 <div class="shell">
   <div class="topbar">
     <span>Jobsmith</span>
@@ -23,19 +28,12 @@
   </nav>
   <main class="panel">
     <div class="col">
-<div class="draftnote">
-        <p>A debrief pushed from a file with no interview named. Parser suggestions start undecided, a weak match says Check this match, and two lines the grammar could not read are listed. Wired: Pick the interview (Apply stays off until then), Accept, Reject, Edit, Accept all.</p>
-        <nav aria-label="Draft screens">
-          <div class="seg"><a data-page-link="index.html" data-mark>Prep tab</a><a data-page-link="index.html?sheet=1" data-mark>Stage sheet</a><a data-page-link="new.html" data-mark>Quick form</a><a data-page-link="new.html?empty=1" data-mark>Form, empty</a><a data-page-link="review.html" data-mark>Review</a><a data-page-link="review-pasted.html" data-mark>Pasted, no stage</a><a data-page-link="review-empty.html" data-mark>No suggestions</a><a data-page-link="applied.html" data-mark>Applied</a><a data-page-link="applied.html?skipped=1" data-mark>Applied, one skipped</a><a data-page-link="prep-after.html" data-mark>Prep after Apply</a><a data-page-link="phone.html" data-mark>Phone</a></div>
-          <div class="seg"><a data-theme-link="light">Light</a><a data-theme-link="dark">Dark</a></div>
-        </nav>
-      </div>
       <a class="back" data-page-link="index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m12 19-7-7 7-7M19 12H5"/></svg>Design Lead</a>
       <div class="pagehead">
         <div class="what"><h1>Debrief round 1</h1><p class="sub">Design Lead at Northwind Labs</p></div>
         <button type="button" class="btn ghost" data-open="delete"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h18M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/></svg>Delete this debrief</button>
       </div>
-      <p class="meta"><span data-stage-picked-only hidden><b data-stage-label></b></span><span><b>3 of 5</b> Fine</span><span>From your debrief</span><a class="linkish" data-page-link="index.html">Debrief document, version 1</a></p>
+      <dl class="factsrow"><div data-stage-picked-only hidden><dt>Interview</dt><dd><span data-stage-label></span></dd></div><div><dt>How it went</dt><dd><span><b>3 of 5</b>, Fine</span></dd></div><div><dt>From</dt><dd>Your debrief</dd></div><div><dt>Document</dt><dd><a class="linkish" data-page-link="index.html">Debrief, version 1</a></dd></div></dl>
       <section class="notice" data-which-banner aria-labelledby="h-which">
         <svg class="icon lg" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M9.1 9a3 3 0 0 1 5.8 1c0 2-3 3-3 3M12 17h.01"/></svg>
         <div class="what"><h2 id="h-which">Which interview was this?</h2><p>The file was pushed without an interview, so it cannot be applied yet.</p></div>
@@ -50,147 +48,155 @@
           </ul>
         </div>
       </section>
-      <p class="hint">Nothing changes until you apply. On a focused row, <kbd>a</kbd> accepts, <kbd>e</kbd> edits and <kbd>r</kbd> rejects.</p>
+      <p class="reviewbar"><span>Nothing changes until you apply.</span><span class="keys">On a focused row <kbd>A</kbd> accepts <kbd>R</kbd> rejects <kbd>E</kbd> edits</span></p>
       <div class="groups">
           <section class="group" aria-labelledby="g-asked">
-            <header><h2 id="g-asked">Asked</h2><span class="count">4</span><button type="button" class="btn" data-accept-all>Accept all</button></header>
-            <ol class="rows"><li class="row" tabindex="0" data-kind="asked" data-state="pending" data-edit-title="Edit this question" data-ask="Why Northwind Labs, and why now?" data-match="r1" aria-label="They asked: 'Why Northwind Labs, and why now?'">
+            <header><h2 id="g-asked">Asked<span class="count">4</span></h2><p class="gnote">Accept records each one as asked in this interview.</p><button type="button" class="btn ghost" data-accept-all>Accept all</button></header>
+            <ol class="rows"><li class="row" tabindex="0" data-kind="asked" data-state="pending" data-edit-title="Edit this question" data-ask="Why Northwind Labs, and why now?" data-match="r1" aria-label="Why Northwind Labs, and why now?">
                 <div class="rmain">
-                  <p class="lead">They asked: 'Why Northwind Labs, and why now?'</p>
-                  <p class="sub"><span>Question 1 in Questions for the recruiter screen</span><span>Held</span></p>
+                  <p class="lead">Why Northwind Labs, and why now?</p>
+                  <p class="sub"><span class="went">Held</span><span>Question 1 in Questions for the recruiter screen</span></p>
                   
-                  <ul class="effects"><li><span class="k">Records</span>Asked in this interview</li><li><span class="k">Mark</span><span class="chip outline">unmarked</span> to <span class="chip okay">Okay</span></li></ul>
                 </div>
+                <ul class="effects" aria-label="What Accept changes"><li><span class="k">Mark</span><span class="v"><span class="chip outline">unmarked</span> to <span class="chip okay">Okay</span></span></li></ul>
                 <div class="ract">
-                  <span class="state">Not decided</span>
-                  <button type="button" class="btn" data-accept aria-pressed="false">Accept</button>
-                  <button type="button" class="btn" data-edit>Edit</button>
-                  <button type="button" class="btn" data-reject aria-pressed="false">Reject</button>
-                  <button type="button" class="btn ghost undo" data-undo>Undo</button>
+                  <span class="state"><svg class="icon i-ok" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg><svg class="icon i-skip" viewBox="0 0 24 24" aria-hidden="true"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3"/><path d="M12 9v4M12 17h.01"/></svg><span data-state-word>Not decided</span></span>
+                  <div class="decide" role="group" aria-label="Decision">
+                    <button type="button" class="dbtn" data-accept aria-pressed="false"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>Accept</button>
+                    <button type="button" class="dbtn" data-reject aria-pressed="false"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg>Reject</button>
+                  </div>
+                  <button type="button" class="btn ghost edit" data-edit><span data-edit-word>Edit</span></button>
                 </div>
-              </li><li class="row" tabindex="0" data-kind="asked" data-state="pending" data-edit-title="Edit this question" data-ask="How do you choose what the team does not build?" data-match="h2" aria-label="They asked: 'How do you choose what the team does not build?'">
+              </li><li class="row" tabindex="0" data-kind="asked" data-state="pending" data-edit-title="Edit this question" data-ask="How do you choose what the team does not build?" data-match="h2" aria-label="How do you choose what the team does not build?">
                 <div class="rmain">
-                  <p class="lead">They asked: 'How do you choose what the team does not build?'</p>
-                  <p class="sub"><span>Question 2 in Questions for the hiring manager call</span><span class="check"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M9.1 9a3 3 0 0 1 5.8 1c0 2-3 3-3 3M12 17h.01"/></svg>Check this match</span><span>Wobbled</span></p>
+                  <p class="lead">How do you choose what the team does not build?</p>
+                  <p class="sub"><span class="went">Wobbled</span><span>Question 2 in Questions for the hiring manager call</span><span class="check"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M9.1 9a3 3 0 0 1 5.8 1c0 2-3 3-3 3M12 17h.01"/></svg>Check this match</span></p>
                   <p class="why">Why: <q>I listed three things and lost the thread.</q></p>
-                  <ul class="effects"><li><span class="k">Records</span>Asked in this interview</li><li><span class="k">Mark</span>Already <span class="chip shaky">Shaky</span></li></ul>
                 </div>
+                <ul class="effects" aria-label="What Accept changes"><li><span class="k">Mark</span><span class="v">Already <span class="chip shaky">Shaky</span></span></li></ul>
                 <div class="ract">
-                  <span class="state">Not decided</span>
-                  <button type="button" class="btn" data-accept aria-pressed="false">Accept</button>
-                  <button type="button" class="btn" data-edit>Edit</button>
-                  <button type="button" class="btn" data-reject aria-pressed="false">Reject</button>
-                  <button type="button" class="btn ghost undo" data-undo>Undo</button>
+                  <span class="state"><svg class="icon i-ok" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg><svg class="icon i-skip" viewBox="0 0 24 24" aria-hidden="true"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3"/><path d="M12 9v4M12 17h.01"/></svg><span data-state-word>Not decided</span></span>
+                  <div class="decide" role="group" aria-label="Decision">
+                    <button type="button" class="dbtn" data-accept aria-pressed="false"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>Accept</button>
+                    <button type="button" class="dbtn" data-reject aria-pressed="false"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg>Reject</button>
+                  </div>
+                  <button type="button" class="btn ghost edit" data-edit><span data-edit-word>Edit</span></button>
                 </div>
-              </li><li class="row" tabindex="0" data-kind="asked" data-state="pending" data-edit-title="Edit this question" data-ask="Tell me about a time a launch did not go to plan." data-match="r3" aria-label="They asked: 'Tell me about a time a launch did not go to plan.'">
+              </li><li class="row" tabindex="0" data-kind="asked" data-state="pending" data-edit-title="Edit this question" data-ask="Tell me about a time a launch did not go to plan." data-match="r3" aria-label="Tell me about a time a launch did not go to plan.">
                 <div class="rmain">
-                  <p class="lead">They asked: 'Tell me about a time a launch did not go to plan.'</p>
-                  <p class="sub"><span>Question 3 in Questions for the recruiter screen</span><span>Missed</span></p>
+                  <p class="lead">Tell me about a time a launch did not go to plan.</p>
+                  <p class="sub"><span class="went">Missed</span><span>Question 3 in Questions for the recruiter screen</span></p>
                   <p class="why">Why: I blanked on a second example.</p>
-                  <ul class="effects"><li><span class="k">Records</span>Asked in this interview</li><li><span class="k">Mark</span><span class="chip okay">Okay</span> to <span class="chip shaky">Shaky</span></li></ul>
                 </div>
+                <ul class="effects" aria-label="What Accept changes"><li><span class="k">Mark</span><span class="v"><span class="chip okay">Okay</span> to <span class="chip shaky">Shaky</span></span></li></ul>
                 <div class="ract">
-                  <span class="state">Not decided</span>
-                  <button type="button" class="btn" data-accept aria-pressed="false">Accept</button>
-                  <button type="button" class="btn" data-edit>Edit</button>
-                  <button type="button" class="btn" data-reject aria-pressed="false">Reject</button>
-                  <button type="button" class="btn ghost undo" data-undo>Undo</button>
+                  <span class="state"><svg class="icon i-ok" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg><svg class="icon i-skip" viewBox="0 0 24 24" aria-hidden="true"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3"/><path d="M12 9v4M12 17h.01"/></svg><span data-state-word>Not decided</span></span>
+                  <div class="decide" role="group" aria-label="Decision">
+                    <button type="button" class="dbtn" data-accept aria-pressed="false"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>Accept</button>
+                    <button type="button" class="dbtn" data-reject aria-pressed="false"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg>Reject</button>
+                  </div>
+                  <button type="button" class="btn ghost edit" data-edit><span data-edit-word>Edit</span></button>
                 </div>
-              </li><li class="row" tabindex="0" data-kind="asked" data-state="pending" data-edit-title="Edit this question" data-ask="What would you change in our booking flow first?" data-match="none" data-newq aria-label="They asked: 'What would you change in our booking flow first?'">
+              </li><li class="row" tabindex="0" data-kind="asked" data-state="pending" data-edit-title="Edit this question" data-ask="What would you change in our booking flow first?" data-match="none" data-newq aria-label="What would you change in our booking flow first?">
                 <div class="rmain">
-                  <p class="lead">They asked: 'What would you change in our booking flow first?'</p>
-                  <p class="sub"><span>Not in your bank</span><span>Unclear</span></p>
+                  <p class="lead">What would you change in our booking flow first?</p>
+                  <p class="sub"><span class="went">Unclear</span><span>Not in your bank</span></p>
                   
-                  <ul class="effects"><li><span class="k">Records</span>Asked in this interview, outcome unclear</li><li><span class="k">Adds</span>Question 7 to Questions for the hiring manager call, flagged unfilled</li></ul>
                 </div>
+                <ul class="effects" aria-label="What Accept changes"><li><span class="k">Adds</span><span class="v">Question 7 to Questions for the hiring manager call, flagged unfilled</span></li></ul>
                 <div class="ract">
-                  <span class="state">Not decided</span>
-                  <button type="button" class="btn" data-accept aria-pressed="false">Accept</button>
-                  <button type="button" class="btn" data-edit>Edit</button>
-                  <button type="button" class="btn" data-reject aria-pressed="false">Reject</button>
-                  <button type="button" class="btn ghost undo" data-undo>Undo</button>
+                  <span class="state"><svg class="icon i-ok" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg><svg class="icon i-skip" viewBox="0 0 24 24" aria-hidden="true"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3"/><path d="M12 9v4M12 17h.01"/></svg><span data-state-word>Not decided</span></span>
+                  <div class="decide" role="group" aria-label="Decision">
+                    <button type="button" class="dbtn" data-accept aria-pressed="false"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>Accept</button>
+                    <button type="button" class="dbtn" data-reject aria-pressed="false"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg>Reject</button>
+                  </div>
+                  <button type="button" class="btn ghost edit" data-edit><span data-edit-word>Edit</span></button>
                 </div>
               </li></ol>
           </section>
           <section class="group" aria-labelledby="g-library">
-            <header><h2 id="g-library">Library</h2><span class="count">1</span><button type="button" class="btn" data-accept-all>Accept all</button></header>
+            <header><h2 id="g-library">Library<span class="count">1</span></h2><button type="button" class="btn ghost" data-accept-all>Accept all</button></header>
             <ol class="rows"><li class="row" tabindex="0" data-kind="library" data-state="pending" data-edit-title="Edit this library item" aria-label="New story: Clinic calendar rebuild">
                 <div class="rmain">
                   <p class="lead">New story: Clinic calendar rebuild</p>
                   <p class="sub"><span>From Landed</span></p>
                   
-                  <ul class="effects"><li><span class="k">Says</span>Cut the booking steps from seven to four after sitting at two clinic front desks.</li></ul>
                 </div>
+                <ul class="effects" aria-label="What Accept changes"><li><span class="k">Says</span><span class="v">Cut the booking steps from seven to four after sitting at two clinic front desks.</span></li></ul>
                 <div class="ract">
-                  <span class="state">Not decided</span>
-                  <button type="button" class="btn" data-accept aria-pressed="false">Accept</button>
-                  <button type="button" class="btn" data-edit>Edit</button>
-                  <button type="button" class="btn" data-reject aria-pressed="false">Reject</button>
-                  <button type="button" class="btn ghost undo" data-undo>Undo</button>
+                  <span class="state"><svg class="icon i-ok" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg><svg class="icon i-skip" viewBox="0 0 24 24" aria-hidden="true"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3"/><path d="M12 9v4M12 17h.01"/></svg><span data-state-word>Not decided</span></span>
+                  <div class="decide" role="group" aria-label="Decision">
+                    <button type="button" class="dbtn" data-accept aria-pressed="false"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>Accept</button>
+                    <button type="button" class="dbtn" data-reject aria-pressed="false"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg>Reject</button>
+                  </div>
+                  <button type="button" class="btn ghost edit" data-edit><span data-edit-word>Edit</span></button>
                 </div>
               </li></ol>
           </section>
           <section class="group" aria-labelledby="g-follow-ups">
-            <header><h2 id="g-follow-ups">Follow-ups</h2><span class="count">1</span><button type="button" class="btn" data-accept-all>Accept all</button></header>
+            <header><h2 id="g-follow-ups">Follow-ups<span class="count">1</span></h2><button type="button" class="btn ghost" data-accept-all>Accept all</button></header>
             <ol class="rows"><li class="row" tabindex="0" data-kind="follow_up" data-state="pending" data-edit-title="Edit this follow-up" aria-label="Share two references">
                 <div class="rmain">
                   <p class="lead">Share two references</p>
                   <p class="sub"><span>No due date</span></p>
                   
-                  <ul class="effects"><li><span class="k">Next action</span>Becomes this, due tomorrow at 9:00 AM. Today there is none.</li></ul>
                 </div>
+                <ul class="effects" aria-label="What Accept changes"><li><span class="k">Next action</span><span class="v">Becomes this, due tomorrow at 9:00 AM. Today there is none.</span></li></ul>
                 <div class="ract">
-                  <span class="state">Not decided</span>
-                  <button type="button" class="btn" data-accept aria-pressed="false">Accept</button>
-                  <button type="button" class="btn" data-edit>Edit</button>
-                  <button type="button" class="btn" data-reject aria-pressed="false">Reject</button>
-                  <button type="button" class="btn ghost undo" data-undo>Undo</button>
+                  <span class="state"><svg class="icon i-ok" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg><svg class="icon i-skip" viewBox="0 0 24 24" aria-hidden="true"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3"/><path d="M12 9v4M12 17h.01"/></svg><span data-state-word>Not decided</span></span>
+                  <div class="decide" role="group" aria-label="Decision">
+                    <button type="button" class="dbtn" data-accept aria-pressed="false"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>Accept</button>
+                    <button type="button" class="dbtn" data-reject aria-pressed="false"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg>Reject</button>
+                  </div>
+                  <button type="button" class="btn ghost edit" data-edit><span data-edit-word>Edit</span></button>
                 </div>
               </li></ol>
           </section>
           <section class="group" aria-labelledby="g-stage-notes">
-            <header><h2 id="g-stage-notes">Stage notes</h2><span class="count">1</span><button type="button" class="btn" data-accept-all>Accept all</button></header>
+            <header><h2 id="g-stage-notes">Stage notes<span class="count">1</span></h2><button type="button" class="btn ghost" data-accept-all>Accept all</button></header>
             <ol class="rows"><li class="row" tabindex="0" data-kind="outcome" data-state="pending" data-edit-title="Edit the stage notes" aria-label="Debrief 28 Nov 2026: 3 of 5.">
                 <div class="rmain">
                   <p class="lead">Debrief 28 Nov 2026: 3 of 5.</p>
                   
                   
-                  <ul class="effects"><li><span class="k">Adds</span>Did not land: the second launch example; the team-size question.</li></ul>
                 </div>
+                <ul class="effects" aria-label="What Accept changes"><li><span class="k">Adds</span><span class="v">Did not land: the second launch example; the team-size question.</span></li></ul>
                 <div class="ract">
-                  <span class="state">Not decided</span>
-                  <button type="button" class="btn" data-accept aria-pressed="false">Accept</button>
-                  <button type="button" class="btn" data-edit>Edit</button>
-                  <button type="button" class="btn" data-reject aria-pressed="false">Reject</button>
-                  <button type="button" class="btn ghost undo" data-undo>Undo</button>
+                  <span class="state"><svg class="icon i-ok" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg><svg class="icon i-skip" viewBox="0 0 24 24" aria-hidden="true"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3"/><path d="M12 9v4M12 17h.01"/></svg><span data-state-word>Not decided</span></span>
+                  <div class="decide" role="group" aria-label="Decision">
+                    <button type="button" class="dbtn" data-accept aria-pressed="false"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>Accept</button>
+                    <button type="button" class="dbtn" data-reject aria-pressed="false"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg>Reject</button>
+                  </div>
+                  <button type="button" class="btn ghost edit" data-edit><span data-edit-word>Edit</span></button>
                 </div>
               </li></ol>
           </section>
           <section class="group" aria-labelledby="g-whats-next">
-            <header><h2 id="g-whats-next">What's next</h2><span class="count">1</span><button type="button" class="btn" data-accept-all>Accept all</button></header>
+            <header><h2 id="g-whats-next">What's next<span class="count">1</span></h2><button type="button" class="btn ghost" data-accept-all>Accept all</button></header>
             <ol class="rows"><li class="row" tabindex="0" data-kind="pipeline" data-state="pending" data-edit-title="Edit what's next" aria-label="Move to Hiring manager">
                 <div class="rmain">
                   <p class="lead">Move to Hiring manager</p>
                   <p class="sub"><span>Next round: they will call next week.</span></p>
                   
-                  
                 </div>
+                
                 <div class="ract">
-                  <span class="state">Not decided</span>
-                  <button type="button" class="btn" data-accept aria-pressed="false">Accept</button>
-                  <button type="button" class="btn" data-edit>Edit</button>
-                  <button type="button" class="btn" data-reject aria-pressed="false">Reject</button>
-                  <button type="button" class="btn ghost undo" data-undo>Undo</button>
+                  <span class="state"><svg class="icon i-ok" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg><svg class="icon i-skip" viewBox="0 0 24 24" aria-hidden="true"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3"/><path d="M12 9v4M12 17h.01"/></svg><span data-state-word>Not decided</span></span>
+                  <div class="decide" role="group" aria-label="Decision">
+                    <button type="button" class="dbtn" data-accept aria-pressed="false"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>Accept</button>
+                    <button type="button" class="dbtn" data-reject aria-pressed="false"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg>Reject</button>
+                  </div>
+                  <button type="button" class="btn ghost edit" data-edit><span data-edit-word>Edit</span></button>
                 </div>
               </li></ol>
           </section>
       </div>
+      <p class="hint" data-done-note role="status" hidden>Marked as reviewed. Suggestions you did not decide stay here, and Home stops listing this debrief. Draft only: nothing was saved.</p>
       <div class="applybar" role="region" aria-label="Apply">
-        <p data-bar-text><b>0 accepted</b>, 8 not decided.</p>
+        <p data-bar-text><b>0 accepted</b>, 8 not decided</p>
         <button type="button" class="btn" data-done>Done reviewing</button>
         <button type="button" class="btn primary" data-apply>Apply 0 changes</button>
       </div>
-      <p class="hint" data-done-note role="status" hidden>Marked as reviewed. Suggestions you did not decide stay here, and Home stops listing this debrief. Draft only: nothing was saved.</p>
     </div>
   </main>
   <nav class="bottomnav" aria-label="Main">

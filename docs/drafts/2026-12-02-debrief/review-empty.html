@@ -8,6 +8,11 @@
 <link rel="stylesheet" href="draft.css">
 </head>
 <body>
+<aside class="draftbar" aria-label="About this draft">
+  <p><strong>Draft</strong>A short note pasted as a debrief, under 200 characters and without the debrief headings: there is nothing to propose. The way on is the quick form, whose save puts the form above the note as a new version.</p>
+  <div class="seg"><a data-theme-link="light">Light</a><a data-theme-link="dark">Dark</a></div>
+  <nav aria-label="Draft screens"><a data-page-link="index.html" data-mark>Prep tab</a><a data-page-link="index.html?sheet=1" data-mark>Stage sheet</a><a data-page-link="new.html" data-mark>Quick form</a><a data-page-link="new.html?empty=1" data-mark>Form, empty</a><a data-page-link="review.html" data-mark>Review</a><a data-page-link="review-pasted.html" data-mark>Pasted, no stage</a><a data-page-link="review-empty.html" data-mark>No suggestions</a><a data-page-link="applied.html" data-mark>Applied</a><a data-page-link="applied.html?skipped=1" data-mark>Applied, one skipped</a><a data-page-link="prep-after.html" data-mark>Prep after Apply</a><a data-page-link="phone.html" data-mark>Phone</a></nav>
+</aside>
 <div class="shell">
   <div class="topbar">
     <span>Jobsmith</span>
@@ -23,13 +28,6 @@
   </nav>
   <main class="panel">
     <div class="col">
-<div class="draftnote">
-        <p>A short note pasted as a debrief, under 200 characters and without the debrief headings: there is nothing to propose. The way on is the quick form, whose save puts the form above the note as a new version.</p>
-        <nav aria-label="Draft screens">
-          <div class="seg"><a data-page-link="index.html" data-mark>Prep tab</a><a data-page-link="index.html?sheet=1" data-mark>Stage sheet</a><a data-page-link="new.html" data-mark>Quick form</a><a data-page-link="new.html?empty=1" data-mark>Form, empty</a><a data-page-link="review.html" data-mark>Review</a><a data-page-link="review-pasted.html" data-mark>Pasted, no stage</a><a data-page-link="review-empty.html" data-mark>No suggestions</a><a data-page-link="applied.html" data-mark>Applied</a><a data-page-link="applied.html?skipped=1" data-mark>Applied, one skipped</a><a data-page-link="prep-after.html" data-mark>Prep after Apply</a><a data-page-link="phone.html" data-mark>Phone</a></div>
-          <div class="seg"><a data-theme-link="light">Light</a><a data-theme-link="dark">Dark</a></div>
-        </nav>
-      </div>
       <a class="back" data-page-link="index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m12 19-7-7 7-7M19 12H5"/></svg>Design Lead</a>
       <div class="pagehead">
         <div class="what">
@@ -38,7 +36,7 @@
         </div>
         <button type="button" class="btn ghost" data-open="delete"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h18M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/></svg>Delete this debrief</button>
       </div>
-      <p class="meta"><span>Interview on <time datetime="2026-11-28T15:00">Nov 28, 2026, 3:00 PM</time></span><span>From your debrief</span><a class="linkish" data-page-link="index.html">Debrief document, version 1</a></p>
+      <dl class="factsrow"><div><dt>Interview</dt><dd><time datetime="2026-11-28T15:00">Nov 28, 2026, 3:00 PM</time></dd></div><div><dt>From</dt><dd>Your debrief</dd></div><div><dt>Document</dt><dd><a class="linkish" data-page-link="index.html">Debrief, version 1</a></dd></div></dl>
       <section class="empty" aria-labelledby="h-empty">
         <h2 id="h-empty">No suggestions in this debrief</h2>
         <p>It has none of the debrief headings, such as Asked or Follow-ups, so there is nothing to read. Your note is kept as it is.</p>

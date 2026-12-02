@@ -7,6 +7,8 @@
   var dark = asked ? asked === "dark" : matchMedia("(prefers-color-scheme: dark)").matches;
   var theme = dark ? "dark" : "light";
   document.documentElement.setAttribute("data-theme", theme);
+  // Inside a phone frame the draft strip is hidden, so the frame shows the screen alone
+  if (params.get("frame")) document.documentElement.setAttribute("data-frame", "");
   var here = location.pathname.split("/").pop() || "index.html";
   function pageUrl(file) {
     var u = new URL(file, location.href);
@@ -139,17 +141,25 @@
     var barText = document.querySelector("[data-bar-text]");
     var needsStage = document.body.hasAttribute("data-needs-stage");
     var STATE_WORD = { pending: "Not decided", accepted: "Accepted", rejected: "Rejected" };
-    function setState(row, s, word) {
+    function setState(row, s, edited) {
       row.setAttribute("data-state", s);
-      row.querySelector(".state").textContent = word || STATE_WORD[s];
+      var word = row.querySelector("[data-state-word]");
+      if (word && STATE_WORD[s]) word.textContent = STATE_WORD[s];
       var acc = row.querySelector("[data-accept]"), rej = row.querySelector("[data-reject]");
       if (acc) acc.setAttribute("aria-pressed", String(s === "accepted"));
       if (rej) rej.setAttribute("aria-pressed", String(s === "rejected"));
+      if (edited) {
+        row.setAttribute("data-edited", "");
+        var ew = row.querySelector("[data-edit-word]");
+        if (ew) ew.textContent = "Edited";
+      }
       sync();
     }
+    // Accept and Reject are toggles: pressing the pressed one takes the decision back
+    function toggle(row, s) { setState(row, row.getAttribute("data-state") === s ? "pending" : s); }
     function sync() {
-      var acc = rows.filter(function (r) { return r.getAttribute("data-state") === "accepted"; }).length;
-      var wait = rows.filter(function (r) { return r.getAttribute("data-state") === "pending"; }).length;
+      function count(s) { return rows.filter(function (r) { return r.getAttribute("data-state") === s; }).length; }
+      var acc = count("accepted"), wait = count("pending"), rej = count("rejected");
       document.querySelectorAll(".group").forEach(function (g) {
         var b = g.querySelector("[data-accept-all]");
         if (b) b.disabled = !g.querySelector('.row[data-state="pending"]');
@@ -160,21 +170,22 @@
       if (barText) {
         barText.innerHTML = needsStage && !document.body.hasAttribute("data-stage-picked")
           ? "<b>Pick the interview first.</b> Apply needs to know which stage this debrief is about."
-          : "<b>" + acc + " accepted</b>, " + wait + " not decided. Rejected suggestions are kept out.";
+          : "<b>" + acc + " accepted</b>, " + wait + " not decided" + (rej ? ", " + rej + " rejected and kept out" : "");
       }
     }
     rows.forEach(function (row) {
       var acc = row.querySelector("[data-accept]"), rej = row.querySelector("[data-reject]");
-      var undo = row.querySelector("[data-undo]"), edit = row.querySelector("[data-edit]");
-      if (acc) acc.addEventListener("click", function () { setState(row, "accepted"); });
-      if (rej) rej.addEventListener("click", function () { setState(row, "rejected"); });
-      if (undo) undo.addEventListener("click", function () { setState(row, "pending"); acc.focus(); });
+      var edit = row.querySelector("[data-edit]");
+      var decided = row.getAttribute("data-state") === "applied";
+      if (acc) acc.addEventListener("click", function () { toggle(row, "accepted"); });
+      if (rej) rej.addEventListener("click", function () { toggle(row, "rejected"); });
       if (edit) edit.addEventListener("click", function () { openEdit(row); });
       row.addEventListener("keydown", function (e) {
-        if (e.target !== row || e.metaKey || e.ctrlKey || e.altKey) return;
-        if (e.key === "a" && acc) { e.preventDefault(); setState(row, "accepted"); }
-        if (e.key === "r" && rej) { e.preventDefault(); setState(row, "rejected"); }
-        if (e.key === "e" && edit) { e.preventDefault(); openEdit(row); }
+        if (decided || e.target !== row || e.metaKey || e.ctrlKey || e.altKey) return;
+        var k = e.key.toLowerCase();
+        if (k === "a" && acc) { e.preventDefault(); toggle(row, "accepted"); }
+        if (k === "r" && rej) { e.preventDefault(); toggle(row, "rejected"); }
+        if (k === "e" && edit) { e.preventDefault(); openEdit(row); }
       });
     });
     document.querySelectorAll("[data-accept-all]").forEach(function (b) {
@@ -214,7 +225,7 @@
       });
       editDlg.querySelector("form").addEventListener("submit", function (e) {
         e.preventDefault();
-        if (editing) setState(editing, "accepted", "Accepted, edited");
+        if (editing) setState(editing, "accepted", true);
         editDlg.close();
         if (editing) { editing.focus(); announce("Saved your edit. Draft only: nothing was stored."); }
       });
@@ -245,7 +256,7 @@
       document.querySelectorAll("[data-skip-variant]").forEach(function (el) { el.hidden = false; });
       document.querySelectorAll("[data-clean-variant]").forEach(function (el) { el.hidden = true; });
       var sk = document.querySelector("[data-skip-row]");
-      if (sk) { sk.setAttribute("data-state", "skipped"); sk.querySelector(".state").textContent = "Skipped: the bank was removed"; }
+      if (sk) { sk.setAttribute("data-state", "skipped"); sk.querySelector("[data-state-word]").textContent = "Skipped: the bank was removed"; }
     }
 
     // Stage sheet open on load when asked
