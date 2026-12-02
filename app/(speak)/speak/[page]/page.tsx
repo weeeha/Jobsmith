@@ -50,7 +50,8 @@ export default async function SpeakPracticePage(props: PageProps<"/speak/[page]"
     <>
       <SpeakHeader current={page} counts={counts} from={from} />
       <PracticeView
-        key={`${view}-${index}`}
+        // Keyed on the mode only: a tick refreshes the page, and the take and shuffle must survive it.
+        key={view}
         page={page}
         label={speakPageLabel(page)}
         items={items}

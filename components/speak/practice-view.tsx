@@ -83,9 +83,12 @@ function ItemDetail({ page, item, size }: { page: PracticePageId; item: Practice
 
 export function PracticeView(props: Props) {
   const { page, items, from } = props;
-  const [order, setOrder] = React.useState<number[]>(() => items.map((_, i) => i));
+  const [shuffledOrder, setOrder] = React.useState<number[]>(() => items.map((_, i) => i));
   const [checked, setChecked] = React.useState<Record<string, boolean>>(() => Object.fromEntries(items.map((i) => [i.key, i.checked])));
-  const [pos, setPos] = React.useState(() => Math.min(Math.max(props.index, 1), Math.max(items.length, 1)) - 1);
+  const [rawPos, setPos] = React.useState(() => Math.min(Math.max(props.index, 1), Math.max(items.length, 1)) - 1);
+  // A refresh can bring fewer or more lines than the shuffle was made for: fall back to document order.
+  const order = shuffledOrder.length === items.length ? shuffledOrder : items.map((_, i) => i);
+  const pos = Math.min(rawPos, Math.max(items.length - 1, 0));
   const [live, setLive] = React.useState("");
   const { hear, available } = useHear(props.voice);
   const one = props.view === "one";
@@ -105,7 +108,7 @@ export function PracticeView(props: Props) {
       });
   }
 
-  const current = items[order[pos] ?? 0];
+  const current = items[order[pos] ?? 0] ?? items[0];
 
   const go = React.useCallback(
     (to: number) => {
@@ -185,7 +188,7 @@ export function PracticeView(props: Props) {
       page === "words" ? "text-4xl md:text-5xl font-semibold" : page === "long" ? "text-base text-left" : "text-2xl md:text-3xl font-semibold";
     return (
       <>
-        <main className={cn(SPEAK_COLUMN, "flex flex-col gap-5 pt-4 pb-44 md:gap-6 md:pt-6 md:pb-28")}>
+        <main className={cn(SPEAK_COLUMN, "flex flex-col gap-5 pt-4 pb-44 wrap-anywhere md:gap-6 md:pt-6 md:pb-28")}>
           <h1 className="sr-only">{SPEAK_COPY.oneHeading(props.label)}</h1>
           <div className="flex items-center gap-2">
             <Link href={listHref} className={buttonVariants({ variant: "ghost", size: "lg" })}>
@@ -255,7 +258,7 @@ export function PracticeView(props: Props) {
 
   return (
     <>
-      <main className={cn(SPEAK_COLUMN, "flex flex-col gap-5 pt-4 pb-44 md:gap-6 md:pt-6 md:pb-28")}>
+      <main className={cn(SPEAK_COLUMN, "flex flex-col gap-5 pt-4 pb-44 wrap-anywhere md:gap-6 md:pt-6 md:pb-28")}>
         <div className="flex flex-wrap items-end gap-x-4 gap-y-3">
           <div className="flex min-w-0 flex-1 basis-96 flex-col gap-1">
             <h1 className="text-xl font-semibold">{props.label}</h1>
@@ -280,7 +283,7 @@ export function PracticeView(props: Props) {
                 <li key={item.key} className="flex flex-wrap items-center gap-x-4 gap-y-1 border-t border-border py-3 pr-2 pl-4 first:border-t-0 md:flex-nowrap md:pr-3">
                   <div className={cn("flex min-w-0 flex-col", page === "words" ? "flex-1 md:w-52 md:flex-none" : "flex-1")}>
                     <Link
-                      href={speakHref(page, from, { view: "one", i: String(order.indexOf(at) + 1) })}
+                      href={speakHref(page, from, { view: "one", i: String(at + 1) })}
                       className={cn(
                         "break-words underline decoration-transparent underline-offset-4 transition-colors duration-fast ease-standard hover:decoration-current",
                         page === "words" ? "text-base font-semibold" : "text-sm font-medium",

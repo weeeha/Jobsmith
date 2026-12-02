@@ -39,6 +39,17 @@ describe("safeFrom", () => {
     expect(safeFrom(undefined)).toBe("/library");
     expect(safeFrom(["/board"])).toBe("/library");
   });
+
+  it("rejects control characters and /speak spelled another way", () => {
+    expect(safeFrom("/\t/evil.example")).toBe("/library");
+    expect(safeFrom("/\n/evil.example")).toBe("/library");
+    expect(safeFrom("/\r/evil.example")).toBe("/library");
+    expect(safeFrom("/ /evil.example")).toBe("/library");
+    expect(safeFrom("/speak#x")).toBe("/library");
+    expect(safeFrom("/./speak")).toBe("/library");
+    expect(safeFrom("/jobs/../speak/words")).toBe("/library");
+    expect(safeFrom("/jobs/a?tab=prep#notes")).toBe("/jobs/a?tab=prep#notes");
+  });
 });
 
 describe("speakHref", () => {

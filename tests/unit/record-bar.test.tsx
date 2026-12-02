@@ -2,7 +2,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { RecordBar, type TakePlayer } from "@/components/speak/record-bar";
-import type { MediaEnv, RecorderLike } from "@/components/player/record-answer";
+import type { MediaEnv, RecorderLike, StreamLike } from "@/components/player/record-answer";
 
 class StubRecorder implements RecorderLike {
   mimeType = "audio/webm";
@@ -99,5 +99,34 @@ describe("RecordBar", () => {
     expect(screen.getByRole("status").textContent).toBe("No take yet");
     expect(revoke).toHaveBeenCalledWith("blob:take");
     expect((screen.getByRole("button", { name: "Play" }) as HTMLButtonElement).disabled).toBe(true);
+  });
+
+  it("stops a microphone stream that arrives after the bar has gone", async () => {
+    const trackStop = vi.fn();
+    let grant: (stream: StreamLike) => void = () => {};
+    const env: MediaEnv = {
+      getUserMedia: vi.fn(() => new Promise<StreamLike>((resolve) => (grant = resolve))),
+      createRecorder: () => new StubRecorder(),
+    };
+    const view = render(<RecordBar itemKey="word:0123456789abcdef" env={env} createPlayer={() => stubPlayer()} />);
+    await click("Record");
+    view.unmount();
+    await act(async () => grant({ getTracks: () => [{ stop: trackStop }] }));
+    expect(trackStop).toHaveBeenCalledTimes(1);
+  });
+
+  it("stops a stream that arrives after moving to another item", async () => {
+    const trackStop = vi.fn();
+    let grant: (stream: StreamLike) => void = () => {};
+    const env: MediaEnv = {
+      getUserMedia: vi.fn(() => new Promise<StreamLike>((resolve) => (grant = resolve))),
+      createRecorder: () => new StubRecorder(),
+    };
+    const view = render(<RecordBar itemKey="word:0123456789abcdef" env={env} createPlayer={() => stubPlayer()} />);
+    await click("Record");
+    view.rerender(<RecordBar itemKey="word:fedcba9876543210" env={env} createPlayer={() => stubPlayer()} />);
+    await act(async () => grant({ getTracks: () => [{ stop: trackStop }] }));
+    expect(trackStop).toHaveBeenCalledTimes(1);
+    expect(screen.getByRole("status").textContent).toBe("No take yet");
   });
 });

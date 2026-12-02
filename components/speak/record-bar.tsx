@@ -61,6 +61,8 @@ export function RecordBar({
   const streamRef = React.useRef<StreamLike | null>(null);
   const urlRef = React.useRef<string | null>(null);
   const playerRef = React.useRef<TakePlayer | null>(null);
+  // Bumped when the item changes or the bar goes, so a microphone grant that lands late is stopped.
+  const generationRef = React.useRef(0);
 
   React.useEffect(() => {
     if (envRef.current === null) envRef.current = browserMediaEnv();
@@ -92,6 +94,7 @@ export function RecordBar({
   }
   React.useEffect(() => {
     return () => {
+      generationRef.current += 1;
       const recorder = recorderRef.current;
       if (recorder !== null) {
         recorder.ondataavailable = null;
@@ -128,11 +131,16 @@ export function RecordBar({
     if (env.getUserMedia === null || env.createRecorder === null) return;
     dropTake();
     setHasTake(false);
+    const generation = generationRef.current;
     let stream: StreamLike;
     try {
       stream = await env.getUserMedia();
     } catch {
-      setPhase("blocked");
+      if (generation === generationRef.current) setPhase("blocked");
+      return;
+    }
+    if (generation !== generationRef.current) {
+      stream.getTracks().forEach((t) => t.stop());
       return;
     }
     streamRef.current = stream;

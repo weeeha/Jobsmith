@@ -15,6 +15,10 @@ const LONG_WORD = "interoperability".repeat(4).slice(0, 60);
 
 let slug = "";
 let word = "";
+// Unbroken tokens in a word's note and in a fix's "said" line, set by the paste test.
+let longNote = "";
+let longSaid = "";
+let fixClean = "";
 
 /** Headless browsers cannot be heard: a played take ends on its own after a moment. */
 async function stubPlayback(page: Page) {
@@ -55,6 +59,9 @@ test("Turn on opens Start and the Library card appears", async ({ page }) => {
 test("a pasted speaking sheet shows its words", async ({ page }, testInfo) => {
   const suffix = Math.random().toString(36).slice(2, 7);
   word = `cadence${suffix}`;
+  longNote = `note${suffix}${"abcdefghij".repeat(6)}`;
+  longSaid = `said${suffix}${"abcdefghij".repeat(6)}`;
+  fixClean = `we were aligned ${suffix}`;
   await login(page);
   await setSpeak(page, true);
   await page.goto("/board");
@@ -72,11 +79,11 @@ test("a pasted speaking sheet shows its words", async ({ page }, testInfo) => {
       [
         "## Words",
         `- ${LONG_WORD} | ${LONG_WORD.toUpperCase()}`,
-        `- ${word} | KAY-dence | A made-up word for this test.`,
+        `- ${word} | KAY-dence | A made-up word for this test. ${longNote}`,
         "## Phrases",
         "- Here is what I would do first.",
         "## Fixes",
-        "- we was aligned -> we were aligned",
+        `- ${longSaid} -> ${fixClean}`,
       ].join("\n"),
     );
   await dialog.getByRole("button", { name: "Save" }).click();
@@ -142,15 +149,61 @@ test("a take records and plays back", async ({ page }) => {
   await expect(bar.getByRole("button", { name: "Record again" })).toBeVisible();
 });
 
-test("at 375 a 60-character word does not scroll the page sideways", async ({ page }) => {
+test("ticking Clean take in one at a time keeps the take and the place", async ({ page }) => {
+  await stubMedia(page);
+  await login(page);
+  await page.goto("/speak/words?view=one&i=1");
+  const bar = page.getByRole("region", { name: "Record a take" });
+  await expect(bar).toBeVisible();
+  // Next is a round arrow on wide screens and a labelled button on phones.
+  await page.getByRole("button", { name: /^Next( word)?$/ }).filter({ visible: true }).first().click();
+  await expect(page.getByText(/^2 of \d+$/)).toBeVisible();
+  await bar.getByRole("button", { name: "Record" }).click();
+  await bar.getByRole("button", { name: "Stop" }).click();
+  await expect(bar.getByRole("status")).toHaveText("Take ready");
+  const clean = page.getByRole("button", { name: "Clean take" });
+  const before = await clean.getAttribute("aria-pressed");
+  const after = before === "true" ? "false" : "true";
+  // Tick and untick, so the line ends as it started.
+  for (const pressed of [after, before ?? "false"]) {
+    const saved = page.waitForResponse((r) => r.request().method() === "POST" && r.url().includes("/speak"));
+    await clean.click();
+    await saved;
+    await page.waitForLoadState("networkidle");
+    await expect(clean).toHaveAttribute("aria-pressed", pressed);
+    await expect(bar.getByRole("status")).toHaveText("Take ready");
+    await expect(page.getByText(/^2 of \d+$/)).toBeVisible();
+  }
+});
+
+/** The page is never wider than the screen. */
+async function expectNoSidewaysScroll(page: Page, label: string) {
+  const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
+  expect(overflow, label).toBeLessThanOrEqual(0);
+}
+
+test("at 375 long words, notes and fixes do not scroll the page sideways", async ({ page }) => {
   await page.setViewportSize({ width: 375, height: 812 });
   await login(page);
   for (const path of ["/speak/words", "/speak/words?view=one&i=1"]) {
     await page.goto(path);
     await expect(page.getByText(LONG_WORD, { exact: true }).first()).toBeVisible();
-    const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
-    expect(overflow, path).toBeLessThanOrEqual(0);
+    await expectNoSidewaysScroll(page, path);
   }
+  await page.goto("/speak/words");
+  await expect(page.getByText(longNote)).toBeVisible();
+  await expectNoSidewaysScroll(page, "words list with a long note");
+  await page.getByRole("link", { name: word, exact: true }).click();
+  await expect(page).toHaveURL(/view=one/);
+  await expect(page.getByText(longNote)).toBeVisible();
+  await expectNoSidewaysScroll(page, "one word with a long note");
+  await page.goto("/speak/fixes");
+  await expect(page.getByText(longSaid)).toBeVisible();
+  await expectNoSidewaysScroll(page, "fixes list with a long said line");
+  await page.getByRole("link", { name: fixClean, exact: true }).click();
+  await expect(page).toHaveURL(/view=one/);
+  await expect(page.getByText(longSaid)).toBeVisible();
+  await expectNoSidewaysScroll(page, "one fix");
 });
 
 test("axe zero violations on Start, the six pages, one at a time and the entry points while on", async ({ page }, testInfo) => {
