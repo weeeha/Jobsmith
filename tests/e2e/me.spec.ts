@@ -180,7 +180,7 @@ test("Fill from resume proposes sections and Accept keeps one", async ({ page })
   await expect(region(page, "Education").getByRole("button", { name: "Add education" })).toBeVisible();
 });
 
-test("Drill this section opens a drill of that section", async ({ page }, testInfo) => {
+test("Drill this section opens a drill of that section", async ({ page, isMobile }, testInfo) => {
   test.slow();
   await login(page);
   await asDemoPerson();
@@ -211,7 +211,16 @@ test("Drill this section opens a drill of that section", async ({ page }, testIn
   try {
     await markShaky(page, slug, questions);
 
-    await page.goto("/me?tab=gaps");
+    // No hard goto after the marks: the Prep hub keeps router requests open, so reach Me by clicking.
+    if (isMobile) {
+      await page.getByRole("navigation", { name: "Primary" }).getByRole("button", { name: "More" }).click();
+      await page.getByRole("dialog", { name: "More" }).getByRole("link", { name: "Me", exact: true }).click();
+    } else {
+      await page.getByRole("link", { name: "Me", exact: true }).click();
+    }
+    await expect(page).toHaveURL(/\/me(\?|$)/);
+    await page.getByRole("tab", { name: "Strengths and gaps" }).click();
+    await expect(page).toHaveURL(/\/me\?tab=gaps/);
     const drill = page.getByRole("link", { name: `Drill this section, ${section}` });
     await expect(drill).toBeVisible();
     await drill.click();
@@ -223,10 +232,10 @@ test("Drill this section opens a drill of that section", async ({ page }, testIn
   }
 });
 
-/** Marks each question Shaky from the job's Prep hub. */
+/** Marks each question Shaky on one visit to the job's Prep hub (both rows are on it). */
 async function markShaky(page: Page, slug: string, questions: string[]) {
+  await page.goto(`/jobs/${slug}?tab=prep`);
   for (const question of questions) {
-    await page.goto(`/jobs/${slug}?tab=prep`);
     const row = page.getByRole("listitem").filter({ hasText: question });
     await row.getByText("Mark", { exact: true }).click();
     await row.getByRole("button", { name: "Shaky", exact: true }).click();
