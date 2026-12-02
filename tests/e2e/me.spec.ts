@@ -1,6 +1,6 @@
 import { mkdir, writeFile } from "node:fs/promises";
 import path from "node:path";
-import { test, expect, type Page } from "@playwright/test";
+import { test, expect, type Page } from "./settled";
 import { EMAIL } from "./account";
 import { runCli } from "./cli";
 import { clearStrengthsData, readOwnerProfile, writeOwnerProfile, type OwnerProfile } from "./db";

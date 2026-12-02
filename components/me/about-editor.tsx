@@ -13,7 +13,7 @@ export function AboutView({ about }: { about: string }) {
   return (
     <div className="flex max-w-prose flex-col gap-2 leading-relaxed">
       {paragraphs.map((p, i) => (
-        <p key={i}>{p}</p>
+        <p key={i} className="wrap-anywhere">{p}</p>
       ))}
     </div>
   );

@@ -28,15 +28,15 @@ export function MeHeader({ me, name, headline, showFill }: { me: MeDoc; name: st
           {mark ? mark : <UserRound className="size-5 text-muted-foreground" />}
         </span>
         <div className="flex min-w-0 flex-1 flex-col gap-1">
-          <h1 className="text-xl leading-7 font-semibold">{name}</h1>
-          {headline ? <p>{headline}</p> : null}
+          <h1 className="text-xl leading-7 font-semibold wrap-anywhere">{name}</h1>
+          {headline ? <p className="wrap-anywhere">{headline}</p> : null}
           <p className="flex flex-wrap gap-x-4 gap-y-1 text-muted-foreground">
             {bare ? (
               <span>No location or links yet.</span>
             ) : (
               <>
                 {me.location ? (
-                  <span className="inline-flex items-center gap-1.5 break-words">
+                  <span className="inline-flex min-w-0 max-w-full items-center gap-1.5 wrap-anywhere">
                     <MapPin className="size-4 flex-none" aria-hidden="true" />
                     {me.location}
                   </span>
@@ -47,7 +47,7 @@ export function MeHeader({ me, name, headline, showFill }: { me: MeDoc; name: st
                     href={l.url}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="inline-flex items-center gap-1.5 underline decoration-border-hover underline-offset-3 break-words hover:decoration-current focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
+                    className="inline-flex min-w-0 max-w-full items-center gap-1.5 underline decoration-border-hover underline-offset-3 wrap-anywhere hover:decoration-current focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
                   >
                     <Link2 className="size-4 flex-none" aria-hidden="true" />
                     {l.label}

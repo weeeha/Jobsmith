@@ -17,10 +17,10 @@ export function EducationView({ education, onEdit, onRemove, busy }: { education
       {newestFirst(education).map((e) => (
         <li key={e.id} className="flex flex-col gap-1 border-t py-3 first:border-t-0 first:pt-0 last:pb-0">
           <div className="flex flex-wrap items-baseline gap-x-3 gap-y-0.5">
-            <h3 className="min-w-0 flex-1 basis-64 text-sm font-medium">{e.detail || e.school}</h3>
+            <h3 className="min-w-0 flex-1 basis-64 text-sm font-medium wrap-anywhere">{e.detail || e.school}</h3>
             <time className="text-xs whitespace-nowrap text-muted-foreground">{formatRange(e.start, e.end)}</time>
           </div>
-          {e.detail ? <p className="text-muted-foreground">{e.school}</p> : null}
+          {e.detail ? <p className="text-muted-foreground wrap-anywhere">{e.school}</p> : null}
           {onEdit || onRemove ? (
             <div className="flex gap-1 pt-1">
               {onEdit ? (

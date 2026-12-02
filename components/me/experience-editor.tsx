@@ -34,14 +34,14 @@ export function ExperienceView({ roles, onEdit, onRemove, busy }: { roles: MeRol
       {newestFirst(roles).map((r) => (
         <li key={r.id} className="flex flex-col gap-1 border-t py-3 first:border-t-0 first:pt-0 last:pb-0">
           <div className="flex flex-wrap items-baseline gap-x-3 gap-y-0.5">
-            <h3 className="min-w-0 flex-1 basis-64 text-sm font-medium">{r.role}</h3>
+            <h3 className="min-w-0 flex-1 basis-64 text-sm font-medium wrap-anywhere">{r.role}</h3>
             <time className="text-xs whitespace-nowrap text-muted-foreground">{formatRange(r.start, r.end)}</time>
           </div>
-          <p className="text-muted-foreground">{r.company}</p>
+          <p className="text-muted-foreground wrap-anywhere">{r.company}</p>
           {r.points.length > 0 ? (
             <ul className="mt-1 flex max-w-prose list-disc flex-col gap-0.5 ps-4.5 marker:text-text-tertiary">
               {r.points.map((p, i) => (
-                <li key={i}>{p}</li>
+                <li key={i} className="wrap-anywhere">{p}</li>
               ))}
             </ul>
           ) : null}

@@ -21,7 +21,7 @@ export function Chips({ skills, group, onRemove, disabled }: { skills: string[];
   return (
     <ul className="flex flex-wrap gap-1.5">
       {skills.map((s) => (
-        <li key={s} className={cn("inline-flex h-7 items-center rounded-md bg-muted text-sm", onRemove ? "ps-2.5 pe-1" : "px-2.5")}>
+        <li key={s} className={cn("inline-flex min-h-7 max-w-full items-center rounded-md bg-muted text-sm wrap-anywhere", onRemove ? "ps-2.5 pe-1" : "px-2.5")}>
           {s}
           {onRemove ? (
             <button
@@ -49,7 +49,7 @@ export function GroupList({ groups, chips, actions, footer }: { groups: MeSkillG
     <ol className="@container flex flex-col">
       {groups.map((g) => (
         <li key={g.id} className="flex flex-wrap items-start gap-x-4 gap-y-3 border-t py-4 first:border-t-0 first:pt-1 last:pb-0">
-          <h3 className="order-1 min-w-0 flex-1 text-sm font-medium @xl:w-48 @xl:flex-none">
+          <h3 className="order-1 min-w-0 flex-1 text-sm font-medium wrap-anywhere @xl:w-48 @xl:flex-none">
             {g.name}
             <span className="block text-xs font-normal text-muted-foreground">{plural(g.skills.length, "skill", "skills")}</span>
           </h3>
