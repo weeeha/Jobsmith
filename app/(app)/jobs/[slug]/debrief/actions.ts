@@ -107,9 +107,9 @@ export async function decideSuggestionAction(
   if (!found) return notFound();
   const parsed = decisionSchema.safeParse(decision);
   if (!parsed.success) return failWith("invalid");
-  if (!(await suggestionBelongs(s, debriefId, suggestionId))) return fail("not_found", "This suggestion no longer exists.");
+  if (!(await suggestionBelongs(s, debriefId, suggestionId))) return failWith("suggestion_gone");
   const result = await decideSuggestion(s, suggestionId, parsed.data);
-  if (!result.ok) return failWith(result.code);
+  if (!result.ok) return failWith(result.code === "not_found" ? "suggestion_gone" : result.code);
   refresh(found.slug, debriefId);
   return ok(null);
 }
@@ -136,9 +136,9 @@ export async function editSuggestionAction(
   const s = scopedFor(user.id);
   const found = await resolveDebrief(s, debriefId);
   if (!found) return notFound();
-  if (!(await suggestionBelongs(s, debriefId, suggestionId))) return fail("not_found", "This suggestion no longer exists.");
+  if (!(await suggestionBelongs(s, debriefId, suggestionId))) return failWith("suggestion_gone");
   const result = await editSuggestion(s, suggestionId, payload);
-  if (!result.ok) return failWith(result.code);
+  if (!result.ok) return failWith(result.code === "not_found" ? "suggestion_gone" : result.code);
   refresh(found.slug, debriefId);
   return ok(null);
 }

@@ -8,6 +8,7 @@ import { APPLY_ERRORS } from "@/lib/debrief/values";
 // message table fails to compile.
 const CODES: Record<DebriefCode, true> = {
   not_found: true,
+  suggestion_gone: true,
   not_debrief: true,
   artifact_not_found: true,
   stage_not_found: true,

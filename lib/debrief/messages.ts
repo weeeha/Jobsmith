@@ -2,6 +2,7 @@
 // shows a raw code. No exclamation marks.
 export const DEBRIEF_MESSAGES = {
   not_found: "That debrief no longer exists.",
+  suggestion_gone: "This suggestion no longer exists.",
   not_debrief: "Only a debrief can be deleted here.",
   artifact_not_found: "The document for this debrief no longer exists.",
   stage_not_found: "That interview no longer exists.",

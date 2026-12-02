@@ -76,6 +76,17 @@ function formData(fields: Record<string, string>): FormData {
 const NOT_FOUND = "That debrief no longer exists.";
 const NIL = "00000000-0000-4000-8000-000000000000";
 
+// A second user with a job, a stage and a debrief of their own in the same database.
+async function strangerIn(c: Awaited<ReturnType<typeof setup>>, email: string) {
+  const id = (await createTestUser(c.db, email)).id;
+  const s = scoped(c.db, id);
+  const created = expectOk(await createOpportunity(s, { companyName: "Contoso", roleTitle: "Writer" }));
+  const stage = (await s.stage.listForOpportunity(created.id)).find((st) => st.kind === "recruiter_screen")!;
+  const saved = expectOk(await saveDebriefDocument(s, created.id, { stageId: stage.id, form: FORM, text: null }));
+  const suggestion = (await s.debriefSuggestion.listForDebriefs([saved.debriefId]))[0]!;
+  return { s, oppId: created.id, stage, suggestion };
+}
+
 describe("debrief actions", () => {
   it("every action calls requireUser and rejects a non-uuid id before SQL", async () => {
     const c = await setup("ids@example.com");
@@ -200,13 +211,62 @@ describe("debrief actions", () => {
     }
   });
 
+  it("another user's job, stage and suggestion ids change nothing", async () => {
+    const c = await setup("scope@example.com");
+    try {
+      const other = await strangerIn(c, "stranger@example.com");
+      const countFor = async () => (await other.s.debrief.listForOpportunity(other.oppId)).length;
+      const mineBefore = (await c.s.debrief.listForOpportunity(c.oppId)).length;
+      const otherBefore = await countFor();
+      const rowBefore = c.suggestions[0]!;
+      const theirsBefore = (await other.s.debriefSuggestion.getById(other.suggestion.id))!;
+
+      // (a) saving into a job that belongs to someone else
+      const intoTheirJob = await saveDebriefAction(other.oppId, undefined, formData({ text: "Notes", stageId: other.stage.id }));
+      expect(intoTheirJob).toEqual({ ok: false, code: "not_found", message: "This job no longer exists." });
+
+      // (b) a stage that belongs to someone else, on my own job and my own debrief
+      const foreignStageSave = await saveDebriefAction(c.oppId, undefined, formData({ text: "Notes", stageId: other.stage.id }));
+      expect(foreignStageSave).toEqual({ ok: false, code: "stage_not_found", message: "That interview no longer exists." });
+      const foreignStageMove = await setDebriefStageAction(c.debriefId, other.stage.id);
+      expect(foreignStageMove).toEqual({ ok: false, code: "stage_not_found", message: "That interview no longer exists." });
+
+      // (c) my own debrief with someone else's suggestion
+      const suggestionGone = { ok: false, code: "suggestion_gone", message: "This suggestion no longer exists." };
+      expect(await decideSuggestionAction(c.debriefId, other.suggestion.id, "reject")).toEqual(suggestionGone);
+      expect(await editSuggestionAction(c.debriefId, other.suggestion.id, {})).toEqual(suggestionGone);
+
+      expect((await c.s.debrief.listForOpportunity(c.oppId)).length).toBe(mineBefore);
+      expect(await countFor()).toBe(otherBefore);
+      expect(await other.s.debriefSuggestion.getById(other.suggestion.id)).toEqual(theirsBefore);
+      expect(await c.s.debriefSuggestion.getById(rowBefore.id)).toEqual(rowBefore);
+      expect((await c.s.debrief.getById(c.debriefId))!.stageId).toBe(c.stage.id);
+      expect(harness.revalidated).toEqual([]);
+    } finally {
+      await c.close();
+    }
+  });
+
+  it("a superseded suggestion returns the suggestion message, not the debrief one", async () => {
+    const c = await setup("superseded@example.com");
+    try {
+      const row = c.suggestions[0]!;
+      await c.s.debriefSuggestion.update(row.id, { status: "superseded" });
+      const gone = { ok: false, code: "suggestion_gone", message: "This suggestion no longer exists." };
+      expect(await decideSuggestionAction(c.debriefId, row.id, "accept")).toEqual(gone);
+      expect(await editSuggestionAction(c.debriefId, row.id, {})).toEqual(gone);
+    } finally {
+      await c.close();
+    }
+  });
+
   it("a suggestion that belongs to another debrief is not_found for this one", async () => {
     const c = await setup("cross@example.com");
     try {
       const second = (await c.s.stage.listForOpportunity(c.oppId)).find((st) => st.kind === "hiring_manager")!;
       const other = expectOk(await saveDebriefDocument(c.s, c.oppId, { stageId: second.id, form: FORM, text: null }));
       const foreign = (await c.s.debriefSuggestion.listForDebriefs([other.debriefId]))[0]!;
-      expect(await decideSuggestionAction(c.debriefId, foreign.id, "reject")).toEqual({ ok: false, code: "not_found", message: "This suggestion no longer exists." });
+      expect(await decideSuggestionAction(c.debriefId, foreign.id, "reject")).toEqual({ ok: false, code: "suggestion_gone", message: "This suggestion no longer exists." });
       expect((await c.s.debriefSuggestion.getById(foreign.id))!.status).toBe(foreign.status);
       expect(foreign.status).toBe("accepted");
       expect(foreign.decidedAt).toEqual((await c.s.debriefSuggestion.getById(foreign.id))!.decidedAt);
