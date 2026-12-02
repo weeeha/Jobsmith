@@ -136,6 +136,7 @@ export const askedQuestion = pgTable(
   },
   (t) => [
     unique("asked_question_user_id_id_unique").on(t.userId, t.id),
+    // Plain unique on purpose: NULLS NOT DISTINCT would collide when a deleted stage sets stage_id null on several rows.
     unique("asked_question_round_key_unique").on(t.opportunityId, t.stageId, t.questionKey),
     index("asked_question_user_key_idx").on(t.userId, t.questionKey),
     index("asked_question_user_opportunity_idx").on(t.userId, t.opportunityId),

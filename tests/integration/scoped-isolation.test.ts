@@ -789,6 +789,10 @@ const cases: Case[] = [
       ]);
       await a.askedQuestion.upsert({ opportunityId: ids.opportunityId, stageId: ids.stageId, questionKey: "0123456789abcdef", askedText: "x", outcome: "held", askedAt: stamp });
 
+      // Decided, so the fingerprint reaches the owner and the empty result for B means something.
+      await a.debriefSuggestion.update(sug.id, { status: "accepted" });
+      expect([...(await a.debriefSuggestion.listDecidedFingerprints(ids.opportunityId))]).toEqual(["0123456789abcdef"]);
+
       expect(await b.debrief.getById(d.id)).toBeNull();
       expect(await b.debrief.findByArtifactId(ids.artifactId)).toBeNull();
       expect(await b.debrief.findOpenForUpload(ids.opportunityId, "debrief-x")).toBeNull();
@@ -814,7 +818,7 @@ const cases: Case[] = [
       expect(await b.artifact.getById(ids.artifactId)).toBeNull();
 
       expect((await a.debrief.getById(d.id))?.rating).toBeNull();
-      expect((await a.debriefSuggestion.getById(sug.id))?.status).toBe("pending");
+      expect((await a.debriefSuggestion.getById(sug.id))?.status).toBe("accepted");
       const smuggled = await a.debrief.insert({ opportunityId: ids.opportunityId, artifactKey: "debrief-y", input: "text", occurredAt: stamp, userId: b.userId } as never);
       expect(smuggled.userId).toBe(a.userId);
       const [smuggledSug] = await a.debriefSuggestion.insertMany([
