@@ -243,6 +243,33 @@ async function markShaky(page: Page, slug: string, questions: string[]) {
   }
 }
 
+test("at 375 every button and link on the Skills tab has a hit area of at least 24 by 24", async ({ page }) => {
+  await login(page);
+  await asDemoPerson();
+  await page.setViewportSize({ width: 375, height: 812 });
+  await page.goto("/me?tab=skills");
+  await expect(region(page, "Skills in groups").getByRole("button", { name: /^Remove .* from / }).first()).toBeVisible();
+  // The remove buttons are 20px with an ::after that reaches further, which boundingBox cannot see, so
+  // probe with elementFromPoint at the corners of a 24px square centred on each control.
+  const small = await page.evaluate(() => {
+    const failures: string[] = [];
+    for (const el of document.querySelectorAll<HTMLElement>("main button, main a[href]")) {
+      const r = el.getBoundingClientRect();
+      if (r.width === 0 || r.height === 0 || getComputedStyle(el).visibility === "hidden") continue;
+      if (r.width >= 24 && r.height >= 24) continue;
+      const cx = r.left + r.width / 2;
+      const cy = r.top + r.height / 2;
+      const hits = [[-11, -11], [11, -11], [-11, 11], [11, 11]].every(([dx, dy]) => {
+        const hit = document.elementFromPoint(cx + dx, cy + dy);
+        return hit !== null && (hit === el || el.contains(hit));
+      });
+      if (!hits) failures.push(`${el.getAttribute("aria-label") ?? el.textContent} (${Math.round(r.width)}x${Math.round(r.height)})`);
+    }
+    return failures;
+  });
+  expect(small, "controls under 24x24 without a 24x24 hit area").toEqual([]);
+});
+
 test("a new account shows the empty states and each action opens its form", async ({ page }) => {
   await login(page);
   await asNewAccount();

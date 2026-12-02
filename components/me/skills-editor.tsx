@@ -29,7 +29,7 @@ export function Chips({ skills, group, onRemove, disabled }: { skills: string[];
               disabled={disabled}
               aria-label={`Remove ${s} from ${group}`}
               onClick={() => onRemove(s)}
-              className="ms-1 grid size-5 place-items-center rounded-sm text-muted-foreground outline-none hover:bg-surface-tertiary hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-50"
+              className="relative ms-1 grid size-5 place-items-center rounded-sm after:absolute after:-inset-1 after:content-[''] text-muted-foreground outline-none hover:bg-surface-tertiary hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-50"
             >
               <X className="size-3" aria-hidden="true" />
             </button>

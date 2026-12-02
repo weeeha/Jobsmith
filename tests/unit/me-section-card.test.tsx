@@ -7,7 +7,7 @@ import { saveMeSectionAction } from "@/app/(app)/me/actions";
 import { LiveAnnouncerProvider } from "@/components/live-announcer";
 import { AboutCard } from "@/components/me/about-editor";
 import { HeaderEditor } from "@/components/me/header-editor";
-import { SkillsTab } from "@/components/me/skills-editor";
+import { Chips, SkillsTab } from "@/components/me/skills-editor";
 import { resolveMeTab } from "@/lib/me/tabs";
 import { ExperienceCard } from "@/components/me/experience-editor";
 import { EMPTY_ME, type MeDoc } from "@/lib/me/doc";
@@ -238,6 +238,15 @@ describe("per-item experience", () => {
     const sent = save.mock.calls[0][1] as { experience: { role: string }[] };
     expect(sent.experience).toHaveLength(4);
     expect(sent.experience[3].role).toBe("Designer");
+  });
+
+  it("the skill remove button has a hit area of at least 24px beyond its 20px box", () => {
+    render(<Chips skills={["Figma"]} group="Craft" onRemove={vi.fn()} />);
+    const cls = screen.getByRole("button", { name: "Remove Figma from Craft" }).className;
+    expect(cls).toContain("size-5");
+    expect(cls).toContain("relative");
+    expect(cls).toContain("after:absolute");
+    expect(cls).toContain("after:-inset-1");
   });
 
   it("Remove sends the list without that role and announces it", async () => {
