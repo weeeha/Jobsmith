@@ -2,25 +2,38 @@
 
 import * as React from "react";
 import Link from "next/link";
+import { X } from "lucide-react";
 
 import { FillButton, ProposalCard, useFill } from "@/components/me/fill-review";
-import { AddIcon, newKey, EditBar, EmptyLine, Field, LinkCard, SectionCard, useSectionForm } from "@/components/me/section-card";
+import { AddIcon, newKey, EditBar, EmptyLine, Field, LinkCard, SectionCard, useSaveMe, useSectionForm } from "@/components/me/section-card";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Card, CardAction, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { isMeEmpty, ME_LIMITS, type MeDoc, type MeSkillGroup } from "@/lib/me/doc";
+import { cn } from "@/lib/utils";
 
 type Postings = { rows: { skill: string; count: number }[]; none: string[]; jobs: number };
 
 const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
 
-export function Chips({ skills }: { skills: string[] }) {
+export function Chips({ skills, group, onRemove, disabled }: { skills: string[]; group?: string; onRemove?: (skill: string) => void; disabled?: boolean }) {
   return (
     <ul className="flex flex-wrap gap-1.5">
       {skills.map((s) => (
-        <li key={s} className="inline-flex h-7 items-center rounded-md bg-muted px-2.5 text-sm">
+        <li key={s} className={cn("inline-flex h-7 items-center rounded-md bg-muted text-sm", onRemove ? "ps-2.5 pe-1" : "px-2.5")}>
           {s}
+          {onRemove ? (
+            <button
+              type="button"
+              disabled={disabled}
+              aria-label={`Remove ${s} from ${group}`}
+              onClick={() => onRemove(s)}
+              className="ms-1 grid size-5 place-items-center rounded-sm text-muted-foreground outline-none hover:bg-surface-tertiary hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-50"
+            >
+              <X className="size-3" aria-hidden="true" />
+            </button>
+          ) : null}
         </li>
       ))}
     </ul>
@@ -31,7 +44,7 @@ export function Chips({ skills }: { skills: string[] }) {
  * Named groups of skills. Wide, each group is a row (name, chips, actions); in a narrow card
  * the chips and the add form drop under the name, by container width, not screen width.
  */
-export function GroupList({ groups, actions, footer }: { groups: MeSkillGroup[]; actions?: (g: MeSkillGroup) => React.ReactNode; footer?: (g: MeSkillGroup) => React.ReactNode }) {
+export function GroupList({ groups, chips, actions, footer }: { groups: MeSkillGroup[]; chips?: (g: MeSkillGroup) => React.ReactNode; actions?: (g: MeSkillGroup) => React.ReactNode; footer?: (g: MeSkillGroup) => React.ReactNode }) {
   return (
     <ol className="@container flex flex-col">
       {groups.map((g) => (
@@ -41,7 +54,7 @@ export function GroupList({ groups, actions, footer }: { groups: MeSkillGroup[];
             <span className="block text-xs font-normal text-muted-foreground">{plural(g.skills.length, "skill", "skills")}</span>
           </h3>
           <div className="order-3 basis-full @xl:order-2 @xl:min-w-0 @xl:flex-1 @xl:basis-0">
-            <Chips skills={g.skills} />
+            {chips ? chips(g) : <Chips skills={g.skills} />}
           </div>
           {actions ? <div className="order-2 @xl:order-3">{actions(g)}</div> : null}
           {footer ? <div className="order-4 basis-full">{footer(g)}</div> : null}
@@ -128,8 +141,8 @@ function AddSkill({ me, group }: { me: MeDoc; group: MeSkillGroup }) {
       }}
     >
       <div className="flex gap-1.5">
-        <Input aria-label={`Add a skill to ${group.name}`} placeholder="Add a skill" className="h-8 max-w-44 max-md:h-10 max-md:max-w-none max-md:flex-1" value={value} maxLength={ME_LIMITS.skill} aria-invalid={error ? true : undefined} onChange={(e) => setValue(e.target.value)} />
-        <Button type="submit" variant="outline" className="max-md:h-10" disabled={form.pending}>
+        <Input aria-label={`Add a skill to ${group.name}`} placeholder="Add a skill" disabled={form.pending} className="h-8 max-w-44 max-md:h-10 max-md:max-w-none max-md:flex-1" value={value} maxLength={ME_LIMITS.skill} aria-invalid={error ? true : undefined} onChange={(e) => setValue(e.target.value)} />
+        <Button type="submit" variant="outline" className="max-md:h-10" aria-label={`Add skill to ${group.name}`} disabled={form.pending}>
           Add
         </Button>
       </div>
@@ -143,6 +156,13 @@ export function SkillsTab({ me }: { me: MeDoc }) {
   const [editing, setEditing] = React.useState<null | { only?: string; adding: boolean }>(null);
   const close = React.useCallback(() => setEditing(null), []);
   const empty = isMeEmpty(me, "skills");
+  const saveMe = useSaveMe();
+  const [removing, setRemoving] = React.useState(false);
+  const removeSkill = async (group: MeSkillGroup, skill: string) => {
+    setRemoving(true);
+    await saveMe("skills", { skills: me.skills.map((g) => (g.id === group.id ? { ...g, skills: g.skills.filter((s) => s !== skill) } : g)) }, `${skill} removed`);
+    setRemoving(false);
+  };
 
   return (
     <Card role="region" aria-labelledby="me-groups-heading" data-slot="me-skills">
@@ -179,6 +199,7 @@ export function SkillsTab({ me }: { me: MeDoc }) {
             </p>
             <GroupList
               groups={me.skills}
+              chips={(g) => <Chips skills={g.skills} group={g.name} disabled={removing} onRemove={(s) => void removeSkill(g, s)} />}
               actions={(g) =>
                 editing?.only === g.id ? null : (
                   <Button variant="ghost" aria-label={`Edit ${g.name}`} className="max-md:h-10" onClick={() => setEditing({ only: g.id, adding: false })}>

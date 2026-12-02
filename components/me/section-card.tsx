@@ -27,10 +27,10 @@ export type SaveOutcome = { ok: true } | { ok: false; message: string; fields: R
  * Saves one section of the Me document. Success is announced and toasted ("About saved");
  * a failure is toasted and returned with its field messages, so the caller keeps its form open.
  */
-export function useSaveMe(): (section: MeSection, value: unknown) => Promise<SaveOutcome> {
+export function useSaveMe(): (section: MeSection, value: unknown, done?: string) => Promise<SaveOutcome> {
   const announce = useAnnounce();
   return React.useCallback(
-    async (section, value) => {
+    async (section, value, done) => {
       let result: Awaited<ReturnType<typeof saveMeSectionAction>> | null = null;
       try {
         result = await saveMeSectionAction(section, value);
@@ -38,7 +38,7 @@ export function useSaveMe(): (section: MeSection, value: unknown) => Promise<Sav
         console.error("save me section failed", error);
       }
       if (result?.ok) {
-        const message = `${SECTION_LABELS[section]} saved`;
+        const message = done ?? `${SECTION_LABELS[section]} saved`;
         toast.success(message);
         announce(message);
         return { ok: true };
@@ -146,7 +146,7 @@ export function AddIcon() {
   return <Plus data-icon="inline-start" aria-hidden="true" />;
 }
 
-type EditorContext = { close: (saved: boolean) => void; adding: boolean };
+type EditorContext = { close: (saved: boolean) => void; adding: boolean; target?: string };
 
 /**
  * A section of the profile in three modes. Empty: its sentence and one action. View: the
@@ -160,6 +160,7 @@ export function SectionCard({
   emptyAction,
   addLabel,
   headerAddLabel,
+  noSectionEdit,
   view,
   editor,
 }: {
@@ -171,11 +172,14 @@ export function SectionCard({
   addLabel: string;
   /** A second, quieter entry in the header of a filled section (Add role). */
   headerAddLabel?: string;
-  view: React.ReactNode;
+  /** A section whose items each have their own Edit: the header has no Edit for the whole. */
+  noSectionEdit?: boolean;
+  /** The content, or a function of `open` (opens the form on one item by id). */
+  view: React.ReactNode | ((open: (id: string) => void) => React.ReactNode);
   editor: (ctx: EditorContext) => React.ReactNode;
 }) {
   const headingId = React.useId();
-  const [editing, setEditing] = React.useState<false | { adding: boolean }>(false);
+  const [editing, setEditing] = React.useState<false | { adding: boolean; target?: string }>(false);
   const wasEditing = React.useRef(false);
   const rootRef = React.useRef<HTMLDivElement>(null);
 
@@ -208,16 +212,18 @@ export function SectionCard({
                 {headerAddLabel}
               </Button>
             ) : null}
-            <Button variant="ghost" aria-label={`Edit ${title}`} data-me-action={headerAddLabel ? undefined : ""} onClick={() => setEditing({ adding: false })}>
-              Edit
-            </Button>
+            {noSectionEdit ? null : (
+              <Button variant="ghost" aria-label={`Edit ${title}`} data-me-action={headerAddLabel ? undefined : ""} onClick={() => setEditing({ adding: false })}>
+                Edit
+              </Button>
+            )}
             </div>
           </CardAction>
         ) : null}
       </CardHeader>
       <CardContent>
         {editing ? (
-          editor({ close, adding: editing.adding })
+          editor({ close, adding: editing.adding, target: editing.target })
         ) : isEmpty ? (
           <EmptyLine text={emptyText}>
             {emptyAction ?? (
@@ -227,6 +233,8 @@ export function SectionCard({
               </Button>
             )}
           </EmptyLine>
+        ) : typeof view === "function" ? (
+          view((id) => setEditing({ adding: false, target: id }))
         ) : (
           view
         )}

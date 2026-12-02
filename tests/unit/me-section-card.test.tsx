@@ -7,6 +7,8 @@ import { saveMeSectionAction } from "@/app/(app)/me/actions";
 import { LiveAnnouncerProvider } from "@/components/live-announcer";
 import { AboutCard } from "@/components/me/about-editor";
 import { HeaderEditor } from "@/components/me/header-editor";
+import { SkillsTab } from "@/components/me/skills-editor";
+import { resolveMeTab } from "@/lib/me/tabs";
 import { ExperienceCard } from "@/components/me/experience-editor";
 import { EMPTY_ME, type MeDoc } from "@/lib/me/doc";
 
@@ -137,7 +139,7 @@ describe("the experience card", () => {
       fields: { "experience.0.end": "The end comes before the start." },
     });
     wrap(<ExperienceCard me={lena} />);
-    fireEvent.click(screen.getByRole("button", { name: "Edit Experience" }));
+    fireEvent.click(screen.getByRole("button", { name: "Edit Senior Product Designer at Fernhill Health" }));
     await act(async () => {
       fireEvent.click(screen.getByRole("button", { name: "Save" }));
     });
@@ -150,7 +152,7 @@ describe("the experience card", () => {
   it("sends a role with no end as an open role", async () => {
     save.mockResolvedValue({ ok: true, data: lena });
     wrap(<ExperienceCard me={lena} />);
-    fireEvent.click(screen.getByRole("button", { name: "Edit Experience" }));
+    fireEvent.click(screen.getByRole("button", { name: "Edit Senior Product Designer at Fernhill Health" }));
     await act(async () => {
       fireEvent.click(screen.getByRole("button", { name: "Save" }));
     });
@@ -180,5 +182,115 @@ describe("the header editor", () => {
       fireEvent.click(screen.getByRole("button", { name: "Save" }));
     });
     expect(save).toHaveBeenCalledWith("header", expect.objectContaining({ name: "" }));
+  });
+});
+
+const two: MeDoc = {
+  ...EMPTY_ME,
+  experience: [
+    { id: "old", role: "Junior Designer", company: "Atelier Norte", start: "2016-09", end: "2018-05", points: [] },
+    { id: "new", role: "Senior Product Designer", company: "Fernhill Health", start: "2022-03", end: null, points: [] },
+    { id: "mid", role: "Product Designer", company: "Quayside Bank", start: "2018-06", end: "2022-02", points: [] },
+  ],
+};
+
+describe("per-item experience", () => {
+  it("lists roles newest first, in the view only", () => {
+    wrap(<ExperienceCard me={two} />);
+    const names = screen.getAllByRole("heading", { level: 3 }).map((h) => h.textContent);
+    expect(names).toEqual(["Senior Product Designer", "Product Designer", "Junior Designer"]);
+  });
+
+  it("opens the form on one role and sends the whole list in stored order", async () => {
+    save.mockResolvedValue({ ok: true, data: two });
+    wrap(<ExperienceCard me={two} />);
+    fireEvent.click(screen.getByRole("button", { name: "Edit Product Designer at Quayside Bank" }));
+    expect(screen.getAllByRole("textbox", { name: "Role" })).toHaveLength(1);
+    fireEvent.change(screen.getByRole("textbox", { name: "Role" }), { target: { value: "Lead Designer" } });
+    await act(async () => {
+      fireEvent.click(screen.getByRole("button", { name: "Save" }));
+    });
+    const sent = save.mock.calls[0][1] as { experience: { id: string; role: string }[] };
+    expect(sent.experience.map((r) => r.id)).toEqual(["old", "new", "mid"]);
+    expect(sent.experience[2].role).toBe("Lead Designer");
+  });
+
+  it("maps a server path to the open item through its stored index", async () => {
+    save.mockResolvedValue({ ok: false, code: "invalid", message: "x", fields: { "experience.2.end": "The end comes before the start." } });
+    wrap(<ExperienceCard me={two} />);
+    fireEvent.click(screen.getByRole("button", { name: "Edit Product Designer at Quayside Bank" }));
+    await act(async () => {
+      fireEvent.click(screen.getByRole("button", { name: "Save" }));
+    });
+    expect(screen.getByLabelText("End", { exact: false }).getAttribute("aria-invalid")).toBe("true");
+  });
+
+  it("Add role opens one empty role and appends it", async () => {
+    save.mockResolvedValue({ ok: true, data: two });
+    wrap(<ExperienceCard me={two} />);
+    fireEvent.click(screen.getByRole("button", { name: "Add role" }));
+    expect(screen.getAllByRole("textbox", { name: "Role" })).toHaveLength(1);
+    expect((screen.getByRole("textbox", { name: "Role" }) as HTMLInputElement).value).toBe("");
+    fireEvent.change(screen.getByRole("textbox", { name: "Role" }), { target: { value: "Designer" } });
+    await act(async () => {
+      fireEvent.click(screen.getByRole("button", { name: "Save" }));
+    });
+    const sent = save.mock.calls[0][1] as { experience: { role: string }[] };
+    expect(sent.experience).toHaveLength(4);
+    expect(sent.experience[3].role).toBe("Designer");
+  });
+
+  it("Remove sends the list without that role and announces it", async () => {
+    save.mockResolvedValue({ ok: true, data: two });
+    wrap(<ExperienceCard me={two} />);
+    await act(async () => {
+      fireEvent.click(screen.getByRole("button", { name: "Remove Junior Designer at Atelier Norte" }));
+    });
+    const sent = save.mock.calls[0][1] as { experience: { id: string }[] };
+    expect(sent.experience.map((r) => r.id)).toEqual(["new", "mid"]);
+    expect(toast.success).toHaveBeenCalledWith("Role removed");
+  });
+
+  it("keeps the role and toasts when Remove fails", async () => {
+    save.mockResolvedValue({ ok: false, code: "invalid", message: "Could not save.", fields: {} });
+    wrap(<ExperienceCard me={two} />);
+    await act(async () => {
+      fireEvent.click(screen.getByRole("button", { name: "Remove Junior Designer at Atelier Norte" }));
+    });
+    expect(toast.error).toHaveBeenCalledWith("Could not save.");
+    expect(screen.getByText("Junior Designer")).toBeTruthy();
+  });
+});
+
+describe("skills", () => {
+  const skilled: MeDoc = { ...EMPTY_ME, skills: [{ id: "g1", name: "Craft", skills: ["Figma", "Prototyping"] }] };
+
+  it("adds a skill to a group and saves the whole list", async () => {
+    save.mockResolvedValue({ ok: true, data: skilled });
+    wrap(<SkillsTab me={skilled} />);
+    fireEvent.change(screen.getByRole("textbox", { name: "Add a skill to Craft" }), { target: { value: "Accessibility" } });
+    await act(async () => {
+      fireEvent.click(screen.getByRole("button", { name: "Add skill to Craft" }));
+    });
+    expect(save).toHaveBeenCalledWith("skills", { skills: [{ id: "g1", name: "Craft", skills: ["Figma", "Prototyping", "Accessibility"] }] });
+  });
+
+  it("removes one chip and saves the group without it", async () => {
+    save.mockResolvedValue({ ok: true, data: skilled });
+    wrap(<SkillsTab me={skilled} />);
+    await act(async () => {
+      fireEvent.click(screen.getByRole("button", { name: "Remove Figma from Craft" }));
+    });
+    expect(save).toHaveBeenCalledWith("skills", { skills: [{ id: "g1", name: "Craft", skills: ["Prototyping"] }] });
+  });
+});
+
+describe("resolveMeTab", () => {
+  it("gives profile for a missing or unknown tab and knows the others", () => {
+    expect(resolveMeTab(undefined)).toBe("profile");
+    expect(resolveMeTab("nope")).toBe("profile");
+    expect(resolveMeTab(["skills"])).toBe("profile");
+    expect(resolveMeTab("skills")).toBe("skills");
+    expect(resolveMeTab("strengths")).toBe("strengths");
   });
 });

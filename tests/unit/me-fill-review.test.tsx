@@ -152,4 +152,14 @@ describe("fill from resume", () => {
     expect(toast.error).toHaveBeenCalledWith("Save a resume in Settings first.");
     expect(screen.queryByText("Proposed from your resume")).toBeNull();
   });
+
+  it("toasts a retry line when the request itself throws", async () => {
+    propose.mockRejectedValue(new Error("model down"));
+    render(<Page me={EMPTY_ME} />);
+    await act(async () => {
+      fireEvent.click(screen.getAllByRole("button", { name: "Fill from resume" })[0]);
+    });
+    expect(toast.error).toHaveBeenCalledWith("Could not read your resume. Try again.");
+    expect(screen.queryByText("Proposed from your resume")).toBeNull();
+  });
 });

@@ -2,7 +2,7 @@
 
 import * as React from "react";
 
-import { newKey, EditBar, Field, SectionCard, useSectionForm } from "@/components/me/section-card";
+import { newKey, EditBar, Field, SectionCard, useSaveMe, useSectionForm } from "@/components/me/section-card";
 import { ProposalCard, useFill } from "@/components/me/fill-review";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -21,10 +21,17 @@ export function formatRange(start: string, end: string | null): string {
   return `${formatDate(start)} to ${end === null ? "now" : formatDate(end)}`;
 }
 
-export function ExperienceView({ roles }: { roles: MeRole[] }) {
+const monthKey = (value: string) => Number(value.slice(0, 4)) * 100 + (value.length > 4 ? Number(value.slice(5, 7)) : 1);
+
+/** A copy for display: newest start first, a current item (no end) before a finished one, then stored order. */
+export function newestFirst<T extends { start: string; end: string | null }>(items: T[]): T[] {
+  return [...items].sort((a, b) => monthKey(b.start) - monthKey(a.start) || Number(a.end !== null) - Number(b.end !== null));
+}
+
+export function ExperienceView({ roles, onEdit, onRemove, busy }: { roles: MeRole[]; onEdit?: (id: string) => void; onRemove?: (role: MeRole) => void; busy?: boolean }) {
   return (
     <ol className="flex flex-col">
-      {roles.map((r) => (
+      {newestFirst(roles).map((r) => (
         <li key={r.id} className="flex flex-col gap-1 border-t py-3 first:border-t-0 first:pt-0 last:pb-0">
           <div className="flex flex-wrap items-baseline gap-x-3 gap-y-0.5">
             <h3 className="min-w-0 flex-1 basis-64 text-sm font-medium">{r.role}</h3>
@@ -37,6 +44,20 @@ export function ExperienceView({ roles }: { roles: MeRole[] }) {
                 <li key={i}>{p}</li>
               ))}
             </ul>
+          ) : null}
+          {onEdit || onRemove ? (
+            <div className="flex gap-1 pt-1">
+              {onEdit ? (
+                <Button variant="ghost" size="sm" disabled={busy} aria-label={`Edit ${r.role} at ${r.company}`} onClick={() => onEdit(r.id)}>
+                  Edit
+                </Button>
+              ) : null}
+              {onRemove ? (
+                <Button variant="ghost" size="sm" disabled={busy} aria-label={`Remove ${r.role} at ${r.company}`} onClick={() => onRemove(r)}>
+                  Remove
+                </Button>
+              ) : null}
+            </div>
           ) : null}
         </li>
       ))}
@@ -74,7 +95,11 @@ export function DateFields({
 
 type Row = { key: string; id?: string; role: string; company: string; start: string; end: string; points: string };
 
-export function ExperienceEditor({ me, adding, onClose }: { me: MeDoc; adding: boolean; onClose: (saved: boolean) => void }) {
+/**
+ * Edits roles. With `only` set it shows one role by id, or "new" for one empty role appended;
+ * the rest of the list is sent unchanged, in stored order. Without it, every role.
+ */
+export function ExperienceEditor({ me, only, adding, onClose }: { me: MeDoc; only?: string; adding: boolean; onClose: (saved: boolean) => void }) {
   const blank = (): Row => ({ key: newKey(), role: "", company: "", start: "", end: "", points: "" });
   const [rows, setRows] = React.useState<Row[]>(() => {
     const existing = me.experience.map((r) => ({
@@ -86,9 +111,10 @@ export function ExperienceEditor({ me, adding, onClose }: { me: MeDoc; adding: b
       end: r.end ?? "",
       points: r.points.join("\n"),
     }));
-    return adding || existing.length === 0 ? [...existing, blank()] : existing;
+    return adding || only === "new" || existing.length === 0 ? [...existing, blank()] : existing;
   });
   const form = useSectionForm("experience", onClose);
+  const shown = rows.map((r, i) => ({ r, i })).filter(({ r }) => only === undefined || (only === "new" ? r.id === undefined : r.id === only));
   const set = (key: string, patch: Partial<Row>) => setRows((all) => all.map((r) => (r.key === key ? { ...r, ...patch } : r)));
   const fieldError = (i: number, name: string) =>
     Object.entries(form.fields).find(([path]) => path === `experience.${i}.${name}` || path.startsWith(`experience.${i}.${name}.`))?.[1];
@@ -111,7 +137,7 @@ export function ExperienceEditor({ me, adding, onClose }: { me: MeDoc; adding: b
       }}
     >
       {form.fields.experience ? <p className="text-sm text-destructive">{form.fields.experience}</p> : null}
-      {rows.map((r, i) => (
+      {shown.map(({ r, i }) => (
         <fieldset key={r.key} className="flex flex-col gap-3 border-t pt-4 first:border-t-0 first:pt-0">
           <legend className="text-sm font-medium">Role {i + 1}</legend>
           <div className="grid gap-3 sm:grid-cols-2">
@@ -133,20 +159,42 @@ export function ExperienceEditor({ me, adding, onClose }: { me: MeDoc; adding: b
           <Field label="What you did" error={fieldError(i, "points")} hint={`One point per line, up to ${ME_LIMITS.points}.`} className="max-w-prose">
             {(props) => <Textarea {...props} rows={4} value={r.points} onChange={(e) => set(r.key, { points: e.target.value })} />}
           </Field>
+          {only === undefined ? (
           <div>
             <Button type="button" variant="ghost" aria-label={`Remove role ${i + 1}`} onClick={() => setRows((all) => all.filter((x) => x.key !== r.key))}>
               Remove
             </Button>
           </div>
+          ) : null}
         </fieldset>
       ))}
-      <div>
-        <Button type="button" variant="outline" onClick={() => setRows((all) => [...all, blank()])} disabled={rows.length >= ME_LIMITS.roles}>
-          Add role
-        </Button>
-      </div>
+      {only === undefined ? (
+        <div>
+          <Button type="button" variant="outline" onClick={() => setRows((all) => [...all, blank()])} disabled={rows.length >= ME_LIMITS.roles}>
+            Add role
+          </Button>
+        </div>
+      ) : null}
       <EditBar pending={form.pending} message={form.message} onCancel={() => onClose(false)} />
     </form>
+  );
+}
+
+/** The role list with its own Edit and Remove; Remove saves the list without that role. */
+function ExperienceItems({ me, open }: { me: MeDoc; open: (id: string) => void }) {
+  const saveMe = useSaveMe();
+  const [busy, setBusy] = React.useState(false);
+  return (
+    <ExperienceView
+      roles={me.experience}
+      busy={busy}
+      onEdit={open}
+      onRemove={async (role) => {
+        setBusy(true);
+        await saveMe("experience", { experience: me.experience.filter((r) => r.id !== role.id) }, "Role removed");
+        setBusy(false);
+      }}
+    />
   );
 }
 
@@ -169,8 +217,9 @@ export function ExperienceCard({ me }: { me: MeDoc }) {
       emptyText="Each role with its company, dates and a few lines on what you did."
       addLabel="Add role"
       headerAddLabel="Add role"
-      view={<ExperienceView roles={me.experience} />}
-      editor={({ close, adding }) => <ExperienceEditor me={me} adding={adding} onClose={close} />}
+      noSectionEdit
+      view={(open) => <ExperienceItems me={me} open={open} />}
+      editor={({ close, adding, target }) => <ExperienceEditor me={me} only={adding ? "new" : target} adding={adding} onClose={close} />}
     />
   );
 }

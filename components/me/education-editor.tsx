@@ -2,23 +2,39 @@
 
 import * as React from "react";
 
-import { DateFields, formatRange } from "@/components/me/experience-editor";
+import { DateFields, formatRange, newestFirst } from "@/components/me/experience-editor";
 import { ProposalCard, useFill } from "@/components/me/fill-review";
-import { newKey, EditBar, Field, SectionCard, useSectionForm } from "@/components/me/section-card";
+import { newKey, EditBar, Field, SectionCard, useSaveMe, useSectionForm } from "@/components/me/section-card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { isMeEmpty, ME_LIMITS, type MeDoc, type MeEducation } from "@/lib/me/doc";
 
-export function EducationView({ education }: { education: MeEducation[] }) {
+const nameOf = (e: MeEducation) => (e.detail ? `${e.detail} at ${e.school}` : e.school);
+
+export function EducationView({ education, onEdit, onRemove, busy }: { education: MeEducation[]; onEdit?: (id: string) => void; onRemove?: (e: MeEducation) => void; busy?: boolean }) {
   return (
     <ol className="flex flex-col">
-      {education.map((e) => (
+      {newestFirst(education).map((e) => (
         <li key={e.id} className="flex flex-col gap-1 border-t py-3 first:border-t-0 first:pt-0 last:pb-0">
           <div className="flex flex-wrap items-baseline gap-x-3 gap-y-0.5">
             <h3 className="min-w-0 flex-1 basis-64 text-sm font-medium">{e.detail || e.school}</h3>
             <time className="text-xs whitespace-nowrap text-muted-foreground">{formatRange(e.start, e.end)}</time>
           </div>
           {e.detail ? <p className="text-muted-foreground">{e.school}</p> : null}
+          {onEdit || onRemove ? (
+            <div className="flex gap-1 pt-1">
+              {onEdit ? (
+                <Button variant="ghost" size="sm" disabled={busy} aria-label={`Edit ${nameOf(e)}`} onClick={() => onEdit(e.id)}>
+                  Edit
+                </Button>
+              ) : null}
+              {onRemove ? (
+                <Button variant="ghost" size="sm" disabled={busy} aria-label={`Remove ${nameOf(e)}`} onClick={() => onRemove(e)}>
+                  Remove
+                </Button>
+              ) : null}
+            </div>
+          ) : null}
         </li>
       ))}
     </ol>
@@ -27,13 +43,15 @@ export function EducationView({ education }: { education: MeEducation[] }) {
 
 type Row = { key: string; id?: string; school: string; detail: string; start: string; end: string };
 
-export function EducationEditor({ me, adding, onClose }: { me: MeDoc; adding: boolean; onClose: (saved: boolean) => void }) {
+/** Edits entries. With `only` it shows one by id, or "new" for one empty entry appended; the rest is sent unchanged. */
+export function EducationEditor({ me, only, adding, onClose }: { me: MeDoc; only?: string; adding: boolean; onClose: (saved: boolean) => void }) {
   const blank = (): Row => ({ key: newKey(), school: "", detail: "", start: "", end: "" });
   const [rows, setRows] = React.useState<Row[]>(() => {
     const existing = me.education.map((e) => ({ key: newKey(), id: e.id, school: e.school, detail: e.detail, start: e.start, end: e.end ?? "" }));
-    return adding || existing.length === 0 ? [...existing, blank()] : existing;
+    return adding || only === "new" || existing.length === 0 ? [...existing, blank()] : existing;
   });
   const form = useSectionForm("education", onClose);
+  const shown = rows.map((r, i) => ({ r, i })).filter(({ r }) => only === undefined || (only === "new" ? r.id === undefined : r.id === only));
   const set = (key: string, patch: Partial<Row>) => setRows((all) => all.map((r) => (r.key === key ? { ...r, ...patch } : r)));
   const fieldError = (i: number, name: string) => form.fields[`education.${i}.${name}`];
 
@@ -54,7 +72,7 @@ export function EducationEditor({ me, adding, onClose }: { me: MeDoc; adding: bo
       }}
     >
       {form.fields.education ? <p className="text-sm text-destructive">{form.fields.education}</p> : null}
-      {rows.map((r, i) => (
+      {shown.map(({ r, i }) => (
         <fieldset key={r.key} className="flex flex-col gap-3 border-t pt-4 first:border-t-0 first:pt-0">
           <legend className="text-sm font-medium">Education {i + 1}</legend>
           <div className="grid gap-3 sm:grid-cols-2">
@@ -73,20 +91,41 @@ export function EducationEditor({ me, adding, onClose }: { me: MeDoc; adding: bo
               endError={fieldError(i, "end")}
             />
           </div>
+          {only === undefined ? (
           <div>
             <Button type="button" variant="ghost" aria-label={`Remove education ${i + 1}`} onClick={() => setRows((all) => all.filter((x) => x.key !== r.key))}>
               Remove
             </Button>
           </div>
+          ) : null}
         </fieldset>
       ))}
-      <div>
-        <Button type="button" variant="outline" onClick={() => setRows((all) => [...all, blank()])} disabled={rows.length >= ME_LIMITS.education}>
-          Add education
-        </Button>
-      </div>
+      {only === undefined ? (
+        <div>
+          <Button type="button" variant="outline" onClick={() => setRows((all) => [...all, blank()])} disabled={rows.length >= ME_LIMITS.education}>
+            Add education
+          </Button>
+        </div>
+      ) : null}
       <EditBar pending={form.pending} message={form.message} onCancel={() => onClose(false)} />
     </form>
+  );
+}
+
+function EducationItems({ me, open }: { me: MeDoc; open: (id: string) => void }) {
+  const saveMe = useSaveMe();
+  const [busy, setBusy] = React.useState(false);
+  return (
+    <EducationView
+      education={me.education}
+      busy={busy}
+      onEdit={open}
+      onRemove={async (entry) => {
+        setBusy(true);
+        await saveMe("education", { education: me.education.filter((e) => e.id !== entry.id) }, "Education removed");
+        setBusy(false);
+      }}
+    />
   );
 }
 
@@ -108,8 +147,10 @@ export function EducationCard({ me }: { me: MeDoc }) {
       isEmpty={isMeEmpty(me, "education")}
       emptyText="Optional. Degrees, courses or certificates."
       addLabel="Add education"
-      view={<EducationView education={me.education} />}
-      editor={({ close, adding }) => <EducationEditor me={me} adding={adding} onClose={close} />}
+      headerAddLabel="Add education"
+      noSectionEdit
+      view={(open) => <EducationItems me={me} open={open} />}
+      editor={({ close, adding, target }) => <EducationEditor me={me} only={adding ? "new" : target} adding={adding} onClose={close} />}
     />
   );
 }
