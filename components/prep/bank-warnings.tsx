@@ -1,8 +1,12 @@
 import type { ParseWarning } from "@/lib/prep/parse";
 import { PREP_COPY } from "@/lib/prep/copy";
+import type { SpeakWarning } from "@/lib/speak/parse";
 
-// Parse problems are warnings the owner can read, never errors.
-export function BankWarnings({ warnings }: { warnings: ParseWarning[] }) {
+type Warning = ParseWarning | SpeakWarning;
+
+// Parse problems are warnings the owner can read, never errors. Question
+// banks and speaking sheets both use it.
+export function BankWarnings({ warnings }: { warnings: Warning[] }) {
   if (warnings.length === 0) return null;
   return (
     <details className="group text-sm">

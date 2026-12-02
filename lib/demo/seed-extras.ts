@@ -15,7 +15,10 @@ import { addMessage, messageInputSchema } from "@/lib/messages";
 import { dedupeHash } from "@/lib/intake/dedupe";
 import { FIT_VERSION } from "@/lib/fit/stored";
 import type { Result } from "@/lib/result";
-import { DEMO_COMPANIES, DEMO_FEED, DEMO_JOBS, DEMO_JOB_EXTRAS, DEMO_RESEARCH, type DemoJobExtras } from "./content";
+import { setSpeakOn } from "@/lib/prep/settings";
+import { setSpeakCheck } from "@/lib/speak/checks";
+import { speakItemKey } from "@/lib/speak/keys";
+import { DEMO_COMPANIES, DEMO_FEED, DEMO_JOBS, DEMO_JOB_EXTRAS, DEMO_RESEARCH, DEMO_SPEAK_CHECKS, type DemoJobExtras } from "./content";
 
 const DAY = 24 * 60 * 60 * 1000;
 const HOUR = 60 * 60 * 1000;
@@ -166,6 +169,14 @@ export async function seedDemoExtras(s: Scoped, now = new Date()) {
       ),
       `paste research on ${doc.companyName}`,
     );
+  }
+
+  // Say it out loud is on in the demo, with a few clean takes already ticked.
+  await setSpeakOn(s, true);
+  for (const kind of ["word", "phrase", "fix"] as const) {
+    for (const text of DEMO_SPEAK_CHECKS[kind]) {
+      unwrap(await setSpeakCheck(s, speakItemKey(kind, text), true, now), `tick ${text}`);
+    }
   }
 
   for (const tracked of DEMO_FEED) {

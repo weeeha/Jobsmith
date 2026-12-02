@@ -12,7 +12,7 @@ export function Stress({ respelling, className }: { respelling: string; classNam
   const parts = respelling.split("-");
   const label = parts.map((p) => (isStressed(p) ? `${p.toLowerCase()} (stressed)` : p.toLowerCase())).join(" ");
   return (
-    <span aria-label={label} role="img" className={cn("text-muted-foreground", className)}>
+    <span aria-label={label} role="img" className={cn("wrap-anywhere text-muted-foreground", className)}>
       {parts.map((part, i) => (
         <span key={i}>
           {i > 0 ? "-" : null}

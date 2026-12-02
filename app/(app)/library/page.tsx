@@ -10,6 +10,9 @@ import { scopedFor } from "@/lib/db/scoped";
 import { listLibrary } from "@/lib/library/items";
 import { parseLibraryQuery } from "@/lib/library/query";
 import { usedInJobs } from "@/lib/library/usage";
+import { SpeakLibraryCard } from "@/components/speak/library-card";
+import { isSpeakOn } from "@/lib/prep/settings";
+import { loadSpeakCounts } from "@/lib/speak/load";
 
 // A server component: the filters are a GET form, so every filter is a URL.
 export default async function LibraryPage(props: PageProps<"/library">) {
@@ -18,7 +21,8 @@ export default async function LibraryPage(props: PageProps<"/library">) {
   const s = scopedFor(user.id);
   const rows = await listLibrary(s, query);
   const keys = rows.flatMap((r) => (r.questionKey === null ? [] : [r.questionKey]));
-  const used = await usedInJobs(s, keys);
+  const [used, speakOn] = await Promise.all([usedInJobs(s, keys), isSpeakOn(s)]);
+  const speakCounts = speakOn ? await loadSpeakCounts(s) : null;
   const filtered = Boolean(query.q || query.kind || query.tag || query.includeArchived);
 
   return (
@@ -35,6 +39,7 @@ export default async function LibraryPage(props: PageProps<"/library">) {
           <NewItemDialog />
         </div>
       </div>
+      {speakCounts !== null ? <SpeakLibraryCard counts={speakCounts} /> : null}
       <LibraryFilters q={query.q} kind={query.kind} tag={query.tag} includeArchived={query.includeArchived === true} />
       <LibraryList rows={rows} used={used} filtered={filtered} />
     </div>

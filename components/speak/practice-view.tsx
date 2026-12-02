@@ -206,7 +206,7 @@ export function PracticeView(props: Props) {
               {current.group !== null && page !== "long" ? <p className="text-sm text-muted-foreground">{current.group}</p> : null}
               {page === "long" && current.detail !== null ? <h2 className="text-xl font-semibold">{current.detail}</h2> : null}
               {page === "long" ? <ItemDetail page={page} item={current} size="one" /> : null}
-              <p className={cn("max-w-3xl break-words", big)}>{current.text}</p>
+              <p className={cn("max-w-3xl wrap-anywhere", big)}>{current.text}</p>
               {page !== "long" ? <ItemDetail page={page} item={current} size="one" /> : null}
               {current.note !== null ? <p className="max-w-md text-base text-muted-foreground">{current.note}</p> : null}
               <div className="flex w-full flex-wrap justify-center gap-2 pt-2 md:w-auto">

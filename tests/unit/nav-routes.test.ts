@@ -3,6 +3,7 @@ import path from "node:path";
 import { describe, expect, it, vi } from "vitest";
 import { NAV_ITEMS } from "@/components/app-shell";
 import { REPORT_IDS, reportHref, reportsHref } from "@/lib/reports/ids";
+import { SPEAK_PAGES, speakHref, speakSearchPages } from "@/lib/speak/pages";
 import { routePattern } from "../e2e/crawl";
 import { ROUTES } from "../e2e/routes";
 
@@ -32,6 +33,17 @@ describe("navigation leads to pages that exist", () => {
     const hrefs = [reportsHref("all"), ...REPORT_IDS.map((id) => reportHref(id, "90d", { view: "table" }))];
     expect(hrefs).toHaveLength(7);
     expect(hrefs.map(pageFor)).toEqual(hrefs.map(() => "ok"));
+  });
+
+  it("Say it out loud's Start and each of its six pages open a page, from every entry point", () => {
+    const hrefs = [
+      speakHref(null, "/library"),
+      ...SPEAK_PAGES.map((p) => speakHref(p.id, "/jobs/quartzline-staff?tab=prep", { view: "one", i: "1" })),
+      ...speakSearchPages().map((p) => p.href),
+    ];
+    expect(hrefs).toHaveLength(14);
+    expect(hrefs.map(pageFor)).toEqual(hrefs.map(() => "ok"));
+    expect(pageFor("/speak/nope")).toBe("/speak/nope: no page");
   });
 
   it("every redirect lands on a page, and the old Funnel address is one of them", () => {

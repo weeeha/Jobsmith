@@ -8,6 +8,7 @@ import type { ArtifactKind } from "@/lib/artifacts/kinds";
 import { loadHabits, loadListenTracks, loadPractice, loadSpeakCounts } from "@/lib/speak/load";
 import { speakItemKey } from "@/lib/speak/keys";
 import { setSpeakCheck } from "@/lib/speak/checks";
+import { loadJobSheets } from "@/lib/speak/job-sheets";
 
 const NOW = new Date("2026-12-01T12:00:00.000Z");
 
@@ -118,6 +119,23 @@ describe("speak read model", () => {
       const out = await setSpeakCheck(s, "word:not-a-key", true, NOW);
       expect(out.ok).toBe(false);
       expect((await s.speakCheck.listKeys()).size).toBe(0);
+    } finally {
+      await close();
+    }
+  });
+});
+
+describe("a job's sheets on its Prep tab", () => {
+  it("counts each sheet's lines and keeps its warnings", async () => {
+    const { close, s, open } = await setup();
+    try {
+      await paste(s, open.id, "speaking_sheet", "Speaking sheet", "## Words\n- iterate | IT-er-ate\n- suite\n## Phrases\n- Here is what I would do first.\n## Fixes\n- we was -> we were\n");
+      await paste(s, open.id, "question_bank", "Screen answers", BANK);
+      const docs = await s.artifact.listLatestForOpportunity(open.id);
+      const sheets = await loadJobSheets(s, open.id, docs);
+      expect(sheets).toHaveLength(1);
+      expect(sheets[0]).toMatchObject({ title: "Speaking sheet", words: 1, phrases: 1, fixes: 1 });
+      expect(sheets[0].warnings.map((w) => w.code)).toEqual(["bad_word_line"]);
     } finally {
       await close();
     }

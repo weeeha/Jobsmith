@@ -15,6 +15,9 @@ import { audioDeps } from "@/lib/audio/deps";
 import { env } from "@/lib/env";
 import { audioContext } from "@/lib/prep/audio-status";
 import { loadPrepHub } from "@/lib/prep/hub";
+import { isSpeakOn } from "@/lib/prep/settings";
+import { SpeakPrepRow } from "@/components/speak/prep-row";
+import { loadJobSheets } from "@/lib/speak/job-sheets";
 
 export async function PrepHub(props: {
   s: Scoped;
@@ -27,18 +30,26 @@ export async function PrepHub(props: {
   basePath: string;
 }): Promise<React.ReactElement> {
   const audio = await audioContext(props.s, audioDeps(), env().TTS);
-  const view = await loadPrepHub(props.s, {
-    opportunityId: props.opportunityId,
-    docs: props.docs,
-    stages: props.stages,
-    audio,
-  });
+  const [view, speakOn] = await Promise.all([
+    loadPrepHub(props.s, {
+      opportunityId: props.opportunityId,
+      docs: props.docs,
+      stages: props.stages,
+      audio,
+    }),
+    isSpeakOn(props.s),
+  ]);
+  // While the module is on, the job's speaking sheets get their own row and
+  // the way into Say it out loud.
+  const speakRow = speakOn ? (
+    <SpeakPrepRow slug={props.slug} sheets={await loadJobSheets(props.s, props.opportunityId, props.docs)} />
+  ) : null;
 
   // A question bank with no readable question still shows its card, with the
   // notice that says why (spec 5.1 rule 8). The empty state is for a job with
   // no bank card at all.
   if (view.banks.length === 0 && view.pitches.length === 0) {
-    return (
+    const empty = (
       <EmptyState
         size="panel"
         title={PREP_COPY.empty}
@@ -58,6 +69,12 @@ export async function PrepHub(props: {
           />
         }
       />
+    );
+    return speakRow === null ? empty : (
+      <div className="flex flex-col gap-4">
+        {speakRow}
+        {empty}
+      </div>
     );
   }
 
@@ -124,6 +141,7 @@ export async function PrepHub(props: {
           <QuestionList opportunityId={props.opportunityId} basePath={props.basePath} questions={questions} />
         </section>
       ) : null}
+      {speakRow}
     </div>
   );
 }

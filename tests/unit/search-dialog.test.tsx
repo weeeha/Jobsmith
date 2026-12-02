@@ -26,6 +26,7 @@ const INDEX = {
     { id: "c1", name: "Acme Robotics", jobCount: 1 },
     { id: "c3", name: "Northwind", jobCount: 1 },
   ],
+  pages: [],
 };
 const PAGES = [
   { id: "board", label: "Board", href: "/board" },
@@ -118,7 +119,7 @@ describe("SearchDialog", () => {
   });
 
   it("with no jobs or companies says where they come from", async () => {
-    loadSearchIndexAction.mockResolvedValue({ jobs: [], companies: [] });
+    loadSearchIndexAction.mockResolvedValue({ jobs: [], companies: [], pages: [] });
     render(<Harness onOpenChange={vi.fn()} />);
     expect((await screen.findByText(/No jobs or companies yet/)).textContent).toContain("Add a job on the Board");
   });

@@ -97,7 +97,7 @@ describe("collectExport", () => {
       expect(JSON.stringify(doc.messages)).not.toContain(alice.id);
       // 3 once the credit tables joined the export, 4 once company aliases did
       // (Milestone 24), 5 once messages did (Communications tab).
-      expect(doc.version).toBe(5);
+      expect(doc.version).toBe(6);
     } finally {
       await close();
     }
@@ -176,6 +176,21 @@ describe("collectExport", () => {
       await s.profile.setPack("sales-team", 3);
       const doc = await collectExport(s, ACCOUNT, NOW);
       expect(doc.profile?.pack).toEqual({ id: "sales-team", version: 3 });
+    } finally {
+      await close();
+    }
+  });
+
+  it("holds the user's speak checks, and none of another user's", async () => {
+    const { db, close } = await makeTestDb();
+    try {
+      const a = scoped(db, (await createTestUser(db, "speak-export-a@example.com")).id);
+      const b = scoped(db, (await createTestUser(db, "speak-export-b@example.com")).id);
+      await a.speakCheck.set("word:0123456789abcdef", true, NOW);
+      await b.speakCheck.set("fix:fedcba9876543210", true, NOW);
+      const doc = await collectExport(a, ACCOUNT, NOW);
+      expect(doc.version).toBe(6);
+      expect(doc.speakChecks).toEqual([{ itemKey: "word:0123456789abcdef", checkedAt: NOW }]);
     } finally {
       await close();
     }

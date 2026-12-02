@@ -28,3 +28,11 @@ export function speakHref(page: SpeakPageId | null, from: string | null, extra: 
   const query = params.toString();
   return query === "" ? path : `${path}?${query}`;
 }
+
+/** The search popup's entries while the module is on: Start, then each page. */
+export function speakSearchPages(): { id: string; label: string; href: string }[] {
+  return [
+    { id: "speak", label: SPEAK_NAME, href: speakHref(null, "/library") },
+    ...SPEAK_PAGES.map((p) => ({ id: `speak-${p.id}`, label: `${p.label}, ${SPEAK_NAME}`, href: speakHref(p.id, "/library") })),
+  ];
+}

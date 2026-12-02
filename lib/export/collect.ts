@@ -3,7 +3,7 @@ import { parseFeedSettings } from "@/lib/feed/settings";
 import { parsePreferences } from "@/lib/preferences/schema";
 
 export const EXPORT_FORMAT = "jobsmith-export";
-export const EXPORT_VERSION = 5;
+export const EXPORT_VERSION = 6;
 
 export type ExportAccount = { email: string; name: string; createdAt: Date };
 
@@ -45,6 +45,7 @@ export async function collectExport(s: Scoped, account: ExportAccount, now: Date
     scanRuns,
     companyAliases,
     messages,
+    speakChecks,
   ] = await Promise.all([
       s.profile.get(),
       s.company.list(),
@@ -69,6 +70,7 @@ export async function collectExport(s: Scoped, account: ExportAccount, now: Date
       s.scanRun.listAll(),
       s.companyAlias.listAll(),
       s.message.listAll(),
+      s.speakCheck.listForExport(),
     ]);
 
   return {
@@ -124,6 +126,9 @@ export async function collectExport(s: Scoped, account: ExportAccount, now: Date
     // Old and merged names of the user's companies (Milestone 24).
     companyAliases: withoutUserId(companyAliases),
     messages: withoutUserId(messages),
+    // Which Say it out loud lines have a clean take (version 6). The lines
+    // themselves are rebuilt from the speaking sheets and banks above.
+    speakChecks,
     // Metadata of every model run: never the stored draft and never the inputs.
     generations: generations.map((g) => ({
       id: g.id,

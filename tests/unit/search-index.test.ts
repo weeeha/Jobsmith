@@ -90,3 +90,14 @@ describe("searchResults", () => {
     expect(searchResults(many, pages, "").jobs).toHaveLength(SEARCH_LIMITS.jobs);
   });
 });
+
+describe("pages carried by the index", () => {
+  it("the index's own pages are searched after the app's pages", () => {
+    const extra: SearchPage[] = [{ id: "speak-words", label: "Words, Say it out loud", href: "/speak/words?from=%2Flibrary" }];
+    const withSpeak = buildSearchIndex(companies, jobs, extra);
+    const found = searchResults(withSpeak, pages, "words").pages;
+    expect(found.map((r) => r.title)).toEqual(["Words, Say it out loud"]);
+    expect(found[0].href).toBe("/speak/words?from=%2Flibrary");
+    expect(buildSearchIndex(companies, jobs).pages).toEqual([]);
+  });
+});

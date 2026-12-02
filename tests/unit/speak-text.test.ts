@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { formatTarget, splitSentences, targetSeconds } from "@/lib/speak/sentences";
 import { safeFrom } from "@/lib/speak/from";
-import { speakHref, SPEAK_PAGES } from "@/lib/speak/pages";
+import { speakHref, speakSearchPages, SPEAK_PAGES } from "@/lib/speak/pages";
 
 describe("splitSentences", () => {
   it("splits on line breaks and on sentence ends before a capital or digit", () => {
@@ -47,5 +47,22 @@ describe("speakHref", () => {
     expect(speakHref(null, null)).toBe("/speak");
     expect(speakHref("words", "/jobs/a?tab=prep")).toBe("/speak/words?from=%2Fjobs%2Fa%3Ftab%3Dprep");
     expect(speakHref("words", "/library", { view: "one", i: "4" })).toBe("/speak/words?from=%2Flibrary&view=one&i=4");
+  });
+});
+
+describe("speakSearchPages", () => {
+  it("lists Start and the six pages, each opening from Library", () => {
+    const pages = speakSearchPages();
+    expect(pages.map((p) => p.label)).toEqual([
+      "Say it out loud",
+      "Listen, Say it out loud",
+      "Words, Say it out loud",
+      "Phrases, Say it out loud",
+      "Fixes, Say it out loud",
+      "Sentences, Say it out loud",
+      "Long answers, Say it out loud",
+    ]);
+    expect(pages[2].href).toBe("/speak/words?from=%2Flibrary");
+    expect(new Set(pages.map((p) => p.id)).size).toBe(7);
   });
 });
