@@ -20,6 +20,8 @@ const MESSAGES: Record<string, string> = {
   already_sent: "This version is already marked as sent.",
   token_not_found: "This token no longer exists.",
   not_ready: "This job cannot be scored yet.",
+  message_not_found: "This message no longer exists.",
+  not_editable: "Messages Claude filed can be deleted, not edited.",
 };
 
 export function messageFor(code: string): string {
