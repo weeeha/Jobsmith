@@ -2,11 +2,11 @@ import type { ArtifactMeta, ArtifactRow, DebriefRow, Scoped, StageRow } from "@/
 import type { DebriefSuggestionFields } from "@/lib/db/scoped";
 import { parsePreferences } from "@/lib/preferences/schema";
 import { addZonedDays, zonedDate } from "@/lib/time/zone";
-import { LIBRARY_TITLE_MAX } from "@/lib/library/items";
+import { LIBRARY_BODY_MAX, LIBRARY_TITLE_MAX } from "@/lib/library/items";
 import { fingerprintOf } from "./fingerprint";
 import { parseDebrief, type ParsedAsk, type ParsedDebrief } from "./grammar";
 import { questionKeyOf } from "./keys";
-import { logDebrief, logPrepUnavailable } from "./log";
+import { logDebrief } from "./log";
 import { LIBRARY_APPEND_MIN, dice, matchAsk, type MatchCandidate, type MatchResult } from "./match";
 import { proposeMark } from "./marks-map";
 import {
@@ -186,7 +186,7 @@ function buildCandidates(input: {
       markTo: inBank ? proposeMark(ask.outcome, current) : null,
       newQuestion: hit
         ? null
-        : { question: ask.text, spine: ask.spine, say: ask.said ? clip(ask.said, 50_000) : null, bankKey },
+        : { question: ask.text, spine: ask.spine ? clip(ask.spine, 500) : null, say: ask.said ? clip(ask.said, LIBRARY_BODY_MAX) : null, bankKey },
     };
     asked.push({ kind: "asked", payload, target: m.questionKey, quote, warnings, questionKey: m.questionKey });
 
@@ -200,7 +200,7 @@ function buildCandidates(input: {
     .filter((item) => item.title !== "")
     .map<Candidate>((item) => {
       const title = clip(item.title, LIBRARY_TITLE_MAX);
-      const body = item.text !== "" ? item.text : title;
+      const body = clip(item.text !== "" ? item.text : title, LIBRARY_BODY_MAX);
       const match = bestLibraryMatch(title, ctx.library);
       const payload: LibraryPayload = match
         ? { v: 1, mode: "append", itemId: match.id, kind: "story", title, bodyMd: body, questionKey: null, tags: [] }
@@ -218,7 +218,7 @@ function buildCandidates(input: {
     followUps.push({ kind: "follow_up", payload: { v: 1, text, dueOn } satisfies FollowUpPayload, target: text });
   }
 
-  const summaryMd = summaryOf(parsed);
+  const summaryMd = clip(summaryOf(parsed), 8000);
   const outcome: Candidate[] =
     parsed.rating !== null || summaryMd !== ""
       ? [
@@ -304,6 +304,7 @@ async function findOrWriteRow(
 // Reads one version of a debrief document into suggestions. It runs on the
 // caller's transaction and does not catch: the version hook holds the one
 // savepoint and the one failure log, so a failed ingest never undoes a write.
+// Prep is read before the first write, so a failed read changes nothing.
 export async function ingestDebrief(
   tx: Scoped,
   row: ArtifactRow,
@@ -318,28 +319,20 @@ export async function ingestDebrief(
   const parsed = parseDebrief(row.bodyMd);
   const previous = await tx.debrief.findByArtifactId(row.id);
   const analyzer: DebriefAnalyzer | null = parsed.hasGrammar ? "parser" : previous?.analyzer === "model" ? "model" : null;
+  // Read Prep before anything is written: a failure here leaves no trace.
+  const ctx = await readPrepContext(tx, opportunityId);
   const debrief = await findOrWriteRow(tx, row, opportunityId, via, now, stage, {
     analyzer,
     rating: parsed.rating,
     notesChars: parsed.notes.length,
     transcriptChars: parsed.transcript?.length ?? 0,
   });
-  const zero: IngestResult = { debriefId: debrief.id, created: 0, dropped: 0, superseded: 0 };
-
   const codes = new Set<string>(parsed.problems.map((p) => p.code));
   const counts: Partial<Record<SuggestionKind, number>> = {};
   const finish = (result: IngestResult): IngestResult => {
     logDebrief({ debriefId: debrief.id, counts, analyzer, codes: [...codes].sort() });
     return result;
   };
-
-  let ctx: PrepContext;
-  try {
-    ctx = await readPrepContext(tx, opportunityId);
-  } catch (error) {
-    logPrepUnavailable(debrief.id, error);
-    return zero;
-  }
 
   const profile = await tx.profile.get();
   const candidates = parsed.hasGrammar

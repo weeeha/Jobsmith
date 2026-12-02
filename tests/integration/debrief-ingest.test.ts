@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi, type MockInstance } from "vitest";
 import { makeTestDb, createTestUser } from "../helpers/db";
 import { seedProfile } from "../helpers/profile";
 import { scoped, type Scoped } from "@/lib/db/scoped";
@@ -120,6 +120,11 @@ const latestDebrief = async (c: Ctx, key = "debrief-recruiter-screen") => {
   return rows[rows.length - 1]!;
 };
 
+// Every ingest writes one info line; tests that care read this spy.
+let infoSpy: MockInstance<typeof console.info>;
+beforeEach(() => {
+  infoSpy = vi.spyOn(console, "info").mockImplementation(() => {});
+});
 afterEach(() => {
   vi.restoreAllMocks();
 });
@@ -522,19 +527,52 @@ describe("ingestDebrief", () => {
     }
   });
 
-  it("never throws: a failing prep port leaves the version written and returns zero counts", async () => {
+  it("a failing Prep read keeps the save, writes nothing and supersedes nothing, and the hook logs ingest_failed once", async () => {
     const c = await setup("ing19@example.com");
     try {
-      vi.spyOn(port, "listBankQuestions").mockRejectedValue(new Error("prep is down"));
-      const spy = watch();
-      const logged = vi.spyOn(console, "error").mockImplementation(() => {});
       expectOk(await push(c, GRAMMAR));
-      const result = await lastResult(spy);
-      expect(result).toMatchObject({ created: 0, dropped: 0, superseded: 0 });
-      expect(await c.s.artifact.getLatest({ opportunityId: c.opportunityId }, "debrief-recruiter-screen")).not.toBeNull();
-      expect(await suggestionsOf(c, result.debriefId)).toEqual([]);
-      // The hook's own catch never fired: ingest handled it.
-      expect(logged).not.toHaveBeenCalledWith("[debrief] ingest_failed", expect.anything(), expect.anything(), expect.anything());
+      const first = await latestDebrief(c);
+      const before = (await suggestionsOf(c, first.id)).map((r) => r.status);
+      expect(before.every((st) => st === "pending")).toBe(true);
+
+      vi.spyOn(port, "listBankQuestions").mockRejectedValue(new Error("prep is down"));
+      const logged = vi.spyOn(console, "error").mockImplementation(() => {});
+      expectOk(await push(c, `${GRAMMAR}\nMore.\n`));
+      const failures = logged.mock.calls.filter((call) => call[0] === "[debrief] ingest_failed");
+      expect(failures).toHaveLength(1);
+      const latest = await c.s.artifact.getLatest({ opportunityId: c.opportunityId }, "debrief-recruiter-screen");
+      expect(latest!.version).toBe(2);
+      expect(await c.s.debrief.listForDocument(c.opportunityId, "debrief-recruiter-screen")).toHaveLength(1);
+      expect((await suggestionsOf(c, first.id)).map((r) => r.status)).toEqual(before);
+    } finally {
+      await c.close();
+    }
+  });
+
+  it("clips a long Spine, long notes and a long story to their payload caps instead of losing the suggestion", async () => {
+    const c = await setup("ing19b@example.com");
+    try {
+      const body = [
+        "## Asked",
+        "",
+        '- "What is your favourite bridge to cross in winter?"',
+        "  - **Went:** missed",
+        `  - **Spine:** ${"s".repeat(600)}`,
+        "",
+        "## Did not land",
+        "",
+        `- ${"n".repeat(9000)}`,
+        "",
+        "## Landed",
+        "",
+        `- **Big story:** ${"b".repeat(60000)}`,
+      ].join("\n");
+      expectOk(await push(c, body));
+      const rows = await suggestionsOf(c, (await latestDebrief(c)).id);
+      expect(rows.map((r) => r.kind)).toEqual(["asked", "library", "outcome"]);
+      expect((rows[0].payload as { newQuestion: { spine: string } }).newQuestion.spine).toHaveLength(500);
+      expect((rows[1].payload as { bodyMd: string }).bodyMd).toHaveLength(50000);
+      expect((rows[2].payload as { summaryMd: string }).summaryMd).toHaveLength(8000);
     } finally {
       await c.close();
     }
@@ -565,10 +603,9 @@ describe("ingestDebrief", () => {
   it("writes one [debrief] log line with id, counts per kind, analyzer and codes, and no sentinel text from the notes", async () => {
     const c = await setup("ing21@example.com");
     try {
-      const info = vi.spyOn(console, "info").mockImplementation(() => {});
       const body = `${GRAMMAR.replace("Rambled on the pricing question.", `${SENTINEL} Jane Doe asked about pricing.`)}\n${SENTINEL} loose note.\n`;
       expectOk(await push(c, body + TRANSCRIPT.replace("cost of being wrong", `${SENTINEL} cost`)));
-      const lines = info.mock.calls.filter((call) => String(call[0]).startsWith("[debrief]"));
+      const lines = infoSpy.mock.calls.filter((call) => String(call[0]).startsWith("[debrief]"));
       expect(lines).toHaveLength(1);
       const debrief = await latestDebrief(c);
       expect(lines[0][1]).toBe(debrief.id);

@@ -15,12 +15,6 @@ export function logIngestFailed(artifactId: string, error: unknown): void {
   console.error("[debrief] ingest_failed", artifactId, name, { code });
 }
 
-// Prep could not be read, so the debrief row is kept and nothing is proposed.
-export function logPrepUnavailable(debriefId: string, error: unknown): void {
-  const { name, code } = failureFields(error);
-  console.warn("[debrief] prep_unavailable", debriefId, name, { code });
-}
-
 export type DebriefLogFields = {
   debriefId: string;
   counts: Partial<Record<SuggestionKind, number>>;
