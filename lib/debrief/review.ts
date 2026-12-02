@@ -134,7 +134,8 @@ export async function decideSuggestion(
       ? { status: "pending" as const, decidedAt: null }
       : { status: decision === "accept" ? ("accepted" as const) : ("rejected" as const), decidedAt: now };
   // A fresh decision clears an earlier failed apply, so the row is tried again.
-  await s.debriefSuggestion.update(suggestionId, { ...next, applyError: null });
+  const changed = await s.debriefSuggestion.updateUnapplied(suggestionId, { ...next, applyError: null });
+  if (!changed) return fail("already_applied", "This suggestion is already applied.");
   return ok(null);
 }
 
@@ -151,7 +152,7 @@ export async function decideGroup(
     const pending = (await tx.debriefSuggestion.listForDebriefs(rows.map((r) => r.id))).filter(
       (r) => r.kind === kind && r.status === "pending",
     );
-    const accepted = await tx.debriefSuggestion.updateMany(
+    const accepted = await tx.debriefSuggestion.updateManyUnapplied(
       pending.map((r) => r.id),
       { status: "accepted", decidedAt: now },
     );
@@ -169,12 +170,13 @@ export async function editSuggestion(
   if (!found.ok) return found;
   const parsed = parsePayload(found.data.kind, payload);
   if (!parsed.ok) return parsed;
-  await s.debriefSuggestion.update(suggestionId, {
+  const changed = await s.debriefSuggestion.updateUnapplied(suggestionId, {
     editedPayload: parsed.data,
     status: "accepted",
     decidedAt: now,
     applyError: null,
   });
+  if (!changed) return fail("already_applied", "This suggestion is already applied.");
   return ok(null);
 }
 

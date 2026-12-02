@@ -89,7 +89,15 @@ export async function chooseBank(
 export async function appendAskedToBank(
   tx: Scoped,
   opportunityId: string,
-  input: { bankKey: string; questions: NewBankQuestion[]; at: Date; timeZone: string; stageLabel: string },
+  input: {
+    bankKey: string;
+    questions: NewBankQuestion[];
+    at: Date;
+    // The day the section is headed with; the version itself is stamped `at`.
+    askedOn?: Date;
+    timeZone: string;
+    stageLabel: string;
+  },
 ): Promise<Result<{ bankKey: string; version: number; numbers: number[] }, "bank_gone">> {
   const opportunity = await tx.opportunity.lockById(opportunityId);
   if (!opportunity) return fail("bank_gone", "This job no longer exists.");
@@ -103,7 +111,7 @@ export async function appendAskedToBank(
   }
   if (input.questions.length === 0) return ok({ bankKey: input.bankKey, version: latest?.version ?? 0, numbers: [] });
 
-  const dateLabel = formatDebriefDate(input.at, input.timeZone);
+  const dateLabel = formatDebriefDate(input.askedOn ?? input.at, input.timeZone);
   const startNumber = latest ? highestQuestionNumber(latest.bodyMd) + 1 : 1;
   const section = buildAskedSection({
     dateLabel,

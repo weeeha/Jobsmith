@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { makeTestDb, createTestUser } from "../helpers/db";
 import { seedProfile } from "../helpers/profile";
 import { scoped, type Scoped } from "@/lib/db/scoped";
@@ -131,6 +131,28 @@ describe("review library", () => {
       }
       expectFail(await editSuggestion(c.s, row.id, payloads.library, NOW), "already_applied");
       expect(await c.s.debriefSuggestion.getById(row.id)).toMatchObject({ status: "accepted" });
+    } finally {
+      await c.close();
+    }
+  });
+
+  it("a decision or edit that loses a race with Apply returns already_applied and changes nothing", async () => {
+    const c = await setup("race@example.com");
+    try {
+      const d = await addDebrief(c);
+      const row = await addSuggestion(c, d.id, "follow_up", 0, { status: "accepted", decidedAt: NOW });
+      const stale = (await c.s.debriefSuggestion.getById(row.id))!;
+      // Apply commits between the read and the write.
+      await c.s.debriefSuggestion.update(row.id, { appliedAt: NOW });
+      const read = vi.spyOn(c.s.debriefSuggestion, "getById");
+      read.mockResolvedValueOnce(stale);
+      expectFail(await decideSuggestion(c.s, row.id, "reject", NOW), "already_applied");
+      read.mockResolvedValueOnce(stale);
+      expectFail(await editSuggestion(c.s, row.id, { v: 1, text: "Changed", dueOn: null }, NOW), "already_applied");
+      read.mockRestore();
+      expect(await c.s.debriefSuggestion.getById(row.id)).toMatchObject({ status: "accepted", editedPayload: null, decidedAt: NOW });
+      // decideGroup does not count an applied row either
+      expect(expectOk(await decideGroup(c.s, d.id, "follow_up", NOW)).accepted).toBe(0);
     } finally {
       await c.close();
     }

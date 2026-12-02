@@ -200,7 +200,8 @@ export async function applyDebrief(
         say: payload.newQuestion!.say,
         stageLabel,
       }));
-      const appended = await appendAskedToBank(tx, opportunity.id, { bankKey, questions, at: now, timeZone, stageLabel });
+      const askedOn = group.items[0].debrief.occurredAt;
+      const appended = await appendAskedToBank(tx, opportunity.id, { bankKey, questions, at: now, askedOn, timeZone, stageLabel });
       if (!appended.ok) {
         for (const item of group.items) await skip(item.row, "bank_gone");
         continue;

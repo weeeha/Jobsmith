@@ -159,6 +159,53 @@ describe("applyDebrief", () => {
     }
   });
 
+  it("only accepted rows apply: a pending and a rejected row stay unapplied and write nothing", async () => {
+    const c = await setup("onlyaccepted@example.com");
+    try {
+      const saved = await saveForm(c);
+      const all = await suggestionsOf(c);
+      const askedRows = all.filter((x) => x.kind === "asked");
+      const followUp = all.find((x) => x.kind === "follow_up")!;
+      const outcomeRow = all.find((x) => x.kind === "outcome")!;
+      const pipeline = all.find((x) => x.kind === "pipeline")!;
+      // form rows arrive accepted: put the follow-up back to pending and reject the outcome and the move
+      await c.s.debriefSuggestion.update(followUp.id, { status: "pending", decidedAt: null });
+      await c.s.debriefSuggestion.update(outcomeRow.id, { status: "rejected", decidedAt: NOW });
+      await c.s.debriefSuggestion.update(pipeline.id, { status: "rejected", decidedAt: NOW });
+      for (const r of askedRows) await c.s.debriefSuggestion.update(r.id, { status: "accepted", decidedAt: NOW });
+
+      const out = expectOk(await applyDebrief(c.s, saved.debriefId, NOW));
+      expect(out.counts).toMatchObject({ asked: 3, newQuestions: 1, followUps: 0, notes: 0, moves: 0 });
+      expect(out.nextActionSet).toBe(false);
+      expect(out.skipped).toEqual([]);
+      for (const id of [followUp.id, outcomeRow.id, pipeline.id]) {
+        expect(await c.s.debriefSuggestion.getById(id)).toMatchObject({ appliedAt: null, applyError: null });
+      }
+      const opp = (await c.s.opportunity.getById(c.oppId))!;
+      expect(opp.nextAction).toBeNull();
+      expect((await c.s.stage.listForOpportunity(c.oppId)).find((st) => st.id === c.recruiter.id)!.outcomeMd ?? "").toBe("");
+      expect(await eventsOf(c, "stage_moved")).toHaveLength(0);
+      for (const r of askedRows) expect((await c.s.debriefSuggestion.getById(r.id))!.appliedAt).not.toBeNull();
+    } finally {
+      await c.close();
+    }
+  });
+
+  it("the bank section is headed with the day of the interview, not the day of Apply", async () => {
+    const c = await setup("askedon@example.com");
+    try {
+      const saved = await saveForm(c);
+      await acceptAll(c, saved.debriefId);
+      const applyDay = new Date("2026-11-06T12:00:00Z");
+      expectOk(await applyDebrief(c.s, saved.debriefId, applyDay));
+      const bank = (await c.s.artifact.getLatest({ opportunityId: c.oppId }, BANK_KEY))!;
+      expect(bank.bodyMd).toContain("## Asked on 3 Nov 2026, add to the bank");
+      expect(bank.bodyMd).not.toContain("6 Nov 2026");
+    } finally {
+      await c.close();
+    }
+  });
+
   it("a second Apply writes nothing and no second event", async () => {
     const c = await setup("second@example.com");
     try {

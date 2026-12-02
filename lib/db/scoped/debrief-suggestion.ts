@@ -64,6 +64,24 @@ export function debriefSuggestionQueries(db: Db, userId: string) {
         .returning();
       return row ?? null;
     },
+    // A decision lands only while the row is unapplied, so one that races Apply changes nothing.
+    async updateUnapplied(id: string, values: Partial<DebriefSuggestionFields>): Promise<DebriefSuggestionRow | null> {
+      const [row] = await db
+        .update(table)
+        .set({ ...stripScopedKeys(values), updatedAt: new Date() })
+        .where(and(eq(table.id, id), eq(table.userId, userId), isNull(table.appliedAt)))
+        .returning();
+      return row ?? null;
+    },
+    async updateManyUnapplied(ids: string[], values: Partial<DebriefSuggestionFields>): Promise<number> {
+      if (ids.length === 0) return 0;
+      const rows = await db
+        .update(table)
+        .set({ ...stripScopedKeys(values), updatedAt: new Date() })
+        .where(and(eq(table.userId, userId), inArray(table.id, ids), isNull(table.appliedAt)))
+        .returning({ id: table.id });
+      return rows.length;
+    },
     async updateMany(ids: string[], values: Partial<DebriefSuggestionFields>): Promise<number> {
       if (ids.length === 0) return 0;
       const rows = await db
