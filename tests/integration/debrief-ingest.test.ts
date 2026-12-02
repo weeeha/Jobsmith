@@ -7,6 +7,7 @@ import { upsertArtifacts } from "@/lib/artifacts/upsert";
 import { writeManualVersion } from "@/lib/artifacts/manual";
 import { questionKey } from "@/lib/prep/question-key";
 import * as ingest from "@/lib/debrief/ingest";
+import { fingerprintOf, targetOf } from "@/lib/debrief/fingerprint";
 import * as port from "@/lib/debrief/prep-port";
 import { askedPayloadSchema, libraryPayloadSchema, followUpPayloadSchema, pipelinePayloadSchema, outcomePayloadSchema } from "@/lib/debrief/payload";
 import { expectOk } from "../helpers/result";
@@ -612,6 +613,42 @@ describe("ingestDebrief", () => {
       expect(lines[0][2]).toEqual({ counts: { asked: 3, library: 2, follow_up: 1, outcome: 1, pipeline: 1 }, analyzer: "parser", codes: [] });
       expect(JSON.stringify(lines)).not.toContain(SENTINEL);
       expect(JSON.stringify(lines)).not.toContain("Jane");
+    } finally {
+      await c.close();
+    }
+  });
+});
+
+describe("the stored fingerprint is fingerprintOf over the shared target", () => {
+  const WAITING = `# Debrief: Hiring manager\n\n## Next steps\n\n**Next:** waiting\n`;
+
+  it.each(["asked", "library", "follow_up", "outcome", "pipeline"] as const)("%s", async (kind) => {
+    const c = await setup(`target-${kind}@example.com`);
+    try {
+      expectOk(await push(c, GRAMMAR));
+      const debrief = await latestDebrief(c);
+      const rows = (await suggestionsOf(c, debrief.id)).filter((r) => r.kind === kind);
+      expect(rows.length).toBeGreaterThan(0);
+      for (const row of rows) {
+        const stage = c.stages.find((st) => st.id === row.stageId) ?? null;
+        const target = targetOf(row, { stage, stages: c.stages });
+        expect(row.fingerprint).toBe(fingerprintOf({ kind, stageId: row.stageId, target }));
+      }
+    } finally {
+      await c.close();
+    }
+  });
+
+  it("the waiting follow-up, which names its stage", async () => {
+    const c = await setup("target-waiting@example.com");
+    try {
+      expectOk(await push(c, WAITING, { key: "debrief-hiring-manager", stageId: c.manager.id }));
+      const debrief = await latestDebrief(c, "debrief-hiring-manager");
+      const rows = (await suggestionsOf(c, debrief.id)).filter((r) => r.kind === "follow_up");
+      expect(rows).toHaveLength(1);
+      const target = targetOf(rows[0], { stage: c.manager, stages: c.stages });
+      expect(target).toBe(`waiting:${c.manager.id}`);
+      expect(rows[0].fingerprint).toBe(fingerprintOf({ kind: "follow_up", stageId: c.manager.id, target }));
     } finally {
       await c.close();
     }

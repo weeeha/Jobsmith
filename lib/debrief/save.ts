@@ -6,7 +6,7 @@ import { utf8Bytes } from "@/lib/artifacts/normalize";
 import type { StageKind } from "@/lib/pipeline/kinds";
 import type { StageStatus } from "@/lib/pipeline/values";
 import { debriefKeyFor } from "./keys";
-import { fingerprintOf, targetOfSuggestion } from "./fingerprint";
+import { fingerprintOf, targetOf } from "./fingerprint";
 import { composeBody, quickFormSchema, renderDebrief, type QuickForm } from "./render";
 import { MAX_DEBRIEF_TEXT_BYTES, type DebriefInput, type DebriefVia } from "./values";
 
@@ -194,10 +194,20 @@ export async function setDebriefStage(
     const decided = (await tx.debriefSuggestion.listForDebriefs(documentIds)).filter(
       (r) => r.status === "accepted" || r.status === "rejected",
     );
+    const newStage = checked.data;
     for (const row of decided) {
+      const oldStage = loaded.stages.find((st) => st.id === row.stageId) ?? null;
+      const oldTarget = targetOf(row, { stage: oldStage, stages: loaded.stages });
+      const newTarget = targetOf(row, { stage: newStage, stages: loaded.stages });
+      // A suggestion made for the old stage (a move to its following stage,
+      // the waiting follow-up) is retired; the re-read proposes it for the new one.
+      if (oldTarget !== newTarget) {
+        await tx.debriefSuggestion.update(row.id, { status: "superseded" });
+        continue;
+      }
       await tx.debriefSuggestion.update(row.id, {
         stageId,
-        fingerprint: fingerprintOf({ kind: row.kind, stageId, target: targetOfSuggestion(row) }),
+        fingerprint: fingerprintOf({ kind: row.kind, stageId, target: newTarget }),
       });
     }
     await tx.debrief.update(debriefId, { stageId });

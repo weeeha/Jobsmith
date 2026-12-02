@@ -3,7 +3,7 @@ import type { DebriefSuggestionFields } from "@/lib/db/scoped";
 import { parsePreferences } from "@/lib/preferences/schema";
 import { addZonedDays, zonedDate } from "@/lib/time/zone";
 import { LIBRARY_BODY_MAX, LIBRARY_TITLE_MAX } from "@/lib/library/items";
-import { fingerprintOf } from "./fingerprint";
+import { fingerprintOf, followingStage, targetOf, waitingText } from "./fingerprint";
 import { parseDebrief, type ParsedAsk, type ParsedDebrief } from "./grammar";
 import { questionKeyOf } from "./keys";
 import { logDebrief } from "./log";
@@ -49,7 +49,6 @@ const INPUT_BY_VIA: Record<DebriefVia, DebriefInput> = {
 type Candidate = {
   kind: SuggestionKind;
   payload: SuggestionPayload;
-  target: string;
   quote?: string | null;
   warnings?: SuggestionWarning[];
   questionKey?: string | null;
@@ -188,7 +187,7 @@ function buildCandidates(input: {
         ? null
         : { question: ask.text, spine: ask.spine ? clip(ask.spine, 500) : null, say: ask.said ? clip(ask.said, LIBRARY_BODY_MAX) : null, bankKey },
     };
-    asked.push({ kind: "asked", payload, target: m.questionKey, quote, warnings, questionKey: m.questionKey });
+    asked.push({ kind: "asked", payload, quote, warnings, questionKey: m.questionKey });
 
     const place = inBank ? bankByPlace.get(`${inBank.artifactKey}#${inBank.number}`) : undefined;
     if (place?.unfilled && ask.outcome === "held" && ask.said) {
@@ -205,17 +204,17 @@ function buildCandidates(input: {
       const payload: LibraryPayload = match
         ? { v: 1, mode: "append", itemId: match.id, kind: "story", title, bodyMd: body, questionKey: null, tags: [] }
         : { v: 1, mode: "create", itemId: null, kind: "story", title, bodyMd: body, questionKey: null, tags: [] };
-      return { kind: "library", payload, target: title };
+      return { kind: "library", payload };
     });
 
   const followUps = parsed.followUps.map<Candidate>((f) => {
     const payload: FollowUpPayload = { v: 1, text: clip(f.text, 500), dueOn: f.dueOn };
-    return { kind: "follow_up", payload, target: payload.text, warnings: f.warnings };
+    return { kind: "follow_up", payload, warnings: f.warnings };
   });
   if (parsed.next?.kind === "waiting") {
     const dueOn = zonedDate(addZonedDays(occurredAt, followUpDays, timeZone), timeZone);
-    const text = stage ? `Follow up on ${stage.label}` : "Follow up after the interview";
-    followUps.push({ kind: "follow_up", payload: { v: 1, text, dueOn } satisfies FollowUpPayload, target: text });
+    const text = waitingText(stage);
+    followUps.push({ kind: "follow_up", payload: { v: 1, text, dueOn } satisfies FollowUpPayload });
   }
 
   const summaryMd = clip(summaryOf(parsed), 8000);
@@ -225,7 +224,6 @@ function buildCandidates(input: {
           {
             kind: "outcome",
             payload: { v: 1, rating: parsed.rating, summaryMd } satisfies OutcomePayload,
-            target: summaryMd !== "" ? summaryMd : `rating ${parsed.rating}`,
           },
         ]
       : [];
@@ -244,7 +242,7 @@ function answerFor(question: BankQuestion, ask: ParsedAsk): Candidate {
     questionKey: question.questionKey,
     tags: [],
   };
-  return { kind: "library", payload, target: payload.title, questionKey: question.questionKey };
+  return { kind: "library", payload, questionKey: question.questionKey };
 }
 
 function bestLibraryMatch(title: string, items: LibraryItemLite[]): LibraryItemLite | null {
@@ -261,14 +259,14 @@ function pipelineFor(parsed: ParsedDebrief, stages: StageRow[], stage: StageRow 
   if (!next) return [];
   if (next.kind === "next_round") {
     if (!stage) return [];
-    const following = stages.find((st) => st.position > stage.position && st.status !== "skipped");
+    const following = followingStage(stages, stage);
     if (!following) return [];
     const payload: PipelinePayload = { v: 1, action: "move", kind: following.kind, reason: null };
-    return [{ kind: "pipeline", payload, target: `move:${following.kind}` }];
+    return [{ kind: "pipeline", payload }];
   }
   if (next.kind === "rejected" || next.kind === "withdrawn") {
     const payload: PipelinePayload = { v: 1, action: "close", kind: null, reason: next.kind };
-    return [{ kind: "pipeline", payload, target: `close:${next.kind}` }];
+    return [{ kind: "pipeline", payload }];
   }
   return [];
 }
@@ -366,7 +364,7 @@ export async function ingestDebrief(
       dropped += 1;
       continue;
     }
-    const fingerprint = fingerprintOf({ kind: candidate.kind, stageId: row.stageId, target: candidate.target });
+    const fingerprint = fingerprintOf({ kind: candidate.kind, stageId: row.stageId, target: targetOf({ ...candidate, questionKey: candidate.questionKey ?? null }, { stage, stages }) });
     if (decided.has(fingerprint) || seen.has(fingerprint)) {
       dropped += 1;
       continue;

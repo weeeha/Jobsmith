@@ -261,4 +261,42 @@ describe("setDebriefStage", () => {
       await c.close();
     }
   });
+
+  it("retires a decided move and a decided waiting follow-up when the stage changes, and proposes them again", async () => {
+    const c = await setup("bound@example.com");
+    try {
+      const { upsertArtifacts } = await import("@/lib/artifacts/upsert");
+      const body = (next: string) => `# Debrief: Recruiter screen\n\n## Next steps\n\n**Next:** ${next}\n`;
+      const put = (key: string, stageId: string, next: string) =>
+        upsertArtifacts(c.s, c.oppId, [{ key, kind: "debrief", title: key, scope: "opportunity", stage: { id: stageId }, bodyMd: body(next) }], { origin: "pasted", now: NOW });
+      expectOk(await put("debrief-recruiter-screen", c.recruiter.id, "next round"));
+      expectOk(await put("debrief-waiting", c.recruiter.id, "waiting"));
+      const rows = await c.s.debrief.listForOpportunity(c.oppId);
+      const all = await c.s.debriefSuggestion.listForDebriefs(rows.map((r) => r.id));
+      const move = all.find((r) => r.kind === "pipeline")!;
+      const wait = all.find((r) => r.kind === "follow_up")!;
+      await c.s.debriefSuggestion.update(move.id, { status: "accepted", decidedAt: NOW });
+      await c.s.debriefSuggestion.update(wait.id, { status: "rejected", decidedAt: NOW });
+      const moveDebrief = rows.find((r) => r.artifactKey === "debrief-recruiter-screen")!;
+      const waitDebrief = rows.find((r) => r.artifactKey === "debrief-waiting")!;
+
+      expectOk(await setDebriefStage(c.s, c.oppId, moveDebrief.id, c.manager.id, NOW));
+      // Another stage, so the first move's fresh proposal is not replaced by this debrief's.
+      const portfolio = (await c.s.stage.listForOpportunity(c.oppId)).find((st) => st.kind === "portfolio_case")!;
+      expectOk(await setDebriefStage(c.s, c.oppId, waitDebrief.id, portfolio.id, NOW));
+
+      const after = await c.s.debriefSuggestion.listForDebriefs((await c.s.debrief.listForOpportunity(c.oppId)).map((r) => r.id));
+      expect(after.find((r) => r.id === move.id)!.status).toBe("superseded");
+      expect(after.find((r) => r.id === wait.id)!.status).toBe("superseded");
+      const pendingMoves = after.filter((r) => r.kind === "pipeline" && r.status === "pending");
+      expect(pendingMoves).toHaveLength(1);
+      expect(pendingMoves[0]).toMatchObject({ stageId: c.manager.id });
+      expect((pendingMoves[0].payload as { kind: string }).kind).toBe("portfolio_case");
+      const pendingWaits = after.filter((r) => r.kind === "follow_up" && r.status === "pending");
+      expect(pendingWaits).toHaveLength(1);
+      expect((pendingWaits[0].payload as { text: string }).text).toBe(`Follow up on ${portfolio.label}`);
+    } finally {
+      await c.close();
+    }
+  });
 });
