@@ -33,7 +33,7 @@ function Page({ me, hasResume = true }: { me: MeDoc; hasResume?: boolean }) {
     <LiveAnnouncerProvider>
       <FillProvider me={me} hasResume={hasResume} activeTab="profile">
         <FillButton />
-        <FillBanner me={me} hasResume={hasResume} />
+        <FillBanner me={me} />
         <AboutCard me={me} />
         <ExperienceCard me={me} />
         <SkillsSummaryCard me={me} postings={{ rows: [], none: [], jobs: 0 }} />
@@ -68,10 +68,12 @@ describe("the first-run card", () => {
     ).toBeTruthy();
   });
 
-  it("is not shown without a saved resume", () => {
+  it("with no saved resume, the button says to save one in Settings and makes no request", () => {
     render(<Page me={EMPTY_ME} hasResume={false} />);
-    expect(screen.queryByText("Fill your profile from your resume")).toBeNull();
-    expect(screen.queryByRole("button", { name: "Fill from resume" })).toBeNull();
+    fireEvent.click(screen.getAllByRole("button", { name: "Fill from resume" })[0]);
+    expect(screen.getAllByText("Save a resume in Settings first.", { exact: false }).length).toBeGreaterThan(0);
+    expect(screen.getAllByRole("link", { name: "Open Settings" })[0].getAttribute("href")).toBe("/settings");
+    expect(propose).not.toHaveBeenCalled();
   });
 });
 

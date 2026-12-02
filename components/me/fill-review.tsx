@@ -1,6 +1,7 @@
 "use client";
 
 import * as React from "react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { Check, FileText } from "lucide-react";
 import { toast } from "sonner";
@@ -172,19 +173,39 @@ export function FillProvider({ me, hasResume, activeTab, children }: { me: MeDoc
 /** Fill from resume. Hidden while a review is open and when there is no saved resume to read. */
 export function FillButton({ primary = false, className }: { primary?: boolean; className?: string }) {
   const fill = useFill();
-  if (!fill.hasResume || fill.proposal) return null;
+  const [noResume, setNoResume] = React.useState(false);
+  if (fill.proposal) return null;
   return (
-    <Button variant={primary ? "default" : "outline"} className={className} disabled={fill.running} onClick={() => void fill.start()}>
-      <FileText data-icon="inline-start" aria-hidden="true" />
-      {fill.running ? "Reading your resume" : "Fill from resume"}
-    </Button>
+    <div className={cn("flex flex-col gap-1.5", className)}>
+      <Button
+        variant={primary ? "default" : "outline"}
+        className="max-md:h-10"
+        disabled={fill.running}
+        onClick={() => {
+          // With no saved resume there is nothing to read: say so, and make no request.
+          if (!fill.hasResume) setNoResume(true);
+          else void fill.start();
+        }}
+      >
+        <FileText data-icon="inline-start" aria-hidden="true" />
+        {fill.running ? "Reading your resume" : "Fill from resume"}
+      </Button>
+      {noResume && !fill.hasResume ? (
+        <p role="status" className="text-sm text-muted-foreground">
+          Save a resume in Settings first.{" "}
+          <Link href="/settings" className="underline underline-offset-3 hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none">
+            Open Settings
+          </Link>
+        </p>
+      ) : null}
+    </div>
   );
 }
 
 /** Above the tabs: the review's heading and its two buttons, or on a first visit the offer to start one. */
-export function FillBanner({ me, hasResume }: { me: MeDoc; hasResume: boolean }) {
+export function FillBanner({ me }: { me: MeDoc }) {
   const fill = useFill();
-  const firstRun = hasResume && FILL_SECTIONS.every((s) => isMeEmpty(me, s));
+  const firstRun = FILL_SECTIONS.every((s) => isMeEmpty(me, s));
 
   if (fill.proposal) {
     return (
@@ -220,7 +241,7 @@ export function FillBanner({ me, hasResume }: { me: MeDoc; hasResume: boolean })
             Jobsmith reads your saved resume and proposes About, Experience, Skills and Education. You check each section before anything is kept.
           </p>
         </div>
-        <FillButton primary className="max-md:h-10 max-md:flex-1" />
+        <FillButton primary className="md:flex-none" />
       </CardContent>
     </Card>
   );

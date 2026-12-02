@@ -11,8 +11,8 @@ import { ME_LIMITS, type MeDoc } from "@/lib/me/doc";
 type Row = { key: string; id?: string; label: string; url: string };
 
 /** Name, headline, location and links. The headline is the one the onboarding and Settings pages also show. */
-export function HeaderEditor({ me, name, headline, onClose }: { me: MeDoc; name: string; headline: string; onClose: (saved: boolean) => void }) {
-  const [values, setValues] = React.useState({ name, headline, location: me.location });
+export function HeaderEditor({ me, placeholder, headline, onClose }: { me: MeDoc; placeholder: string; headline: string; onClose: (saved: boolean) => void }) {
+  const [values, setValues] = React.useState({ name: me.name, headline, location: me.location });
   const [rows, setRows] = React.useState<Row[]>(() => me.links.map((l) => ({ key: newKey(), id: l.id, label: l.label, url: l.url })));
   const form = useSectionForm("header", onClose);
   const set = (key: string, patch: Partial<Row>) => setRows((all) => all.map((r) => (r.key === key ? { ...r, ...patch } : r)));
@@ -34,7 +34,7 @@ export function HeaderEditor({ me, name, headline, onClose }: { me: MeDoc; name:
         >
           <div className="grid gap-3 md:grid-cols-2">
             <Field label="Name" error={form.fields.name}>
-              {(props) => <Input {...props} value={values.name} maxLength={ME_LIMITS.name} onChange={(e) => setValues((v) => ({ ...v, name: e.target.value }))} />}
+              {(props) => <Input {...props} placeholder={placeholder} value={values.name} maxLength={ME_LIMITS.name} onChange={(e) => setValues((v) => ({ ...v, name: e.target.value }))} />}
             </Field>
             <Field label="Location" error={form.fields.location}>
               {(props) => <Input {...props} value={values.location} maxLength={ME_LIMITS.location} onChange={(e) => setValues((v) => ({ ...v, location: e.target.value }))} />}

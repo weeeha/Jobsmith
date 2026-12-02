@@ -6,6 +6,7 @@ import { toast } from "sonner";
 import { saveMeSectionAction } from "@/app/(app)/me/actions";
 import { LiveAnnouncerProvider } from "@/components/live-announcer";
 import { AboutCard } from "@/components/me/about-editor";
+import { HeaderEditor } from "@/components/me/header-editor";
 import { ExperienceCard } from "@/components/me/experience-editor";
 import { EMPTY_ME, type MeDoc } from "@/lib/me/doc";
 
@@ -165,5 +166,19 @@ describe("the experience card", () => {
         },
       ],
     });
+  });
+});
+
+describe("the header editor", () => {
+  it("starts the name empty and shows the account name only as a placeholder", async () => {
+    save.mockResolvedValue({ ok: true, data: EMPTY_ME });
+    wrap(<HeaderEditor me={EMPTY_ME} placeholder="lena@fernhill.test" headline="" onClose={vi.fn()} />);
+    const name = screen.getByRole("textbox", { name: "Name" }) as HTMLInputElement;
+    expect(name.value).toBe("");
+    expect(name.placeholder).toBe("lena@fernhill.test");
+    await act(async () => {
+      fireEvent.click(screen.getByRole("button", { name: "Save" }));
+    });
+    expect(save).toHaveBeenCalledWith("header", expect.objectContaining({ name: "" }));
   });
 });

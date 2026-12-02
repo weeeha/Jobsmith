@@ -60,7 +60,7 @@ export function MeHeader({ me, name, headline, showFill }: { me: MeDoc; name: st
         </div>
         {editing ? null : (
           <div className="flex gap-2 md:flex-none">
-            {showFill ? <FillButton className="max-md:h-10 max-md:flex-1" /> : null}
+            {showFill ? <FillButton className="max-md:flex-1" /> : null}
             {bare ? (
               <Button variant="outline" className="max-md:h-10 max-md:flex-1" onClick={() => setEditing(true)}>
                 <MapPin data-icon="inline-start" aria-hidden="true" />
@@ -74,7 +74,7 @@ export function MeHeader({ me, name, headline, showFill }: { me: MeDoc; name: st
           </div>
         )}
       </div>
-      {editing ? <HeaderEditor me={me} name={name} headline={headline ?? ""} onClose={close} /> : null}
+      {editing ? <HeaderEditor me={me} placeholder={name} headline={headline ?? ""} onClose={close} /> : null}
     </>
   );
 }

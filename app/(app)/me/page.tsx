@@ -22,14 +22,14 @@ export default async function MePage(props: PageProps<"/me">) {
   const data = await loadMePage(scopedFor(user.id));
   const { me, strengths } = data;
   const name = me.name || user.name;
-  const firstRun = data.hasResume && (["about", "experience", "skills", "education"] as const).every((s) => isMeEmpty(me, s));
+  const firstRun = (["about", "experience", "skills", "education"] as const).every((s) => isMeEmpty(me, s));
   const skillCount = me.skills.reduce((n, g) => n + g.skills.length, 0);
 
   return (
     <div className="page-column flex flex-col gap-4 px-4 pt-5 pb-6 md:px-6">
       <FillProvider me={me} hasResume={data.hasResume} activeTab={tab}>
         <MeHeader me={me} name={name} headline={data.headline} showFill={!firstRun} />
-        <FillBanner me={me} hasResume={data.hasResume} />
+        <FillBanner me={me} />
         <div>
           <MeTabs activeTab={tab} skillCount={skillCount} />
           <div id={ME_PANEL_ID} role="tabpanel" className="pt-4">
