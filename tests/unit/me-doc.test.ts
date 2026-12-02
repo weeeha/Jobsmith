@@ -49,4 +49,53 @@ describe("me document", () => {
     const r = meSectionSchemas.education.parse({ education: [{ school: "Atelier Norte", detail: "", start: "2010", end: "2014" }] });
     expect((r as { education: { id: string }[] }).education[0].id).toMatch(/^[0-9a-f-]{36}$/);
   });
+
+  it("one bad point or skill does not drop its role or group", () => {
+    const doc = parseMe({
+      experience: [role(1, { points: ["good", "x".repeat(301), "also good", 5] })],
+      skills: [{ id: "g1", name: "All", skills: [...Array.from({ length: 35 }, (_, i) => `s${i}`), ""] }],
+    });
+    expect(doc.experience[0].points).toEqual(["good", "also good"]);
+    expect(doc.skills[0].skills).toHaveLength(30);
+  });
+
+  it("an old-shape document reads as empty lists", () => {
+    const doc = parseMe({ skills: ["Figma"], experience: "x" });
+    expect(doc.skills).toEqual([]);
+    expect(doc.experience).toEqual([]);
+  });
+
+  const dated = (start: string, end: string | null) => ({
+    experience: [{ id: "a", role: "R", company: "C", start, end, points: [] }],
+  });
+  const studied = (start: string, end: string | null) => ({
+    education: [{ id: "a", school: "S", detail: "", start, end }],
+  });
+  it.each([
+    ["2020-06", "2020-12", true],
+    ["2020-06", "2020", true],
+    ["2020", "2020-03", true],
+    ["2020-06", "2020-03", false],
+    ["2021", "2020-12", false],
+    ["2020-06", "2019", false],
+  ])("roles and education compare dates: %s to %s saves=%s", (start, end, saves) => {
+    expect(meSectionSchemas.experience.safeParse(dated(start, end)).success).toBe(saves);
+    expect(meSectionSchemas.education.safeParse(studied(start, end)).success).toBe(saves);
+  });
+
+  it("an id-less item gets the same id on every read", () => {
+    const raw = { experience: [{ role: "R", company: "C", start: "2020", end: null, points: ["a"] }, { role: "R", company: "C", start: "2020", end: null, points: ["a"] }] };
+    const a = parseMe(raw);
+    const b = parseMe(raw);
+    expect(a.experience.map((r) => r.id)).toEqual(b.experience.map((r) => r.id));
+    expect(new Set(a.experience.map((r) => r.id)).size).toBe(2);
+  });
+
+  it("a duplicate id is refused on save and deduped on read", () => {
+    const two = { experience: [role(1, { id: "same" }), role(2, { id: "same" })] };
+    expect(meSectionSchemas.experience.safeParse(two).success).toBe(false);
+    const ids = parseMe(two).experience.map((r) => r.id);
+    expect(new Set(ids).size).toBe(2);
+    expect(parseMe(two).experience.map((r) => r.id)).toEqual(ids);
+  });
 });

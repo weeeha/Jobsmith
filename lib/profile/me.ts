@@ -1,5 +1,5 @@
 import type { Scoped } from "@/lib/db/scoped";
-import { fail, ok, type Result } from "@/lib/result";
+
 import { meSectionSchemas, parseMe, type MeDoc, type MeSection } from "@/lib/me/doc";
 
 /**
@@ -7,9 +7,21 @@ import { meSectionSchemas, parseMe, type MeDoc, type MeSection } from "@/lib/me/
  * statement, so a stale form cannot undo another section. The header also writes the
  * headline. resumeMd is never touched.
  */
-export async function saveMeSection(s: Scoped, section: MeSection, value: unknown): Promise<Result<MeDoc, "invalid">> {
+export type MeSaveResult =
+  | { ok: true; data: MeDoc }
+  | { ok: false; code: "invalid"; message: string; fields: Record<string, string> };
+
+export async function saveMeSection(s: Scoped, section: MeSection, value: unknown): Promise<MeSaveResult> {
   const parsed = meSectionSchemas[section].safeParse(value);
-  if (!parsed.success) return fail("invalid", parsed.error.issues[0]?.message ?? "Check the fields and try again.");
+  if (!parsed.success) {
+    // Every message keyed by its path, like "experience.0.end", for the form to show beside the field.
+    const fields: Record<string, string> = {};
+    for (const issue of parsed.error.issues) {
+      const key = issue.path.join(".");
+      if (!(key in fields)) fields[key] = issue.message;
+    }
+    return { ok: false, code: "invalid", message: parsed.error.issues[0]?.message ?? "Check the fields and try again.", fields };
+  }
   const data = parsed.data as Partial<Omit<MeDoc, "version">> & { headline?: string };
   if (section === "header") {
     const { headline, ...rest } = data;
@@ -19,5 +31,5 @@ export async function saveMeSection(s: Scoped, section: MeSection, value: unknow
     await s.profile.setMeKeys(data);
   }
   const row = await s.profile.get();
-  return ok(parseMe(row?.me));
+  return { ok: true, data: parseMe(row?.me) };
 }

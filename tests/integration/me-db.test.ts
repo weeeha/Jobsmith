@@ -12,12 +12,42 @@ describe("me document store", () => {
     try {
       const user = await createTestUser(db, "me-sections@example.com");
       const a = scoped(db, user.id);
-      const b = scoped(db, user.id); // a second handle, as a stale form would hold
-      expectOk(await saveMeSection(a, "about", { about: "Product designer." }));
-      expectOk(await saveMeSection(b, "skills", { skills: [{ name: "Design", skills: ["Figma"] }] }));
+      const b = scoped(db, user.id);
+      // Both forms were opened on the same empty document; the saves run together.
+      const stale = (await getProfile(a)).me;
+      expect(stale).toEqual(EMPTY_ME);
+      const [r1, r2] = await Promise.all([
+        saveMeSection(a, "about", { about: "Product designer." }),
+        saveMeSection(b, "skills", { skills: [{ name: "Design", skills: ["Figma"] }] }),
+      ]);
+      expectOk(r1);
+      expectOk(r2);
+      // And a write from the stale read's keys alone cannot undo them.
+      await b.profile.setMeKeys({ location: "Berlin" });
       const me = (await getProfile(a)).me;
       expect(me.about).toBe("Product designer.");
       expect(me.skills[0].skills).toEqual(["Figma"]);
+      expect(me.location).toBe("Berlin");
+    } finally {
+      await close();
+    }
+  });
+
+  it("returns every bad field keyed by its path", async () => {
+    const { db, close } = await makeTestDb();
+    try {
+      const user = await createTestUser(db, "me-fields@example.com");
+      const s = scoped(db, user.id);
+      const result = await saveMeSection(s, "experience", {
+        experience: [
+          { id: "a", role: "", company: "C", start: "2020", end: null, points: [] },
+          { id: "b", role: "R", company: "C", start: "2020-06", end: "2020-03", points: [] },
+        ],
+      });
+      expectFail(result, "invalid");
+      if (result.ok) throw new Error("expected failure");
+      expect(Object.keys(result.fields).sort()).toEqual(["experience.0.role", "experience.1.end"]);
+      expect((await getProfile(s)).me).toEqual(EMPTY_ME);
     } finally {
       await close();
     }
