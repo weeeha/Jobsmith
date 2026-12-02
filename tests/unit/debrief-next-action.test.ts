@@ -74,4 +74,18 @@ describe("composeNextAction", () => {
     expect(out.text.endsWith(" (+1 more in the debrief)")).toBe(true);
     expect(out.text.startsWith("yyy")).toBe(true);
   });
+
+  it("cuts a lone over-long item to 300 with no '(+N more' suffix", () => {
+    const out = compose({ followUps: [{ text: "y".repeat(400), dueOn: null }] });
+    expect(out.text).toBe("y".repeat(NEXT_ACTION_MAX));
+    expect(out.text).not.toContain("more in the debrief");
+  });
+
+  it("keeps '(+1 more in the debrief)' when two items and the first alone is over 300", () => {
+    const out = compose({
+      followUps: [{ text: "y".repeat(350), dueOn: "2026-11-05" }, { text: "z", dueOn: "2026-11-06" }],
+    });
+    expect(out.text.length).toBeLessThanOrEqual(NEXT_ACTION_MAX);
+    expect(out.text.endsWith(" (+1 more in the debrief)")).toBe(true);
+  });
 });

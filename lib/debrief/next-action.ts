@@ -41,6 +41,7 @@ function cut(items: string[]): string {
   }
   // Whole items first; a first item longer than the limit is the one case
   // where it has to be cut mid-text.
+  if (items.length === 1) return items[0].slice(0, NEXT_ACTION_MAX).trimEnd();
   if (kept === 0) {
     const room = NEXT_ACTION_MAX - more(items.length - 1).length;
     return `${items[0].slice(0, room).trimEnd()}${more(items.length - 1)}`;
