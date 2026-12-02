@@ -2,6 +2,7 @@ import type { Scoped } from "@/lib/db/scoped";
 import { type Result, ok, fail } from "@/lib/result";
 import { markQuestion, type MarkLevel } from "@/lib/prep/marks";
 import {
+  createLibraryItem as createLibraryRow,
   createLibraryItemOnce,
   getLibraryItem,
   updateLibraryItem,
@@ -80,6 +81,7 @@ export async function listLibraryItems(s: Scoped): Promise<LibraryItemLite[]> {
 }
 
 // A question already saved for the same job returns the existing item, not an error.
+// A story has no question, so it has nothing to be unique within and is always created.
 export async function createLibraryItem(
   tx: Scoped,
   input: {
@@ -87,11 +89,20 @@ export async function createLibraryItem(
     title: string;
     bodyMd: string;
     tags: string[];
-    questionKey: string;
+    questionKey: string | null;
     opportunityId: string;
     artifactId: string | null;
   },
 ): Promise<Result<{ id: string }, "invalid">> {
+  if (input.questionKey === null) {
+    const made = await createLibraryRow(
+      tx,
+      { kind: input.kind, title: input.title, bodyMd: input.bodyMd, tags: input.tags },
+      { sourceOpportunityId: input.opportunityId, sourceArtifactId: input.artifactId },
+    );
+    if (!made.ok) return made;
+    return ok({ id: made.data.id });
+  }
   const result = await createLibraryItemOnce(
     tx,
     { kind: input.kind, title: input.title, bodyMd: input.bodyMd, tags: input.tags },
