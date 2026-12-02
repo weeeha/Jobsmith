@@ -31,7 +31,7 @@ describe("renderDebrief", () => {
       expect.objectContaining({ text: "Share two availability slots", dueOn: null }),
     ]);
     expect(parsed.next).toEqual({ kind: "next_round", text: "They will send times." });
-    expect(parsed.notes).toContain("Nice team.");
+    expect(parsed.notes).toBe("## Anything else\nNice team.");
     expect(parsed.problems).toEqual([]);
   });
 
@@ -55,6 +55,41 @@ describe("renderDebrief", () => {
     expect(renderDebrief(empty, { stageLabel: "X" })).toBe("");
     const md = renderDebrief({ ...empty, rating: 2 }, { stageLabel: "X" });
     expect(md).not.toContain("## ");
+  });
+});
+
+describe("renderDebrief round trip of awkward text", () => {
+  it("keeps a follow-up that ends like a due date but has none", () => {
+    const cases: [string, string][] = [
+      ["Send it (due Friday)", "Send it (due: Friday)"],
+      ["Send it (DUE soon)", "Send it (DUE: soon)"],
+      ["Call back · 2026-11-05", "Call back - 2026-11-05"],
+    ];
+    for (const [text, back] of cases) {
+      const p = parseDebrief(renderDebrief({ ...empty, followUps: [{ text, dueOn: null }] }, { stageLabel: "X" }));
+      expect(p.followUps.map((f) => [f.text, f.dueOn])).toEqual([[back, null]]);
+      expect(p.problems).toEqual([]);
+    }
+    const p = parseDebrief(renderDebrief({ ...empty, followUps: [{ text: "Send it (due Friday)", dueOn: null }] }, { stageLabel: "X" }));
+    expect(p.followUps[0].text).toBe("Send it (due: Friday)");
+  });
+
+  it("keeps next text that starts with a marker or a bold label", () => {
+    for (const [text, back] of [["1. Book a room", "1. Book a room"], ["**Rating:** 3", "**Rating:** 3"], ["* star", "* star"], ["- dash", "dash"], ["1) paren", "1) paren"]]) {
+      const p = parseDebrief(renderDebrief({ ...empty, next: { kind: "next_round", text } }, { stageLabel: "X" }));
+      expect(p.next).toEqual({ kind: "next_round", text: back });
+      expect(p.rating).toBeNull();
+      expect(p.problems).toEqual([]);
+    }
+  });
+
+  it("keeps structural-looking lines in anything else as notes", () => {
+    for (const line of ["## Transcript", "## Asked", "**Rating:** 4", "**Next:** waiting", "# Title"]) {
+      const anything = `before\n${line}\n- "A?"\nafter`;
+      const p = parseDebrief(renderDebrief({ ...empty, anything }, { stageLabel: "X" }));
+      expect(p.notes).toBe(`## Anything else\nbefore\n\\${line}\n- "A?"\nafter`);
+      expect([p.rating, p.next, p.transcript, p.asked, p.problems]).toEqual([null, null, null, [], []]);
+    }
   });
 });
 

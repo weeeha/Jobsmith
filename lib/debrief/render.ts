@@ -13,6 +13,24 @@ export type QuickForm = {
 const oneLine = (s: string) => s.replace(/\s+/g, " ").trim();
 const optionalLine = z.string().nullish();
 
+// The parser reads a trailing "(due X)" or "· YYYY-MM-DD" as a due date, so a
+// follow-up with no date gets those tails changed to something it ignores.
+function plainFollowUp(text: string): string {
+  return oneLine(text)
+    .replace(/\(due(?=\s)/gi, "$&:")
+    .replace(/\u00B7(?=\s*\d{4}-\d{1,2}-\d{1,2}\s*$)/, "-");
+}
+
+// A backslash in front of a line stops the parser reading it as a heading,
+// title, or Rating, Next or ask label; the line then stays in the notes.
+const STRUCTURAL = /^(?:\s*#|\s*(?:[-*+]\s+)?\*\*(?:Went|Why|Said|Spine|Rating|Next):?\*\*)/i;
+function escapeNotes(text: string): string {
+  return text
+    .split("\n")
+    .map((line) => (STRUCTURAL.test(line) ? `\\${line}` : line))
+    .join("\n");
+}
+
 export const quickFormSchema = z.object({
   rating: z.number().int().min(1).max(5).nullable(),
   asked: z
@@ -61,18 +79,20 @@ export function renderDebrief(form: QuickForm, input: { stageLabel: string; tran
   }
 
   if (form.followUps.length > 0) {
-    const items = form.followUps.map((f) => `- ${oneLine(f.text)}${f.dueOn ? ` (due ${f.dueOn})` : ""}`);
+    const items = form.followUps.map((f) => `- ${f.dueOn ? oneLine(f.text) : plainFollowUp(f.text)}${f.dueOn ? ` (due ${f.dueOn})` : ""}`);
     blocks.push(`## Follow-ups\n\n${items.join("\n")}`);
   }
 
   if (form.next) {
     const label = form.next.kind.replace("_", " ");
     const text = oneLine(form.next.text);
-    blocks.push(`## Next steps\n\n**Next:** ${label}${text ? `\n${text}` : ""}`);
+    // Text stays on the label line: on its own line a leading list marker or
+    // bold label would end the block or be read as a rating.
+    blocks.push(`## Next steps\n\n**Next:** ${label}${text ? ` ${text}` : ""}`);
   }
 
   const anything = (form.anything ?? "").trim();
-  if (anything !== "") blocks.push(`## Anything else\n\n${anything}`);
+  if (anything !== "") blocks.push(`## Anything else\n\n${escapeNotes(anything)}`);
 
   if (blocks.length === 0) return "";
   const title = `# Debrief: ${oneLine(input.stageLabel)}${input.transcribed ? " (transcribed)" : ""}`;
