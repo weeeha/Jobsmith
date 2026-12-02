@@ -20,8 +20,16 @@ export type SuggestionWarning = (typeof SUGGESTION_WARNINGS)[number];
 export type ApplyError = (typeof APPLY_ERRORS)[number];
 export type AskOutcome = (typeof ASK_OUTCOMES)[number];
 
+export type MarkLevel = "shaky" | "okay" | "solid";
+export type NextKind = "next_round" | "waiting" | "rejected" | "withdrawn";
+
 export const QUOTE_MAX_CHARS = 240;
 export const ASKED_TEXT_MAX = 300;
+export const MAX_DEBRIEF_TEXT_BYTES = 1_048_576;
+export const MAX_FOLLOW_UPS_FORM = 6;
+export const ASKED_BANK_KEY = "asked-questions";
+export const ASKED_BANK_TITLE = "Questions asked in interviews";
+export const INTERVIEW_KINDS = ["recruiter_screen", "hiring_manager", "portfolio_case", "panel_final"] as const;
 
 // How a version of a debrief document arrived; ingest records it, the hooks pick it.
 export type DebriefVia = "form" | "paste" | "transcript" | "push" | "edit";

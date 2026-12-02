@@ -71,6 +71,21 @@ function cleanQuestionText(raw: string): { text: string; unfilled: boolean; mark
   return { text, unfilled, markerInsideQuote };
 }
 
+function readQuestionLine(line: string) {
+  const heading = QUESTION_LINE.exec(line);
+  if (!heading) return null;
+  const cleaned = cleanQuestionText(heading[2]);
+  if (cleaned.text === "") return null;
+  return { number: Number(heading[1]), ...cleaned };
+}
+
+// Prep's question-heading rule on its own, so the debrief grammar reads
+// `### N. "text"` exactly as the question files are read.
+export function parseQuestionLine(line: string): { number: number; text: string; unfilled: boolean } | null {
+  const read = readQuestionLine(line);
+  return read ? { number: read.number, text: read.text, unfilled: read.unfilled } : null;
+}
+
 // A tolerant, pure reader for the owner's question files (spec 5.1). It never
 // throws: anything it does not understand becomes a note block or a warning.
 export function parseQuestionBank(
@@ -129,35 +144,32 @@ export function parseQuestionBank(
     const lineNo = i + 1;
     const line = lines[i].trimEnd();
 
-    const heading = QUESTION_LINE.exec(line);
-    if (heading) {
-      const cleaned = cleanQuestionText(heading[2]);
-      if (cleaned.text !== "") {
-        finishQuestion();
-        ignoring = false;
-        const number = Number(heading[1]);
-        current = {
-          q: {
-            section,
-            number,
-            position: questions.length,
-            question: cleaned.text,
-            questionKey: questionKey(cleaned.text),
-            unfilled: cleaned.unfilled,
-            unresolvedIncludes: 0,
-            slots: { spine: null, lastLine: null, guard: null },
-          },
-          blocks: [],
-        };
-        if (cleaned.markerInsideQuote) {
-          warn(
-            "marker_inside_quote",
-            lineNo,
-            `The warning marker sits inside the quotes of question ${number}; the question text was kept.`,
-          );
-        }
-        continue;
+    const cleaned = readQuestionLine(line);
+    if (cleaned) {
+      finishQuestion();
+      ignoring = false;
+      const number = cleaned.number;
+      current = {
+        q: {
+          section,
+          number,
+          position: questions.length,
+          question: cleaned.text,
+          questionKey: questionKey(cleaned.text),
+          unfilled: cleaned.unfilled,
+          unresolvedIncludes: 0,
+          slots: { spine: null, lastLine: null, guard: null },
+        },
+        blocks: [],
+      };
+      if (cleaned.markerInsideQuote) {
+        warn(
+          "marker_inside_quote",
+          lineNo,
+          `The warning marker sits inside the quotes of question ${number}; the question text was kept.`,
+        );
       }
+      continue;
     }
     if (line.startsWith("### ")) {
       finishQuestion();
