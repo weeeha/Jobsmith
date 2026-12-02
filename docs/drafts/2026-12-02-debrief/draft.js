@@ -1,0 +1,255 @@
+// Draft only. Theme from ?theme=light|dark, else the system setting. Wires the
+// quick form, the review rows, the apply bar and the dialogs. Nothing is saved:
+// every "save" either moves to the next draft page or says so on screen.
+(function () {
+  var params = new URLSearchParams(location.search);
+  var asked = params.get("theme");
+  var dark = asked ? asked === "dark" : matchMedia("(prefers-color-scheme: dark)").matches;
+  var theme = dark ? "dark" : "light";
+  document.documentElement.setAttribute("data-theme", theme);
+  var here = location.pathname.split("/").pop() || "index.html";
+  function pageUrl(file) {
+    var u = new URL(file, location.href);
+    u.searchParams.set("theme", theme);
+    if (params.get("frame")) u.searchParams.set("frame", "1");
+    return u.pathname.split("/").pop() + u.search + u.hash;
+  }
+
+  document.addEventListener("DOMContentLoaded", function () {
+    var live = document.getElementById("live");
+    function announce(text) { if (live) { live.textContent = ""; setTimeout(function () { live.textContent = text; }, 30); } }
+
+    document.querySelectorAll("[data-theme-link]").forEach(function (a) {
+      var t = a.getAttribute("data-theme-link");
+      if (t === theme) a.setAttribute("aria-current", "page");
+      var u = new URL(location.href); u.searchParams.set("theme", t);
+      a.href = here + u.search;
+    });
+    var cur = new URL(location.href); cur.searchParams.delete("theme"); cur.searchParams.delete("frame");
+    var curKey = here + cur.search;
+    document.querySelectorAll("[data-page-link]").forEach(function (a) {
+      var file = a.getAttribute("data-page-link");
+      a.href = pageUrl(file);
+      if (a.hasAttribute("data-mark") && file === curKey) a.setAttribute("aria-current", "page");
+    });
+    document.querySelectorAll("iframe[data-src]").forEach(function (f) {
+      var u = new URL(f.getAttribute("data-src"), location.href);
+      u.searchParams.set("theme", theme);
+      u.searchParams.set("frame", "1");
+      f.src = u.pathname.split("/").pop() + u.search;
+    });
+
+    // Dialogs: [data-open="id"] opens, [data-close] closes
+    document.querySelectorAll("[data-open]").forEach(function (b) {
+      b.addEventListener("click", function () { document.getElementById(b.getAttribute("data-open")).showModal(); });
+    });
+    document.querySelectorAll("dialog [data-close]").forEach(function (b) {
+      b.addEventListener("click", function () { b.closest("dialog").close(); });
+    });
+    document.querySelectorAll("dialog").forEach(function (d) {
+      d.addEventListener("close", function () { d.querySelectorAll("[data-saved]").forEach(function (s) { s.hidden = true; }); });
+      // A click on the backdrop (outside the dialog box) closes it, as the app's Dialog and Sheet do
+      d.addEventListener("click", function (e) {
+        if (e.target !== d) return;
+        var r = d.getBoundingClientRect();
+        if (e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom) d.close();
+      });
+    });
+
+    // ---------- Quick form ----------
+    var form = document.getElementById("dform");
+    if (form) {
+      var qlist = form.querySelector(".qlist");
+      var fulist = form.querySelector(".fulist");
+      var qtpl = document.getElementById("tpl-q");
+      var qbank = document.getElementById("tpl-qbank");
+      var futpl = document.getElementById("tpl-fu");
+      var addFu = form.querySelector("[data-add-fu]");
+      var limit = form.querySelector("[data-fu-limit]");
+      var err = form.querySelector("[data-empty-error]");
+      var n = 100;
+      function wireRemove(scope) {
+        scope.querySelectorAll("[data-remove]").forEach(function (b) {
+          b.addEventListener("click", function () { b.closest("li").remove(); syncFu(); });
+        });
+      }
+      function uniq(el) {
+        n += 1;
+        el.querySelectorAll("[id]").forEach(function (x) {
+          var old = x.id, nu = old + "-" + n; x.id = nu;
+          el.querySelectorAll('[for="' + old + '"]').forEach(function (l) { l.setAttribute("for", nu); });
+          el.querySelectorAll('[aria-labelledby="' + old + '"]').forEach(function (l) { l.setAttribute("aria-labelledby", nu); });
+        });
+        el.querySelectorAll('input[type="radio"]').forEach(function (r) { r.name = r.name + "-" + n; });
+      }
+      function syncFu() {
+        var count = fulist.querySelectorAll("li").length;
+        addFu.disabled = count >= 6;
+        limit.hidden = count < 6;
+      }
+      wireRemove(form);
+      syncFu();
+      form.querySelector("[data-add-q]").addEventListener("click", function () {
+        var li = qtpl.content.firstElementChild.cloneNode(true); uniq(li); wireRemove(li);
+        qlist.appendChild(li); li.querySelector("input").focus();
+      });
+      var pick = form.querySelector("[data-pick]");
+      pick.addEventListener("change", function () {
+        var v = pick.value.trim(); if (!v) return;
+        var opt = Array.prototype.find.call(document.querySelectorAll("#bankq option"), function (o) { return o.value === v; });
+        if (!opt) return;
+        var li = qbank.content.firstElementChild.cloneNode(true); uniq(li); wireRemove(li);
+        li.querySelector("b").textContent = v;
+        li.querySelector(".qtext span").textContent = opt.getAttribute("data-where");
+        qlist.appendChild(li); pick.value = "";
+        li.querySelector('input[type="radio"]').focus();
+      });
+      addFu.addEventListener("click", function () {
+        var li = futpl.content.firstElementChild.cloneNode(true); uniq(li); wireRemove(li);
+        fulist.appendChild(li); syncFu(); li.querySelector("input").focus();
+      });
+      var file = form.querySelector('input[type="file"]');
+      var notes = form.querySelector("#f-notes");
+      var fileNote = form.querySelector("[data-file-note]");
+      file.addEventListener("change", function () {
+        var f = file.files[0]; if (!f) return;
+        if (f.size > 1048576) { fileNote.textContent = f.name + " is over 1 MiB, the limit for text. Nothing was read."; fileNote.hidden = false; file.value = ""; return; }
+        var r = new FileReader();
+        r.onload = function () { notes.value = String(r.result); fileNote.textContent = "Read " + f.name + " into the box above."; fileNote.hidden = false; };
+        r.readAsText(f);
+      });
+      if (params.get("empty")) {
+        form.querySelectorAll('input[type="radio"]').forEach(function (r) { r.checked = false; });
+        form.querySelectorAll('input:not([type="radio"]):not([type="file"]):not([data-keep]), textarea').forEach(function (i) { i.value = ""; });
+        qlist.innerHTML = ""; fulist.innerHTML = ""; syncFu();
+      }
+      form.addEventListener("submit", function (e) {
+        e.preventDefault();
+        var filled = form.querySelector('input[type="radio"]:checked') || qlist.children.length ||
+          Array.prototype.some.call(form.querySelectorAll('.fulist input:not([type="date"]), #f-said-next, #f-else, #f-notes'), function (i) { return i.value.trim() !== ""; });
+        if (!filled) { err.hidden = false; err.focus(); return; }
+        location.href = pageUrl("review.html");
+      });
+      form.addEventListener("input", function () { err.hidden = true; });
+    }
+
+    // ---------- Review rows ----------
+    var rows = Array.prototype.slice.call(document.querySelectorAll(".row[data-state]"));
+    var applyBtn = document.querySelector("[data-apply]");
+    var barText = document.querySelector("[data-bar-text]");
+    var needsStage = document.body.hasAttribute("data-needs-stage");
+    var STATE_WORD = { pending: "Not decided", accepted: "Accepted", rejected: "Rejected" };
+    function setState(row, s, word) {
+      row.setAttribute("data-state", s);
+      row.querySelector(".state").textContent = word || STATE_WORD[s];
+      var acc = row.querySelector("[data-accept]"), rej = row.querySelector("[data-reject]");
+      if (acc) acc.setAttribute("aria-pressed", String(s === "accepted"));
+      if (rej) rej.setAttribute("aria-pressed", String(s === "rejected"));
+      sync();
+    }
+    function sync() {
+      var acc = rows.filter(function (r) { return r.getAttribute("data-state") === "accepted"; }).length;
+      var wait = rows.filter(function (r) { return r.getAttribute("data-state") === "pending"; }).length;
+      document.querySelectorAll(".group").forEach(function (g) {
+        var b = g.querySelector("[data-accept-all]");
+        if (b) b.disabled = !g.querySelector('.row[data-state="pending"]');
+      });
+      if (!applyBtn) return;
+      applyBtn.textContent = acc === 1 ? "Apply 1 change" : "Apply " + acc + " changes";
+      applyBtn.disabled = acc === 0 || (needsStage && !document.body.hasAttribute("data-stage-picked"));
+      if (barText) {
+        barText.innerHTML = needsStage && !document.body.hasAttribute("data-stage-picked")
+          ? "<b>Pick the interview first.</b> Apply needs to know which stage this debrief is about."
+          : "<b>" + acc + " accepted</b>, " + wait + " not decided. Rejected suggestions are kept out.";
+      }
+    }
+    rows.forEach(function (row) {
+      var acc = row.querySelector("[data-accept]"), rej = row.querySelector("[data-reject]");
+      var undo = row.querySelector("[data-undo]"), edit = row.querySelector("[data-edit]");
+      if (acc) acc.addEventListener("click", function () { setState(row, "accepted"); });
+      if (rej) rej.addEventListener("click", function () { setState(row, "rejected"); });
+      if (undo) undo.addEventListener("click", function () { setState(row, "pending"); acc.focus(); });
+      if (edit) edit.addEventListener("click", function () { openEdit(row); });
+      row.addEventListener("keydown", function (e) {
+        if (e.target !== row || e.metaKey || e.ctrlKey || e.altKey) return;
+        if (e.key === "a" && acc) { e.preventDefault(); setState(row, "accepted"); }
+        if (e.key === "r" && rej) { e.preventDefault(); setState(row, "rejected"); }
+        if (e.key === "e" && edit) { e.preventDefault(); openEdit(row); }
+      });
+    });
+    document.querySelectorAll("[data-accept-all]").forEach(function (b) {
+      b.addEventListener("click", function () {
+        var g = b.closest(".group"), k = 0;
+        g.querySelectorAll('.row[data-state="pending"]').forEach(function (r) { setState(r, "accepted"); k++; });
+        announce(k === 1 ? "Accepted 1 suggestion" : "Accepted " + k + " suggestions");
+      });
+    });
+    if (applyBtn) applyBtn.addEventListener("click", function () { location.href = pageUrl("applied.html"); });
+    var done = document.querySelector("[data-done]");
+    if (done) done.addEventListener("click", function () {
+      var note = document.querySelector("[data-done-note]"); note.hidden = false;
+    });
+
+    // Edit dialog: shows the part for the row's kind
+    var editDlg = document.getElementById("edit");
+    var editing = null;
+    function openEdit(row) {
+      if (!editDlg) return;
+      editing = row;
+      var kind = row.getAttribute("data-kind");
+      editDlg.querySelectorAll("[data-for-kind]").forEach(function (f) { f.hidden = f.getAttribute("data-for-kind") !== kind; });
+      editDlg.querySelector("#edit-title").textContent = row.getAttribute("data-edit-title");
+      var ask = row.getAttribute("data-ask");
+      if (ask) editDlg.querySelector("#e-ask").textContent = ask;
+      var nq = editDlg.querySelector("[data-newq]");
+      if (nq) nq.hidden = kind !== "asked" || !row.hasAttribute("data-newq");
+      var m = editDlg.querySelector("#e-match");
+      if (m && row.getAttribute("data-match")) m.value = row.getAttribute("data-match");
+      editDlg.showModal();
+    }
+    if (editDlg) {
+      var match = editDlg.querySelector("#e-match");
+      if (match) match.addEventListener("change", function () {
+        editDlg.querySelector("[data-newq]").hidden = match.value !== "none";
+      });
+      editDlg.querySelector("form").addEventListener("submit", function (e) {
+        e.preventDefault();
+        if (editing) setState(editing, "accepted", "Accepted, edited");
+        editDlg.close();
+        if (editing) { editing.focus(); announce("Saved your edit. Draft only: nothing was stored."); }
+      });
+    }
+
+    // Delete dialog: says nothing happened
+    var del = document.getElementById("delete");
+    if (del) del.querySelector("form").addEventListener("submit", function (e) {
+      e.preventDefault(); del.querySelector("[data-saved]").hidden = false;
+    });
+
+    // Which interview was this?
+    var pickDlg = document.getElementById("which");
+    if (pickDlg) pickDlg.querySelector("form").addEventListener("submit", function (e) {
+      e.preventDefault();
+      var c = pickDlg.querySelector("input:checked");
+      if (!c) { pickDlg.querySelector("[data-pick-err]").hidden = false; return; }
+      document.body.setAttribute("data-stage-picked", "");
+      document.querySelector("[data-which-banner]").hidden = true;
+      document.querySelectorAll("[data-stage-label]").forEach(function (s) { s.textContent = c.value; });
+      document.querySelectorAll("[data-stage-picked-only]").forEach(function (s) { s.hidden = false; });
+      pickDlg.close(); sync();
+      announce("Set to " + c.value);
+    });
+
+    // Applied page: the variant with a skipped row
+    if (params.get("skipped")) {
+      document.querySelectorAll("[data-skip-variant]").forEach(function (el) { el.hidden = false; });
+      document.querySelectorAll("[data-clean-variant]").forEach(function (el) { el.hidden = true; });
+      var sk = document.querySelector("[data-skip-row]");
+      if (sk) { sk.setAttribute("data-state", "skipped"); sk.querySelector(".state").textContent = "Skipped: the bank was removed"; }
+    }
+
+    // Stage sheet open on load when asked
+    if (params.get("sheet")) { var s = document.getElementById("stage"); if (s) s.showModal(); }
+    sync();
+  });
+})();
