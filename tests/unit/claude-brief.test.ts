@@ -32,6 +32,27 @@ describe("buildClaudeBrief", () => {
     expect(text).toContain("````markdown\nSkills:\n```\nfigma\n```\n````");
   });
 
+  it("on the Communications tab adds the messages with fenced bodies and no addresses", () => {
+    const text = buildClaudeBrief({
+      tab: "communications",
+      contextMd: CONTEXT,
+      resumeMd: null,
+      messages: [
+        { sentAt: new Date("2026-11-28T09:00:00Z"), direction: "in", channel: "email", counterpart: "Ines Varga", subject: "Next round", bodyMd: "Can you do Thursday?" },
+        { sentAt: new Date("2026-11-27T09:00:00Z"), direction: "out", channel: "email", counterpart: "ines@northwind.example", subject: null, bodyMd: "Code:\n```\nx\n```" },
+      ],
+    });
+    expect(text.startsWith(BRIEF_ASKS.communications)).toBe(true);
+    expect(text.indexOf("# Messages")).toBeGreaterThan(text.indexOf("# My resume"));
+    expect(text).toContain("## 2026-11-28, From Ines Varga, email: Next round\n\n```\nCan you do Thursday?\n```");
+    expect(text).toContain("## 2026-11-27, To an email address, email\n\n````\nCode:");
+    expect(text).not.toContain("ines@northwind.example");
+  });
+
+  it("leaves messages out on other tabs", () => {
+    expect(buildClaudeBrief({ tab: "overview", contextMd: CONTEXT, resumeMd: null })).not.toContain("# Messages");
+  });
+
   it("has a distinct ask for every tab", () => {
     expect(new Set(BRIEF_TABS.map((tab) => BRIEF_ASKS[tab])).size).toBe(BRIEF_TABS.length);
   });
