@@ -52,7 +52,7 @@ export const artifact = pgTable(
     check("artifact_version_check", sql`${t.version} >= 1`),
     check(
       "artifact_kind_check",
-      sql`${t.kind} in ('research', 'fit_brief', 'people_notes', 'cv', 'cover_letter', 'message_draft', 'question_bank', 'call_card', 'pitch', 'glossary', 'debrief', 'other')`,
+      sql`${t.kind} in ('research', 'fit_brief', 'people_notes', 'cv', 'cover_letter', 'message_draft', 'question_bank', 'call_card', 'pitch', 'glossary', 'debrief', 'speaking_sheet', 'other')`,
     ),
     check("artifact_refresh_note_check", sql`${t.refreshNote} is null or char_length(${t.refreshNote}) <= 500`),
     check("artifact_origin_check", sql`${t.origin} in ('pushed', 'pasted', 'manual', 'generated')`),

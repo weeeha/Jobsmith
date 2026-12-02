@@ -12,6 +12,8 @@ import { artifactQueries } from "./artifact";
 import { apiTokenQueries } from "./api-token";
 import { prepQuestionQueries } from "./prep-question";
 import { prepMarkQueries } from "./prep-mark";
+import { speakItemQueries } from "./speak-item";
+import { speakCheckQueries } from "./speak-check";
 import { prepSessionQueries } from "./prep-session";
 import { libraryItemQueries } from "./library-item";
 import { assetQueries } from "./asset";
@@ -34,6 +36,7 @@ export * from "./profile";
 export * from "./company";
 export * from "./company-alias";
 export * from "./message";
+export * from "./speak-item";
 export * from "./opportunity";
 export * from "./stage";
 export * from "./person";
@@ -92,6 +95,8 @@ export type Scoped = {
   apiToken: ReturnType<typeof apiTokenQueries>;
   prepQuestion: ReturnType<typeof prepQuestionQueries>;
   prepMark: ReturnType<typeof prepMarkQueries>;
+  speakItem: ReturnType<typeof speakItemQueries>;
+  speakCheck: ReturnType<typeof speakCheckQueries>;
   prepSession: ReturnType<typeof prepSessionQueries>;
   libraryItem: ReturnType<typeof libraryItemQueries>;
   asset: ReturnType<typeof assetQueries>;
@@ -129,6 +134,8 @@ export function scoped(db: Db, userId: string): Scoped {
     apiToken: apiTokenQueries(db, userId),
     prepQuestion: prepQuestionQueries(db, userId),
     prepMark: prepMarkQueries(db, userId),
+    speakItem: speakItemQueries(db, userId),
+    speakCheck: speakCheckQueries(db, userId),
     prepSession: prepSessionQueries(db, userId),
     libraryItem: libraryItemQueries(db, userId),
     asset: assetQueries(db, userId),

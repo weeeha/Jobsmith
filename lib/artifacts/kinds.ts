@@ -12,6 +12,7 @@ export const ARTIFACT_KINDS = [
   { kind: "pitch", tab: "prep", label: "Pitch", sendable: false, companyWide: false },
   { kind: "glossary", tab: "prep", label: "Glossary", sendable: false, companyWide: false },
   { kind: "debrief", tab: "prep", label: "Debrief", sendable: false, companyWide: false },
+  { kind: "speaking_sheet", tab: "prep", label: "Speaking sheet", sendable: false, companyWide: false },
   { kind: "other", tab: "prep", label: "Other", sendable: false, companyWide: false },
 ] as const satisfies readonly { kind: string; tab: "research" | "documents" | "prep"; label: string; sendable: boolean; companyWide: boolean }[];
 export type ArtifactKind = (typeof ARTIFACT_KINDS)[number]["kind"];
