@@ -9,6 +9,7 @@ import { saveArtifactEdit } from "@/lib/artifacts/edit";
 import { pasteArtifact } from "@/lib/artifacts/paste";
 import { writeManualVersion } from "@/lib/artifacts/manual";
 import * as ingest from "@/lib/debrief/ingest";
+import type { Result } from "@/lib/result";
 import { expectOk } from "../helpers/result";
 
 const FIXTURES = path.resolve(__dirname, "../fixtures");
@@ -178,6 +179,78 @@ describe("runVersionHooks", () => {
       expect(await s.artifact.getLatest({ opportunityId }, "debrief-1")).not.toBeNull();
       expect(logged).toHaveBeenCalledWith("[debrief] ingest_failed", expect.any(String), "Error", { code: undefined });
       expect(JSON.stringify(logged.mock.calls)).not.toContain("Jane");
+    } finally {
+      await close();
+    }
+  });
+  it("a debrief ingest that fails inside the savepoint rolls back its own rows and keeps the write and the Prep rebuild", async () => {
+    const { s, close, opportunityId } = await setup("man8@example.com");
+    try {
+      vi.spyOn(ingest, "ingestDebrief").mockImplementation(async (tx) => {
+        // A real Postgres failure after a good write: the check constraint refuses rating 9.
+        await tx.debrief.insert({ opportunityId, artifactKey: "debrief-1", input: "push", occurredAt: NOW });
+        await tx.debrief.insert({ opportunityId, artifactKey: "debrief-1", input: "push", occurredAt: NOW, rating: 9 });
+        return { debriefId: "unreachable", created: 0, dropped: 0, superseded: 0 };
+      });
+      const logged = vi.spyOn(console, "error").mockImplementation(() => {});
+      expectOk(await push(s, opportunityId, [item({}), item({ key: "debrief-1", kind: "debrief", bodyMd: DEBRIEF })]));
+      expect((await s.prepQuestion.listForJob(opportunityId)).length).toBeGreaterThan(0);
+      expect(await s.artifact.getLatest({ opportunityId }, "debrief-1")).not.toBeNull();
+      // The good insert before the failure went with the savepoint.
+      expect(await s.debrief.listForOpportunity(opportunityId)).toEqual([]);
+      const failures = logged.mock.calls.filter((call) => call[0] === "[debrief] ingest_failed");
+      expect(failures).toHaveLength(1);
+      expect(failures[0].slice(2)).toEqual(["DrizzleQueryError", { code: "23514" }]);
+    } finally {
+      await close();
+    }
+  });
+});
+
+describe("the version a debrief ingest is told about", () => {
+  const body = (extra = "") => `${DEBRIEF}${extra}`;
+  const cases: {
+    name: string;
+    via: string;
+    act: (s: Scoped, opportunityId: string, stageId: string) => Promise<Result<unknown, string>>;
+  }[] = [
+    { name: "a pushed file", via: "push", act: (s, id) => push(s, id, [item({ key: "debrief-1", kind: "debrief", bodyMd: body(" Pushed.") })], 2) },
+    {
+      name: "pasted text",
+      via: "paste",
+      act: (s, id) => upsertArtifacts(s, id, [item({ key: "debrief-1", kind: "debrief", bodyMd: body(" Pasted.") })], { origin: "pasted", now: NOW }),
+    },
+    {
+      name: "a transcript",
+      via: "transcript",
+      act: (s, id) => upsertArtifacts(s, id, [item({ key: "debrief-1", kind: "debrief", bodyMd: body(" Spoken.") })], { origin: "generated", now: NOW }),
+    },
+    {
+      name: "a manual edit",
+      via: "edit",
+      act: (s, id) => saveArtifactEdit(s, id, { scope: "opportunity", key: "debrief-1" }, body(" Edited."), 1, NOW),
+    },
+    {
+      name: "the quick form",
+      via: "form",
+      act: (s, id) => manual(s, id, { key: "debrief-1", kind: "debrief", title: "D", stageId: null, bodyMd: body(" Form."), via: "form" }),
+    },
+    {
+      name: "a stage change with the same text (status updated)",
+      via: "push",
+      act: (s, id, stageId) => upsertArtifacts(s, id, [item({ key: "debrief-1", kind: "debrief", bodyMd: DEBRIEF, stage: { id: stageId } })], { origin: "pushed", now: NOW }),
+    },
+  ];
+
+  it.each(cases)("$name reaches ingest with via $via", async ({ via, act }) => {
+    const { s, close, opportunityId } = await setup(`via-${via}-${Math.random().toString(36).slice(2, 8)}@example.com`);
+    try {
+      const [stage] = await s.stage.listForOpportunity(opportunityId);
+      expectOk(await push(s, opportunityId, [item({ key: "debrief-1", kind: "debrief", bodyMd: DEBRIEF })]));
+      const spy = vi.spyOn(ingest, "ingestDebrief");
+      expectOk(await act(s, opportunityId, stage!.id));
+      expect(spy).toHaveBeenCalledTimes(1);
+      expect(spy.mock.calls[0][2]).toBe(via);
     } finally {
       await close();
     }

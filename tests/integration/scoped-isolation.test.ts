@@ -811,6 +811,7 @@ const cases: Case[] = [
       expect(await b.debriefSuggestion.updateMany([sug.id], { status: "accepted" })).toBe(0);
       expect(await b.debriefSuggestion.supersedePendingForStage(ids.opportunityId, ids.stageId)).toBe(0);
       expect(await b.debriefSuggestion.supersedePendingForDebriefs([d.id])).toBe(0);
+      expect(await b.debriefSuggestion.supersedeUnappliedForm([d.id])).toBe(0);
       expect(await b.debriefSuggestion.listAll()).toEqual([]);
 
       expect(await b.askedQuestion.listForOpportunity(ids.opportunityId)).toEqual([]);

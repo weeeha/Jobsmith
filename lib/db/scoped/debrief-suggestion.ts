@@ -1,4 +1,4 @@
-import { and, asc, eq, inArray, ne, sql } from "drizzle-orm";
+import { and, asc, eq, inArray, isNull, ne, sql } from "drizzle-orm";
 import * as schema from "../schema";
 import type { Db } from "../client";
 import { stripScopedKeys } from "./strip";
@@ -96,6 +96,24 @@ export function debriefSuggestionQueries(db: Db, userId: string) {
         .update(table)
         .set({ status: "superseded", updatedAt: new Date() })
         .where(and(eq(table.userId, userId), inArray(table.debriefId, debriefIds), eq(table.status, "pending")))
+        .returning({ id: table.id });
+      return rows.length;
+    },
+    // A retyped quick form replaces the form rows the user accepted but has not applied.
+    async supersedeUnappliedForm(debriefIds: string[]): Promise<number> {
+      if (debriefIds.length === 0) return 0;
+      const rows = await db
+        .update(table)
+        .set({ status: "superseded", updatedAt: new Date() })
+        .where(
+          and(
+            eq(table.userId, userId),
+            inArray(table.debriefId, debriefIds),
+            eq(table.analyzer, "form"),
+            eq(table.status, "accepted"),
+            isNull(table.appliedAt),
+          ),
+        )
         .returning({ id: table.id });
       return rows.length;
     },
