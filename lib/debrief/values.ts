@@ -20,7 +20,7 @@ export type SuggestionWarning = (typeof SUGGESTION_WARNINGS)[number];
 export type ApplyError = (typeof APPLY_ERRORS)[number];
 export type AskOutcome = (typeof ASK_OUTCOMES)[number];
 
-export type MarkLevel = "shaky" | "okay" | "solid";
+export type { MarkLevel } from "@/lib/prep/values";
 export type NextKind = "next_round" | "waiting" | "rejected" | "withdrawn";
 
 export const QUOTE_MAX_CHARS = 240;

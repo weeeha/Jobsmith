@@ -70,8 +70,25 @@ const RATING_LABEL = /^\s*\*\*Rating:?\*\*:?\s*(.*)$/i;
 const NEXT_LABEL = /^\s*\*\*Next:?\*\*:?\s*(.*)$/i;
 const TITLE_LABEL = /^\*\*(.+?):?\*\*:?\s*(.*)$/;
 const QUOTED = /"([^"]+)"|“([^”]+)”/;
-const DUE_PAREN = /\s*\(due\s+([^)]*?)\s*\)\s*$/i;
-const DUE_DOT = /\s*·\s*(\d{4}-\d{1,2}-\d{1,2})\s*$/;
+const DOTTED_DATE = /^\d{4}-\d{1,2}-\d{1,2}$/;
+const FRONT_MATTER_LINE = /^[A-Za-z_][\w-]*\s*:(\s.*)?$/;
+
+// Finds a trailing "(due X)" or "\u00B7 YYYY-MM-DD" by index, not by regex,
+// so a long run of spaces cannot make the scan quadratic. `item` is trimmed.
+function splitDue(item: string): { text: string; value: string } | null {
+  if (item.endsWith(")")) {
+    const open = item.toLowerCase().lastIndexOf("(due");
+    if (open !== -1 && /^\(due\s/i.test(item.slice(open, open + 6))) {
+      return { text: item.slice(0, open).trim(), value: item.slice(open + 4, -1).trim() };
+    }
+  }
+  const dot = item.lastIndexOf("\u00B7");
+  if (dot !== -1) {
+    const tail = item.slice(dot + 1).trim();
+    if (DOTTED_DATE.test(tail)) return { text: item.slice(0, dot).trim(), value: tail };
+  }
+  return null;
+}
 
 function headingSection(line: string): { name: string; section: Section | null } | null {
   const m = H2.exec(line);
@@ -135,7 +152,10 @@ export function parseDebrief(bodyMd: string): ParsedDebrief {
   let start = 0;
   if (lines[0]?.trim() === "---") {
     const close = lines.findIndex((l, i) => i > 0 && l.trim() === "---");
-    if (close > 0) start = close + 1;
+    // Only a span of `key: value` lines is front matter; prose between two
+    // rules is the author's text and stays in the notes.
+    const span = close > 0 ? lines.slice(1, close).filter((l) => l.trim() !== "") : [];
+    if (close > 0 && span.every((l) => FRONT_MATTER_LINE.test(l.trim()))) start = close + 1;
   }
 
   let section: Section | "other" | null = null;
@@ -150,7 +170,7 @@ export function parseDebrief(bodyMd: string): ParsedDebrief {
     if (!ask) return;
     const warnings: SuggestionWarning[] = [];
     let outcome: AskOutcome = "unclear";
-    if (ask.went !== null) {
+    if (ask.went !== null && ask.went.trim() !== "") {
       const word = ask.went.trim().replace(/[.,;:!]+$/, "").toLowerCase();
       const hit = OUTCOMES[word];
       if (hit) outcome = hit;
@@ -223,13 +243,11 @@ export function parseDebrief(bodyMd: string): ParsedDebrief {
     } else {
       let text = item;
       let dueOn: string | null = null;
-      const paren = DUE_PAREN.exec(text);
-      const dot = paren ? null : DUE_DOT.exec(text);
-      const hit = paren ?? dot;
+      const hit = splitDue(text);
       if (hit) {
-        text = text.slice(0, hit.index).trim();
-        dueOn = validDate(hit[1].trim());
-        if (dueOn === null) problems.push({ code: "bad_date", detail: hit[1].trim() });
+        text = hit.text;
+        dueOn = validDate(hit.value);
+        if (dueOn === null) problems.push({ code: "bad_date", detail: hit.value });
       }
       out.followUps.push({ text, dueOn, warnings: [] });
     }
@@ -277,6 +295,9 @@ export function parseDebrief(bodyMd: string): ParsedDebrief {
       continue;
     }
     const nextLabel = NEXT_LABEL.exec(line);
+    if (nextLines && (LIST_ITEM.test(line) || ASK_LABEL.test(line) || NEXT_LABEL.test(line) || parseQuestionLine(line))) {
+      finishNext();
+    }
     if (nextLabel && out.next === null && nextLines === null) {
       finishAsk();
       nextLines = [nextLabel[1]];

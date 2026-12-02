@@ -133,6 +133,40 @@ describe("parseDebrief", () => {
   });
 });
 
+describe("parseDebrief fixes", () => {
+  it("keeps prose between two rules as notes, skips real front matter", () => {
+    expect(parseDebrief('---\nGreat call, went well\n---\n## Asked\n- "Q?"').notes).toContain("Great call, went well");
+    expect(parseDebrief("---\nstage: Final loop\n---\nbody text").notes).toBe("body text");
+  });
+
+  it("ends the Next capture at a list item, label or heading", () => {
+    const p = parseDebrief('## Asked\n- "Q?"\n**Next:** waiting\n- "Q2?"\n  **Went:** held');
+    expect(p.asked.map((a) => a.text)).toEqual(["Q?", "Q2?"]);
+    expect(p.next).toEqual({ kind: "waiting", text: "" });
+    const f = parseDebrief("**Next:** waiting\n## Follow-ups\n- Email Sam");
+    expect(f.followUps).toHaveLength(1);
+  });
+
+  it("reads an empty Went like a missing one", () => {
+    const p = parseDebrief('## Asked\n- "Q?"\n  **Went:**');
+    expect(p.asked[0]).toMatchObject({ outcome: "unclear", warnings: [] });
+    expect(p.problems).toEqual([]);
+  });
+
+  it("parses a follow-up with 200k interior spaces in linear time", () => {
+    const t = Date.now();
+    const p = parseDebrief(`## Follow-ups\n- Send${" ".repeat(200_000)}the deck (due`);
+    expect(Date.now() - t).toBeLessThan(500);
+    expect(p.followUps).toHaveLength(1);
+  });
+
+  it("puts a Next with an unknown kind in notes and ignores a second Rating", () => {
+    expect(parseDebrief("**Next:** maybe later").notes).toBe("Next: maybe later");
+    const r = parseDebrief("**Rating:** 4\n**Rating:** 2");
+    expect(r.rating).toBe(4);
+  });
+});
+
 describe("hasDebriefHeading", () => {
   it("is true for any grammar heading or Transcript, any case", () => {
     expect(hasDebriefHeading("## Transcript\nhi")).toBe(true);
