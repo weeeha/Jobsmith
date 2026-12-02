@@ -195,14 +195,68 @@ describe("setDebriefStage", () => {
       const debrief = (await c.s.debrief.getById(first.debriefId))!;
       expect(debrief.stageId).toBe(c.manager.id);
       const suggestions = await c.s.debriefSuggestion.listForDebriefs([first.debriefId]);
-      // The re-read writes the document's suggestions again for the new stage.
-      const pending = suggestions.filter((x) => x.status === "pending");
-      expect(pending.length).toBeGreaterThan(0);
-      expect(pending.every((x) => x.stageId === c.manager.id)).toBe(true);
+      // The form's accepted rows follow the document to its new stage.
+      const live = suggestions.filter((x) => x.status !== "superseded");
+      expect(live.length).toBeGreaterThan(0);
+      expect(live.every((x) => x.stageId === c.manager.id)).toBe(true);
 
       expectFail(await setDebriefStage(c.s, c.oppId, first.debriefId, c.saved.id, NOW), "stage_not_allowed");
       expectFail(await setDebriefStage(c.s, c.oppId, first.debriefId, "00000000-0000-0000-0000-000000000000", NOW), "stage_not_found");
       expectFail(await setDebriefStage(c.s, c.oppId, "00000000-0000-0000-0000-000000000000", c.manager.id, NOW), "not_found");
+    } finally {
+      await c.close();
+    }
+  });
+
+  it("keeps the debrief's own input and its decided suggestions when it moves, with no repeats", async () => {
+    const c = await setup("decided@example.com");
+    try {
+      const form = { ...FORM, asked: [...FORM.asked, { text: "What is your salary range?", outcome: "wobbled" as const }] };
+      const first = expectOk(await saveDebriefDocument(c.s, c.oppId, { stageId: c.recruiter.id, form, text: null }, NOW));
+      const before = await c.s.debriefSuggestion.listForDebriefs([first.debriefId]);
+      const asked = before.filter((r) => r.kind === "asked");
+      expect(asked).toHaveLength(2);
+      await c.s.debriefSuggestion.update(asked[1].id, { status: "rejected" });
+      // A pending row the move must supersede.
+      await c.s.debriefSuggestion.insertMany([
+        { debriefId: first.debriefId, opportunityId: c.oppId, stageId: c.recruiter.id, position: 99, kind: "follow_up", analyzer: "parser", payload: { v: 1, text: "Send the deck", dueOn: null }, warnings: [], fingerprint: "abcdef0123456789", status: "pending" },
+      ]);
+
+      expectOk(await setDebriefStage(c.s, c.oppId, first.debriefId, c.manager.id, NOW));
+
+      expect((await c.s.debrief.getById(first.debriefId))!.input).toBe("form");
+      const after = await c.s.debriefSuggestion.listForDebriefs((await c.s.debrief.listForDocument(c.oppId, first.key)).map((d) => d.id));
+      const live = after.filter((r) => r.status !== "superseded");
+      expect(live.every((r) => r.stageId === c.manager.id)).toBe(true);
+      expect(live.filter((r) => r.kind === "asked" && r.status === "accepted")).toHaveLength(1);
+      expect(live.filter((r) => r.kind === "asked" && r.status === "rejected")).toHaveLength(1);
+      expect(live.filter((r) => r.kind === "asked")).toHaveLength(2);
+      expect(live.filter((r) => r.status === "pending")).toHaveLength(0);
+      expect(after.find((r) => r.fingerprint === "abcdef0123456789")!.status).toBe("superseded");
+      expect(new Set(live.map((r) => r.fingerprint)).size).toBe(live.length);
+    } finally {
+      await c.close();
+    }
+  });
+
+  it("sets the stage of a stageless pasted debrief and keeps its accepted row", async () => {
+    const c = await setup("stageless@example.com");
+    try {
+      const body = '# Debrief\n\n## Asked\n\n- "Why this company?"\n  - **Went:** held\n';
+      const { upsertArtifacts } = await import("@/lib/artifacts/upsert");
+      expectOk(await upsertArtifacts(c.s, c.oppId, [{ key: "debrief-loose", kind: "debrief", title: "Loose", scope: "opportunity", stage: null, bodyMd: body }], { origin: "pasted", now: NOW }));
+      const debrief = (await c.s.debrief.listForOpportunity(c.oppId))[0];
+      expect(debrief.input).toBe("text");
+      const [row] = await c.s.debriefSuggestion.listForDebriefs([debrief.id]);
+      await c.s.debriefSuggestion.update(row.id, { status: "accepted", decidedAt: NOW });
+
+      expectOk(await setDebriefStage(c.s, c.oppId, debrief.id, c.recruiter.id, NOW));
+
+      const after = await c.s.debriefSuggestion.listForDebriefs((await c.s.debrief.listForOpportunity(c.oppId)).map((d) => d.id));
+      const asked = after.filter((r) => r.kind === "asked" && r.status !== "superseded");
+      expect(asked).toHaveLength(1);
+      expect(asked[0]).toMatchObject({ id: row.id, status: "accepted", stageId: c.recruiter.id });
+      expect((await c.s.debrief.getById(debrief.id))!.stageId).toBe(c.recruiter.id);
     } finally {
       await c.close();
     }

@@ -6,6 +6,7 @@ import { deriveTitle, normalizeBody, hashBody, utf8Bytes } from "@/lib/artifacts
 import { planUpsert } from "@/lib/artifacts/plan";
 import { warningMessage, type ArtifactScope, type ArtifactWarning, type UpsertStatus } from "@/lib/artifacts/values";
 import { KEY_PATTERN, MAX_ARTIFACT_BYTES } from "@/lib/bridge/wire";
+import type { DebriefVia } from "@/lib/debrief/values";
 import { runVersionHooks } from "@/lib/artifacts/hooks";
 
 export type StageInput = { ref: string } | { id: string } | null;
@@ -26,7 +27,7 @@ export async function applyUpserts(
   tx: Scoped,
   context: UpsertContext,
   inputs: IncomingArtifact[],
-  options: { origin: "pushed" | "pasted" | "generated"; dryRun: boolean; now: Date },
+  options: { origin: "pushed" | "pasted" | "generated"; dryRun: boolean; now: Date; via?: DebriefVia },
 ): Promise<UpsertOutcome> {
   const results: UpsertResult[] = [];
   const warnings: ArtifactWarning[] = [];
@@ -186,7 +187,7 @@ export async function applyUpserts(
   // the same call. Still the caller's transaction: rows and artifacts commit
   // or roll back together.
   for (const entry of written) {
-    await runVersionHooks(tx, { ...entry, origin: options.origin }, options.now);
+    await runVersionHooks(tx, { ...entry, origin: options.origin, via: options.via }, options.now);
   }
 
   // A generated document gets its own event from the generation run, which says

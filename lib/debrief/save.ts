@@ -6,8 +6,9 @@ import { utf8Bytes } from "@/lib/artifacts/normalize";
 import type { StageKind } from "@/lib/pipeline/kinds";
 import type { StageStatus } from "@/lib/pipeline/values";
 import { debriefKeyFor } from "./keys";
+import { fingerprintOf, targetOfSuggestion } from "./fingerprint";
 import { composeBody, quickFormSchema, renderDebrief, type QuickForm } from "./render";
-import { MAX_DEBRIEF_TEXT_BYTES } from "./values";
+import { MAX_DEBRIEF_TEXT_BYTES, type DebriefInput, type DebriefVia } from "./values";
 
 export type SaveDebriefInput = {
   stageId: string | null;
@@ -23,6 +24,8 @@ const TRANSCRIPT_HEADING = /^##[ \t]+transcript[ \t]*$/im;
 // The title line a rendered form carries; a form added above existing text brings its own.
 const OWN_TITLE = /^# Debrief:[^\n]*\n+/;
 const NOT_READ = "The debrief was saved, but it could not be read into suggestions. Open the document to retry.";
+
+const VIA_BY_INPUT: Record<DebriefInput, DebriefVia> = { form: "form", text: "paste", audio: "transcript", push: "push" };
 
 const titleFor = (label: string, transcribed = false) =>
   `Debrief: ${label.replace(/\s+/g, " ").trim()}${transcribed ? TRANSCRIBED : ""}`;
@@ -185,6 +188,20 @@ export async function setDebriefStage(
     const latest = await tx.artifact.getLatest({ opportunityId }, debrief.artifactKey);
     if (!latest) return fail("not_found", "This debrief has no document yet.");
 
+    // Decisions follow the debrief to its new stage: the re-read dedupes on
+    // fingerprints, which include the stage.
+    const documentIds = (await tx.debrief.listForDocument(opportunityId, latest.key)).map((d) => d.id);
+    const decided = (await tx.debriefSuggestion.listForDebriefs(documentIds)).filter(
+      (r) => r.status === "accepted" || r.status === "rejected",
+    );
+    for (const row of decided) {
+      await tx.debriefSuggestion.update(row.id, {
+        stageId,
+        fingerprint: fingerprintOf({ kind: row.kind, stageId, target: targetOfSuggestion(row) }),
+      });
+    }
+    await tx.debrief.update(debriefId, { stageId });
+
     await applyUpserts(
       tx,
       loaded.context,
@@ -198,7 +215,7 @@ export async function setDebriefStage(
           bodyMd: latest.bodyMd,
         },
       ],
-      { origin: "pasted", dryRun: false, now },
+      { origin: "pasted", dryRun: false, now, via: VIA_BY_INPUT[debrief.input] },
     );
     return ok(null);
   });
