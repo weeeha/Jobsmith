@@ -15,10 +15,11 @@ import { addMessage, messageInputSchema } from "@/lib/messages";
 import { dedupeHash } from "@/lib/intake/dedupe";
 import { FIT_VERSION } from "@/lib/fit/stored";
 import type { Result } from "@/lib/result";
+import { markQuestion } from "@/lib/prep/marks";
 import { setSpeakOn } from "@/lib/prep/settings";
 import { setSpeakCheck } from "@/lib/speak/checks";
 import { speakItemKey } from "@/lib/speak/keys";
-import { DEMO_COMPANIES, DEMO_FEED, DEMO_JOBS, DEMO_JOB_EXTRAS, DEMO_RESEARCH, DEMO_SPEAK_CHECKS, type DemoJobExtras } from "./content";
+import { DEMO_COMPANIES, DEMO_FEED, DEMO_JOBS, DEMO_JOB_EXTRAS, DEMO_PREP_MARKS, DEMO_RESEARCH, DEMO_SPEAK_CHECKS, type DemoJobExtras } from "./content";
 
 const DAY = 24 * 60 * 60 * 1000;
 const HOUR = 60 * 60 * 1000;
@@ -110,6 +111,7 @@ export async function seedDemoExtras(s: Scoped, now = new Date()) {
           roleTitle: job.roleTitle,
           location: job.location,
           workMode: job.workMode,
+          ...(job.postingMd ? { postingText: job.postingMd } : {}),
           ...(job.comp ? { compMin: job.comp.min, compMax: job.comp.max, compCurrency: job.comp.currency } : {}),
         },
         daysAgo(job.createdDaysAgo),
@@ -145,6 +147,24 @@ export async function seedDemoExtras(s: Scoped, now = new Date()) {
     const job = jobs.find((row) => row.roleTitle === extras.roleTitle);
     if (!job) throw new Error(`seed: no job ${extras.roleTitle} at ${extras.companyName}`);
     await addExtras(s, job, extras, now);
+  }
+
+  const markedJob = (await s.opportunity.listByCompany(companyNamed(DEMO_PREP_MARKS.companyName).id)).find(
+    (row) => row.roleTitle === DEMO_PREP_MARKS.roleTitle,
+  );
+  if (!markedJob) throw new Error(`seed: no job ${DEMO_PREP_MARKS.roleTitle} at ${DEMO_PREP_MARKS.companyName}`);
+  const questions = await s.prepQuestion.listForJob(markedJob.id);
+  for (const mark of DEMO_PREP_MARKS.marks) {
+    const question = questions.find((row) => row.section === mark.section && row.number === mark.number);
+    if (!question) throw new Error(`seed: no question ${mark.number} in ${mark.section}`);
+    unwrap(
+      await markQuestion(
+        s,
+        { scope: "job", opportunityId: markedJob.id, questionKey: question.questionKey, level: mark.level, markedAt: daysAgo(2), drilled: false },
+        now,
+      ),
+      `mark ${mark.section} ${mark.number}`,
+    );
   }
 
   for (const details of DEMO_COMPANIES) {

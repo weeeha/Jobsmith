@@ -203,6 +203,6 @@ test("Reports sits after Board in the sidebar on desktop and under More on a pho
     const rail = page.getByRole("navigation", { name: "Main" });
     await expect
       .poll(() => rail.getByRole("link").evaluateAll((links) => links.map((link) => link.getAttribute("aria-label"))))
-      .toEqual(["Jobsmith, go to Home", "Home", "Board", "Reports", "Companies", "Feed", "Library", "Preferences", "Settings"]);
+      .toEqual(["Jobsmith, go to Home", "Home", "Board", "Reports", "Companies", "Feed", "Library", "Me", "Preferences", "Settings"]);
   }
 });

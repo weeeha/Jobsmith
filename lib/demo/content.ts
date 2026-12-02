@@ -204,6 +204,27 @@ const SCREEN_ANSWERS = [
   "",
 ].join("\n");
 
+/**
+ * Confidence marks on the Northwind hiring manager questions, so the Me page has
+ * a weak section to show: two sections with a shaky mark, one with a solid one.
+ * Questions are found by section and number inside the job's question bank.
+ */
+export const DEMO_PREP_MARKS: {
+  companyName: string;
+  roleTitle: string;
+  marks: { section: string; number: number; level: "shaky" | "okay" | "solid" }[];
+} = {
+  companyName: "Northwind Labs",
+  roleTitle: "Design Lead",
+  marks: [
+    { section: "They may ask", number: 1, level: "shaky" },
+    { section: "They may ask", number: 2, level: "shaky" },
+    { section: "They may ask", number: 3, level: "okay" },
+    { section: "I want to ask", number: 1, level: "shaky" },
+    { section: "I want to ask", number: 2, level: "solid" },
+  ],
+};
+
 export const DEMO_SPEAK_CHECKS = {
   word: ["hierarchy", "stakeholder", "prototype", "component", "priority"],
   phrase: [
@@ -235,6 +256,8 @@ export type DemoJob = {
   notes?: string[];
   documents?: DemoDocument[];
   messages?: DemoMessage[];
+  /** The posting text, which the Me page counts skills in. */
+  postingMd?: string;
 };
 
 /** Extras hung on a job the six-job seed already created, found by company and role. */
@@ -346,15 +369,20 @@ export const DEMO_JOB_EXTRAS: DemoJobExtras[] = [
           "",
           "## They may ask",
           "",
-          "1. Tell me about a time you led designers through a disagreement with engineering.",
-          "2. How do you decide what a team of four does not work on?",
-          "3. Walk me through a project where research changed the plan.",
+          "### 1. Tell me about a time you led designers through a disagreement with engineering.",
+          "",
+          "### 2. How do you decide what a team of four does not work on?",
+          "",
+          "### 3. Walk me through a project where research changed the plan.",
           "",
           "## I want to ask",
           "",
-          "1. What does the first 90 days look like for this role?",
-          "2. Who decides the roadmap for the notebook, and how does design take part?",
-          "3. How is the team split between new features and fixing what is there?",
+          "### 1. What does the first 90 days look like for this role?",
+          "",
+          "### 2. Who decides the roadmap for the notebook, and how does design take part?",
+          "",
+          "### 3. How is the team split between new features and fixing what is there?",
+          "",
         ].join("\n"),
       },
       {
@@ -396,6 +424,7 @@ export const DEMO_JOBS: DemoJob[] = [
   {
     companyName: "Brightwater Games",
     roleTitle: "Senior UX Designer",
+    postingMd: "Design menus, onboarding and settings for our live games. You will prototype in Figma, run usability testing with players every sprint and hand off to engineers with clear notes. Experience with design systems and accessibility on a controller is a plus. Fictional posting.",
     location: "Montreal, Canada",
     workMode: "hybrid",
     comp: { min: 120000, max: 145000, currency: "CAD" },
@@ -433,6 +462,7 @@ export const DEMO_JOBS: DemoJob[] = [
   {
     companyName: "Kestrel Freight",
     roleTitle: "Lead Product Designer",
+    postingMd: "Lead a team of four designers on tools for dispatchers. You will run workshop facilitation sessions with operations, keep the design system healthy and report progress in short stakeholder updates. Fictional posting.",
     location: "Chicago, United States",
     workMode: "remote",
     comp: { min: 170000, max: 190000, currency: "USD" },
@@ -499,6 +529,7 @@ export const DEMO_JOBS: DemoJob[] = [
   {
     companyName: "Tidepool Bank",
     roleTitle: "Senior Product Designer, Onboarding",
+    postingMd: "Own the first ten minutes of a new customer's experience. Interaction design, prototyping and usability testing are the daily work, with accessibility checks before every release. Fictional posting.",
     location: "Toronto, Canada",
     workMode: "hybrid",
     createdDaysAgo: 13,
@@ -531,6 +562,7 @@ export const DEMO_JOBS: DemoJob[] = [
   {
     companyName: "Fernhill Learning",
     roleTitle: "Product Designer",
+    postingMd: "Design lessons and progress screens for learners aged 8 to 14. You will prototype in Figma, run user interviews with families and work from the design system. Fictional posting.",
     location: "London, United Kingdom",
     workMode: "remote",
     createdDaysAgo: 9,

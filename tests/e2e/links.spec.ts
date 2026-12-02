@@ -90,10 +90,12 @@ test("no link in the app leads to a missing or broken page", async ({ page }, te
 
   const broken: Broken[] = [];
   const reached = new Set<string>();
+  const visited = new Set<string>();
   let opened = 0;
   for (let next = frontier.next(); next; next = frontier.next()) {
     const { address, from } = next;
     opened += 1;
+    visited.add(address);
     let landing: Landing;
     try {
       landing = await land(page, address);
@@ -125,4 +127,8 @@ test("no link in the app leads to a missing or broken page", async ({ page }, te
   expect(broken, "links that lead to a missing or broken page").toEqual([]);
   expect(required.filter((path) => !reached.has(path)), "pages no link leads to").toEqual([]);
   expect(opened).toBeGreaterThan(required.length);
+  // Nothing queues the Me page's other tabs by hand: its summary cards and empty states link to them.
+  expect([...visited].filter((address) => address.startsWith("/me?tab=")).sort(), "the Me tabs a link leads to").toEqual(
+    expect.arrayContaining(["/me?tab=skills", "/me?tab=strengths"]),
+  );
 });

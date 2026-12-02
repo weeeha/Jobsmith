@@ -31,6 +31,7 @@ type Out = {
   timezone: string;
   preferences: object;
   preferences_summary: string[];
+  me: Record<string, unknown>;
   resume_chars: number;
   resume_md?: string;
 };
@@ -57,12 +58,27 @@ describe("mcp profile and context tools", () => {
     }
   });
 
+  it("get_profile returns me and never the resume unless asked", async () => {
+    const { db, close, a } = await setup();
+    try {
+      await scoped(db, a.id).profile.setMeKeys({ name: "Lena Hartmann", about: "I design booking flows.", skills: [{ id: "g1", name: "Craft", skills: ["Prototyping"] }] });
+      const plain = await call(db, a.id, {});
+      expect(plain.me).toMatchObject({ version: 1, name: "Lena Hartmann", about: "I design booking flows.", skills: [{ name: "Craft", skills: ["Prototyping"] }] });
+      expect("resume_md" in plain).toBe(false);
+      expect(JSON.stringify(plain)).not.toContain("UNIQUE-RESUME-LINE-9137");
+      expect((await call(db, a.id, { include_resume: true })).resume_md).toBe(RESUME);
+    } finally {
+      await close();
+    }
+  });
+
   it("get_profile with no profile row returns defaults and resume_chars 0", async () => {
     const { db, close } = await setup();
     try {
       const b = await createTestUser(db, "b@example.com");
       const out = await call(db, b.id, { include_resume: true });
       expect(out).toMatchObject({ headline: null, timezone: "UTC", resume_chars: 0, resume_md: "" });
+      expect(out.me).toMatchObject({ version: 1, name: "", experience: [], skills: [] });
     } finally {
       await close();
     }

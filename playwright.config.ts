@@ -232,6 +232,30 @@ export default defineConfig({
         viewport: { width: 390, height: 844 },
       },
     },
+    // The Me specs write the shared account's Me document and resume, so they run once
+    // everything else has finished, one engine at a time, and put the account's own
+    // profile back when they are done.
+    {
+      name: "me-chromium",
+      testMatch: /\/me\.spec\.ts$/,
+      dependencies: ["speak-phone"],
+      use: { ...devices["Desktop Chrome"] },
+    },
+    {
+      name: "me-webkit",
+      testMatch: /\/me\.spec\.ts$/,
+      dependencies: ["me-chromium"],
+      use: { ...devices["Desktop Safari"] },
+    },
+    {
+      name: "me-phone",
+      testMatch: /\/me\.spec\.ts$/,
+      dependencies: ["me-webkit"],
+      use: {
+        ...devices["iPhone 13"],
+        viewport: { width: 390, height: 844 },
+      },
+    },
     // Compare and refresh specs: one project per engine, after the first-run account exists.
     // Milestone 20 owns these names too; whichever merges second keeps one copy.
     {

@@ -14,7 +14,7 @@ test("desktop: the sidebar lists eight sections, Companies shows a job under its
   const rail = page.getByRole("navigation", { name: "Main" });
   await expect
     .poll(() => rail.getByRole("link").evaluateAll((links) => links.map((link) => link.getAttribute("aria-label"))))
-    .toEqual(["Jobsmith, go to Home", "Home", "Board", "Reports", "Companies", "Feed", "Library", "Preferences", "Settings"]);
+    .toEqual(["Jobsmith, go to Home", "Home", "Board", "Reports", "Companies", "Feed", "Library", "Me", "Preferences", "Settings"]);
 
   const company = uniqueName(testInfo, "Beacon Robotics");
   const role = "Staff Product Designer";
@@ -73,6 +73,7 @@ test("phone: the bottom bar holds four slots, and More opens a sheet to the rest
   const sheet = page.getByRole("dialog", { name: "More" });
   await expect(sheet).toBeVisible();
   await expect(sheet.getByRole("link", { name: "Library" })).toBeVisible();
+  await expect(sheet.getByRole("link", { name: "Me", exact: true })).toHaveAttribute("href", "/me");
   await expect(sheet.getByRole("link", { name: "Preferences" })).toBeVisible();
   await expect(sheet.getByRole("link", { name: "Settings" })).toBeVisible();
 
