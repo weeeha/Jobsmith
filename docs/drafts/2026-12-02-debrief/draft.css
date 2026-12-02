@@ -368,10 +368,13 @@ kbd { font: inherit; font-size: 12px; padding: 0 5px; border-radius: 4px; box-sh
 .dbtn[data-accept][aria-pressed="true"] { background: var(--done-soft); color: var(--done); }
 .dbtn[data-reject][aria-pressed="true"] { background: var(--fill-strong); }
 .dbtn[aria-pressed="true"] .icon { color: currentColor; }
+/* never colour alone: the mark changes shape with the decision, at the same size */
+.dbtn .i-on, .dbtn[aria-pressed="true"] .i-off { display: none; }
+.dbtn[aria-pressed="true"] .i-on { display: block; }
 .row:is([data-state="accepted"], [data-state="rejected"]) .dbtn[aria-pressed="false"] { color: var(--muted); }
 .row .edit { order: -1; padding: 0 8px; opacity: 0; transition: opacity 100ms ease-out, background-color 100ms ease-out; }
 .row:hover .edit, .row:focus .edit, .row:focus-within .edit, .row[data-edited] .edit { opacity: 1; }
-@media (hover: none) { .row .edit { opacity: 1; } }
+@media (hover: none), (pointer: coarse), (any-pointer: coarse) { .row .edit { opacity: 1; } }
 .row[data-state="rejected"] .lead { color: var(--muted); text-decoration: line-through; }
 .row[data-state="rejected"] .effects { color: var(--muted); }
 .row .state { display: none; align-items: center; gap: 8px; font-weight: 500; text-align: right; }

@@ -176,12 +176,12 @@
     rows.forEach(function (row) {
       var acc = row.querySelector("[data-accept]"), rej = row.querySelector("[data-reject]");
       var edit = row.querySelector("[data-edit]");
-      var decided = row.getAttribute("data-state") === "applied";
       if (acc) acc.addEventListener("click", function () { toggle(row, "accepted"); });
       if (rej) rej.addEventListener("click", function () { toggle(row, "rejected"); });
       if (edit) edit.addEventListener("click", function () { openEdit(row); });
       row.addEventListener("keydown", function (e) {
-        if (decided || e.target !== row || e.metaKey || e.ctrlKey || e.altKey) return;
+        var st = row.getAttribute("data-state");
+        if (st === "applied" || st === "skipped" || e.target !== row || e.metaKey || e.ctrlKey || e.altKey) return;
         var k = e.key.toLowerCase();
         if (k === "a" && acc) { e.preventDefault(); toggle(row, "accepted"); }
         if (k === "r" && rej) { e.preventDefault(); toggle(row, "rejected"); }

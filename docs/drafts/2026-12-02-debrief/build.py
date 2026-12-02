@@ -22,6 +22,7 @@ I = {
     "dots": '<circle cx="12" cy="5" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="12" cy="19" r="1"/>',
     "hdots": '<circle cx="5" cy="12" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/>',
     "check": '<path d="M20 6 9 17l-5-5"/>',
+    "circle": '<circle cx="12" cy="12" r="8"/>',
     "plus": '<path d="M5 12h14M12 5v14"/>',
     "x": '<path d="M18 6 6 18M6 6l12 12"/>',
     "back": '<path d="m12 19-7-7 7-7M19 12H5"/>',
@@ -386,8 +387,8 @@ def row(kind, state, lead, sub_html, effects, edit_title, extra_attrs="", rmain_
                 <div class="ract">
                   <span class="state">{icon("check", "icon i-ok")}{icon("alert", "icon i-skip")}<span data-state-word>{words[state]}</span></span>
                   <div class="decide" role="group" aria-label="Decision">
-                    <button type="button" class="dbtn" data-accept aria-pressed="{pressed('accepted')}">{icon("check")}Accept</button>
-                    <button type="button" class="dbtn" data-reject aria-pressed="{pressed('rejected')}">{icon("x")}Reject</button>
+                    <button type="button" class="dbtn" data-accept aria-pressed="{pressed('accepted')}">{icon("circle", "icon i-off")}{icon("check", "icon i-on")}Accept</button>
+                    <button type="button" class="dbtn" data-reject aria-pressed="{pressed('rejected')}">{icon("circle", "icon i-off")}{icon("x", "icon i-on")}Reject</button>
                   </div>
                   <button type="button" class="btn ghost edit" data-edit><span data-edit-word>Edit</span></button>
                 </div>
