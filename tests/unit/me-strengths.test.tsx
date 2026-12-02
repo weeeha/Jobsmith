@@ -57,6 +57,6 @@ describe("strengths and gaps", () => {
   it("the Profile summary says nothing to show yet when all three blocks are empty", () => {
     render(<StrengthsSummaryCard data={none} />);
     expect(screen.getByText("Fills in from your prep marks, your saved jobs and their fit scores. Nothing to show yet.")).toBeTruthy();
-    expect(screen.getByRole("link", { name: "Strengths and gaps" }).getAttribute("href")).toBe("/me?tab=strengths");
+    expect(screen.getByRole("link", { name: "Strengths and gaps" }).getAttribute("href")).toBe("/me?tab=gaps");
   });
 });

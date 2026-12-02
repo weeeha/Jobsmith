@@ -226,7 +226,7 @@ export function StrengthsSummaryCard({ data }: { data: StrengthsData }) {
   if (top) lines.push({ key: "post", label: "Most asked of your skills", text: `${top.skill}, in ${top.count} of ${data.postings.jobs} saved postings` });
   if (gap) lines.push({ key: "gap", label: "Latest gap from fit scoring", text: `${gap.cons[0].replace(/\.$/, "")}. ${jobTitle(gap)}` });
   return (
-    <LinkCard title="Strengths and gaps" href="/me?tab=strengths">
+    <LinkCard title="Strengths and gaps" href="/me?tab=gaps">
       {lines.length === 0 ? (
         <p className="text-muted-foreground">Fills in from your prep marks, your saved jobs and their fit scores. Nothing to show yet.</p>
       ) : (

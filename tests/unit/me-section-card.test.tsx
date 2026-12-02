@@ -291,6 +291,7 @@ describe("resolveMeTab", () => {
     expect(resolveMeTab("nope")).toBe("profile");
     expect(resolveMeTab(["skills"])).toBe("profile");
     expect(resolveMeTab("skills")).toBe("skills");
-    expect(resolveMeTab("strengths")).toBe("strengths");
+    expect(resolveMeTab("gaps")).toBe("gaps");
+    expect(resolveMeTab("strengths")).toBe("profile");
   });
 });

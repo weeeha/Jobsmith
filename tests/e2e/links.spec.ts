@@ -129,6 +129,6 @@ test("no link in the app leads to a missing or broken page", async ({ page }, te
   expect(opened).toBeGreaterThan(required.length);
   // Nothing queues the Me page's other tabs by hand: its summary cards and empty states link to them.
   expect([...visited].filter((address) => address.startsWith("/me?tab=")).sort(), "the Me tabs a link leads to").toEqual(
-    expect.arrayContaining(["/me?tab=skills", "/me?tab=strengths"]),
+    expect.arrayContaining(["/me?tab=skills", "/me?tab=gaps"]),
   );
 });

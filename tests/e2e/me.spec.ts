@@ -73,7 +73,7 @@ test("the demo person's profile renders on all three tabs", async ({ page }, tes
   await expect(groups.getByText("Usability testing", { exact: true })).toBeVisible();
 
   await page.getByRole("tab", { name: /^Strengths and gaps/ }).click();
-  await expect(page).toHaveURL(/\/me\?tab=strengths$/);
+  await expect(page).toHaveURL(/\/me\?tab=gaps$/);
   await expect(region(page, "Which prep sections are shakiest")).toBeVisible();
   const postings = region(page, "How often saved postings ask for your skills");
   await expect(postings.getByRole("rowheader", { name: "Figma", exact: true })).toBeVisible();
@@ -133,7 +133,7 @@ test("adding a skill shows it in the postings block", async ({ page }, testInfo)
   const skill = `Glazeology${Math.random().toString(36).slice(2, 8)}`;
   await addJobWithPosting(page, uniqueName(testInfo, "Kilnworks"), `Looking for someone strong in ${skill} and clear writing.`);
 
-  await page.goto("/me?tab=strengths");
+  await page.goto("/me?tab=gaps");
   await expect(region(page, "How often saved postings ask for your skills")).toBeVisible();
   await expect(page.getByText(skill)).toHaveCount(0);
 
@@ -142,7 +142,7 @@ test("adding a skill shows it in the postings block", async ({ page }, testInfo)
   await page.getByRole("button", { name: "Add skill to Craft" }).click();
   await expect(region(page, "Skills in groups").getByText(skill, { exact: true })).toBeVisible();
 
-  await page.goto("/me?tab=strengths");
+  await page.goto("/me?tab=gaps");
   const postings = region(page, "How often saved postings ask for your skills");
   const row = postings.getByRole("row").filter({ has: page.getByRole("rowheader", { name: skill, exact: true }) });
   await expect(row).toHaveCount(1);
@@ -207,7 +207,7 @@ test("Drill this section opens a drill of that section", async ({ page }, testIn
 
   await markShaky(page, slug, questions);
 
-  await page.goto("/me?tab=strengths");
+  await page.goto("/me?tab=gaps");
   const drill = page.getByRole("link", { name: `Drill this section, ${section}` });
   await expect(drill).toBeVisible();
   await drill.click();
@@ -263,7 +263,7 @@ test("a new account shows the empty states and each action opens its form", asyn
   await expect(page.getByLabel("Group name", { exact: true })).toBeVisible();
   await page.getByRole("button", { name: "Cancel" }).click();
 
-  await page.goto("/me?tab=strengths");
+  await page.goto("/me?tab=gaps");
   const postings = region(page, "How often saved postings ask for your skills");
   await expect(postings.getByText("No skills listed yet.")).toBeVisible();
   await expect(postings.getByRole("link", { name: "Add skills" })).toHaveAttribute("href", "/me?tab=skills");
@@ -284,7 +284,7 @@ test("at 375 a 60-character link and company name do not scroll the page sideway
   });
 
   await page.setViewportSize({ width: 375, height: 812 });
-  for (const tab of ["profile", "skills", "strengths"]) {
+  for (const tab of ["profile", "skills", "gaps"]) {
     await page.goto(`/me?tab=${tab}`);
     await expect(page.getByRole("heading", { level: 1, name: "Lena Hartmann" })).toBeVisible();
     const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
