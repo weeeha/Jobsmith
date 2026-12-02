@@ -254,9 +254,12 @@ test("at 375 every button and link on the Skills tab has a hit area of at least 
   const small = await page.evaluate(() => {
     const failures: string[] = [];
     for (const el of document.querySelectorAll<HTMLElement>("main button, main a[href]")) {
-      const r = el.getBoundingClientRect();
+      let r = el.getBoundingClientRect();
       if (r.width === 0 || r.height === 0 || getComputedStyle(el).visibility === "hidden") continue;
       if (r.width >= 24 && r.height >= 24) continue;
+      // elementFromPoint is null below the fold, so bring the control on screen first. A null still fails.
+      el.scrollIntoView({ block: "center" });
+      r = el.getBoundingClientRect();
       const cx = r.left + r.width / 2;
       const cy = r.top + r.height / 2;
       const hits = [[-11, -11], [11, -11], [-11, 11], [11, 11]].every(([dx, dy]) => {
