@@ -113,6 +113,14 @@ export function artifactQueries(db: Db, userId: string) {
         .returning({ id: schema.artifact.id });
       return rows.length;
     },
+    // Every version of one document of a scope; rows tied to it cascade.
+    async deleteVersions(ref: ArtifactScopeRef, key: string): Promise<number> {
+      const rows = await db
+        .delete(schema.artifact)
+        .where(and(eq(schema.artifact.userId, userId), scopeCondition(ref), eq(schema.artifact.key, key)))
+        .returning({ id: schema.artifact.id });
+      return rows.length;
+    },
     async insert(values: ArtifactFields): Promise<ArtifactRow> {
       const fields = stripScopedKeys(values);
       const [row] = await db
