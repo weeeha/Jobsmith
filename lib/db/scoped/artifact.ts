@@ -46,6 +46,13 @@ export function artifactQueries(db: Db, userId: string) {
   void _userId;
 
   return {
+    async getById(id: string): Promise<ArtifactRow | null> {
+      const [row] = await db
+        .select()
+        .from(schema.artifact)
+        .where(and(eq(schema.artifact.userId, userId), eq(schema.artifact.id, id)));
+      return row ?? null;
+    },
     async listLatestForOpportunity(opportunityId: string): Promise<ArtifactMeta[]> {
       return db
         .selectDistinctOn([schema.artifact.key], metaColumns)

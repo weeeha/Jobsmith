@@ -51,6 +51,8 @@ export function eventText(event: EventRow): string {
       return "The posting is no longer listed.";
     case "company_merged":
       return mergedText(metaRecord(event.meta));
+    case "debrief_applied":
+      return "Debrief applied.";
   }
 }
 

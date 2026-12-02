@@ -45,6 +45,7 @@ export const EVENT_KINDS = [
   "research_acknowledged",
   "posting_gone",
   "company_merged",
+  "debrief_applied",
 ] as const;
 export type EventKind = (typeof EVENT_KINDS)[number];
 
