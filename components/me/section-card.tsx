@@ -194,7 +194,6 @@ export function SectionCard({
   const [editing, setEditing] = React.useState<false | { adding: boolean; target?: string }>(false);
   const wasEditing = React.useRef(false);
   const rootRef = React.useRef<HTMLDivElement>(null);
-  const headingRef = React.useRef<HTMLHeadingElement>(null);
 
   // After a form closes, focus goes back to the card's own action instead of the page top.
   React.useEffect(() => {
@@ -207,12 +206,13 @@ export function SectionCard({
   }, [editing]);
 
   const close = React.useCallback(() => setEditing(false), []);
+  const focusTitle = React.useCallback(() => document.getElementById(headingId)?.focus(), [headingId]);
 
   return (
     <Card ref={rootRef} role="region" aria-labelledby={headingId} data-slot="me-section">
       <CardHeader className="items-center">
         <CardTitle>
-          <h2 ref={headingRef} id={headingId} tabIndex={-1} className="rounded-sm text-sm font-semibold outline-none focus-visible:ring-2 focus-visible:ring-ring">
+          <h2 id={headingId} tabIndex={-1} className="rounded-sm text-sm font-semibold outline-none focus-visible:ring-2 focus-visible:ring-ring">
             {title}
           </h2>
         </CardTitle>
@@ -249,7 +249,7 @@ export function SectionCard({
         ) : typeof view === "function" ? (
           view(
             (id) => setEditing({ adding: false, target: id }),
-            () => headingRef.current?.focus(),
+            focusTitle,
           )
         ) : (
           view
