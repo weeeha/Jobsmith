@@ -240,13 +240,11 @@ describe("per-item experience", () => {
     expect(sent.experience[3].role).toBe("Designer");
   });
 
-  it("the skill remove button has a hit area of at least 24px beyond its 20px box", () => {
+  it("the skill remove button is itself a 24px box, with no pseudo hit area", () => {
     render(<Chips skills={["Figma"]} group="Craft" onRemove={vi.fn()} />);
     const cls = screen.getByRole("button", { name: "Remove Figma from Craft" }).className;
-    expect(cls).toContain("size-5");
-    expect(cls).toContain("relative");
-    expect(cls).toContain("after:absolute");
-    expect(cls).toContain("after:-inset-1");
+    expect(cls).toContain("size-6");
+    expect(cls).not.toContain("after:");
   });
 
   it("Remove sends the list without that role and announces it", async () => {
