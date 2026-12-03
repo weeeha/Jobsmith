@@ -20,5 +20,8 @@ All notable changes to this project are recorded here. The format follows [Keep 
 - The Close job dialog keeps the job's name and reasons while it fades out, and no dialog flashes back to full opacity at the end of its fade.
 - Add job lists Cancel before Add job, like every other dialog.
 - Feed and Companies use the same title size and page padding as the other pages, so the title no longer shifts when you switch pages.
+- The daily maintenance run no longer deletes accounts on a copy that is not hosted. Such a copy never verifies an email address, so the cleanup of unverified accounts removed the owner's own account once it was 8 days old. The cleanup now runs on hosted copies only.
+- A Feed job left unscored by the daily scoring limit is offered again the next day, as intended. A scan that listed the job again used to reset the marker the retry read, so the job was never scored.
+- Below 768px the account menu (sign out, theme) was unreachable because it lived only in the desktop rail. It now sits in the phone top bar beside the bell.
 - The sign-up verification link no longer fails with "invalid token" on Node 24 (the Docker image) after a PDF resume has been read on the same server.
 - `deploy/backup.sh` and `deploy/restore.sh` work on hosts where your user id is not 1000. They now stream the storage tarball through the container instead of sharing the `backups` folder with it, which failed with "Permission denied".

@@ -73,7 +73,9 @@ export function licenseProblems(report, allowlist) {
         if (allowlist.fontsOnly.includes(norm)) return fontRes.some((re) => re.test(pkg.name));
         return false;
       };
-      const trimmed = license.trim();
+      // A package that declares a bare "BSD" is judged by the variant its LICENSE file states.
+      const fix = allowlist.declaredAs?.[pkg.name];
+      const trimmed = fix && license.trim() === fix.declared ? fix.actual : license.trim();
       const bad = trimmed === "" || /^(unlicensed|unknown)$/i.test(trimmed) || !evalExpr(trimmed, idOk);
       if (bad) problems.push(`${pkg.name}: ${trimmed === "" ? "no license" : trimmed}: refused`);
     }
