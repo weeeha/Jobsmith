@@ -29,6 +29,17 @@ export async function scanForViolations(page: Page, label: string, testInfo: Tes
   for (const colorScheme of ["light", "dark"] as const) {
     await page.emulateMedia({ colorScheme });
     await page.reload();
+    // A dialog that opens on load fades in; scanning mid-fade reads its text
+    // at partial opacity and fails contrast. Wait out the finite animations
+    // only, so a spinner's infinite one never blocks the scan.
+    await page.evaluate(() =>
+      Promise.all(
+        document
+          .getAnimations()
+          .filter((a) => a.effect?.getComputedTiming().endTime !== Infinity)
+          .map((a) => a.finished.catch(() => undefined)),
+      ),
+    );
 
     await evidenceShot(page, `test-results/screens/${testInfo.project.name}-${slug}-${colorScheme}.png`);
 

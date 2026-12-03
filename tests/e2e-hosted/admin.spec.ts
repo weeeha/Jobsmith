@@ -14,7 +14,7 @@ test("the owner sees sign-ups and credits, comps and suspends a stranger, and a 
   await signIn(page, OWNER_EMAIL, OWNER_PASSWORD);
   await expect(page).not.toHaveURL(/\/login/);
   // The owner made through /setup has not seen the welcome page yet.
-  if (page.url().endsWith("/welcome")) await page.getByRole("button", { name: "Skip for now" }).click();
+  if (page.url().endsWith("/welcome")) await completeOnboarding(page);
   await expect(page).toHaveURL(/\/board$/);
   await page.goto("/admin");
   await expect(page.getByRole("heading", { name: "Admin" })).toBeVisible();
