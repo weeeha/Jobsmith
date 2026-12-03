@@ -8,6 +8,8 @@ All notable changes to this project are recorded here. The format follows [Keep 
 
 - A "Source code" link on the sign-in page and in Settings, with the running version beside it in Settings. It points at the release tag or commit that runs, or at `SOURCE_URL` when an operator sets one.
 - Contributor guide, issue and pull request templates, a code of conduct, a security policy, a CLA and a changelog check.
+- A first-run tour: seven short steps in a dialog, opened after the welcome page, the demo sign-in and first-run setup, and from Settings. Its last step opens Add job.
+- A "What jobs are you after?" step on the welcome page when the resume is skipped, which saves titles, seniority, locations and work modes to Preferences.
 
 ### Changed
 
