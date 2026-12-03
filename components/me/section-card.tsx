@@ -250,7 +250,7 @@ export function LinkCard({ title, href, note, children }: { title: string; href:
       <CardHeader className="items-center">
         <CardTitle>
           <h2 className="text-sm font-semibold">
-            <Link href={href} className="inline-flex min-h-8 items-center outline-none after:absolute after:inset-0 after:rounded-xl">
+            <Link href={href} className="inline-flex min-h-8 items-center underline-offset-4 outline-none after:absolute after:inset-0 after:rounded-xl focus-visible:underline focus-visible:after:ring-2 focus-visible:after:ring-ring">
               {title}
             </Link>
           </h2>
