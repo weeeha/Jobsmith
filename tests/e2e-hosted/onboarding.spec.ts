@@ -6,6 +6,7 @@ import {
   buildScannedPdf,
   northwindResume,
 } from "../helpers/resume-fixtures";
+import { hydrated } from "../helpers/hydrated";
 import { query, signUpAndVerify } from "./hosted-account";
 
 const PASTE = "Paste your resume";
@@ -92,7 +93,11 @@ test("axe finds nothing on the first and the review step, and the keyboard reach
   await scanForViolations(page, "welcome step 1", testInfo);
 
   // Keyboard only: Choose a file opens the chooser, then Tab to Save profile.
-  await page.getByRole("button", { name: "Choose a file" }).focus();
+  // Enter on the server-rendered button before React attaches its click
+  // handler does nothing, so wait for hydration first.
+  const choose = page.getByRole("button", { name: "Choose a file" });
+  await hydrated(choose);
+  await choose.focus();
   const chooser = page.waitForEvent("filechooser");
   await page.keyboard.press("Enter");
   (await chooser).setFiles({ name: "resume.md", mimeType: "text/markdown", buffer: Buffer.from(northwindResume()) });
