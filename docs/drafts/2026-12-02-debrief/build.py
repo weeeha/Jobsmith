@@ -4,6 +4,7 @@ Draft only, fictional data (Northwind Labs, Ines Varga). Run from this folder:
     python3 build.py
 then serve the folder: python3 -m http.server 8801 --bind 127.0.0.1
 """
+import json
 from pathlib import Path
 
 HERE = Path(__file__).parent
@@ -59,6 +60,7 @@ SCREENS = [
     ("review.html?ai=1", "Job chat"),
     ("ai.html", "AI chats"),
     ("settings.html", "Account settings"),
+    ("icons.html", "Icon sets"),
     ("phone.html", "Phone"),
 ]
 
@@ -1025,10 +1027,76 @@ def settings():
     return page("Account settings", body, nav="", crumbs=["Settings", "Account"], ai=False)
 
 
+# Icon sets. icon-kits.json holds eleven menu icons from each set, read once from the installed packages
+# (lucide-react, @phosphor-icons/react, @tabler/icons); each set's licence line is in that file.
+KITS = json.loads((HERE / "icon-kits.json").read_text(encoding="utf-8"))
+KIT_NOTES = [
+    ("lucide", "Lucide", "The app's set today. Line 1.75 on a 24 grid, as in these drafts."),
+    ("phosphor", "Phosphor", "Regular weight. Its line is 1.5 on a 24 grid and is part of the shape; the next weight up is 2.25. "
+                             "The current place is drawn in its fill weight."),
+    ("tabler", "Tabler", "Outline. Line set to 1.75 on a 24 grid here; its own default is 2."),
+]
+
+
+def kit_icon(kit, slot, filled=False):
+    """Phosphor ships filled outlines on a 256 grid; Lucide and Tabler ship strokes on a 24 grid."""
+    if kit == "phosphor":
+        return f'<svg class="icon lg solid" viewBox="0 0 256 256" aria-hidden="true">{KITS["phosphor_fill" if filled else kit][slot]}</svg>'
+    return f'<svg class="icon lg" viewBox="0 0 24 24" aria-hidden="true">{KITS[kit][slot]}</svg>'
+
+
+def kit_menu(kit, name, is_open):
+    def name_of(label):
+        return f'<span>{label}</span>' if is_open else ""
+
+    def li(slot, label):
+        cur = ' aria-current="true"' if label == "Board" else ""
+        return f'<li{cur}>{kit_icon(kit, slot, bool(cur))}{name_of(label)}</li>'
+
+    head = f'<li class="khead">{MARK}{name_of("Jobsmith")}{kit_icon(kit, "side") if is_open else ""}</li>'
+    rows = "".join(li(slot, label) for slot, label in [("search", "Search")] + NAV)
+    foot = (f'<li class="kgap" aria-hidden="true"></li>{li("bell", "Notifications")}'
+            f'<li><span class="avatar" aria-hidden="true">IV</span>{name_of("Ines Varga")}</li>')
+    if is_open:
+        return f'<ul class="kmenu open" aria-label="{name} icons, menu open">{head}{rows}{foot}</ul>'
+    # The closed menu is the same rows without their names: a picture beside the named one, so it is not read out twice.
+    return f'<ul class="kmenu closed" aria-hidden="true">{head}{rows}{foot}</ul>'
+
+
+def kit_fill_strip():
+    """Phosphor's two forms of each place's icon: the outline, and the fill weight on the current place's tile."""
+    items = "".join(
+        f'<li>{kit_icon("phosphor", slot)}<span class="on">{kit_icon("phosphor", slot, True)}</span><span class="nm">{label}</span></li>'
+        for slot, label in NAV)
+    return f'''
+      <section class="kfill" aria-labelledby="kfill-h">
+        <h2 id="kfill-h">Phosphor, outline and filled</h2>
+        <p class="kitsnote">Every Phosphor icon has a fill weight, so the current place can switch to it, as Board does in the Phosphor menu above. Lucide has no filled forms; the app draws its own today. Tabler has them for some icons, not all.</p>
+        <ul class="kpairs" aria-label="Each place's Phosphor icon, outline then filled">{items}</ul>
+      </section>'''
+
+
+def icons_page():
+    body = draftnote("One left menu drawn with three icon sets, open and closed, to compare them in place. Lucide is what the app "
+                     "uses today. Each set's shapes are its own and unchanged; the sizes, colours and rows are the menu's. "
+                     "These are pictures of the menu: nothing in them is wired.") + "\n"
+    figs = "".join(
+        f'''
+        <figure class="kit" data-kit="{kit}">
+          <figcaption><strong>{name}</strong><span>{note}</span></figcaption>
+          <div class="pair">{kit_menu(kit, name, True)}{kit_menu(kit, name, False)}</div>
+        </figure>''' for kit, name, note in KIT_NOTES)
+    body += f'''      <header class="pagehead"><h1>Icon sets for the menu</h1></header>
+      <p class="kitsnote">The same eleven icons from each set at the menu's 20px size. Board is the current place.</p>
+      <div class="kits">{figs}
+      </div>{kit_fill_strip()}'''
+    return page("Icon sets", body, nav="", crumbs=["Draft only", "Icon sets"], ai=False)
+
+
 PAGES = {
     "index.html": index, "new.html": new, "review.html": review, "review-pasted.html": review_pasted,
     "review-empty.html": review_empty, "applied.html": applied, "prep-after.html": prep_after, "phone.html": phone,
-    "ai.html": ai_page, "settings.html": settings,
+    "ai.html": ai_page, "settings.html": settings, "icons.html": icons_page,
 }
 
 if __name__ == "__main__":
