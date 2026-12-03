@@ -81,18 +81,23 @@ test("dismiss and undo on Feed, then restore from the Dismissed view", async ({ 
   const name = uniqueName(testInfo, "Dismiss Works");
   await trackAndScan(page, name);
   await page.goto("/feed");
-  const rows = page.locator('[data-slot="feed-row"]');
-  const before = await rows.count();
-  await rowAction(page, rows.first(), "Dismiss");
+  // The list refreshes after a dismiss and holds rows from earlier specs (and from a first attempt,
+  // on a retry), so follow one role of this company's group instead of counting the whole list.
+  const group = feedGroup(page, name);
+  const title = (await group.getByRole("heading", { level: 3 }).first().textContent())?.trim() ?? "";
+  expect(title).not.toBe("");
+  const role = group.locator('[data-slot="feed-row"]').filter({ has: page.getByRole("heading", { level: 3, name: title, exact: true }) });
+  await rowAction(page, role, "Dismiss");
   await expect(page.getByRole("button", { name: "Undo" })).toBeVisible();
-  await expect(rows).toHaveCount(before - 1);
+  await expect(role).toHaveCount(0);
   await page.getByRole("button", { name: "Undo" }).click();
-  await expect(rows).toHaveCount(before);
+  await expect(role).toHaveCount(1);
 
-  await rowAction(page, rows.first(), "Dismiss");
+  await rowAction(page, role, "Dismiss");
+  await expect(role).toHaveCount(0);
   await page.goto("/feed?view=dismissed");
-  await rowAction(page, page.locator('[data-slot="feed-row"]').first(), "Restore");
-  await expect(page.locator('[data-slot="feed-row"]')).toHaveCount(0);
+  await rowAction(page, role, "Restore");
+  await expect(role).toHaveCount(0);
 });
 
 test("snooze a source for 7 days: the group says so and its roles leave the Home card", async ({ page }, testInfo) => {
