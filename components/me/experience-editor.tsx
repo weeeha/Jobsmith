@@ -181,7 +181,7 @@ export function ExperienceEditor({ me, only, adding, onClose }: { me: MeDoc; onl
 }
 
 /** The role list with its own Edit and Remove; Remove saves the list without that role. */
-function ExperienceItems({ me, open }: { me: MeDoc; open: (id: string) => void }) {
+function ExperienceItems({ me, open, focusTitle }: { me: MeDoc; open: (id: string) => void; focusTitle: () => void }) {
   const saveMe = useSaveMe();
   const [busy, setBusy] = React.useState(false);
   return (
@@ -190,6 +190,8 @@ function ExperienceItems({ me, open }: { me: MeDoc; open: (id: string) => void }
       busy={busy}
       onEdit={open}
       onRemove={async (role) => {
+        // The item and its button go away: focus moves to the card heading, not the page.
+        focusTitle();
         setBusy(true);
         await saveMe("experience", { experience: me.experience.filter((r) => r.id !== role.id) }, "Role removed");
         setBusy(false);
@@ -218,7 +220,7 @@ export function ExperienceCard({ me }: { me: MeDoc }) {
       addLabel="Add role"
       headerAddLabel="Add role"
       noSectionEdit
-      view={(open) => <ExperienceItems me={me} open={open} />}
+      view={(open, focusTitle) => <ExperienceItems me={me} open={open} focusTitle={focusTitle} />}
       editor={({ close, adding, target }) => <ExperienceEditor me={me} only={adding ? "new" : target} adding={adding} onClose={close} />}
     />
   );

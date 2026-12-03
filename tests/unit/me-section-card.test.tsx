@@ -10,6 +10,7 @@ import { HeaderEditor } from "@/components/me/header-editor";
 import { Chips, SkillsTab } from "@/components/me/skills-editor";
 import { resolveMeTab } from "@/lib/me/tabs";
 import { ExperienceCard } from "@/components/me/experience-editor";
+import { EducationCard } from "@/components/me/education-editor";
 import { EMPTY_ME, type MeDoc } from "@/lib/me/doc";
 
 vi.mock("@/app/(app)/me/actions", () => ({ saveMeSectionAction: vi.fn(), proposeMeAction: vi.fn() }));
@@ -258,6 +259,17 @@ describe("per-item experience", () => {
     expect(toast.success).toHaveBeenCalledWith("Role removed");
   });
 
+  it("moves focus to the card heading after Remove, not the page", async () => {
+    save.mockResolvedValue({ ok: true, data: two });
+    wrap(<ExperienceCard me={two} />);
+    const remove = screen.getByRole("button", { name: "Remove Junior Designer at Atelier Norte" });
+    remove.focus();
+    await act(async () => {
+      fireEvent.click(remove);
+    });
+    expect(document.activeElement).toBe(screen.getByRole("heading", { level: 2, name: "Experience" }));
+  });
+
   it("keeps the role and toasts when Remove fails", async () => {
     save.mockResolvedValue({ ok: false, code: "invalid", message: "Could not save.", fields: {} });
     wrap(<ExperienceCard me={two} />);
@@ -266,6 +278,24 @@ describe("per-item experience", () => {
     });
     expect(toast.error).toHaveBeenCalledWith("Could not save.");
     expect(screen.getByText("Junior Designer")).toBeTruthy();
+  });
+});
+
+describe("per-item education", () => {
+  const schooled: MeDoc = {
+    ...EMPTY_ME,
+    education: [{ id: "e1", school: "Coastline Institute of Design", detail: "BA Communication Design", start: "2012", end: "2016" }],
+  };
+
+  it("moves focus to the card heading after Remove, not the page", async () => {
+    save.mockResolvedValue({ ok: true, data: EMPTY_ME });
+    wrap(<EducationCard me={schooled} />);
+    const remove = screen.getByRole("button", { name: "Remove BA Communication Design at Coastline Institute of Design" });
+    remove.focus();
+    await act(async () => {
+      fireEvent.click(remove);
+    });
+    expect(document.activeElement).toBe(screen.getByRole("heading", { level: 2, name: "Education" }));
   });
 });
 

@@ -174,14 +174,18 @@ export function SectionCard({
   headerAddLabel?: string;
   /** A section whose items each have their own Edit: the header has no Edit for the whole. */
   noSectionEdit?: boolean;
-  /** The content, or a function of `open` (opens the form on one item by id). */
-  view: React.ReactNode | ((open: (id: string) => void) => React.ReactNode);
+  /**
+   * The content, or a function of `open` (opens the form on one item by id) and `focusTitle`
+   * (moves focus to the card's heading, for an item whose own button is about to go away).
+   */
+  view: React.ReactNode | ((open: (id: string) => void, focusTitle: () => void) => React.ReactNode);
   editor: (ctx: EditorContext) => React.ReactNode;
 }) {
   const headingId = React.useId();
   const [editing, setEditing] = React.useState<false | { adding: boolean; target?: string }>(false);
   const wasEditing = React.useRef(false);
   const rootRef = React.useRef<HTMLDivElement>(null);
+  const headingRef = React.useRef<HTMLHeadingElement>(null);
 
   // After a form closes, focus goes back to the card's own action instead of the page top.
   React.useEffect(() => {
@@ -199,7 +203,7 @@ export function SectionCard({
     <Card ref={rootRef} role="region" aria-labelledby={headingId} data-slot="me-section">
       <CardHeader className="items-center">
         <CardTitle>
-          <h2 id={headingId} className="text-sm font-semibold">
+          <h2 ref={headingRef} id={headingId} tabIndex={-1} className="rounded-sm text-sm font-semibold outline-none focus-visible:ring-2 focus-visible:ring-ring">
             {title}
           </h2>
         </CardTitle>
@@ -234,7 +238,10 @@ export function SectionCard({
             )}
           </EmptyLine>
         ) : typeof view === "function" ? (
-          view((id) => setEditing({ adding: false, target: id }))
+          view(
+            (id) => setEditing({ adding: false, target: id }),
+            () => headingRef.current?.focus(),
+          )
         ) : (
           view
         )}

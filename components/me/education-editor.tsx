@@ -112,7 +112,7 @@ export function EducationEditor({ me, only, adding, onClose }: { me: MeDoc; only
   );
 }
 
-function EducationItems({ me, open }: { me: MeDoc; open: (id: string) => void }) {
+function EducationItems({ me, open, focusTitle }: { me: MeDoc; open: (id: string) => void; focusTitle: () => void }) {
   const saveMe = useSaveMe();
   const [busy, setBusy] = React.useState(false);
   return (
@@ -121,6 +121,8 @@ function EducationItems({ me, open }: { me: MeDoc; open: (id: string) => void })
       busy={busy}
       onEdit={open}
       onRemove={async (entry) => {
+        // The item and its button go away: focus moves to the card heading, not the page.
+        focusTitle();
         setBusy(true);
         await saveMe("education", { education: me.education.filter((e) => e.id !== entry.id) }, "Education removed");
         setBusy(false);
@@ -149,7 +151,7 @@ export function EducationCard({ me }: { me: MeDoc }) {
       addLabel="Add education"
       headerAddLabel="Add education"
       noSectionEdit
-      view={(open) => <EducationItems me={me} open={open} />}
+      view={(open, focusTitle) => <EducationItems me={me} open={open} focusTitle={focusTitle} />}
       editor={({ close, adding, target }) => <EducationEditor me={me} only={adding ? "new" : target} adding={adding} onClose={close} />}
     />
   );
