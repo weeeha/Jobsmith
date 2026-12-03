@@ -132,6 +132,51 @@ test("add a job by hand, drag it to Applied, and the timeline shows the move", a
   await expect(page.getByText("Moved from Saved to Applied.")).toBeVisible();
 });
 
+// An empty column is a 40 px strip that opens wide while a card is over it.
+// dnd-kit measures drop zones when a drag starts, and each column measures
+// itself again only from a ResizeObserver debounced by 25 ms. A drop inside
+// the opened column before that timer fired went to the column whose old
+// box was there (Saved), a silent no-op: the image job's runner released
+// that fast, a slower machine did not. The page clock is paused for the
+// drag, so the timer never fires here and the drop has to land on what the
+// board measured when the column opened.
+test("a card dropped in the middle of a column it just opened lands in that column", async ({ page }, testInfo) => {
+  await page.clock.install();
+  await login(page);
+
+  const company = uniqueName(testInfo, "Brightline Studio");
+  const role = "Design Engineer";
+  const cardName = `${role} at ${company}`;
+  await addJob(page, company, role);
+
+  const card = page.getByRole("link", { name: cardName });
+  const column = page.getByRole("region", { name: /^Applied,/ });
+  await card.hover();
+  const cardBox = await card.boundingBox();
+  const closedBox = await column.boundingBox();
+  if (!cardBox || !closedBox) throw new Error("could not locate the card or the Applied column");
+  const start = { x: cardBox.x + cardBox.width / 2, y: cardBox.y + cardBox.height / 2 };
+  const onColumn = { x: closedBox.x + closedBox.width / 2, y: closedBox.y + 40 };
+
+  await page.clock.pauseAt(await page.evaluate(() => Date.now() + 1000));
+  await page.mouse.move(start.x, start.y);
+  await page.mouse.down();
+  const steps = 12;
+  for (let i = 1; i <= steps; i++) {
+    await page.mouse.move(start.x + ((onColumn.x - start.x) * i) / steps, start.y + ((onColumn.y - start.y) * i) / steps);
+  }
+  // Applied is empty on a fresh board and opens under the pointer; on a busy
+  // shared board it already holds cards and keeps its width.
+  await expect.poll(async () => (await column.boundingBox())?.width ?? 0).toBeGreaterThan(40);
+  const openBox = await column.boundingBox();
+  if (!openBox) throw new Error("the Applied column went away mid-drag");
+  await page.mouse.move(openBox.x + openBox.width / 2, openBox.y + 40);
+  await page.mouse.up();
+  await page.clock.resume();
+
+  await expect(page.getByText(`Moved ${role} at ${company} to Applied.`)).toBeAttached();
+});
+
 test("keyboard-only pass: digits move the focused card, c closes it, and it can be reopened", async ({
   page,
 }, testInfo) => {
