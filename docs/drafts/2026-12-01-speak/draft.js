@@ -59,8 +59,14 @@
     document.querySelectorAll("[data-screen]").forEach(function (a) {
       if (a.getAttribute("data-screen") === document.body.getAttribute("data-screen")) a.setAttribute("aria-current", "page");
     });
+    // Frames only ever point at this draft's own screens, taken from
+    // this list, so no text read from the page is written into a URL.
+    var FRAMES = ["index.html", "off.html", "one.html?i=4&bar=ready", "words.html"];
     document.querySelectorAll("iframe[data-src]").forEach(function (f) {
-      f.src = f.getAttribute("data-src") + (f.getAttribute("data-src").indexOf("?") < 0 ? "?" : "&") + "frame=1&theme=" + theme;
+      var i = FRAMES.indexOf(f.getAttribute("data-src"));
+      if (i < 0) return;
+      var src = FRAMES[i];
+      f.src = src + (src.indexOf("?") < 0 ? "?" : "&") + "frame=1&theme=" + theme;
     });
 
     // Hear: the browser's own voice
