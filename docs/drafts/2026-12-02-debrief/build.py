@@ -31,6 +31,11 @@ I = {
     "help": '<circle cx="12" cy="12" r="9"/><path d="M9.1 9a3 3 0 0 1 5.8 1c0 2-3 3-3 3M12 17h.01"/>',
     "file": '<path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7z"/><path d="M14 2v5h6M9 13h6M9 17h6"/>',
     "trash": '<path d="M3 6h18M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/>',
+    "chat": '<path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/>',
+    "info": '<circle cx="12" cy="12" r="9"/><path d="M12 16v-4M12 8h.01"/>',
+    "expand": '<path d="M15 3h6v6M9 21H3v-6M21 3l-7 7M3 21l7-7"/>',
+    "up": '<path d="M7 10v12"/><path d="M15 5.88 14 10h5.83a2 2 0 0 1 1.92 2.56l-2.33 8A2 2 0 0 1 17.5 22H4a2 2 0 0 1-2-2v-8a2 2 0 0 1 2-2h2.76a2 2 0 0 0 1.79-1.11L12 2a3.13 3.13 0 0 1 3 3.88Z"/>',
+    "down": '<path d="M17 14V2"/><path d="M9 18.12 10 14H4.17a2 2 0 0 1-1.92-2.56l2.33-8A2 2 0 0 1 6.5 2H20a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2h-2.76a2 2 0 0 0-1.79 1.11L12 22a3.13 3.13 0 0 1-3-3.88Z"/>',
 }
 
 
@@ -49,6 +54,9 @@ SCREENS = [
     ("applied.html", "Applied"),
     ("applied.html?skipped=1", "Applied, one skipped"),
     ("prep-after.html", "Prep after Apply"),
+    ("review.html?ai=1", "Job chat"),
+    ("ai.html", "AI chats"),
+    ("settings.html", "Account settings"),
     ("phone.html", "Phone"),
 ]
 
@@ -70,12 +78,17 @@ JOB = "Design Lead, Northwind Labs"
 DOC_END = "\n        </div>\n      </div>"
 
 
-def sheethead(here=None, acts=""):
-    """The row at the top of the sheet: breadcrumb on the left, this page's actions on the right. On a phone it is a back link."""
+def sheethead(here=None, acts="", crumbs=None):
+    """The row at the top of the sheet: breadcrumb on the left, this page's actions on the right. On a phone it is a back link.
+    A page outside the job (AI, Settings) passes its own trail; on a phone that page's title says where you are."""
     sep = icon("chevr", "icon sep")
     items = ["<li><span>Board</span></li>"]  # no Board page in this draft, so not a link
     back, cls = "", "sheethead no-back"
-    if here:
+    if crumbs:
+        last = len(crumbs) - 1
+        items = [f'<li{" aria-current=\"page\"" if i == last else ""}>{sep if i else ""}<span{" data-convo-title" if i == last and crumbs[0] == "AI" else ""}>{c}</span></li>'
+                 for i, c in enumerate(crumbs)]
+    elif here:
         items.append(f'<li>{sep}<a data-page-link="index.html">{JOB}</a></li>')
         items.append(f'<li aria-current="page">{sep}<span>{here}</span></li>')
         back, cls = f'<a class="back" data-page-link="index.html">{icon("back")}{JOB}</a>', "sheethead"
@@ -85,16 +98,105 @@ def sheethead(here=None, acts=""):
     return f'<header class="{cls}"><nav class="crumbs" aria-label="Breadcrumb"><ol>{"".join(items)}</ol></nav>{back}{acts_html}</header>'
 
 
-def page(title, body, dialogs="", body_attrs="", here=None, acts=""):
+MARK = '<span class="mark" aria-hidden="true"><svg viewBox="0 0 24 24" width="24" height="24"><rect x="6" y="2" width="12" height="3.5" rx="1" fill="var(--mark)"/><path d="M15.5 8v8.5a4 4 0 0 1-8 0" fill="none" stroke="var(--on-rail)" stroke-width="3" stroke-linecap="round"/></svg></span>'
+
+# The account button: the avatar at the foot of the rail, at the end of the top menu, and in the phone's top bar.
+ACCT = ('<button type="button" class="acct" data-open="account" aria-haspopup="dialog" aria-label="Account and appearance, Ines Varga">'
+        '<span class="avatar" aria-hidden="true">IV</span></button>')
+
+NAV = [("home", "Home"), ("board", "Board"), ("reports", "Reports"), ("company", "Companies"),
+       ("feed", "Feed"), ("library", "Library"), ("chat", "AI"), ("prefs", "Preferences")]
+
+# The AI button on a job: it opens that job's one chat as a sheet of its own on the right. The sheet head carries it
+# from 768 wide; on a phone the sheet head can be hidden, so the top bar carries an icon copy.
+AI_BTN = (f'<button type="button" class="btn ghost aibtn" data-ai-toggle aria-expanded="false" aria-controls="ai" '
+          f'aria-label="AI chat for this job">{icon("chat")}<span>AI</span></button>')
+AI_TOP = (f'<button type="button" class="btn ghost icon-only aibtn" data-ai-toggle aria-expanded="false" aria-controls="ai" '
+          f'aria-label="AI chat for this job">{icon("chat", "icon lg")}</button>')
+
+
+def seg(key, label, options, pre="o"):
+    """One Appearance switch: a label and a row of toggle buttons that draft.js wires by data-look."""
+    buttons = "".join(f'<button type="button" data-look="{key}" data-value="{v}" aria-pressed="false">{text}</button>' for v, text in options)
+    return f'<span id="{pre}-{key}">{label}</span><div class="seg" role="group" aria-labelledby="{pre}-{key}">{buttons}</div>'
+
+
+def account_menu():
+    """The app's account menu (components/super-ai/account-menu.tsx). Appearance is drawn in the menu itself:
+    theme as today, plus the style, where the main menu sits, and whether the left menu names its icons.
+    Account settings goes to the Account part of Settings (settings.html). It opens in place, next to the avatar."""
+    return f'''<dialog id="account" class="pop" aria-label="Account and appearance">
+  <div class="dlg acct-menu">
+    <div class="ident"><span class="avatar" aria-hidden="true">IV</span><div><b>Ines Varga</b><span>ines.varga@example.com</span></div></div>
+    <a class="go" data-page-link="settings.html">Account settings{icon("chevr")}</a>
+    <div class="looks" role="group" aria-labelledby="looks-h">
+      <p class="label" id="looks-h">Appearance</p>
+      <div class="opt">{seg("theme", "Theme", [("light", "Light"), ("dark", "Dark"), ("system", "System")])}</div>
+      <div class="opt">{seg("accent", "Style", [("neutral", "Neutral"), ("blue", "Highlighted")])}</div>
+      <div class="opt" data-wide-only>{seg("nav", "Menu", [("left", "Left"), ("top", "Top")])}</div>
+      <div class="opt" data-wide-only data-left-only>{seg("labels", "Labels", [("off", "Off"), ("on", "On")])}</div>
+    </div>
+    <div class="out">
+      <button type="button" class="btn ghost" data-says="Draft only: you stay signed in.">Sign out</button>
+    </div>
+    <p class="filed" data-saved hidden role="status"></p>
+    <footer><button type="button" class="btn" data-close>Done</button></footer>
+  </div>
+</dialog>'''
+
+
+def composer(about=None):
+    """The message box, after the Super AI prompt bar: what the chat is about as a chip, the text, Send.
+    Attach and the mode switch are left out: neither is decided for Jobsmith."""
+    ctx = f'<div class="ctx"><span class="chip outline ctxchip">{icon("file")}<span>{about}</span></span></div>' if about else ""
+    return f'''<form class="composer" data-composer>
+      <div class="box">
+        {ctx}
+        <label class="sr" for="ai-t">Message</label>
+        <textarea id="ai-t" rows="2" placeholder="Ask anything, or describe a task to run"></textarea>
+        <div class="bar"><button type="submit" class="btn primary" disabled>Send</button></div>
+      </div>
+      <p class="filed" data-sent hidden role="status"></p>
+      <p class="ainote">{icon("info")}AI can make mistakes. Check important info.</p>
+    </form>'''
+
+
+def job_chat():
+    """One chat, about this job. A second sheet beside the page from 1440 wide, over its right side below that,
+    the whole screen on a phone."""
+    return f'''  <aside class="ai" id="ai" aria-labelledby="ai-h">
+    <header class="aihead">
+      <h2 id="ai-h">AI</h2>
+      <a class="btn ghost icon-only" data-page-link="ai.html" aria-label="Open all chats">{icon("expand")}</a>
+      <button type="button" class="btn ghost icon-only" data-ai-toggle aria-label="Close the AI chat">{icon("x")}</button>
+    </header>
+    <div class="aibody">
+      <div class="aiempty" data-empty><p class="et">Start the conversation</p><p>Ask about this job. The chat stays with the job, and it is listed under AI in the menu.</p></div>
+      <ol class="turns" data-turns hidden></ol>
+    </div>
+    {composer(JOB)}
+  </aside>'''
+
+
+def page(title, body, dialogs="", body_attrs="", here=None, acts="", nav="Board", crumbs=None, ai=True, bare=False):
     note, sep, rest = body.partition(NOTE_END)
     if not sep:
         note, rest = "", body
     body = rest.lstrip("\n")
-    rail = "".join(
-        f'<a aria-label="{label}"{" aria-current=\"page\"" if label == "Board" else ""}>{icon(i, "icon lg")}</a>'
-        for i, label in [("search", "Search"), ("home", "Home"), ("board", "Board"), ("reports", "Reports"),
-                         ("company", "Companies"), ("feed", "Feed"), ("library", "Library"), ("prefs", "Preferences")]
-    )
+
+    def item(i, label, cls):
+        cur = ' aria-current="page"' if label == nav else ""
+        href = ' data-page-link="ai.html"' if label == "AI" else ""
+        return f'<a aria-label="{label}"{href}{cur}>{icon(i, cls)}<span aria-hidden="true">{label}</span></a>'
+
+    rail = "".join(item(i, label, "icon lg") for i, label in [("search", "Search")] + NAV)
+    links = "".join(item(i, label, "icon") for i, label in NAV)
+    ai_top = AI_TOP if ai else ""
+    acts = acts + (AI_BTN if ai else "")
+    main = body if bare else f'    <div class="col">\n{body}\n    </div>'
+    aside = job_chat() if ai else ""
+    cur_board = ' aria-current="page"' if nav == "Board" else ""
+    cur_more = "" if nav == "Board" else ' aria-current="page"'
     return f'''<!doctype html>
 <html lang="en">
 <head>
@@ -112,28 +214,35 @@ def page(title, body, dialogs="", body_attrs="", here=None, acts=""):
     <div>
       <span class="btn ghost icon-only" aria-hidden="true">{icon("search", "icon lg")}</span>
       <span class="btn ghost icon-only" aria-hidden="true">{icon("bell", "icon lg")}</span>
+      {ai_top}
+      {ACCT}
     </div>
   </div>
+  <nav class="topnav" aria-label="Main">
+    {MARK}
+    <div class="links">{links}</div>
+    <div class="tools"><a aria-label="Search">{icon("search", "icon lg")}</a><a aria-label="Notifications">{icon("bell", "icon lg")}</a>{ACCT}</div>
+  </nav>
   <nav class="rail" aria-label="Main">
-    <span class="mark" aria-hidden="true"><svg viewBox="0 0 24 24" width="24" height="24"><rect x="6" y="2" width="12" height="3.5" rx="1" fill="var(--mark)"/><path d="M15.5 8v8.5a4 4 0 0 1-8 0" fill="none" stroke="var(--on-rail)" stroke-width="3" stroke-linecap="round"/></svg></span>
+    {MARK}
     {rail}
-    <div class="foot"><a aria-label="Notifications">{icon("bell", "icon lg")}</a></div>
+    <div class="foot"><a aria-label="Notifications">{icon("bell", "icon lg")}</a>{ACCT}</div>
   </nav>
   <main class="panel">
-    {sheethead(here, acts)}
-    <div class="col">
-{body}
-    </div>
+    {sheethead(here, acts, crumbs)}
+{main}
   </main>
+{aside}
   <nav class="bottomnav" aria-label="Main">
     <a>{icon("home")}Home</a>
-    <a aria-current="page">{icon("board")}Board</a>
+    <a{cur_board}>{icon("board")}Board</a>
     <a>{icon("company")}Companies</a>
-    <a>{icon("hdots")}More</a>
+    <a{cur_more}>{icon("hdots")}More</a>
   </nav>
 </div>
 <p id="live" class="sr" role="status" aria-live="polite"></p>
 {dialogs}
+{account_menu()}
 </body>
 </html>
 '''
@@ -218,7 +327,10 @@ def bank_card(title, stage, version, qs):
 def index():
     body = draftnote("Draft with a made-up job. The Recruiter screen took place on Nov 28 and has no debrief yet. "
                      "Wired: Debrief opens the quick form, and the Recruiter screen chip in the stage strip opens its sheet "
-                     "with Debrief this interview. The banks are drawn short; the real Prep tab keeps its listen, drill and document parts.") + "\n"
+                     "with Debrief this interview. The banks are drawn short; the real Prep tab keeps its listen, drill and document parts. "
+                     "On every screen the avatar opens the account menu: Account settings, Theme, Style (neutral, or highlighted in blue), "
+                     "Menu (left or top) and Labels (names under the left menu's icons). "
+                     "The AI button at the top right of the sheet opens this job's chat as a sheet of its own; AI in the menu opens every chat.") + "\n"
     body += job_header(
         STAGES_BEFORE,
         '<b>Recruiter screen</b><span>Current</span><span>Nov 28, 2026, 3:00 PM</span><span>Stage 3 of 7</span>',
@@ -765,7 +877,7 @@ def phone():
 <link rel="stylesheet" href="draft.css">
 </head>
 <body>
-{draftnote("The Debrief screens at 375 wide, each in its own frame. Each frame scrolls and works like the full page. Dialogs open full screen on a phone.").replace(NOTE_END, "")}
+{draftnote("The Debrief screens at 375 wide, each in its own frame. Each frame scrolls and works like the full page. Forms open full screen on a phone; small overlays are a small centred popup.").replace(NOTE_END, "")}
 <div class="col wide">
   <h1>On a phone</h1>
   <div class="frames">{figs}</div>
@@ -775,9 +887,137 @@ def phone():
 '''
 
 
+# ---------------------------------------------------------------- AI: every chat
+THREADS = [
+    ("Today", [("Hiring manager prep", "job"), ("Follow-up note to the recruiter", "")]),
+    ("Yesterday", [("Which roles fit my resume", "")]),
+    ("Last 7 days", [("Rewrite my headline", ""), ("Questions to ask a panel", "")]),
+]
+
+
+def ai_page():
+    body = draftnote("Draft of the AI page. AI in the menu opens every chat; the AI button on a job opens that job's chat alone. "
+                     "The answer shown is an illustration built from this draft's made-up question bank: what the AI reads and "
+                     "where it runs are not decided. Wired: picking a chat, New chat, the menu on a row, Send and the thumbs. "
+                     "The list, the bubbles and the message box follow the Super AI chat components; New chat is new here.") + "\n"
+    groups = []
+    for label, rows in THREADS:
+        lis = "".join(
+            f'<li class="trow"><button type="button" class="tpick" data-thread="{kind}"{" aria-current=\"true\"" if kind == "job" else ""}>{t}</button>'
+            f'<button type="button" class="btn ghost icon-only tmore" data-open="thread-menu" aria-haspopup="dialog" aria-label="More for {t}">{icon("hdots")}</button></li>'
+            for t, kind in rows)
+        gid = "tg-" + label.lower().replace(" ", "-")
+        groups.append(f'<p class="tgroup" id="{gid}">{label}</p>\n          <ul aria-labelledby="{gid}">{lis}</ul>')
+    shaky = "".join(f"<li>{q}</li>" for q, level in HM_BANK if level == "shaky")
+    body += f'''    <div class="chat" data-chat>
+      <div class="threads">
+        <div class="thead"><h1>AI</h1><button type="button" class="btn" data-new-chat>{icon("plus")}New chat</button></div>
+        <nav aria-label="Chats">
+          {"".join(groups)}
+        </nav>
+      </div>
+      <section class="convo" aria-labelledby="convo-h">
+        <header class="chead"><button type="button" class="cback" data-chat-back>{icon("back")}AI</button><h2 id="convo-h" data-convo-title>Hiring manager prep</h2></header>
+        <div class="scroll">
+          <ol class="turns" data-turns>
+            <li class="turn user"><p>Which questions should I practise before the hiring manager interview?</p></li>
+            <li class="turn ai">
+              <div class="prose">
+                <p>Three of the six questions in your Hiring manager bank are marked Shaky. Start with those:</p>
+                <ul>{shaky}</ul>
+                <p>Of the other three, one is marked Okay, one is Solid, and one has no mark yet.</p>
+              </div>
+              <div class="fb" role="group" aria-label="Rate this answer">
+                <button type="button" class="btn ghost icon-only" data-fb aria-pressed="false" aria-label="Helpful">{icon("up")}</button>
+                <button type="button" class="btn ghost icon-only" data-fb aria-pressed="false" aria-label="Not helpful">{icon("down")}</button>
+              </div>
+            </li>
+          </ol>
+          <div class="aiempty" data-empty hidden><p class="et">Start the conversation</p><p>Describe what you want done. A chat started here is not tied to a job.</p></div>
+          <p class="filed" data-not-drawn hidden>Draft only: this conversation is not drawn.</p>
+        </div>
+        {composer(JOB)}
+      </section>
+    </div>'''
+    menu = f'''<dialog id="thread-menu" class="pop" aria-label="Chat actions">
+  <div class="dlg menu">
+    <button type="button" class="mi" data-says="Draft only: the title turns into a field. Enter saves, Esc cancels.">Rename</button>
+    <button type="button" class="mi" data-says="Draft only: a pinned chat moves to a Pinned group on top.">Pin</button>
+    <button type="button" class="mi danger" data-says="Draft only: this asks “Delete this conversation?” first.">Delete</button>
+    <p class="filed" data-saved hidden role="status"></p>
+    <footer><button type="button" class="btn" data-close>Done</button></footer>
+  </div>
+</dialog>'''
+    return page("AI chats", body, menu, nav="AI", crumbs=["AI", "Hiring manager prep"], ai=False, bare=True)
+
+
+# ---------------------------------------------------------------- Settings: the Account part
+def settings():
+    body = draftnote("Draft of the Account part of Settings, laid out as the app's Settings sections already are: a name and one line "
+                     "on the left, the controls on the right. The device list and the Notifications table are new; the Email column "
+                     "and the debrief row wait on Alerts and Debrief. Appearance repeats the account menu's switches. The other "
+                     "sections of Settings (Profile, Voice, Say it out loud, Plan and credits, Usage, API tokens, Export) are not "
+                     "redrawn. Nothing is saved.") + "\n"
+
+    def tick(row, where, on=False, off=False):
+        return (f'<td><label class="tick"><input type="checkbox" aria-label="{row}, {where}"{" checked" if on else ""}'
+                f'{" disabled" if off else " data-says=\"Draft only: nothing was saved.\""}></label></td>')
+
+    rows = "".join(
+        f'<tr><th scope="row">{name}</th>{tick(name, "in the app", True)}{tick(name, "by email", mail)}{tick(name, "on Telegram", off=True)}</tr>'
+        for name, mail in [("New jobs that match", True), ("A debrief is ready to review", False)])
+    body += f'''      <header class="pagehead"><h1>Account settings</h1></header>
+      <div class="sets">
+        <section class="set" aria-labelledby="s-signin" data-says-scope>
+          <div class="intro"><h2 id="s-signin">Sign-in</h2><p>Your email, your password and the devices signed in to your account.</p></div>
+          <div class="body">
+            <div class="line"><p>Signed in as <b>ines.varga@example.com</b></p><button type="button" class="btn" data-says="Draft only: this opens the app's change password form.">Change password</button></div>
+            <ul class="sess" aria-label="Devices signed in">
+              <li><div><b>This device</b><span>Signed in Dec 2, 2026, 9:14 AM. Last seen just now.</span></div></li>
+              <li><div><b>Phone browser</b><span>Signed in Nov 28, 2026, 6:02 PM. Last seen Dec 1, 2026, 8:45 PM.</span></div><button type="button" class="btn ghost" data-says="Draft only: that device stays signed in.">Sign out</button></li>
+            </ul>
+            <div class="line"><button type="button" class="btn" data-says="Draft only: every other device stays signed in.">Sign out everywhere else</button></div>
+            <p class="filed" data-saved hidden role="status"></p>
+          </div>
+        </section>
+        <section class="set" aria-labelledby="s-look">
+          <div class="intro"><h2 id="s-look">Appearance</h2><p>The same switches as in the account menu. A change shows at once.</p></div>
+          <div class="body">
+            <div class="opt">{seg("theme", "Theme", [("light", "Light"), ("dark", "Dark"), ("system", "System")], "s")}</div>
+            <div class="opt">{seg("accent", "Style", [("neutral", "Neutral"), ("blue", "Highlighted")], "s")}</div>
+            <div class="opt" data-wide-only>{seg("nav", "Menu", [("left", "Left"), ("top", "Top")], "s")}</div>
+            <div class="opt" data-wide-only data-left-only>{seg("labels", "Labels", [("off", "Off"), ("on", "On")], "s")}</div>
+          </div>
+        </section>
+        <section class="set" aria-labelledby="s-notif" data-says-scope>
+          <div class="intro"><h2 id="s-notif">Notifications</h2><p>What Jobsmith tells you about, and where. Connect Telegram to use its column.</p></div>
+          <div class="body">
+            <div class="tablebox"><table class="notif">
+              <thead><tr><th scope="col">Tell me about</th><th scope="col">In app</th><th scope="col">Email</th><th scope="col">Telegram</th></tr></thead>
+              <tbody>{rows}</tbody>
+            </table></div>
+            <p class="setnote">Email and Telegram messages come as a digest at 9:00 AM and 5:00 PM. Nothing is sent between 9:00 PM and 8:00 AM.</p>
+            <p class="filed" data-saved hidden role="status"></p>
+            <div class="sub"><h3>Email</h3><p>ines.varga@example.com. Also used to sign in.</p></div>
+            <div class="sub"><h3>Telegram</h3><p>Connect the bot to get these messages in a private chat.</p>
+              <div class="line"><button type="button" class="btn" data-says="Draft only: this shows an 8-character code to send to the bot. The code works for 15 minutes.">Connect Telegram</button></div></div>
+          </div>
+        </section>
+        <section class="set" aria-labelledby="s-del" data-says-scope>
+          <div class="intro"><h2 id="s-del">Delete everything</h2><p>Your account and everything in it. This cannot be undone.</p></div>
+          <div class="body">
+            <div class="line"><button type="button" class="btn danger" data-says="Draft only: this opens the app's confirmation. Nothing is deleted.">Delete account</button></div>
+            <p class="filed" data-saved hidden role="status"></p>
+          </div>
+        </section>
+      </div>'''
+    return page("Account settings", body, nav="", crumbs=["Settings", "Account"], ai=False)
+
+
 PAGES = {
     "index.html": index, "new.html": new, "review.html": review, "review-pasted.html": review_pasted,
     "review-empty.html": review_empty, "applied.html": applied, "prep-after.html": prep_after, "phone.html": phone,
+    "ai.html": ai_page, "settings.html": settings,
 }
 
 if __name__ == "__main__":

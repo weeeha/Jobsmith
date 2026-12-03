@@ -1,18 +1,46 @@
-// Draft only. Theme from ?theme=light|dark, else the system setting. Wires the
+// Draft only. The look comes from the address: ?theme=light|dark (else the system's), ?accent=blue for the
+// highlighted style, ?nav=top for the top menu, ?labels=on for names under the left menu's icons. The account
+// menu changes all four in place. ?ai=1 opens the job's chat sheet. Wires the
 // quick form, the review rows, the apply bar and the dialogs. Nothing is saved:
 // every "save" either moves to the next draft page or says so on screen.
 (function () {
   var params = new URLSearchParams(location.search);
-  var asked = params.get("theme");
-  var dark = asked ? asked === "dark" : matchMedia("(prefers-color-scheme: dark)").matches;
-  var theme = dark ? "dark" : "light";
-  document.documentElement.setAttribute("data-theme", theme);
+  var root = document.documentElement;
+  var look = {
+    theme: params.get("theme") === "light" || params.get("theme") === "dark" ? params.get("theme") : "system",
+    accent: params.get("accent") === "blue" ? "blue" : "neutral",
+    nav: params.get("nav") === "top" ? "top" : "left",
+    labels: params.get("labels") === "on" ? "on" : "off"
+  };
+  var sysDark = matchMedia("(prefers-color-scheme: dark)");
+  var theme;
+  function applyLook() {
+    theme = look.theme === "system" ? (sysDark.matches ? "dark" : "light") : look.theme;
+    root.setAttribute("data-theme", theme);
+    if (look.accent === "blue") root.setAttribute("data-accent", "blue"); else root.removeAttribute("data-accent");
+    if (look.nav === "top") root.setAttribute("data-nav", "top"); else root.removeAttribute("data-nav");
+    if (look.labels === "on") root.setAttribute("data-labels", "on"); else root.removeAttribute("data-labels");
+  }
+  applyLook();
+  // ?ai=1: this job's chat sheet is open
+  var ai = params.get("ai") === "1";
+  function applyAi() { if (ai) root.setAttribute("data-ai", "open"); else root.removeAttribute("data-ai"); }
+  applyAi();
+  // Writes the look into a link's query, so the next page opens the same way
+  function carry(sp) {
+    if (look.theme === "system") sp.delete("theme"); else sp.set("theme", look.theme);
+    if (look.accent === "blue") sp.set("accent", "blue"); else sp.delete("accent");
+    if (look.nav === "top") sp.set("nav", "top"); else sp.delete("nav");
+    if (look.labels === "on") sp.set("labels", "on"); else sp.delete("labels");
+  }
   // Inside a phone frame the draft strip is hidden, so the frame shows the screen alone
   if (params.get("frame")) document.documentElement.setAttribute("data-frame", "");
   var here = location.pathname.split("/").pop() || "index.html";
-  function pageUrl(file) {
+  // An open chat sheet follows you through the mock's own links; a link in the draft strip (plain) opens its screen as named
+  function pageUrl(file, plain) {
     var u = new URL(file, location.href);
-    u.searchParams.set("theme", theme);
+    carry(u.searchParams);
+    if (ai && !plain) u.searchParams.set("ai", "1");
     if (params.get("frame")) u.searchParams.set("frame", "1");
     return u.pathname.split("/").pop() + u.search + u.hash;
   }
@@ -21,25 +49,36 @@
     var live = document.getElementById("live");
     function announce(text) { if (live) { live.textContent = ""; setTimeout(function () { live.textContent = text; }, 30); } }
 
-    document.querySelectorAll("[data-theme-link]").forEach(function (a) {
-      var t = a.getAttribute("data-theme-link");
-      if (t === theme) a.setAttribute("aria-current", "page");
-      var u = new URL(location.href); u.searchParams.set("theme", t);
-      a.href = here + u.search;
-    });
-    var cur = new URL(location.href); cur.searchParams.delete("theme"); cur.searchParams.delete("frame");
-    var curKey = here + cur.search;
-    document.querySelectorAll("[data-page-link]").forEach(function (a) {
-      var file = a.getAttribute("data-page-link");
-      a.href = pageUrl(file);
-      if (a.hasAttribute("data-mark") && file === curKey) a.setAttribute("aria-current", "page");
-    });
-    document.querySelectorAll("iframe[data-src]").forEach(function (f) {
-      var u = new URL(f.getAttribute("data-src"), location.href);
-      u.searchParams.set("theme", theme);
-      u.searchParams.set("frame", "1");
-      f.src = u.pathname.split("/").pop() + u.search;
-    });
+    // Every draft link, frame and Appearance switch follows the look; called again when the look changes
+    function relink() {
+      document.querySelectorAll("[data-theme-link]").forEach(function (a) {
+        var t = a.getAttribute("data-theme-link");
+        if (t === theme) a.setAttribute("aria-current", "page"); else a.removeAttribute("aria-current");
+        var u = new URL(location.href); carry(u.searchParams); u.searchParams.set("theme", t); u.searchParams.delete("open");
+        a.href = here + u.search;
+      });
+      var cur = new URL(location.href);
+      ["theme", "frame", "accent", "nav", "labels", "open", "chat"].forEach(function (k) { cur.searchParams.delete(k); });
+      var curKey = here + cur.search;
+      document.querySelectorAll("[data-page-link]").forEach(function (a) {
+        var file = a.getAttribute("data-page-link");
+        var mark = a.hasAttribute("data-mark");
+        a.href = pageUrl(file, mark);
+        if (mark) { if (file === curKey) a.setAttribute("aria-current", "page"); else a.removeAttribute("aria-current"); }
+      });
+      document.querySelectorAll("iframe[data-src]").forEach(function (f) {
+        var u = new URL(f.getAttribute("data-src"), location.href);
+        carry(u.searchParams);
+        u.searchParams.set("theme", theme);
+        u.searchParams.set("frame", "1");
+        var src = u.pathname.split("/").pop() + u.search;
+        if (f.getAttribute("src") !== src) f.src = src;
+      });
+      document.querySelectorAll("[data-look]").forEach(function (b) {
+        b.setAttribute("aria-pressed", String(look[b.getAttribute("data-look")] === b.getAttribute("data-value")));
+      });
+    }
+    relink();
 
     // Dialogs: [data-open="id"] opens, [data-close] closes.
     // A small one (dialog.pop) opens in place: under the button that asked for it, on the button's side of the
@@ -50,13 +89,20 @@
       var b = d._by;
       if (!d.classList.contains("pop") || phone.matches || !b) return;
       var r = b.getBoundingClientRect(), w = d.offsetWidth, h = d.offsetHeight, gap = 6, edge = 8;
-      var sheet = (document.querySelector(".panel") || document.body).getBoundingClientRect();
-      var left = (r.left + r.right) / 2 > (sheet.left + sheet.right) / 2 ? r.right - w : r.left;
+      var left, top, rail = b.closest(".rail");
+      if (rail) {
+        // from the rail it opens beside the rail, its foot level with the button's
+        left = rail.getBoundingClientRect().right + edge; top = r.bottom - h;
+      } else {
+        var sheet = (document.querySelector(".panel") || document.body).getBoundingClientRect();
+        left = (r.left + r.right) / 2 > (sheet.left + sheet.right) / 2 ? r.right - w : r.left;
+        // a button in the sheet head or the top menu opens its popover under that bar, not across its edge
+        var head = b.closest(".sheethead, .topnav");
+        top = Math.max(r.bottom, head ? head.getBoundingClientRect().bottom : 0) + gap;
+        if (top + h > window.innerHeight - edge && r.top - gap - h >= edge) top = r.top - gap - h;
+      }
       left = Math.max(edge, Math.min(left, window.innerWidth - w - edge));
-      // a button in the sheet head opens its popover under the head's rule, not across it
-      var head = b.closest(".sheethead");
-      var top = Math.max(r.bottom, head ? head.getBoundingClientRect().bottom : 0) + gap;
-      if (top + h > window.innerHeight - edge && r.top - gap - h >= edge) top = r.top - gap - h;
+      top = Math.max(edge, Math.min(top, window.innerHeight - h - edge));
       d.style.left = Math.round(left) + "px"; d.style.top = Math.round(top) + "px";
     }
     function openDialog(d, b) { d._by = b || null; d.showModal(); place(d); }
@@ -87,6 +133,138 @@
         if (e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom) d.close();
       });
     });
+
+    // Account menu: an Appearance switch changes the page in place, the address, and every draft link after it
+    document.querySelectorAll("[data-look]").forEach(function (b) {
+      b.addEventListener("click", function () {
+        look[b.getAttribute("data-look")] = b.getAttribute("data-value");
+        applyLook();
+        var u = new URL(location.href); carry(u.searchParams); u.searchParams.delete("open");
+        history.replaceState(null, "", here + u.search + u.hash);
+        relink();
+        // when the main menu moves, the account menu follows its button to the new place
+        var d = b.closest("dialog");
+        if (d && d._by && !d._by.getClientRects().length) {
+          document.querySelectorAll("[data-open]").forEach(function (o) { if (o.getAttribute("data-open") === d.id && o.getClientRects().length) d._by = o; });
+        }
+        if (d) place(d);
+        announce(b.closest(".opt").querySelector("span").textContent + ": " + b.textContent);
+      });
+    });
+    if (sysDark.addEventListener) sysDark.addEventListener("change", function () { if (look.theme === "system") { applyLook(); relink(); } });
+    // A control that leads out of these screens, or would save something, says what it would do instead:
+    // in its dialog, or in its section of the settings page
+    document.querySelectorAll("[data-says]").forEach(function (b) {
+      b.addEventListener("click", function () {
+        var scope = b.closest("dialog, [data-says-scope]"), line = scope.querySelector("[data-saved]");
+        line.textContent = b.getAttribute("data-says"); line.hidden = false;
+        if (scope.tagName === "DIALOG") place(scope);
+      });
+    });
+
+    // ---------- AI: this job's chat sheet ----------
+    var aiEl = document.getElementById("ai");
+    var aiDocked = window.matchMedia("(min-width: 1440px)");
+    function aiButton() {
+      var hit = null;
+      document.querySelectorAll("[data-ai-toggle][aria-controls]").forEach(function (b) { if (!hit && b.getClientRects().length) hit = b; });
+      return hit;
+    }
+    function syncAi(focus) {
+      applyAi();
+      document.querySelectorAll("[data-ai-toggle][aria-expanded]").forEach(function (b) { b.setAttribute("aria-expanded", String(ai)); });
+      var u = new URL(location.href);
+      if (ai) u.searchParams.set("ai", "1"); else u.searchParams.delete("ai");
+      u.searchParams.delete("open");
+      history.replaceState(null, "", here + u.search + u.hash);
+      relink(); replaceOpen();
+      if (!focus) return;
+      if (ai) aiEl.querySelector("textarea").focus(); else { var b = aiButton(); if (b) b.focus(); }
+    }
+    if (aiEl) {
+      document.querySelectorAll("[data-ai-toggle][aria-expanded]").forEach(function (b) { b.setAttribute("aria-expanded", String(ai)); });
+      document.querySelectorAll("[data-ai-toggle]").forEach(function (b) {
+        b.addEventListener("click", function () { ai = !ai; syncAi(true); announce(ai ? "AI chat opened" : "AI chat closed"); });
+      });
+      // Over the page (under 1440 wide) and on a phone it closes like any overlay: Escape, or a click on the page beside it.
+      // Docked as a sheet of its own it stays until its button or its close is pressed.
+      document.addEventListener("keydown", function (e) {
+        if (e.key === "Escape" && ai && !aiDocked.matches && !document.querySelector("dialog[open]")) { ai = false; syncAi(true); }
+      });
+      document.addEventListener("click", function (e) {
+        if (!ai || aiDocked.matches || phone.matches) return;
+        if (e.target.closest("#ai, [data-ai-toggle], dialog")) return;
+        ai = false; syncAi(false);
+      });
+    } else if (ai) {
+      // a page with no job chat (AI, Settings) drops the flag a link carried in
+      ai = false; applyAi();
+      var u0 = new URL(location.href); u0.searchParams.delete("ai");
+      history.replaceState(null, "", here + u0.search + u0.hash); relink();
+    }
+
+    // The message box: Send is off while the box is empty; Enter sends, Shift+Enter adds a line.
+    // Nothing is sent: the message shows as a bubble and a line says no reply will come.
+    document.querySelectorAll("[data-composer]").forEach(function (f) {
+      var t = f.querySelector("textarea"), send = f.querySelector('[type="submit"]'), line = f.querySelector("[data-sent]");
+      function syncSend() { send.disabled = t.value.trim() === ""; }
+      t.addEventListener("input", syncSend);
+      t.addEventListener("keydown", function (e) {
+        if (e.key !== "Enter" || e.shiftKey || e.isComposing) return;
+        e.preventDefault();
+        if (!send.disabled) send.click();
+      });
+      f.addEventListener("submit", function (e) {
+        e.preventDefault();
+        var v = t.value.trim(); if (!v) return;
+        var scope = f.closest(".ai, .convo"), turns = scope.querySelector("[data-turns]");
+        var li = document.createElement("li"), p = document.createElement("p");
+        li.className = "turn user"; p.textContent = v; li.appendChild(p);
+        turns.appendChild(li); turns.hidden = false;
+        scope.querySelectorAll("[data-empty], [data-not-drawn]").forEach(function (x) { x.hidden = true; });
+        t.value = ""; syncSend();
+        line.textContent = "Draft only: nothing was sent, so no reply comes."; line.hidden = false;
+        li.scrollIntoView({ block: "nearest" });
+      });
+      syncSend();
+    });
+    // Helpful and Not helpful: one of the two at most, and a second press takes it back
+    document.addEventListener("click", function (e) {
+      var b = e.target.closest ? e.target.closest("[data-fb]") : null; if (!b) return;
+      var was = b.getAttribute("aria-pressed") === "true";
+      b.parentNode.querySelectorAll("[data-fb]").forEach(function (x) { x.setAttribute("aria-pressed", "false"); });
+      b.setAttribute("aria-pressed", String(!was));
+    });
+
+    // ---------- AI page: every chat ----------
+    var chat = document.querySelector("[data-chat]");
+    if (chat) {
+      var cturns = chat.querySelector("[data-turns]"), drawn = cturns.innerHTML;
+      var cempty = chat.querySelector("[data-empty]"), cnone = chat.querySelector("[data-not-drawn]"), cctx = chat.querySelector(".ctx");
+      function showChat(title, kind, btn) {
+        chat.querySelectorAll(".tpick").forEach(function (b) { if (b === btn) b.setAttribute("aria-current", "true"); else b.removeAttribute("aria-current"); });
+        document.querySelectorAll("[data-convo-title]").forEach(function (s) { s.textContent = title; });
+        cturns.innerHTML = kind === "job" ? drawn : ""; cturns.hidden = kind !== "job";
+        cempty.hidden = kind !== "new"; cnone.hidden = kind !== "other"; cctx.hidden = kind !== "job";
+        chat.querySelector("[data-sent]").hidden = true;
+        chat.setAttribute("data-chat", "open");
+      }
+      chat.querySelectorAll(".tpick").forEach(function (b) {
+        b.addEventListener("click", function () {
+          showChat(b.textContent, b.getAttribute("data-thread") === "job" ? "job" : "other", b);
+          if (phone.matches) chat.querySelector("[data-chat-back]").focus();
+        });
+      });
+      chat.querySelector("[data-new-chat]").addEventListener("click", function () {
+        showChat("New conversation", "new", null);
+        chat.querySelector(".composer textarea").focus();
+      });
+      chat.querySelector("[data-chat-back]").addEventListener("click", function () {
+        chat.setAttribute("data-chat", "");
+        (chat.querySelector(".tpick[aria-current]") || chat.querySelector("[data-new-chat]")).focus();
+      });
+      if (params.get("chat")) chat.setAttribute("data-chat", "open");
+    }
 
     // ---------- Quick form ----------
     var form = document.getElementById("dform");
@@ -291,9 +469,9 @@
 
     // Stage sheet open on load when asked
     if (params.get("sheet")) { var s = document.getElementById("stage"); if (s) s.showModal(); }
-    // An overlay open on load when asked: ?open=delete, ?open=which or ?open=edit
+    // An overlay open on load when asked: ?open=delete, ?open=which, ?open=edit, ?open=account or ?open=thread-menu
     var want = params.get("open");
-    if (want === "delete" || want === "which" || want === "edit") {
+    if (want === "delete" || want === "which" || want === "edit" || want === "account" || want === "thread-menu") {
       (document.fonts ? document.fonts.ready : Promise.resolve()).then(function () {
         if (want === "edit") { var first = document.querySelector(".row[data-state]"); if (first) openEdit(first); return; }
         var od = document.getElementById(want), ob = null;
