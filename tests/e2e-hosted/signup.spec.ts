@@ -18,6 +18,10 @@ test.describe.configure({ mode: "serial" });
 const NEW_PASSWORD = "a brand new passphrase here";
 
 test("a stranger signs up, verifies from the email, resets the password and deletes the account", async ({ page }, testInfo) => {
+  // A dozen steps with three emailed links and four password hashes: the
+  // default 30s ran out mid-flow on loaded CI runners (Delete account on
+  // WebKit, the account menu on phone), so this one test gets triple time.
+  test.slow();
   const email = strangerEmail(testInfo);
 
   // Sign up, then read the link a person would click.

@@ -12,9 +12,13 @@ export const CRON_SECRET = "c".repeat(40);
 export const STRANGER_PASSWORD = "an equally long passphrase";
 export const OUTBOX = path.resolve(".jobsmith/e2e-outbox");
 
-// One stranger per project, so the three browsers never share an account.
+// One stranger per project, so the three browsers never share an account,
+// and a fresh one per retry: the first attempt already signed this address
+// up, so a second sign-up would get the "you already have an account" mail
+// and no new verify link, and latestLink would hand back the spent one.
 export function strangerEmail(testInfo: TestInfo, tag = ""): string {
-  return `riley-${testInfo.project.name}${tag}@example.com`;
+  const attempt = testInfo.retry ? `-retry${testInfo.retry}` : "";
+  return `riley-${testInfo.project.name}${tag}${attempt}@example.com`;
 }
 
 export function pool(): Pool {
