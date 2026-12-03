@@ -95,8 +95,15 @@ test("Prepare audio climbs from none to ready on the hub", async ({ page }, test
   // The clips are stored: a reload still says ready, and Settings counts them.
   await page.reload();
   await expect(page.locator(BANK).getByText("Audio ready", { exact: true })).toBeVisible();
+  // Settings counts every clip on the shared account, and prep-phone prepares
+  // its own job's bank in parallel: its "Why <company>?" lines carry a
+  // different company name, so they add clips of their own (34 became 36
+  // locally). Only this serial file deletes clips, so at least this bank's
+  // clips must be counted.
   await page.goto("/settings");
-  await expect(page.getByText(new RegExp(`^${total} clips?, `))).toBeVisible();
+  const storage = page.getByText(/^\d+ clips?, /);
+  await expect(storage).toBeVisible();
+  expect(Number((await storage.innerText()).match(/^(\d+)/)![1])).toBeGreaterThanOrEqual(total);
 });
 
 test("Listen plays two questions in two voices and highlights the playing block", async ({ page }, testInfo) => {
