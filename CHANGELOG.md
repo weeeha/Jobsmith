@@ -13,3 +13,8 @@ All notable changes to this project are recorded here. The format follows [Keep 
 
 - The sign-up page's not-found screen has a heading and a landmark, and every page is scanned by axe in CI. The README, an accessibility statement, performance budgets (with a `perf` CI job) and a Firefox smoke project are new.
 - `pnpm check:copy` and `pnpm check:licenses` run in CI, and a lint rule refuses inline `use server` functions.
+
+### Fixed
+
+- The daily maintenance run no longer deletes accounts on a copy that is not hosted. Such a copy never verifies an email address, so the cleanup of unverified accounts removed the owner's own account once it was 8 days old. The cleanup now runs on hosted copies only.
+- A Feed job left unscored by the daily scoring limit is offered again the next day, as intended. A scan that listed the job again used to reset the marker the retry read, so the job was never scored.
