@@ -14,15 +14,35 @@ export * from "@playwright/test";
  * so that navigation lands and Playwright reports "interrupted by another
  * navigation". A person clicking an in-app link never hits this: those
  * navigations are client-side and do not abort the refresh.
+ *
+ * Prefetches (header `Next-Router-Prefetch`) are left out. An aborted
+ * prefetch only drops its cache entry (next/dist/client/components/
+ * segment-cache/cache.js has no full-navigation fallback), and a prefetch can
+ * stay open for good: the router may never finish reading its body, so
+ * Playwright reports neither `requestfinished` nor `requestfailed`. Waiting on
+ * one held every Prep spec that goes to a page after a link appeared, such
+ * as "Drill the shaky ones again", for the full 15 seconds.
  */
 export const test = base.extend({
   page: async ({ page }, provide) => {
     const pending = new Set<Request>();
     const isRouterFetch = (request: Request) => {
       const headers = request.headers();
+      if ("next-router-prefetch" in headers) return false;
       return headers["rsc"] === "1" || "next-action" in headers;
     };
     page.on("request", (request) => {
+      // A new document in the main frame (goto, reload, or Next's own full
+      // navigation) ends every router request of the old one. Most of them
+      // then report requestfailed, but one cut off before its response
+      // arrives reports nothing at all: a loadVoicesAction call on /settings,
+      // started just before scanForViolations reloaded the page, stayed
+      // "pending" for good and held the next goto for 15 seconds. Nothing a
+      // later goto does can abort those requests any more, so they are dropped.
+      if (request.isNavigationRequest() && request.frame() === page.mainFrame()) {
+        pending.clear();
+        return;
+      }
       if (isRouterFetch(request)) pending.add(request);
     });
     page.on("requestfinished", (request) => pending.delete(request));
