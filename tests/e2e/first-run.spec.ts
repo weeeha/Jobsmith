@@ -1,6 +1,7 @@
 import { test, expect } from "@playwright/test";
 import { scanForViolations } from "./axe";
 import { EMAIL, PASSWORD, SETUP_TOKEN } from "./account";
+import { skipTour } from "../helpers/tour";
 
 // Each test below depends on the database state the previous one left
 // behind (no account, then the first account, then sign-up closed), so the
@@ -59,6 +60,9 @@ test("first run: setup, board, logout and login round-trip", async ({ page }, te
   await page.getByLabel("Setup token").fill(SETUP_TOKEN);
   await page.getByRole("button", { name: "Create account" }).click();
 
+  // The first account lands on the board with the tour open.
+  await expect(page).toHaveURL(/\/board\?tour=1$/);
+  await skipTour(page);
   await expect(page).toHaveURL(/\/board$/);
 
   // The one point in the whole suite where this account is guaranteed to

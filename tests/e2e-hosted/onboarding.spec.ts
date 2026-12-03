@@ -7,6 +7,7 @@ import {
   northwindResume,
 } from "../helpers/resume-fixtures";
 import { query, signUpAndVerify } from "./hosted-account";
+import { finishTour, skipTour } from "../helpers/tour";
 
 const PASTE = "Paste your resume";
 const SCANNED_MESSAGE = "This PDF has no text we can read. Paste your resume instead.";
@@ -25,7 +26,8 @@ const FIXTURES: Fixture[] = [
 
 async function saveAndLand(page: Page) {
   await page.getByRole("button", { name: "Save profile" }).click();
-  await expect(page).toHaveURL(/\/board(\?add=1)?$/);
+  await expect(page).toHaveURL(/\/board\?tour=1$/);
+  await finishTour(page);
   await expect(page.getByRole("dialog", { name: "Add a job" })).toBeVisible();
 }
 
@@ -79,9 +81,13 @@ test("when the model fails the page says so and the parsed text still saves", as
   await saveAndLand(page);
 });
 
-test("Skip for now lands on the board and the welcome page is not forced again", async ({ page }, testInfo) => {
+test("skipping both steps lands on the board with the tour, and the welcome page is not forced again", async ({ page }, testInfo) => {
   await signUpAndVerify(page, testInfo, "-skip");
+  await page.getByRole("link", { name: "Skip for now" }).click();
+  await expect(page).toHaveURL(/\/welcome\?step=jobs$/);
   await page.getByRole("button", { name: "Skip for now" }).click();
+  await expect(page).toHaveURL(/\/board\?tour=1$/);
+  await skipTour(page);
   await expect(page).toHaveURL(/\/board$/);
   await page.reload();
   await expect(page).toHaveURL(/\/board$/);
@@ -106,5 +112,26 @@ test("axe finds nothing on the first and the review step, and the keyboard reach
   }
   await expect(page.getByRole("button", { name: "Save profile" })).toBeFocused();
   await page.keyboard.press("Enter");
-  await expect(page).toHaveURL(/\/board(\?add=1)?$/);
+  await expect(page).toHaveURL(/\/board\?tour=1$/);
+});
+
+test("with no resume, the jobs step saves titles, levels, locations and work modes", async ({ page }, testInfo) => {
+  await signUpAndVerify(page, testInfo, "-jobs");
+  await page.getByRole("link", { name: "Skip for now" }).click();
+  await expect(page.getByRole("heading", { name: "What jobs are you after?" })).toBeVisible();
+  await scanForViolations(page, "welcome jobs step", testInfo);
+  await page.getByLabel("Job titles").fill("Product Designer");
+  await page.getByLabel("Job titles").press("Enter");
+  await page.getByRole("group", { name: "Seniority" }).getByRole("button").first().click();
+  await page.getByLabel("Locations").fill("Toronto");
+  await page.getByLabel("Locations").press("Enter");
+  await page.getByRole("button", { name: "Remote" }).click();
+  await page.getByRole("button", { name: "Save and continue" }).click();
+  await expect(page).toHaveURL(/\/board\?tour=1$/);
+  await skipTour(page);
+
+  await page.goto("/preferences");
+  await expect(page.getByRole("button", { name: /Remove Product Designer/ })).toBeVisible();
+  await expect(page.getByRole("button", { name: /Remove Toronto/ })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Remote", pressed: true })).toBeVisible();
 });
