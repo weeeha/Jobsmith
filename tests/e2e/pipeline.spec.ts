@@ -65,8 +65,12 @@ async function dragCardToColumn(page: Page, cardName: string, columnName: string
   await page.mouse.move(start.x, start.y);
   await page.mouse.down();
 
-  function topOf(box: { x: number; y: number; width: number; height: number }) {
+  type Box = { x: number; y: number; width: number; height: number };
+  function topOf(box: Box) {
     return { x: box.x + box.width / 2, y: box.y + Math.min(40, box.height / 2) };
+  }
+  function contains(box: Box, point: { x: number; y: number }) {
+    return point.x >= box.x && point.x <= box.x + box.width && point.y >= box.y && point.y <= box.y + box.height;
   }
 
   const firstColumnBox = await column.boundingBox();
@@ -79,8 +83,16 @@ async function dragCardToColumn(page: Page, cardName: string, columnName: string
     await page.mouse.move(start.x + ((end.x - start.x) * i) / steps, start.y + ((end.y - start.y) * i) / steps);
   }
 
+  // Move again only when the column has moved out from under the pointer.
+  // An empty column is a 40 px rail that widens leftward while a card is over
+  // it, so its re-measured box has a new centre about 200 px to the left.
+  // Chasing that centre released the card over Saved in the image job (fresh
+  // database, Applied empty): the CI trace shows Applied widened after the
+  // move onto the rail and collapsed again after the jump, so the drop went
+  // to Saved, a silent no-op. The main e2e never saw it because Applied
+  // already holds cards there and does not change width.
   const lastColumnBox = await column.boundingBox();
-  if (lastColumnBox) {
+  if (lastColumnBox && !contains(lastColumnBox, end)) {
     const finalEnd = topOf(lastColumnBox);
     await page.mouse.move(finalEnd.x, finalEnd.y);
   }

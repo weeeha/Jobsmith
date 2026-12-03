@@ -6,8 +6,9 @@ import { afterEach, beforeEach, describe, expect, it } from "vitest";
 
 const repo = resolve(__dirname, "../..");
 
-// A fake `docker` that logs its arguments one call per line, writes a byte to
-// the file its command would write, and fails when FAIL names the step.
+// A fake `docker` that logs its arguments one call per line, prints a byte
+// where the command would stream one, saves what the volume restore reads on
+// stdin, and fails when FAIL names the step.
 const STUB = `#!/usr/bin/env bash
 echo "$*" >> "$STUB_LOG"
 args=" $* "
@@ -21,15 +22,11 @@ case "$args" in
     exit 0;;
   *" pg_restore "*)
     cat > /dev/null; exit 0;;
-  *" czf "*)
+  *" czf - "*)
     [ "\${FAIL:-}" = tar ] && exit 4
-    host=""; name=""; prev=""
-    for a in "$@"; do
-      [ "$prev" = "-v" ] && case "$a" in *:/backup) host="\${a%:/backup}";; esac
-      [ "$prev" = czf ] && name="\${a#/backup/}"
-      prev="$a"
-    done
-    printf 'T' > "$host/$name"; exit 0;;
+    printf 'T'; exit 0;;
+  *" tar xzf - "*)
+    cat > "$STUB_LOG.stdin"; exit 0;;
 esac
 exit 0
 `;
@@ -80,7 +77,14 @@ describe("backup.sh", () => {
     expect(r.status).toBe(0);
     const c = calls();
     expect(c[0]).toBe("compose exec -T postgres pg_dump -U jobsmith -Fc jobsmith");
-    expect(c[1]).toMatch(/^compose run --rm --no-deps --entrypoint tar -v .+\/backups:\/backup app czf \/backup\/storage-\d{8}T\d{6}Z\.tar\.gz -C \/data \.$/);
+    expect(c[1]).toBe("compose run --rm --no-deps -T --entrypoint tar app czf - -C /data .");
+  });
+
+  it("streams the tarball to the host rather than writing it through a bind mount, so the container user never needs write access to ./backups", () => {
+    expect(run("backup.sh").status).toBe(0);
+    expect(calls().join("\n")).not.toMatch(/ -v /);
+    const tarball = backups().find((n) => n.startsWith("storage-"))!;
+    expect(readFileSync(join(deploy, "backups", tarball), "utf8")).toBe("T");
   });
 
   it("writes both files with mode 600 under UTC timestamps", () => {
@@ -169,8 +173,11 @@ describe("restore.sh", () => {
     );
     expect(idx("--clean")).toBeLessThan(idx("find /data"));
     const vol = c[idx("find /data")];
-    expect(vol).toContain(`-v ${tar}:/restore/storage.tgz:ro`);
-    expect(vol).toContain("find /data -mindepth 1 -delete && tar xzf /restore/storage.tgz -C /data");
+    expect(vol).toBe("compose run --rm --no-deps -T --entrypoint sh app -c find /data -mindepth 1 -delete && tar xzf - -C /data");
+    // The tarball reaches the container on stdin, not through a bind mount the
+    // container user may not be allowed to read.
+    expect(vol).not.toContain(" -v ");
+    expect(readFileSync(`${log}.stdin`, "utf8")).toBe("T");
     expect(c[c.length - 1]).toBe("compose up -d --wait app");
     expect(c.join("\n")).not.toContain("scheduler");
   });
