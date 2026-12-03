@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { makeTestDb, createTestUser } from "../helpers/db";
 import { seedFeedSource, seedFeedItem } from "../helpers/feed";
 import { seedProfile } from "../helpers/profile";
@@ -126,7 +126,14 @@ describe("the daily cap", () => {
     }
   });
 
-  it("a capped item is offered again the next local day while under 7 days old, not after", async () => {
+  // The result must depend only on the injected `now`, never on the wall clock the test runs on.
+  afterEach(() => vi.useRealTimers());
+  it.each([
+    ["the real clock", null],
+    ["a system clock days after NOW", "2026-12-05T09:00:00Z"],
+    ["a system clock days before NOW", "2026-11-20T09:00:00Z"],
+  ])("a capped item is offered again the next local day while under 7 days old, not after (%s)", async (_label, systemTime) => {
+    if (systemTime) vi.useFakeTimers({ toFake: ["Date"], now: new Date(systemTime) });
     const { s, source, db, close } = await setup({ cap: 1 });
     try {
       const a = await item(s, source.id, { firstSeenAt: NOW });

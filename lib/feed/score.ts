@@ -138,13 +138,13 @@ export async function scoreItem(
     });
   } catch (error) {
     if (error instanceof Refused) {
-      await s.feedItem.update(itemId, { fitStatus: "capped", fit: cappedFit(item.fit, zonedDate(ctx.now, timeZone)) });
+      await s.feedItem.update(itemId, { fitStatus: "capped", fit: cappedFit(item.fit, zonedDate(ctx.now, timeZone)) }, ctx.now);
       return { status: "capped", reason: error.reason };
     }
     throw error;
   }
 
-  await s.feedItem.update(itemId, { fitStatus: "pending" });
+  await s.feedItem.update(itemId, { fitStatus: "pending" }, ctx.now);
   const active = await getActivePack(s);
   let outcome: Awaited<ReturnType<typeof scoreFit>>;
   try {
@@ -169,7 +169,7 @@ export async function scoreItem(
     );
   } catch (error) {
     await refundScore(ctx.db, deps, s.userId, reservation, ctx.now);
-    await s.feedItem.update(itemId, { fitStatus: "failed", fit: { failedAttempts: failedAttempts(item.fit) + 1 } });
+    await s.feedItem.update(itemId, { fitStatus: "failed", fit: { failedAttempts: failedAttempts(item.fit) + 1 } }, ctx.now);
     logFeedError(item.sourceId, error);
     return { status: "failed", reason: null };
   }
@@ -179,11 +179,11 @@ export async function scoreItem(
       fitStatus: "done",
       fitScore: outcome.fit.score,
       fit: toStoredFit(outcome.fit, outcome.modelId ?? "unknown", ctx.now, packRef(active.pack)),
-    });
+    }, ctx.now);
     return { status: "done", reason: null };
   }
   await refundScore(ctx.db, deps, s.userId, reservation, ctx.now);
-  await s.feedItem.update(itemId, { fitStatus: "failed", fit: { failedAttempts: failedAttempts(item.fit) + 1 } });
+  await s.feedItem.update(itemId, { fitStatus: "failed", fit: { failedAttempts: failedAttempts(item.fit) + 1 } }, ctx.now);
   return { status: "failed", reason: null };
 }
 
@@ -218,7 +218,7 @@ export async function scoreEligibleItems(
   let stopped = false;
   for (const candidate of candidates) {
     if (stopped) {
-      await s.feedItem.update(candidate.id, { fitStatus: "capped", fit: cappedFit(candidate.fit, today) });
+      await s.feedItem.update(candidate.id, { fitStatus: "capped", fit: cappedFit(candidate.fit, today) }, ctx.now);
       continue;
     }
     if (ctx.shouldStop?.()) break;
