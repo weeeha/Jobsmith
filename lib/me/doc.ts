@@ -56,6 +56,16 @@ export const EMPTY_ME: MeDoc = {
   education: [],
 };
 
+/**
+ * The name the Me header shows: the Me name, else the account's. The self-hosted owner's
+ * account is created with its email as its name, so that one counts as no name ("").
+ */
+export function meDisplayName(meName: string, account: { name: string; email: string }): string {
+  if (meName.trim() !== "") return meName;
+  const name = account.name.trim();
+  return name !== "" && name.toLowerCase() !== account.email.trim().toLowerCase() ? account.name : "";
+}
+
 export const ME_SECTIONS = ["header", "about", "experience", "skills", "education"] as const;
 export type MeSection = (typeof ME_SECTIONS)[number];
 

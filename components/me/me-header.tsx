@@ -9,10 +9,12 @@ import { Button } from "@/components/ui/button";
 import { initials } from "@/lib/initials";
 import type { MeDoc } from "@/lib/me/doc";
 import { isMeEmpty } from "@/lib/me/doc";
+import { cn } from "@/lib/utils";
 
 /**
  * The top of the page: avatar, name, headline, location and links, with Edit header and Fill
- * from resume. The name is the Me name, or the account's until one is saved.
+ * from resume. The name is the Me name, or the account's until one is saved; with neither
+ * (an account named by its email) it reads "Your name", and the email shows nowhere.
  */
 export function MeHeader({ me, name, headline, showFill }: { me: MeDoc; name: string; headline: string | null; showFill: boolean }) {
   const [editing, setEditing] = React.useState(false);
@@ -28,7 +30,7 @@ export function MeHeader({ me, name, headline, showFill }: { me: MeDoc; name: st
           {mark ? mark : <UserRound className="size-5 text-muted-foreground" />}
         </span>
         <div className="flex min-w-0 flex-1 flex-col gap-1">
-          <h1 className="text-xl leading-7 font-semibold wrap-anywhere">{name}</h1>
+          <h1 className={cn("text-xl leading-7 font-semibold wrap-anywhere", !name && "text-muted-foreground")}>{name || "Your name"}</h1>
           {headline ? <p className="wrap-anywhere">{headline}</p> : null}
           <p className="flex flex-wrap gap-x-4 gap-y-1 text-muted-foreground">
             {bare ? (
@@ -74,7 +76,7 @@ export function MeHeader({ me, name, headline, showFill }: { me: MeDoc; name: st
           </div>
         )}
       </div>
-      {editing ? <HeaderEditor me={me} placeholder={name} headline={headline ?? ""} onClose={close} /> : null}
+      {editing ? <HeaderEditor me={me} placeholder={name || "Your name"} headline={headline ?? ""} onClose={close} /> : null}
     </>
   );
 }
