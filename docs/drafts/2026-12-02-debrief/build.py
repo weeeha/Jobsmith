@@ -9,40 +9,17 @@ from pathlib import Path
 
 HERE = Path(__file__).parent
 
-I = {
-    "search": '<circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/>',
-    "bell": '<path d="M10.27 21a2 2 0 0 0 3.46 0"/><path d="M3.26 15.33A1 1 0 0 0 4 17h16a1 1 0 0 0 .74-1.67C19.41 13.96 18 12.5 18 8A6 6 0 0 0 6 8c0 4.5-1.41 5.96-2.74 7.33"/>',
-    "home": '<path d="M4 10.5 12 4l8 6.5V19a1 1 0 0 1-1 1h-4.5v-5.5h-5V20H5a1 1 0 0 1-1-1z"/>',
-    "board": '<path d="M6 5v11M12 5v6M18 5v14"/>',
-    "reports": '<path d="M4 4v15a1 1 0 0 0 1 1h15M8 16v-3M12.5 16V8M17 16v-6"/>',
-    "company": '<rect x="5" y="3.5" width="14" height="17" rx="1.5"/><path d="M9 8h1.5M13.5 8H15M9 12h1.5M13.5 12H15M10.5 20.5V17h3v3.5"/>',
-    "feed": '<path d="M5 11a8 8 0 0 1 8 8M5 5a14 14 0 0 1 14 14"/><circle cx="5.5" cy="18.5" r="1"/>',
-    "library": '<path d="M5 4v16M9 8v12M13 6v14M16.5 7l3.5 13"/>',
-    "prefs": '<path d="M4 7h9M17 7h3M4 12h3M11 12h9M4 17h11M19 17h1"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="12" r="2"/><circle cx="17" cy="17" r="2"/>',
-    "pin": '<path d="M20 10c0 5-5.54 10.19-7.4 11.8a1 1 0 0 1-1.2 0C9.54 20.19 4 15 4 10a8 8 0 0 1 16 0"/><circle cx="12" cy="10" r="3"/>',
-    "dots": '<circle cx="12" cy="5" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="12" cy="19" r="1"/>',
-    "hdots": '<circle cx="5" cy="12" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/>',
-    "check": '<path d="M20 6 9 17l-5-5"/>',
-    "circle": '<circle cx="12" cy="12" r="8"/>',
-    "chevr": '<path d="m9 6 6 6-6 6"/>',
-    "plus": '<path d="M5 12h14M12 5v14"/>',
-    "x": '<path d="M18 6 6 18M6 6l12 12"/>',
-    "back": '<path d="m12 19-7-7 7-7M19 12H5"/>',
-    "alert": '<path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3"/><path d="M12 9v4M12 17h.01"/>',
-    "help": '<circle cx="12" cy="12" r="9"/><path d="M9.1 9a3 3 0 0 1 5.8 1c0 2-3 3-3 3M12 17h.01"/>',
-    "file": '<path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7z"/><path d="M14 2v5h6M9 13h6M9 17h6"/>',
-    "trash": '<path d="M3 6h18M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/>',
-    "chat": '<path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/>',
-    "side": '<rect width="18" height="18" x="3" y="3" rx="2"/><path d="M9 3v18"/>',
-    "info": '<circle cx="12" cy="12" r="9"/><path d="M12 16v-4M12 8h.01"/>',
-    "expand": '<path d="M15 3h6v6M9 21H3v-6M21 3l-7 7M3 21l7-7"/>',
-    "up": '<path d="M7 10v12"/><path d="M15 5.88 14 10h5.83a2 2 0 0 1 1.92 2.56l-2.33 8A2 2 0 0 1 17.5 22H4a2 2 0 0 1-2-2v-8a2 2 0 0 1 2-2h2.76a2 2 0 0 0 1.79-1.11L12 2a3.13 3.13 0 0 1 3 3.88Z"/>',
-    "down": '<path d="M17 14V2"/><path d="M9 18.12 10 14H4.17a2 2 0 0 1-1.92-2.56l2.33-8A2 2 0 0 1 6.5 2H20a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2h-2.76a2 2 0 0 0-1.79 1.11L12 22a3.13 3.13 0 0 1-3-3.88Z"/>',
-}
+# Icons: Phosphor, regular weight. The places in the menu also carry Phosphor's fill weight, which CSS shows
+# while the place is the current page. Read unchanged from @phosphor-icons/react; names and licence in icons.json.
+ICONS = json.loads((HERE / "icons.json").read_text(encoding="utf-8"))
+I, F = ICONS["regular"], ICONS["fill"]
 
 
 def icon(name, cls="icon"):
-    return f'<svg class="{cls}" viewBox="0 0 24 24" aria-hidden="true">{I[name]}</svg>'
+    if name in F:  # a place in the menu: outline at rest, filled while it is the current page
+        return (f'<svg class="{cls}" viewBox="0 0 256 256" aria-hidden="true">'
+                f'<g class="o">{I[name]}</g><g class="f">{F[name]}</g></svg>')
+    return f'<svg class="{cls}" viewBox="0 0 256 256" aria-hidden="true">{I[name]}</svg>'
 
 
 SCREENS = [
@@ -448,7 +425,7 @@ def new():
       <form id="dform" class="dform" novalidate>
         <div class="field" style="max-width:24rem">
           <label for="f-stage">Interview</label>
-          <span class="selectwrap"><select id="f-stage" data-keep><option>Recruiter screen, Nov 28, 2026</option><option>Hiring manager, Dec 5, 2026</option><option>Portfolio review, not scheduled</option><option>Panel, not scheduled</option></select>{icon("plus").replace('class="icon"', 'class="icon" style="display:none"')}<svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></span>
+          <span class="selectwrap"><select id="f-stage" data-keep><option>Recruiter screen, Nov 28, 2026</option><option>Hiring manager, Dec 5, 2026</option><option>Portfolio review, not scheduled</option><option>Panel, not scheduled</option></select>{icon("plus").replace('class="icon"', 'class="icon" style="display:none"')}<svg class="icon" viewBox="0 0 256 256" aria-hidden="true"><path d="M213.66,101.66l-80,80a8,8,0,0,1-11.32,0l-80-80A8,8,0,0,1,53.66,90.34L128,164.69l74.34-74.35a8,8,0,0,1,11.32,11.32Z"/></svg></span>
         </div>
 
         <fieldset>
@@ -619,12 +596,12 @@ def edit_dialog():
             <option value="r4">4. How do you like to work with product managers? (recruiter screen)</option>
             <option value="h2">2. How do you decide what a team of four does not work on? (hiring manager)</option>
             <option value="none">Not in the bank</option>
-          </select><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></span>
+          </select><svg class="icon" viewBox="0 0 256 256" aria-hidden="true"><path d="M213.66,101.66l-80,80a8,8,0,0,1-11.32,0l-80-80A8,8,0,0,1,53.66,90.34L128,164.69l74.34-74.35a8,8,0,0,1,11.32,11.32Z"/></svg></span>
         </div>
         <div class="field"><span id="e-went">How it went</span>{radio_seg("e-went", OUTCOMES, "held", True, "e-went")}</div>
         <div class="field">
           <label for="e-mark">Mark</label>
-          <span class="selectwrap"><select id="e-mark"><option>Unmarked to okay (from how it went)</option><option>Unmarked to shaky</option><option>Unmarked to solid</option><option>Leave the mark</option></select><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></span>
+          <span class="selectwrap"><select id="e-mark"><option>Unmarked to okay (from how it went)</option><option>Unmarked to shaky</option><option>Unmarked to solid</option><option>Leave the mark</option></select><svg class="icon" viewBox="0 0 256 256" aria-hidden="true"><path d="M213.66,101.66l-80,80a8,8,0,0,1-11.32,0l-80-80A8,8,0,0,1,53.66,90.34L128,164.69l74.34-74.35a8,8,0,0,1,11.32,11.32Z"/></svg></span>
         </div>
         <div data-newq hidden>
           <fieldset>
@@ -632,7 +609,7 @@ def edit_dialog():
             <div class="field"><label for="e-q">Question</label><input id="e-q" value="How do you run a design critique when engineers are in the room?"></div>
             <div class="field"><label for="e-spine">Spine (optional)</label><input id="e-spine"></div>
             <div class="field"><label for="e-say">Say (optional)</label><textarea id="e-say" class="mid"></textarea><small>Without a Say block the question goes in flagged unfilled.</small></div>
-            <div class="field"><label for="e-bank">Bank</label><span class="selectwrap"><select id="e-bank"><option>Questions for the hiring manager call</option><option>Questions for the recruiter screen</option><option>Do not add to the bank</option></select><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></span></div>
+            <div class="field"><label for="e-bank">Bank</label><span class="selectwrap"><select id="e-bank"><option>Questions for the hiring manager call</option><option>Questions for the recruiter screen</option><option>Do not add to the bank</option></select><svg class="icon" viewBox="0 0 256 256" aria-hidden="true"><path d="M213.66,101.66l-80,80a8,8,0,0,1-11.32,0l-80-80A8,8,0,0,1,53.66,90.34L128,164.69l74.34-74.35a8,8,0,0,1,11.32,11.32Z"/></svg></span></div>
           </fieldset>
         </div>
       </fieldset>
@@ -1031,7 +1008,7 @@ def settings():
 # (lucide-react, @phosphor-icons/react, @tabler/icons); each set's licence line is in that file.
 KITS = json.loads((HERE / "icon-kits.json").read_text(encoding="utf-8"))
 KIT_NOTES = [
-    ("lucide", "Lucide", "The app's set today. Line 1.75 on a 24 grid, as in these drafts."),
+    ("lucide", "Lucide", "The app's set today. Line 1.75 on a 24 grid."),
     ("phosphor", "Phosphor", "Regular weight. Its line is 1.5 on a 24 grid and is part of the shape; the next weight up is 2.25. "
                              "The current place is drawn in its fill weight."),
     ("tabler", "Tabler", "Outline. Line set to 1.75 on a 24 grid here; its own default is 2."),
@@ -1042,7 +1019,7 @@ def kit_icon(kit, slot, filled=False):
     """Phosphor ships filled outlines on a 256 grid; Lucide and Tabler ship strokes on a 24 grid."""
     if kit == "phosphor":
         return f'<svg class="icon lg solid" viewBox="0 0 256 256" aria-hidden="true">{KITS["phosphor_fill" if filled else kit][slot]}</svg>'
-    return f'<svg class="icon lg" viewBox="0 0 24 24" aria-hidden="true">{KITS[kit][slot]}</svg>'
+    return f'<svg class="icon lg line" viewBox="0 0 24 24" aria-hidden="true">{KITS[kit][slot]}</svg>'
 
 
 def kit_menu(kit, name, is_open):
@@ -1087,7 +1064,7 @@ def icons_page():
           <div class="pair">{kit_menu(kit, name, True)}{kit_menu(kit, name, False)}</div>
         </figure>''' for kit, name, note in KIT_NOTES)
     body += f'''      <header class="pagehead"><h1>Icon sets for the menu</h1></header>
-      <p class="kitsnote">The same eleven icons from each set at the menu's 20px size. Board is the current place.</p>
+      <p class="kitsnote">The same eleven icons from each set at the menu's 20px size. Board is the current place. The other draft screens now use Phosphor.</p>
       <div class="kits">{figs}
       </div>{kit_fill_strip()}'''
     return page("Icon sets", body, nav="", crumbs=["Draft only", "Icon sets"], ai=False)
