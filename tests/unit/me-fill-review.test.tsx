@@ -125,6 +125,32 @@ describe("fill from resume", () => {
     expect(screen.getByText("1 section left to check.")).toBeTruthy();
   });
 
+  it("Accept all leaves a section whose Change editor is open, with what was typed", async () => {
+    await startFill();
+    const about = screen.getByRole("region", { name: "About" });
+    fireEvent.click(within(about).getByRole("button", { name: "Change" }));
+    fireEvent.change(within(about).getByRole("textbox", { name: "About" }), { target: { value: "Edited by hand." } });
+    await act(async () => {
+      fireEvent.click(screen.getByRole("button", { name: "Accept all" }));
+    });
+    expect(save.mock.calls.map((c) => c[0])).toEqual(["experience", "skills", "education"]);
+    expect((within(about).getByRole("textbox", { name: "About" }) as HTMLTextAreaElement).value).toBe("Edited by hand.");
+  });
+
+  it("Accept all waits while a Change editor saves", async () => {
+    await startFill();
+    let release: () => void = () => {};
+    save.mockImplementation(() => new Promise((resolve) => (release = () => resolve({ ok: true, data: EMPTY_ME }))));
+    const about = screen.getByRole("region", { name: "About" });
+    fireEvent.click(within(about).getByRole("button", { name: "Change" }));
+    await act(async () => {
+      fireEvent.click(within(about).getByRole("button", { name: "Save" }));
+    });
+    expect((screen.getByRole("button", { name: "Accept all" }) as HTMLButtonElement).disabled).toBe(true);
+    await act(async () => release());
+    expect((screen.getByRole("button", { name: "Accept all" }) as HTMLButtonElement).disabled).toBe(false);
+  });
+
   it("reads Replace, and says what it replaces, when the section already has content", async () => {
     const filled: MeDoc = { ...EMPTY_ME, about: "Already written." };
     await startFill(filled);

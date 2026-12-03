@@ -8,7 +8,7 @@ import { toast } from "sonner";
 
 import { proposeMeAction } from "@/app/(app)/me/actions";
 import { useAnnounce } from "@/components/live-announcer";
-import { useSaveMe, SECTION_LABELS } from "@/components/me/section-card";
+import { SavingContext, useSaveMe, SECTION_LABELS } from "@/components/me/section-card";
 import { Button } from "@/components/ui/button";
 import { Card, CardAction, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { isMeEmpty, type MeDoc } from "@/lib/me/doc";
@@ -46,6 +46,11 @@ type FillState = {
   running: boolean;
   /** A save is in flight: every proposal button waits. */
   busy: boolean;
+  /** Counts a save that runs outside the provider (a Change editor's) into `busy`. */
+  saving: (saving: boolean) => void;
+  /** A section whose Change editor is open: Accept all leaves it to that editor. */
+  isChanging: (section: FillSection) => boolean;
+  setChanging: (section: FillSection, open: boolean) => void;
   left: number;
   decisionOf: (section: FillSection) => Decision | "open" | null;
   start: () => Promise<void>;
@@ -62,6 +67,9 @@ const IDLE: FillState = {
   hasResume: false,
   running: false,
   busy: false,
+  saving: () => {},
+  isChanging: () => false,
+  setChanging: () => {},
   left: 0,
   decisionOf: () => null,
   start: async () => {},
@@ -87,7 +95,12 @@ export function FillProvider({ me, hasResume, activeTab, children }: { me: MeDoc
   const [proposal, setProposal] = React.useState<MeProposalSections | null>(null);
   const [decisions, setDecisions] = React.useState<Partial<Record<FillSection, Decision>>>({});
   const [running, setRunning] = React.useState(false);
-  const [busy, setBusy] = React.useState(false);
+  // A count, not a flag: a Change editor's save and Accept all may overlap.
+  const [saves, setSaves] = React.useState(0);
+  const busy = saves > 0;
+  const saving = React.useCallback((on: boolean) => setSaves((n) => Math.max(0, n + (on ? 1 : -1))), []);
+  const [changing, setChangingState] = React.useState<Partial<Record<FillSection, boolean>>>({});
+  const setChanging = React.useCallback((section: FillSection, open: boolean) => setChangingState((c) => ({ ...c, [section]: open })), []);
 
   const present = proposal ? FILL_SECTIONS.filter((s) => payloadFor(proposal, s) !== null) : [];
   const left = present.filter((s) => !decisions[s]).length;
@@ -117,6 +130,7 @@ export function FillProvider({ me, hasResume, activeTab, children }: { me: MeDoc
       return;
     }
     setDecisions({});
+    setChangingState({});
     setProposal(result.data.sections);
     announce(`Proposed from your resume. ${leftText(found)}`);
     // The proposals show on the Profile tab.
@@ -127,20 +141,21 @@ export function FillProvider({ me, hasResume, activeTab, children }: { me: MeDoc
     async (section: FillSection) => {
       const payload = proposal ? payloadFor(proposal, section) : null;
       if (!payload) return false;
-      setBusy(true);
+      saving(true);
       const outcome = await saveMe(section, payload);
-      setBusy(false);
+      saving(false);
       if (outcome.ok) setDecisions((d) => ({ ...d, [section]: "accepted" }));
       return outcome.ok;
     },
-    [proposal, saveMe],
+    [proposal, saveMe, saving],
   );
 
   const acceptAll = React.useCallback(async () => {
     if (!proposal) return;
     // Only sections that are empty now: a filled one is the person's to replace, one by one.
-    const eligible = present.filter((s) => !decisions[s] && isMeEmpty(me, s));
-    setBusy(true);
+    // A section whose Change editor is open is that editor's to save.
+    const eligible = present.filter((s) => !decisions[s] && !changing[s] && isMeEmpty(me, s));
+    saving(true);
     for (const section of eligible) {
       const payload = payloadFor(proposal, section);
       if (!payload) continue;
@@ -148,23 +163,29 @@ export function FillProvider({ me, hasResume, activeTab, children }: { me: MeDoc
       if (!outcome.ok) break;
       setDecisions((d) => ({ ...d, [section]: "accepted" }));
     }
-    setBusy(false);
-  }, [decisions, me, present, proposal, saveMe]);
+    saving(false);
+  }, [changing, decisions, me, present, proposal, saveMe, saving]);
 
   const value: FillState = {
     proposal: active,
     hasResume,
     running,
     busy,
+    saving,
+    isChanging: (s) => changing[s] === true,
+    setChanging,
     left,
     decisionOf: (s) => (!active || payloadFor(active, s) === null ? null : (decisions[s] ?? "open")),
     start,
-    discard: () => setProposal(null),
+    discard: () => {
+      setProposal(null);
+      setChangingState({});
+    },
     accept,
     accepted: (s) => setDecisions((d) => ({ ...d, [s]: "accepted" })),
     toggleSkip: (s) => setDecisions((d) => (d[s] === "skipped" ? { ...d, [s]: undefined } : { ...d, [s]: "skipped" })),
     acceptAll,
-    canAcceptAll: active !== null && present.some((s) => !decisions[s] && isMeEmpty(me, s)),
+    canAcceptAll: active !== null && present.some((s) => !decisions[s] && !changing[s] && isMeEmpty(me, s)),
   };
 
   return <FillContext.Provider value={value}>{children}</FillContext.Provider>;
@@ -264,7 +285,7 @@ export function ProposalCard({
 }) {
   const fill = useFill();
   const headingId = React.useId();
-  const [changing, setChanging] = React.useState(false);
+  const changing = fill.isChanging(section);
   const decision = fill.decisionOf(section);
   if (!fill.proposal || decision === null) return null;
 
@@ -291,10 +312,12 @@ export function ProposalCard({
       </CardHeader>
       <CardContent className="flex flex-col gap-3">
         {changing ? (
-          renderEditor(proposed, (saved) => {
-            setChanging(false);
-            if (saved) fill.accepted(section);
-          })
+          <SavingContext.Provider value={fill.saving}>
+            {renderEditor(proposed, (saved) => {
+              fill.setChanging(section, false);
+              if (saved) fill.accepted(section);
+            })}
+          </SavingContext.Provider>
         ) : (
           <>
             <div className={cn(decision === "skipped" && "opacity-50")}>{renderView(proposed)}</div>
@@ -302,7 +325,7 @@ export function ProposalCard({
               <Button variant="outline" aria-pressed={decision === "accepted"} disabled={fill.busy || decision === "accepted"} onClick={() => void fill.accept(section)}>
                 {replaces ? "Replace" : "Accept"}
               </Button>
-              <Button variant="ghost" disabled={fill.busy || decision === "accepted"} onClick={() => setChanging(true)}>
+              <Button variant="ghost" disabled={fill.busy || decision === "accepted"} onClick={() => fill.setChanging(section, true)}>
                 Change
               </Button>
               <Button variant="ghost" aria-pressed={decision === "skipped"} disabled={fill.busy || decision === "accepted"} onClick={() => fill.toggleSkip(section)}>
