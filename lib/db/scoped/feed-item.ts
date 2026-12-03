@@ -197,7 +197,6 @@ export function feedItemQueries(db: Db, userId: string) {
         fitStatus: FeedItemRow["fitStatus"];
         fit: unknown;
         firstSeenAt: Date;
-        updatedAt: Date;
         sourceKind: string;
       }[]
     > {
@@ -207,7 +206,6 @@ export function feedItemQueries(db: Db, userId: string) {
           fitStatus: table.fitStatus,
           fit: table.fit,
           firstSeenAt: table.firstSeenAt,
-          updatedAt: table.updatedAt,
           sourceKind: schema.feedSource.kind,
         })
         .from(table)
