@@ -9,15 +9,22 @@
 
   document.addEventListener("DOMContentLoaded", function () {
     var theme = dark ? "dark" : "light";
+    // Links and frames only ever point at this draft's own pages, taken from
+    // this list, so no text read from the page is written into a URL.
+    var PAGES = ["index.html", "empty.html"];
+    var here = PAGES[PAGES.indexOf(location.pathname.split("/").pop())] || "";
     document.querySelectorAll("[data-theme-link]").forEach(function (a) {
-      var t = a.getAttribute("data-theme-link");
+      var t = a.getAttribute("data-theme-link") === "dark" ? "dark" : "light";
       if (t === theme) a.setAttribute("aria-current", "page");
-      a.href = location.pathname.split("/").pop() + "?theme=" + t;
+      a.href = here + "?theme=" + t;
     });
     document.querySelectorAll("[data-page-link]").forEach(function (a) {
-      a.href = a.getAttribute("data-page-link") + "?theme=" + theme;
-      if (location.pathname.endsWith(a.getAttribute("data-page-link")) ||
-          (a.getAttribute("data-page-link") === "index.html" && /\/$/.test(location.pathname))) {
+      var i = PAGES.indexOf(a.getAttribute("data-page-link"));
+      if (i < 0) return;
+      var file = PAGES[i];
+      a.href = file + "?theme=" + theme;
+      if (location.pathname.endsWith(file) ||
+          (file === "index.html" && /\/$/.test(location.pathname))) {
         a.setAttribute("aria-current", "page");
       }
     });
