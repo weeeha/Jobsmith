@@ -13,6 +13,11 @@ const E2E_RESUME = "# Resume\n\nProduct designer with eight years in internal to
 
 test.describe.configure({ mode: "serial" });
 
+// One company's group on /feed. Its name reads "<company>, <n> roles." Every spec and project shares
+// one account, so a spec looks inside its own company's group, never at the whole list.
+const feedGroup = (page: Page, name: string) =>
+  page.getByRole("region", { name: new RegExp(`^${name.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}, \\d+ roles?\\.$`) });
+
 async function saveResume(page: Page) {
   await page.goto("/settings");
   // Fill until the field holds the text: a fill before hydration can be put back.
@@ -85,7 +90,7 @@ test("snooze a source for 7 days: the group says so and its roles leave the Home
   await page.goto("/feed");
   await page.getByRole("button", { name: `Actions for ${name}` }).click();
   await page.getByRole("menuitem", { name: "7 days" }).click();
-  await expect(page.getByText(/Snoozed until/)).toBeVisible();
+  await expect(feedGroup(page, name).getByText(/Snoozed until/)).toBeVisible();
   await page.goto("/");
   await expect(page.getByRole("region", { name: "New roles" }).getByText(name)).toHaveCount(0);
 });
@@ -123,10 +128,12 @@ test("Mark group seen clears the New chips of a group", async ({ page }, testInf
   const name = uniqueName(testInfo, "Seen Co");
   await trackAndScan(page, name);
   await page.goto("/feed");
-  await expect(page.getByText("New", { exact: true }).first()).toBeVisible();
+  // Earlier specs leave New roles in other groups of the shared account, so look at this group only.
+  const group = feedGroup(page, name);
+  await expect(group.getByText("New", { exact: true }).first()).toBeVisible();
   await page.getByRole("button", { name: `Actions for ${name}` }).click();
   await page.getByRole("menuitem", { name: "Mark group seen" }).click();
-  await expect(page.getByText("New", { exact: true })).toHaveCount(0);
+  await expect(group.getByText("New", { exact: true })).toHaveCount(0);
 });
 
 test("axe on /feed and Home in this theme, and the phone path through the More sheet", async ({ page }, testInfo) => {
