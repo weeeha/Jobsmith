@@ -1,4 +1,4 @@
-# Handoff: Jobsmith Me page, 2026-12-02 20:00
+# Handoff: Jobsmith Me page, 2026-12-02 22:00
 Branch: feat/me (worktree `.claude/worktrees/me`), rebased on feat/speak `f8880ce`. PR: none. Preview: none. Nothing pushed.
 
 ## Goal
@@ -9,12 +9,11 @@ Feature 4 of `docs/superpowers/specs/2026-12-01-jobsmith-reports-communications-
 - Fixes after the browser runs: long text wraps at 375 (bee9f56), drill test reaches Me by clicking (fb81c1d), 24px hit area on skill chip remove buttons plus an e2e hit-area test (3a55254, f1fa67c).
 - 2a30e01 (Nick, 2026-12-02 16:26): dropped `after:content-['']` from the remove button. Tailwind v4 `after:` sets content itself, so this should be harmless. Unverified in the browser.
 
-## State right now
-- Uncommitted: none.
-- Browser run 10 at f1fa67c, `--no-deps`, 1 worker, on `jobsmith_me_e2e`: 31 of 31 passed (first-run 4, me-chromium 9, me-webkit 9, me-phone 9).
-- Parent check at fb81c1d: typecheck clean, 181/181 unit, privacy scan clean, link crawl 288 pages 0 bad, no sideways scroll at 375, 4 font sizes on Profile.
-- Known, pre-existing, not ours: 5 prep-chromium failures ("router requests still loading" on the job Prep hub; same on PRs 43, 46, 47, 49, 51; issue 39). Do not fix here.
-- chromium/webkit/phone base projects (links, axe-routes, nav, shell, settings-profile) last ran green at e20e67c; later commits touched only components/me classes and me.spec.
+## State right now (2026-12-02 22:00)
+- HEAD 95610fe. Final Opus review done: 4 Important + 3 Minor fixed (15b782d..2b5a533), plus 2 render tier floor fixes and the card ring fix (95610fe). Parked minors and reasons: side-session note `me-final-report.md`.
+- Run 13 at 2b5a533: 58 passed, 5 skipped, 0 failed (first-run 4, me-chromium/webkit/phone 9 each, chromium 12, webkit 10, phone 10 on links/axe-routes/nav/shell/settings-profile).
+- Screens: 208 (Chromium, WebKit; 1870/1280/375; light, dark) 0 overflow, max 4 font sizes, Geist only. Render tier 0 FAIL after fixes. Draft differences listed in the report.
+- Known, pre-existing, not ours: 5 prep-chromium failures (issue 39).
 
 ## Limits (from the owner and the parent session)
 - Never print `.env` values or the seed password.
@@ -32,10 +31,9 @@ Feature 4 of `docs/superpowers/specs/2026-12-01-jobsmith-reports-communications-
 - Hit-area probe without scrolling: 9 false failures below the fold (run 9). Each control is now scrolled into view first.
 
 ## Next (in order)
-1. Rerun the Me projects at HEAD to prove 2a30e01 (command under Verify).
-2. Final whole-branch review on the most capable model (Opus; ask the owner first). Give it the plan, spec, `git diff f8880ce..HEAD`, and the deferred minors in `.superpowers/sdd/2026-12-01-me/progress.md`: Northwind seed adds a Listen track and 6 unanswered Prep questions to the demo; demo-seed test counts skill rows, not three distinct jobs; me-long-text unit test asserts class names only; drill test relies on the settled wait; the hit-area test has never failed on a planted 20px button.
-3. Screen checks on the demo: 1870, 1280 and 375, light and dark, Chromium and WebKit. Profile, Skills, Strengths and gaps, each editor open, the fill review, empty Strengths blocks, the More sheet. Then the unslop render tier, the font census, and a comparison against `docs/drafts/2026-12-01-me/`.
-4. Report to the parent session: numbers per project, the known prep failures, what was not checked, the Listen/Prep demo side effect. Push nothing.
+1. Owner reads the report and decides on a PR (no push without the owner's yes).
+2. Before a PR: drop this HANDOFF.md from the branch; optionally rerun the Me projects once at 95610fe (CSS only since run 13).
+3. Open minors: in-form Remove buttons inside the full editors drop focus; a chip remove turns disabled during an add.
 
 ## Verify
 ```bash
