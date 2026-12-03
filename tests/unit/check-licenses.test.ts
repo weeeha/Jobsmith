@@ -19,6 +19,17 @@ describe("licenseProblems", () => {
     }
   });
 
+  it("passes Python-2.0, CC-BY-4.0, Unlicense, Zlib and '(MIT AND Zlib)'", () => {
+    for (const id of ["Python-2.0", "CC-BY-4.0", "Unlicense", "Zlib", "(MIT AND Zlib)"]) {
+      expect(licenseProblems(one(id), allowlist), id).toEqual([]);
+    }
+  });
+
+  it("reads duck's bare 'BSD' as BSD-2-Clause but refuses 'BSD' for any other package", () => {
+    expect(licenseProblems(one("BSD", "duck"), allowlist)).toEqual([]);
+    expect(licenseProblems(one("BSD", "other-pkg"), allowlist)).toEqual(["other-pkg: BSD: refused"]);
+  });
+
   it("counts the -only and -or-later spellings of LGPL-3.0 and AGPL-3.0 as allowed", () => {
     for (const id of ["LGPL-3.0-or-later", "LGPL-3.0-only", "AGPL-3.0-only", "AGPL-3.0-or-later"]) {
       expect(licenseProblems(one(id), allowlist), id).toEqual([]);
