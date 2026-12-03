@@ -1,6 +1,6 @@
 // Draft only. The look comes from the address: ?theme=light|dark (else the system's), ?accent=blue for the
 // highlighted style, ?nav=top for the top menu, ?labels=on for names under the left menu's icons. The account
-// menu changes all four in place. ?ai=1 opens the job's chat sheet. Wires the
+// menu changes all four in place. ?ai=1 opens the job's chat sheet. ?side=open opens the left menu. Wires the
 // quick form, the review rows, the apply bar and the dialogs. Nothing is saved:
 // every "save" either moves to the next draft page or says so on screen.
 (function () {
@@ -20,7 +20,12 @@
     if (look.accent === "blue") root.setAttribute("data-accent", "blue"); else root.removeAttribute("data-accent");
     if (look.nav === "top") root.setAttribute("data-nav", "top"); else root.removeAttribute("data-nav");
     if (look.labels === "on") root.setAttribute("data-labels", "on"); else root.removeAttribute("data-labels");
+    applySide();
   }
+  // ?side=open: the left menu is open. It has no meaning under the top menu.
+  var side = params.get("side") === "open";
+  var sideOver = window.matchMedia("(min-width: 768px) and (max-width: 1023px)");
+  function applySide() { if (side && look.nav !== "top") root.setAttribute("data-side", "open"); else root.removeAttribute("data-side"); }
   applyLook();
   // ?ai=1: this job's chat sheet is open
   var ai = params.get("ai") === "1";
@@ -41,6 +46,8 @@
     var u = new URL(file, location.href);
     carry(u.searchParams);
     if (ai && !plain) u.searchParams.set("ai", "1");
+    // an open menu follows you too, except where it lies over the page: there a link closes it
+    if (side && !plain && !sideOver.matches) u.searchParams.set("side", "open");
     if (params.get("frame")) u.searchParams.set("frame", "1");
     return u.pathname.split("/").pop() + u.search + u.hash;
   }
@@ -162,6 +169,40 @@
       });
     });
 
+    // ---------- Left menu: closed (icons) or open (icons and names) ----------
+    function sideButton() {
+      var hit = null;
+      document.querySelectorAll("[data-side-toggle]").forEach(function (b) { if (!hit && b.getClientRects().length) hit = b; });
+      return hit;
+    }
+    function syncSide(focus) {
+      applySide();
+      document.querySelectorAll("[data-side-toggle]").forEach(function (b) { b.setAttribute("aria-expanded", String(side)); });
+      var u = new URL(location.href);
+      if (side) u.searchParams.set("side", "open"); else u.searchParams.delete("side");
+      history.replaceState(null, "", here + u.search + u.hash);
+      relink();
+      if (focus) { var b = sideButton(); if (b) b.focus(); }
+    }
+    document.querySelectorAll("[data-side-toggle]").forEach(function (b) {
+      b.setAttribute("aria-expanded", String(side));
+      b.addEventListener("click", function () { side = !side; syncSide(true); announce(side ? "Menu expanded" : "Menu collapsed"); });
+    });
+    document.addEventListener("keydown", function (e) {
+      if (document.querySelector("dialog[open]") || !sideButton()) return;
+      // Ctrl or Cmd with B, the shortcut the app's sidebar component already has
+      if ((e.metaKey || e.ctrlKey) && !e.altKey && !e.shiftKey && e.key.toLowerCase() === "b") {
+        e.preventDefault();
+        var on = document.activeElement && document.activeElement.hasAttribute("data-side-toggle");
+        side = !side; syncSide(on); announce(side ? "Menu expanded" : "Menu collapsed");
+      } else if (e.key === "Escape" && side && sideOver.matches) { side = false; syncSide(true); }
+    });
+    // Where the open menu lies over the page, a click on the page closes it
+    document.addEventListener("click", function (e) {
+      if (!side || !sideOver.matches || e.target.closest(".rail, dialog")) return;
+      side = false; syncSide(false);
+    });
+
     // ---------- AI: this job's chat sheet ----------
     var aiEl = document.getElementById("ai");
     var aiDocked = window.matchMedia("(min-width: 1440px)");
@@ -189,7 +230,7 @@
       // Over the page (under 1440 wide) and on a phone it closes like any overlay: Escape, or a click on the page beside it.
       // Docked as a sheet of its own it stays until its button or its close is pressed.
       document.addEventListener("keydown", function (e) {
-        if (e.key === "Escape" && ai && !aiDocked.matches && !document.querySelector("dialog[open]")) { ai = false; syncAi(true); }
+        if (e.key === "Escape" && ai && !aiDocked.matches && !(side && sideOver.matches) && !document.querySelector("dialog[open]")) { ai = false; syncAi(true); }
       });
       document.addEventListener("click", function (e) {
         if (!ai || aiDocked.matches || phone.matches) return;

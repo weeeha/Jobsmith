@@ -84,7 +84,7 @@ ul, ol { list-style: none; }
   position: sticky; top: 0; height: 100dvh; width: 64px; flex: none;
   background: var(--rail); display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 12px 0;
 }
-.rail .mark { width: 40px; height: 40px; display: grid; place-items: center; margin-bottom: 8px; }
+.rail .mark { width: 40px; height: 40px; flex: none; display: grid; place-items: center; }
 .rail a { width: 40px; height: 40px; display: grid; place-items: center; border-radius: 8px; color: var(--on-rail-muted); }
 .rail a[aria-current="page"] { background: var(--rail-active); color: var(--on-rail); }
 .rail .foot { margin-top: auto; display: flex; flex-direction: column; gap: 4px; }
@@ -583,13 +583,69 @@ dialog.pop::backdrop { background: transparent; }
 .rail a span { display: none; }
 :root[data-nav="top"] [data-left-only] { display: none; }
 @media (min-width: 768px) {
-  :root[data-labels="on"] .rail { width: 80px; }
-  :root[data-labels="on"] .rail > a { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; width: 72px; height: 52px; }
-  :root[data-labels="on"] .rail > a span { display: block; font-size: 12px; line-height: 16px; font-weight: 500; white-space: nowrap; }
+  :root[data-labels="on"]:not([data-side="open"]) .rail { width: 80px; }
+  :root[data-labels="on"]:not([data-side="open"]) .rail > a { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; width: 72px; height: 52px; }
+  :root[data-labels="on"]:not([data-side="open"]) .rail > a span { display: block; font-size: 12px; line-height: 16px; font-weight: 500; white-space: nowrap; }
   /* the current place is marked on its icon, so the mark is the same tile with the names on or off */
-  :root[data-labels="on"] .rail > a .icon { box-sizing: border-box; width: 40px; height: 32px; padding: 6px 10px; border-radius: 8px; }
-  :root[data-labels="on"] .rail > a[aria-current="page"] { background: transparent; }
-  :root[data-labels="on"] .rail > a[aria-current="page"] .icon { background: var(--rail-active); }
+  :root[data-labels="on"]:not([data-side="open"]) .rail > a .icon { box-sizing: border-box; width: 40px; height: 32px; padding: 6px 10px; border-radius: 8px; }
+  :root[data-labels="on"]:not([data-side="open"]) .rail > a[aria-current="page"] { background: transparent; }
+  :root[data-labels="on"]:not([data-side="open"]) .rail > a[aria-current="page"] .icon { background: var(--rail-active); }
+}
+
+/* Left menu, closed or open. Closed it is the rail of icons; its logo is the button that opens it, and shows so
+   on hover or focus (always, where there is no hover). Open it is 256px wide, as the app's sidebar component is:
+   logo and name, the button that closes it, then each place as an icon and its name. The icons do not move
+   between the two. From 1024 wide the open menu pushes the page; under that it lies over it. */
+.railhead { display: grid; place-items: center; width: 40px; height: 40px; margin-bottom: 8px; }
+.sideopen, .sideclose { position: relative; display: grid; place-items: center; width: 40px; height: 40px; padding: 0; border: 0; border-radius: 8px; background: transparent; color: var(--on-rail-muted); cursor: pointer; transition: background-color 100ms ease-out, color 100ms ease-out; }
+.sideopen > .mark, .sideopen > .icon { grid-area: 1 / 1; transition: opacity 100ms ease-out; }
+/* unslop-waive MOT-6 · no script reveals this: the icon swaps in on :hover and :focus-visible, and is always shown where there is no hover · the logo is the closed menu's expand button */
+.sideopen > .icon { opacity: 0; }
+:is(.sideopen, .sideclose):is(:hover, :focus-visible) { background: var(--rail-active); color: var(--on-rail); }
+.sideopen:is(:hover, :focus-visible) > .mark { opacity: 0; }
+.sideopen:is(:hover, :focus-visible) > .icon { opacity: 1; }
+@media (hover: none) {
+  .sideopen > .mark { opacity: 0; }
+  .sideopen > .icon { opacity: 1; }
+}
+.brand, .sideclose, .acct .who { display: none; }
+/* unslop-waive MOT-6 · a tooltip, shown by :hover and :focus-visible alone; the button it names has its aria-label · names the menu's expand and collapse buttons */
+.tip { position: absolute; z-index: 6; left: calc(100% + 12px); top: 50%; transform: translateY(-50%); padding: 4px 8px; border-radius: 6px; background: var(--primary); color: var(--on-primary); font-size: 12px; line-height: 16px; font-weight: 500; white-space: nowrap; pointer-events: none; opacity: 0; transition: opacity 100ms ease-out; }
+:is(.sideopen, .sideclose):is(:hover, :focus-visible) > .tip { opacity: 1; }
+@media (hover: none) { .tip { display: none; } }
+/* With names under the icons the closed menu is 80 wide: the tooltip starts at its edge, as it does at 64. */
+:root[data-labels="on"]:not([data-side="open"]) .sideopen .tip { left: calc(100% + 20px); }
+@media (min-width: 768px) {
+  :root[data-side="open"] .rail { width: 256px; align-items: stretch; padding: 12px; }
+  :root[data-side="open"] .railhead { display: flex; align-items: center; width: auto; }
+  :root[data-side="open"] .sideopen { display: none; }
+  :root[data-side="open"] .brand { display: flex; align-items: center; min-width: 0; color: var(--on-rail); font-size: 16px; line-height: 24px; font-weight: 600; }
+  :root[data-side="open"] .sideclose { display: grid; flex: none; margin-left: auto; }
+  /* inside the dark menu the tooltip takes the menu's own light ink, under its button */
+  :root[data-side="open"] .sideclose .tip { left: auto; right: 0; top: calc(100% + 4px); transform: none; background: var(--on-rail); color: var(--rail); }
+  :root[data-side="open"] .rail a, :root[data-side="open"] .rail .acct { display: grid; grid-template-columns: 40px minmax(0, 1fr); place-items: center start; width: auto; height: 40px; }
+  :root[data-side="open"] .rail a .icon, :root[data-side="open"] .rail .acct .avatar { justify-self: center; }
+  :root[data-side="open"] .rail a span, :root[data-side="open"] .rail .acct .who { display: block; max-width: 100%; padding: 0 8px 0 4px; font-size: 14px; line-height: 20px; font-weight: 500; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  :root[data-side="open"] .rail .acct .who { color: var(--on-rail-muted); }
+  :root[data-side="open"] .rail .acct:hover .who { color: var(--on-rail); }
+  /* names under the icons belong to the closed menu, so their switch goes while it is open */
+  :root[data-side="open"] [data-closed-only] { display: none; }
+}
+@media (min-width: 768px) and (max-width: 1023px) {
+  :root[data-side="open"] .rail { position: absolute; top: 0; bottom: 0; left: 0; z-index: 4; box-shadow: var(--overlay); }
+  :root[data-side="open"] .panel { margin-left: 72px; }
+  :root[data-side="open"][data-labels="on"] .panel { margin-left: 88px; }
+}
+@media (min-width: 1024px) and (max-width: 1292px) {
+  /* beside the open menu the sheet is as narrow as it is in a 1100 window, so a document page stacks as it does there */
+  :root[data-side="open"] .doc { grid-template-columns: minmax(0, 1fr); grid-template-areas: "head" "props" "main"; }
+  :root[data-side="open"] .doc > .props { position: static; }
+  :root[data-side="open"] .props .factsrow { flex-direction: row; gap: 12px 40px; }
+}
+@media (min-width: 1500px) and (max-width: 1691px) {
+  :root[data-side="open"][data-ai="open"] .doc { grid-template-columns: minmax(0, 1fr); grid-template-areas: "head" "props" "main"; }
+  :root[data-side="open"][data-ai="open"] .doc > .props { position: static; }
+  :root[data-side="open"][data-ai="open"] .props .factsrow { flex-direction: row; gap: 12px 40px; }
 }
 
 /* Top menu: the rail laid across the top, each place with its icon and its name. The sheet keeps its frame under it.

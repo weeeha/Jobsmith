@@ -32,6 +32,7 @@ I = {
     "file": '<path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7z"/><path d="M14 2v5h6M9 13h6M9 17h6"/>',
     "trash": '<path d="M3 6h18M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/>',
     "chat": '<path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/>',
+    "side": '<rect width="18" height="18" x="3" y="3" rx="2"/><path d="M9 3v18"/>',
     "info": '<circle cx="12" cy="12" r="9"/><path d="M12 16v-4M12 8h.01"/>',
     "expand": '<path d="M15 3h6v6M9 21H3v-6M21 3l-7 7M3 21l7-7"/>',
     "up": '<path d="M7 10v12"/><path d="M15 5.88 14 10h5.83a2 2 0 0 1 1.92 2.56l-2.33 8A2 2 0 0 1 17.5 22H4a2 2 0 0 1-2-2v-8a2 2 0 0 1 2-2h2.76a2 2 0 0 0 1.79-1.11L12 2a3.13 3.13 0 0 1 3 3.88Z"/>',
@@ -54,6 +55,7 @@ SCREENS = [
     ("applied.html", "Applied"),
     ("applied.html?skipped=1", "Applied, one skipped"),
     ("prep-after.html", "Prep after Apply"),
+    ("review.html?side=open", "Menu open"),
     ("review.html?ai=1", "Job chat"),
     ("ai.html", "AI chats"),
     ("settings.html", "Account settings"),
@@ -104,6 +106,9 @@ MARK = '<span class="mark" aria-hidden="true"><svg viewBox="0 0 24 24" width="24
 ACCT = ('<button type="button" class="acct" data-open="account" aria-haspopup="dialog" aria-label="Account and appearance, Ines Varga">'
         '<span class="avatar" aria-hidden="true">IV</span></button>')
 
+# In the open left menu the account row also carries the name.
+ACCT_RAIL = ACCT.replace('</button>', '<span class="who" aria-hidden="true">Ines Varga</span></button>')
+
 NAV = [("home", "Home"), ("board", "Board"), ("reports", "Reports"), ("company", "Companies"),
        ("feed", "Feed"), ("library", "Library"), ("chat", "AI"), ("prefs", "Preferences")]
 
@@ -134,7 +139,7 @@ def account_menu():
       <div class="opt">{seg("theme", "Theme", [("light", "Light"), ("dark", "Dark"), ("system", "System")])}</div>
       <div class="opt">{seg("accent", "Style", [("neutral", "Neutral"), ("blue", "Highlighted")])}</div>
       <div class="opt" data-wide-only>{seg("nav", "Menu", [("left", "Left"), ("top", "Top")])}</div>
-      <div class="opt" data-wide-only data-left-only>{seg("labels", "Labels", [("off", "Off"), ("on", "On")])}</div>
+      <div class="opt" data-wide-only data-left-only data-closed-only>{seg("labels", "Labels", [("off", "Off"), ("on", "On")])}</div>
     </div>
     <div class="out">
       <button type="button" class="btn ghost" data-says="Draft only: you stay signed in.">Sign out</button>
@@ -223,10 +228,14 @@ def page(title, body, dialogs="", body_attrs="", here=None, acts="", nav="Board"
     <div class="links">{links}</div>
     <div class="tools"><a aria-label="Search">{icon("search", "icon lg")}</a><a aria-label="Notifications">{icon("bell", "icon lg")}</a>{ACCT}</div>
   </nav>
-  <nav class="rail" aria-label="Main">
-    {MARK}
+  <nav class="rail" id="rail" aria-label="Main">
+    <div class="railhead">
+      <button type="button" class="sideopen" data-side-toggle aria-expanded="false" aria-controls="rail" aria-label="Expand menu">{MARK}{icon("side", "icon lg")}<span class="tip" aria-hidden="true">Expand menu</span></button>
+      <span class="brand">{MARK}<span>Jobsmith</span></span>
+      <button type="button" class="sideclose" data-side-toggle aria-expanded="true" aria-controls="rail" aria-label="Collapse menu">{icon("side", "icon lg")}<span class="tip" aria-hidden="true">Collapse menu</span></button>
+    </div>
     {rail}
-    <div class="foot"><a aria-label="Notifications">{icon("bell", "icon lg")}</a>{ACCT}</div>
+    <div class="foot"><a aria-label="Notifications">{icon("bell", "icon lg")}<span aria-hidden="true">Notifications</span></a>{ACCT_RAIL}</div>
   </nav>
   <main class="panel">
     {sheethead(here, acts, crumbs)}
@@ -330,7 +339,9 @@ def index():
                      "with Debrief this interview. The banks are drawn short; the real Prep tab keeps its listen, drill and document parts. "
                      "On every screen the avatar opens the account menu: Account settings, Theme, Style (neutral, or highlighted in blue), "
                      "Menu (left or top) and Labels (names under the left menu's icons). "
-                     "The AI button at the top right of the sheet opens this job's chat as a sheet of its own; AI in the menu opens every chat.") + "\n"
+                     "The AI button at the top right of the sheet opens this job's chat as a sheet of its own; AI in the menu opens every chat. "
+                     "The left menu opens and closes: hover the logo and press it to expand, press the button in the open menu's head to collapse, "
+                     "or press Ctrl or Cmd with B. Under 1024 wide the open menu lies over the page.") + "\n"
     body += job_header(
         STAGES_BEFORE,
         '<b>Recruiter screen</b><span>Current</span><span>Nov 28, 2026, 3:00 PM</span><span>Stage 3 of 7</span>',
@@ -986,7 +997,7 @@ def settings():
             <div class="opt">{seg("theme", "Theme", [("light", "Light"), ("dark", "Dark"), ("system", "System")], "s")}</div>
             <div class="opt">{seg("accent", "Style", [("neutral", "Neutral"), ("blue", "Highlighted")], "s")}</div>
             <div class="opt" data-wide-only>{seg("nav", "Menu", [("left", "Left"), ("top", "Top")], "s")}</div>
-            <div class="opt" data-wide-only data-left-only>{seg("labels", "Labels", [("off", "Off"), ("on", "On")], "s")}</div>
+            <div class="opt" data-wide-only data-left-only data-closed-only>{seg("labels", "Labels", [("off", "Off"), ("on", "On")], "s")}</div>
           </div>
         </section>
         <section class="set" aria-labelledby="s-notif" data-says-scope>
