@@ -93,23 +93,50 @@ export default defineConfig({
       },
     },
     // The prep specs push documents and write marks on the shared account, so
-    // they run after the fit specs, one engine at a time.
+    // they run after the fit specs, one engine at a time. prep-voice has its
+    // own projects below.
     {
       name: "prep-chromium",
-      testMatch: /prep-.*\.spec\.ts$/,
+      testMatch: /prep-(?!voice).*\.spec\.ts$/,
       dependencies: ["fit-phone"],
       use: { ...devices["Desktop Chrome"] },
     },
     {
       name: "prep-webkit",
-      testMatch: /prep-.*\.spec\.ts$/,
+      testMatch: /prep-(?!voice).*\.spec\.ts$/,
       dependencies: ["prep-chromium"],
       use: { ...devices["Desktop Safari"] },
     },
     {
       name: "prep-phone",
-      testMatch: /prep-.*\.spec\.ts$/,
+      testMatch: /prep-(?!voice).*\.spec\.ts$/,
       dependencies: ["prep-webkit"],
+      use: {
+        ...devices["iPhone 13"],
+        viewport: { width: 390, height: 844 },
+      },
+    },
+    // The voice specs delete every clip on the shared account and count the
+    // account's total in Settings, while prep-phone needs its prepared clips
+    // to stay. Run beside it they broke each other (Settings showed 36 clips
+    // for a 34-clip bank; the delete left prep-phone without its audio), so
+    // they run after every other prep spec, one engine at a time.
+    {
+      name: "prep-voice-chromium",
+      testMatch: /prep-voice\.spec\.ts$/,
+      dependencies: ["prep-phone"],
+      use: { ...devices["Desktop Chrome"] },
+    },
+    {
+      name: "prep-voice-webkit",
+      testMatch: /prep-voice\.spec\.ts$/,
+      dependencies: ["prep-voice-chromium"],
+      use: { ...devices["Desktop Safari"] },
+    },
+    {
+      name: "prep-voice-phone",
+      testMatch: /prep-voice\.spec\.ts$/,
+      dependencies: ["prep-voice-webkit"],
       use: {
         ...devices["iPhone 13"],
         viewport: { width: 390, height: 844 },
@@ -121,7 +148,7 @@ export default defineConfig({
     {
       name: "debrief-chromium",
       testMatch: /reports\.spec\.ts$/,
-      dependencies: ["prep-phone"],
+      dependencies: ["prep-voice-phone"],
       use: { ...devices["Desktop Chrome"] },
     },
     {
