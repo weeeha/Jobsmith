@@ -158,7 +158,9 @@ jobs:
           if [ "${{ steps.packs.outputs.present }}" = "true" ]; then
             docker compose run --rm -e ALLOW_SIGNUP=true app seed --pack data
             after="$(count)"
-            test "$((after - before))" -eq 6
+            # 14 = DEMO_JOB_COUNT in lib/demo/seed.ts (six base jobs plus eight
+            # for the demo companies), pinned by tests/integration/demo-seed.test.ts.
+            test "$((after - before))" -eq 14
           else
             docker compose run --rm -e ALLOW_SIGNUP=true app seed
             after="$(count)"
