@@ -16,5 +16,9 @@ All notable changes to this project are recorded here. The format follows [Keep 
 
 ### Fixed
 
+- Field errors in forms show in the error colour instead of the grey used for hints, and a rejected Add job form puts focus on the first field to fix.
+- The Close job dialog keeps the job's name and reasons while it fades out, and no dialog flashes back to full opacity at the end of its fade.
+- Add job lists Cancel before Add job, like every other dialog.
+- Feed and Companies use the same title size and page padding as the other pages, so the title no longer shifts when you switch pages.
 - The sign-up verification link no longer fails with "invalid token" on Node 24 (the Docker image) after a PDF resume has been read on the same server.
 - `deploy/backup.sh` and `deploy/restore.sh` work on hosts where your user id is not 1000. They now stream the storage tarball through the container instead of sharing the `backups` folder with it, which failed with "Permission denied".
