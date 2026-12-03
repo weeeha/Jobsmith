@@ -1,6 +1,7 @@
 import path from "node:path";
 import { expect, type Page, type TestInfo } from "@playwright/test";
 import { Pool } from "pg";
+import { hydrated } from "../helpers/hydrated";
 import { latestLink } from "../helpers/outbox";
 import { skipTour } from "../helpers/tour";
 
@@ -88,7 +89,10 @@ export async function signUpAndVerify(page: Page, testInfo: TestInfo, tag = ""):
 // steps, then close the tour the board opens with.
 export async function completeOnboarding(page: Page): Promise<void> {
   await page.goto("/welcome?step=jobs");
-  await page.getByRole("button", { name: "Skip for now" }).click();
+  // Skip is a client click: one that lands before hydration does nothing.
+  const skip = page.getByRole("button", { name: "Skip for now" });
+  await hydrated(skip);
+  await skip.click();
   await expect(page).toHaveURL(/\/board\?tour=1$/);
   await skipTour(page);
   await expect(page).toHaveURL(/\/board$/);
@@ -97,7 +101,13 @@ export async function completeOnboarding(page: Page): Promise<void> {
 // Puts a resume on the profile through Settings, the way a person would.
 export async function giveResume(page: Page, resume: string): Promise<void> {
   await page.goto("/settings");
-  await page.getByLabel("Resume", { exact: true }).fill(resume);
+  const field = page.getByLabel("Resume", { exact: true });
+  // A fill before hydration is written over with the saved resume, and Save
+  // then keeps the old text and still says "Profile saved." On WebKit in CI
+  // that made a second CV identical to the first, so no version 2 appeared.
+  await hydrated(field);
+  await field.fill(resume);
+  await expect(field).toHaveValue(resume);
   await page.getByRole("button", { name: "Save profile" }).click();
   await expect(page.getByText("Profile saved.").first()).toBeVisible();
 }
