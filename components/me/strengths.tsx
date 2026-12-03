@@ -84,7 +84,7 @@ function PrepBlock({ data }: { data: StrengthsData }) {
         </thead>
         <tbody>
           {data.prep.map((row) => (
-            <tr key={row.section}>
+            <tr key={row.key}>
               <th scope="row" className={cn(cell, "text-start font-medium")}>{row.section}</th>
               <td className={cn(cell, "text-end max-md:hidden")}>{row.total}</td>
               <td className={cn(cell, "text-end max-md:hidden")}>{row.solid}</td>
@@ -121,6 +121,15 @@ function PostingsBlock({ me, data }: { me: MeDoc; data: StrengthsData }) {
       <BlockCard id="me-postings" title={title}>
         <EmptyLine text="No skills listed yet. Add skills, and each one shows how many saved postings name it.">
           <LinkButton href="/me?tab=skills">Add skills</LinkButton>
+        </EmptyLine>
+      </BlockCard>
+    );
+  }
+  if (jobs === 0) {
+    return (
+      <BlockCard id="me-postings" title={title}>
+        <EmptyLine text="No saved postings yet. Save a job with its posting text, and each skill shows how many postings name it.">
+          <LinkButton href="/board">Open Board</LinkButton>
         </EmptyLine>
       </BlockCard>
     );
