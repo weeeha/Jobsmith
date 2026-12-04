@@ -397,7 +397,7 @@ function AddStageSection({ opportunity, vocabulary }: { opportunity: { id: strin
           </p>
         ) : null}
 
-        <FieldRow label="Kind" hint={fieldErrors?.kind}>
+        <FieldRow label="Kind" error={fieldErrors?.kind}>
           {(id) => (
             <Select id={id} name="kind" defaultValue={kinds[0]} items={items}>
               <SelectTrigger>
@@ -414,7 +414,7 @@ function AddStageSection({ opportunity, vocabulary }: { opportunity: { id: strin
           )}
         </FieldRow>
 
-        <FieldRow label="Label" hint={fieldErrors?.label}>
+        <FieldRow label="Label" error={fieldErrors?.label}>
           {(id, describedBy) => (
             <Input id={id} name="label" aria-describedby={describedBy} aria-invalid={Boolean(fieldErrors?.label)} />
           )}

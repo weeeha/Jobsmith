@@ -114,7 +114,7 @@ function EditCompanyForm({
       <div className="dialog-fields-tall flex flex-col gap-4 overflow-y-auto">
         <LogoField companyId={initialCompany.id} name={initialCompany.name} assetId={company.logoAssetId ?? null} />
 
-        <FieldRow label="Short description" hint={fieldErrors?.summary ?? `Shows under the name on Companies. ${summary.length} of ${SUMMARY_MAX} characters.`}>
+        <FieldRow label="Short description" error={fieldErrors?.summary} hint={`Shows under the name on Companies. ${summary.length} of ${SUMMARY_MAX} characters.`}>
           {(id, describedBy) => (
             <Textarea
               id={id}
@@ -130,7 +130,7 @@ function EditCompanyForm({
           )}
         </FieldRow>
 
-        <FieldRow label="Website" hint={fieldErrors?.domain}>
+        <FieldRow label="Website" error={fieldErrors?.domain}>
           {(id, describedBy) => (
             <Input
               id={id}
@@ -142,7 +142,7 @@ function EditCompanyForm({
           )}
         </FieldRow>
 
-        <FieldRow label="Careers page" hint={fieldErrors?.careersUrl}>
+        <FieldRow label="Careers page" error={fieldErrors?.careersUrl}>
           {(id, describedBy) => (
             <Input
               id={id}
@@ -154,7 +154,7 @@ function EditCompanyForm({
           )}
         </FieldRow>
 
-        <FieldRow label="Size" hint={fieldErrors?.size}>
+        <FieldRow label="Size" error={fieldErrors?.size}>
           {(id, describedBy) => (
             <Input
               id={id}
@@ -166,7 +166,7 @@ function EditCompanyForm({
           )}
         </FieldRow>
 
-        <FieldRow label="Industry" hint={fieldErrors?.industry}>
+        <FieldRow label="Industry" error={fieldErrors?.industry}>
           {(id, describedBy) => (
             <Input
               id={id}
@@ -178,7 +178,7 @@ function EditCompanyForm({
           )}
         </FieldRow>
 
-        <FieldRow label="Headquarters" hint={fieldErrors?.hq}>
+        <FieldRow label="Headquarters" error={fieldErrors?.hq}>
           {(id, describedBy) => (
             <Input
               id={id}
@@ -190,7 +190,7 @@ function EditCompanyForm({
           )}
         </FieldRow>
 
-        <FieldRow label="Notes" hint={fieldErrors?.notesMd}>
+        <FieldRow label="Notes" error={fieldErrors?.notesMd}>
           {(id, describedBy) => (
             <Textarea
               id={id}

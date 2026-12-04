@@ -194,8 +194,13 @@ function AddJobForm({
         // reasoning the earlier dialog already relied on - disabling
         // the button that was just clicked moves focus to <body> in
         // Chromium, and nothing else brings it back on its own once the
-        // pending state clears and these field errors render.
-        submitRef.current?.focus();
+        // pending state clears and these field errors render. When a field
+        // is marked invalid, focus goes to the first one instead, so the
+        // user lands on what to fix.
+        {
+          const invalid = submitRef.current?.form?.querySelector<HTMLElement>('[aria-invalid="true"]');
+          (invalid ?? submitRef.current)?.focus();
+        }
     }
   }, [state, onOpenChange, announce]);
 
@@ -248,7 +253,7 @@ function AddJobForm({
       {draft !== "" ? <input type="hidden" name="draft" value={draft} /> : null}
 
       <div className="flex max-h-96 flex-col gap-3 overflow-y-auto">
-        <FieldRow label="Link to the posting" hint={fieldErrors?.sourceUrl}>
+        <FieldRow label="Link to the posting" error={fieldErrors?.sourceUrl}>
           {(id, describedBy) => (
             <Input
               id={id}
@@ -261,7 +266,7 @@ function AddJobForm({
           )}
         </FieldRow>
 
-        <FieldRow label="Posting text" hint={fieldErrors?.postingText}>
+        <FieldRow label="Posting text" error={fieldErrors?.postingText}>
           {(id, describedBy) => (
             <Textarea
               id={id}
@@ -275,7 +280,7 @@ function AddJobForm({
           )}
         </FieldRow>
 
-        <FieldRow label="Company" hint={fieldErrors?.companyName}>
+        <FieldRow label="Company" error={fieldErrors?.companyName}>
           {(id, describedBy) => (
             <>
               <Input
@@ -295,7 +300,7 @@ function AddJobForm({
           )}
         </FieldRow>
 
-        <FieldRow label="Role" hint={fieldErrors?.roleTitle}>
+        <FieldRow label="Role" error={fieldErrors?.roleTitle}>
           {(id, describedBy) => (
             <Input
               id={id}
@@ -307,7 +312,7 @@ function AddJobForm({
           )}
         </FieldRow>
 
-        <FieldRow label="Location" hint={fieldErrors?.location}>
+        <FieldRow label="Location" error={fieldErrors?.location}>
           {(id, describedBy) => (
             <Input
               id={id}
@@ -318,7 +323,7 @@ function AddJobForm({
           )}
         </FieldRow>
 
-        <FieldRow label="Work mode" hint={fieldErrors?.workMode}>
+        <FieldRow label="Work mode" error={fieldErrors?.workMode}>
           {(id, describedBy) => {
             const legendId = `${id}-legend`;
             return (
@@ -358,7 +363,7 @@ function AddJobForm({
           }}
         </FieldRow>
 
-        <FieldRow label="Pay from" hint={fieldErrors?.compMin}>
+        <FieldRow label="Pay from" error={fieldErrors?.compMin}>
           {(id, describedBy) => (
             <Input
               id={id}
@@ -371,7 +376,7 @@ function AddJobForm({
           )}
         </FieldRow>
 
-        <FieldRow label="Pay to" hint={fieldErrors?.compMax}>
+        <FieldRow label="Pay to" error={fieldErrors?.compMax}>
           {(id, describedBy) => (
             <Input
               id={id}
@@ -384,7 +389,7 @@ function AddJobForm({
           )}
         </FieldRow>
 
-        <FieldRow label="Currency" hint={fieldErrors?.compCurrency}>
+        <FieldRow label="Currency" error={fieldErrors?.compCurrency}>
           {(id, describedBy) => (
             <Input
               id={id}
@@ -395,7 +400,7 @@ function AddJobForm({
           )}
         </FieldRow>
 
-        <FieldRow label="Pay note" hint={fieldErrors?.compNote}>
+        <FieldRow label="Pay note" error={fieldErrors?.compNote}>
           {(id, describedBy) => (
             <Textarea
               id={id}
@@ -406,7 +411,7 @@ function AddJobForm({
           )}
         </FieldRow>
 
-        <FieldRow label="My ask" hint={fieldErrors?.myAsk}>
+        <FieldRow label="My ask" error={fieldErrors?.myAsk}>
           {(id, describedBy) => (
             <Textarea
               id={id}
@@ -435,12 +440,14 @@ function AddJobForm({
         </FieldRow>
       </div>
 
+      {/* Cancel first, like every other dialog: DialogFooter puts the last
+          child on the right on desktop and on top on a phone. */}
       <DialogFooter>
-        <Button ref={submitRef} type="submit" disabled={pending}>
-          Add job
-        </Button>
         <Button type="button" variant="outline" onClick={() => onOpenChange(false)}>
           Cancel
+        </Button>
+        <Button ref={submitRef} type="submit" disabled={pending}>
+          Add job
         </Button>
       </DialogFooter>
     </form>

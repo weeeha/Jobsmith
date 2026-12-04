@@ -5,7 +5,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useTheme } from "next-themes";
 
-import { Ellipsis, LogOut, Search } from "lucide-react";
+import { Ellipsis, Search } from "lucide-react";
 
 import { AppTopbar } from "@/components/super-ai/app-topbar";
 import { AccountMenu } from "@/components/super-ai/account-menu";
@@ -117,6 +117,18 @@ export function AppShell({
     await onSignOut();
   }, [userHash, onSignOut]);
 
+  const accountMenu = (className: string, menuSide?: "bottom") => (
+    <AccountMenu
+      user={{ name: email, email }}
+      theme={theme ?? "system"}
+      onThemeChange={setTheme}
+      onSignOut={signOut}
+      balance={balance ?? undefined}
+      menuSide={menuSide}
+      className={className}
+    />
+  );
+
   const railItems: RailItem[] = navItems.map((item) => ({ ...item, icon: outlineIcon(item.id), currentIcon: filledIcon(item.id) }));
 
   return (
@@ -129,18 +141,16 @@ export function AppShell({
           activeId={activeId}
           search={<RailSearchButton open={searchOpen} onOpen={() => setSearchOpen(true)} />}
           bell={wide === true ? <Bell placement="rail" /> : null}
+          // The avatar and its focus ring take the rail's own pair, which stays
+          // dark in both themes; the menu itself is portalled out of this
+          // wrapper and keeps the popover colours. A phone has no rail, so its
+          // menu lives in the top bar instead (one of the two at a time).
           account={
-            <AccountMenu
-              user={{ name: email, email }}
-              theme={theme ?? "system"}
-              onThemeChange={setTheme}
-              onSignOut={signOut}
-              balance={balance ?? undefined}
-              // The avatar and its focus ring take the rail's own pair, which
-              // stays dark in both themes; the menu itself is portalled out
-              // of this wrapper and keeps the popover colours.
-              className="[&_[data-slot=account-menu-avatar]]:bg-surface-rail-active [&_[data-slot=account-menu-avatar]]:text-text-on-rail [&_[data-slot=account-menu-trigger]]:focus-visible:ring-text-on-rail"
-            />
+            wide === false
+              ? null
+              : accountMenu(
+                  "[&_[data-slot=account-menu-avatar]]:bg-surface-rail-active [&_[data-slot=account-menu-avatar]]:text-text-on-rail [&_[data-slot=account-menu-trigger]]:focus-visible:ring-text-on-rail",
+                )
           }
         />
 
@@ -159,6 +169,8 @@ export function AppShell({
                     <Search aria-hidden="true" />
                   </Button>
                   <Bell />
+                  {/* p-1.5 around the 32px avatar makes the 44px touch target. */}
+                  {accountMenu("[&_[data-slot=account-menu-trigger]]:p-1.5", "bottom")}
                 </>
               ) : null
             }
@@ -221,21 +233,6 @@ export function AppShell({
                 {item.label}
               </Link>
             ))}
-            {/* The phone has no rail, so no Account menu: Sign out lives here,
-                last and below a rule, as it does in that menu. */}
-            <div className="mt-1 border-t border-border pt-1">
-              <button
-                type="button"
-                onClick={() => {
-                  setMoreOpen(false);
-                  void signOut();
-                }}
-                className={cn(MORE_ITEM_CLASS, "w-full")}
-              >
-                <LogOut aria-hidden className="size-5" />
-                Sign out
-              </button>
-            </div>
           </div>
         </SheetContent>
       </Sheet>
