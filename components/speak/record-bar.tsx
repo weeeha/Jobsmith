@@ -63,6 +63,8 @@ export function RecordBar({
   const playerRef = React.useRef<TakePlayer | null>(null);
   // Bumped when the item changes or the bar goes, so a microphone grant that lands late is stopped.
   const generationRef = React.useRef(0);
+  // True while the microphone prompt is open, so a second click cannot open a second stream.
+  const startingRef = React.useRef(false);
 
   React.useEffect(() => {
     if (envRef.current === null) envRef.current = browserMediaEnv();
@@ -129,6 +131,8 @@ export function RecordBar({
     const env = envRef.current ?? browserMediaEnv();
     envRef.current = env;
     if (env.getUserMedia === null || env.createRecorder === null) return;
+    if (startingRef.current || recorderRef.current !== null) return;
+    startingRef.current = true;
     dropTake();
     setHasTake(false);
     const generation = generationRef.current;
@@ -138,6 +142,8 @@ export function RecordBar({
     } catch {
       if (generation === generationRef.current) setPhase("blocked");
       return;
+    } finally {
+      startingRef.current = false;
     }
     if (generation !== generationRef.current) {
       stream.getTracks().forEach((t) => t.stop());

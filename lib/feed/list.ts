@@ -64,6 +64,8 @@ export type FeedPage = {
   /** Roles not yet opened in the To review view, under the current filters. */
   newCount: number;
   total: number;
+  /** Offset of the first shown role in the whole list (the cursor this page started from). */
+  start: number;
   shown: number;
   nextCursor: number | null;
   threshold: number;
@@ -216,6 +218,7 @@ export async function loadFeed(s: Scoped, query: FeedQuery, now: Date): Promise<
     counts,
     newCount,
     total,
+    start: query.cursor,
     shown: slice.length,
     nextCursor: end < total ? end : null,
     threshold,
@@ -224,8 +227,9 @@ export async function loadFeed(s: Scoped, query: FeedQuery, now: Date): Promise<
 }
 
 // "Job 2 of 7": where the open role sits in the list as shown, or null when the filters hide it.
-export function jobPosition(page: Pick<FeedPage, "groups" | "total">, itemId: string): string | null {
+// `start` is the page's offset, so the 21st role on page 2 reads "Job 21", not "Job 1".
+export function jobPosition(page: Pick<FeedPage, "groups" | "total"> & { start?: number }, itemId: string): string | null {
   const ids = page.groups.flatMap((g) => g.items.map((i) => i.id));
   const index = ids.indexOf(itemId);
-  return index === -1 ? null : `Job ${index + 1} of ${page.total}`;
+  return index === -1 ? null : `Job ${(page.start ?? 0) + index + 1} of ${page.total}`;
 }

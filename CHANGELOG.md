@@ -36,6 +36,11 @@ All notable changes to this project are recorded here. The format follows [Keep 
 
 ### Fixed
 
+- The Feed's job panel counts from the whole list on later pages: the 21st role reads "Job 21 of 40", not "Job 1 of 40".
+- The Applications per week report says "last 26 weeks" (or months) in its heading when older bars are left out, so the total matches the bars.
+- A message's other party is kept on one line in the brief for Claude, so a name with line breaks cannot add lines outside the message's fenced text.
+- Clicking Record twice while the browser asks for the microphone no longer opens a second stream that kept the microphone on.
+- Upload image in Edit company shows a focus ring when reached with the keyboard.
 - CONTRIBUTING.md lists the four licenses the license check now allows (Python-2.0, CC-BY-4.0, Unlicense, Zlib), so the doc and the check agree again.
 - Field errors in forms show in the error colour instead of the grey used for hints, and a rejected Add job form puts focus on the first field to fix.
 - The Close job dialog keeps the job's name and reasons while it fades out, and no dialog flashes back to full opacity at the end of its fade.
