@@ -83,13 +83,15 @@ export function ItemSheet({ detail, closeHref }: { detail: ItemDetail; closeHref
             </p>
           ) : null}
 
-          <section aria-labelledby={`${itemId}-fit`} className="flex flex-col gap-2">
-            <h3 id={`${itemId}-fit`} className="sr-only">
-              Fit
-            </h3>
-            {fit.view === "scored" && fit.fit && fit.band ? (
-              <FitResult fit={fit.fit} band={fit.band} hardFilters={detail.hardFilters} level={3} />
-            ) : (
+          {/* FitResult is its own region named "Fit"; wrapping it in another would repeat the
+              landmark (axe landmark-unique), so only the unscored state needs this section. */}
+          {fit.view === "scored" && fit.fit && fit.band ? (
+            <FitResult fit={fit.fit} band={fit.band} hardFilters={detail.hardFilters} level={3} />
+          ) : (
+            <section aria-labelledby={`${itemId}-fit`} className="flex flex-col gap-2">
+              <h3 id={`${itemId}-fit`} className="sr-only">
+                Fit
+              </h3>
               <div className="flex flex-col gap-2 rounded-lg border border-border p-3">
                 {fit.message ? <p role="status" className="text-muted-foreground">{fit.message}</p> : null}
                 {fit.canScore ? (
@@ -100,8 +102,8 @@ export function ItemSheet({ detail, closeHref }: { detail: ItemDetail; closeHref
                   </div>
                 ) : null}
               </div>
-            )}
-          </section>
+            </section>
+          )}
 
           <section aria-labelledby={`${itemId}-filters`} className="flex flex-col gap-2">
             <h3 id={`${itemId}-filters`} className="font-medium text-foreground">

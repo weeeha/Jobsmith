@@ -21,6 +21,21 @@ async function track(page: Page, name: string, link: string) {
 }
 const card = (page: Page, name: string) => page.getByRole("listitem").filter({ has: page.getByRole("heading", { level: 2, name }) });
 
+// A card's actions take pointer events only while the card is hovered or focused; a touch screen
+// hides that row and offers one More menu instead (components/feed/tracking-line.tsx). Reach the
+// actions the way a person would: hover the card, or open More on a phone.
+async function openCardActions(page: Page, name: string) {
+  const company = card(page, name);
+  const touch = await page.evaluate(() => matchMedia("(pointer: coarse)").matches);
+  if (touch) await company.getByRole("button", { name: `More actions for ${name}` }).click();
+  else await company.hover();
+  return {
+    touch,
+    get: (label: string, role: "button" | "link" = "button") =>
+      touch ? page.getByRole("menu").getByRole("menuitem", { name: label }) : company.getByRole(role, { name: label }),
+  };
+}
+
 async function expectNoHorizontalScroll(page: Page) {
   const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
   expect(overflow, "page is wider than the viewport").toBeLessThanOrEqual(0);
@@ -59,11 +74,14 @@ test("a script-rendered careers page shows the unsupported message and no Check 
   const dialog = await track(page, name, SCRIPTED);
   await expect(dialog.getByText(/builds its job list in the browser/)).toBeVisible();
   await dialog.getByRole("button", { name: "Done" }).click();
+  await expect(dialog).toHaveCount(0);
   const company = card(page, name);
   await expect(company.getByText("This page builds its job list in the browser, which Jobsmith cannot read.")).toBeVisible();
-  await expect(company.getByRole("link", { name: "Open careers page" })).toBeVisible();
-  await expect(company.getByRole("button", { name: "Edit link" })).toBeVisible();
-  await expect(company.getByRole("button", { name: "Check now" })).toHaveCount(0);
+  const actions = await openCardActions(page, name);
+  await expect(actions.get("Open careers page", "link")).toBeVisible();
+  await expect(actions.get("Edit link")).toBeVisible();
+  await expect(actions.get("Check now")).toHaveCount(0);
+  if (actions.touch) await page.keyboard.press("Escape");
   await scanForViolations(page, "companies with an unsupported line", testInfo);
 });
 
@@ -72,17 +90,21 @@ test("Check now is spaced by 10 minutes: allowed after the first scan has aged, 
   const name = uniqueName(testInfo, "Spacing Co");
   const dialog = await track(page, name, BOARD);
   await dialog.getByRole("button", { name: "Done" }).click();
-  const company = card(page, name);
+  await expect(dialog).toHaveCount(0);
   // The first scan counts for the spacing, so Check now starts out disabled.
-  await expect(company.getByRole("button", { name: "Check now" })).toBeDisabled();
-  await expect(company.getByText("Checked a moment ago")).toBeVisible();
+  let actions = await openCardActions(page, name);
+  await expect(actions.get("Check now")).toBeDisabled();
+  // The note sits in the hover row, which a touch screen hides; there the menu item is disabled.
+  if (!actions.touch) await expect(card(page, name).getByText("Checked a moment ago")).toBeVisible();
 
   await backdateScans(name);
   await page.reload();
-  const checkNow = card(page, name).getByRole("button", { name: "Check now" });
+  actions = await openCardActions(page, name);
+  const checkNow = actions.get("Check now");
   await expect(checkNow).toBeEnabled();
   await checkNow.click();
-  await expect(card(page, name).getByRole("button", { name: "Check now" })).toBeDisabled();
+  actions = await openCardActions(page, name);
+  await expect(actions.get("Check now")).toBeDisabled();
 });
 
 test("pnpm feed:scan runs for the account", async ({ page }, testInfo) => {
@@ -102,9 +124,11 @@ test("stop tracking removes the line and keeps the company", async ({ page }, te
   const name = uniqueName(testInfo, "Stopping Co");
   const dialog = await track(page, name, BOARD);
   await dialog.getByRole("button", { name: "Done" }).click();
+  await expect(dialog).toHaveCount(0);
   const company = card(page, name);
-  await company.getByRole("button", { name: "Stop tracking" }).click();
-  await expect(company.getByRole("button", { name: "Stop tracking" })).toHaveCount(0);
+  const actions = await openCardActions(page, name);
+  await actions.get("Stop tracking").click();
+  await expect(company.locator('[data-slot="tracking-line"]')).toHaveCount(0);
   await expect(company.getByRole("heading", { level: 2, name })).toBeVisible();
   await expect(company.getByRole("button", { name: "Track", exact: true })).toBeVisible();
 });
