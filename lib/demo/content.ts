@@ -106,6 +106,118 @@ export type DemoMessage = {
   byClaude?: boolean;
 };
 
+// Say it out loud on the Quartzline job: a speaking sheet and a short bank of
+// screen answers with Say lines and long versions. Fictional, like the rest.
+export const DEMO_SPEAK_WORDS = [
+  "- analytics | an-a-LYT-ics",
+  "- hierarchy | HI-er-ar-chy | Four beats, not three.",
+  "- iterate | IT-er-ate",
+  "- stakeholder | STAKE-hold-er | The second half is quick and light.",
+  "- facilitate | fa-CIL-i-tate",
+  "- prototype | PRO-to-type",
+  "- comparable | COM-pa-ra-ble | Stress the start, not the middle.",
+  "- determine | de-TER-mine | The end rhymes with \u201cin\u201d, not with \u201cmine\u201d.",
+  "- component | com-PO-nent",
+  "- colleague | COL-league | Two beats.",
+  "- consistent | con-SIS-tent",
+  "- priority | pri-OR-i-ty",
+  "- infrastructure | IN-fra-struc-ture",
+  "- suite | SUITE | Sounds like \u201csweet\u201d.",
+];
+
+const SPEAKING_SHEET = [
+  "# Speaking sheet",
+  "",
+  "*Fictional, written for the demo.*",
+  "",
+  "## Words",
+  "",
+  ...DEMO_SPEAK_WORDS,
+  "",
+  "## Phrases",
+  "",
+  "### Start an answer",
+  "",
+  "- The short version is this.",
+  "- Let me start with the problem we had.",
+  "- There are two parts to that.",
+  "- The best example is from last spring.",
+  "- I can give you a concrete case.",
+  "",
+  "### Bridge",
+  "",
+  "- That led to the next question.",
+  "- Here is where it got harder.",
+  "- So we changed the plan.",
+  "- What we learned from that was simple.",
+  "",
+  "### Finish a claim",
+  "",
+  "- The result was fewer support calls.",
+  "- That is the part I am proudest of.",
+  "- In one sentence, we made it easier to read.",
+  "- And that is why I would do it the same way again.",
+  "",
+  "### Rescue",
+  "",
+  "- Let me say that more simply.",
+  "- I lost the thread; let me go back one step.",
+  "- I am not sure, and here is how I would find out.",
+  "- Can I take a moment to think about that?",
+  "- Let me answer the question you asked.",
+  "",
+  "## Fixes",
+  "",
+  "- We have made the research last month. -> We did the research last month.",
+  "- I am working on this team since 2023. -> I have worked on this team since 2023.",
+  "- It depends of the deadline. -> It depends on the deadline.",
+  "- We discussed about the layout. -> We discussed the layout.",
+  "- I explained them the plan. -> I explained the plan to them.",
+  "- The users was confused. -> The users were confused.",
+  "- I am agree with that. -> I agree with that.",
+  "- We have done it yesterday. -> We did it yesterday.",
+  "- Um, so, basically, the idea was -> The idea was",
+].join("\n");
+
+const SCREEN_ANSWERS = [
+  "# Screen answers",
+  "",
+  "*Fictional, written for the demo.*",
+  "",
+  '### 1. "Tell me about yourself"',
+  "",
+  "**Say:** I design tools for people who watch live systems all day. For the last four years that has been dispatch and monitoring screens.",
+  "",
+  "**Long version:** I design tools for people who watch live systems all day. For the last four years that has been dispatch and monitoring screens for a logistics company. I led a team of three designers and ran research with operators on night shifts. The work I am proudest of is a status board that cut the time to spot a stalled route from about ten minutes to under two. I am looking for a team where the screens matter that much, and grid tools are exactly that.",
+  "",
+  '### 2. "Why Quartzline?"',
+  "",
+  "**Say:** Grid operators read your screens under pressure. That is the kind of design problem I want to spend the next few years on.",
+  "",
+  "**Long version:** Grid operators read your screens under pressure, often during a storm, with a phone in one hand. That is the kind of design problem I want to spend the next few years on. I read the case study on your outage map and the part that stayed with me was the decision to show fewer alerts, not more. I would like to work on tools where that kind of decision is the job.",
+  "",
+  '### 3. "Tell me about a disagreement with engineering"',
+  "",
+  "**Say:** We disagreed about real-time updates on the status board. We tested both versions with four operators and shipped the calmer one.",
+  "",
+  "**Long version:** We disagreed about real-time updates on the status board. The engineers wanted every change on screen the moment it happened. I thought the constant movement would hide the one change that mattered. Instead of arguing, we built both versions in a week and tested them with four operators. The calmer version, which grouped changes every thirty seconds, let them find a stalled route twice as fast. We shipped that one, and the engineer who disagreed with me presented the results.",
+  "",
+].join("\n");
+
+export const DEMO_SPEAK_CHECKS = {
+  word: ["hierarchy", "stakeholder", "prototype", "component", "priority"],
+  phrase: [
+    "The short version is this.",
+    "There are two parts to that.",
+    "So we changed the plan.",
+    "The result was fewer support calls.",
+    "Let me say that more simply.",
+    "Let me answer the question you asked.",
+    "That led to the next question.",
+  ],
+  fix: ["We did the research last month.", "It depends on the deadline."],
+} as const;
+
 /** A job the six-job seed does not create. Days count back from the moment of seeding. */
 export type DemoJob = {
   companyName: string;
@@ -434,6 +546,10 @@ export const DEMO_JOBS: DemoJob[] = [
     workMode: "remote",
     createdDaysAgo: 1,
     stage: "saved",
+    documents: [
+      { kind: "speaking_sheet", title: "Speaking sheet", bodyMd: SPEAKING_SHEET },
+      { kind: "question_bank", title: "Screen answers", bodyMd: SCREEN_ANSWERS },
+    ],
   },
 ];
 

@@ -46,3 +46,18 @@ export async function createLibraryItem(page: Page, title: string): Promise<stri
   await expect(page).toHaveURL(/\/library\/[0-9a-f-]{36}$/);
   return new URL(page.url()).pathname.split("/").pop() as string;
 }
+
+/**
+ * Sets Say it out loud on or off from its Settings switch. The switch lives
+ * on the shared account, so a spec that needs either state sets it first.
+ */
+export async function setSpeak(page: Page, on: boolean) {
+  await page.goto("/settings#speak");
+  const toggle = page.getByRole("switch", { name: "Speaking practice" });
+  await expect(toggle).toBeVisible();
+  if ((await toggle.getAttribute("aria-checked")) !== String(on)) {
+    await toggle.click();
+  }
+  await expect(toggle).toHaveAttribute("aria-checked", String(on));
+  await expect(toggle).toBeEnabled();
+}

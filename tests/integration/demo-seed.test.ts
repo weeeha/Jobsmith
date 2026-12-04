@@ -134,3 +134,24 @@ describe("the demo seed", () => {
     expect(DEMO_COMPANIES.every((company) => company.domain.endsWith(".example"))).toBe(true);
   });
 });
+
+describe("the demo seed, Say it out loud", () => {
+  it("turns the module on with the Quartzline sheet, its banks and some clean takes", async () => {
+    const { isSpeakOn } = await import("@/lib/prep/settings");
+    const { loadSpeakCounts, loadSource } = await import("@/lib/speak/load");
+    const { s, close } = await seeded();
+    try {
+      expect(await isSpeakOn(s)).toBe(true);
+      const counts = await loadSpeakCounts(s);
+      expect(counts.words).toEqual({ total: 14, clean: 5 });
+      expect(counts.phrases).toEqual({ total: 18, clean: 7 });
+      expect(counts.fixes).toEqual({ total: 9, clean: 2 });
+      expect(counts.sentences.total).toBeGreaterThan(0);
+      expect(counts.long.total).toBe(3);
+      expect(counts.listen.total).toBeGreaterThan(0);
+      expect(await loadSource(s)).toMatchObject({ roleTitle: "Staff Designer, Grid Tools", companyName: "Quartzline Energy", sheets: 1 });
+    } finally {
+      await close();
+    }
+  });
+});

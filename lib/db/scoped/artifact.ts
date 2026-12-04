@@ -7,6 +7,15 @@ import { stripScopedKeys } from "./strip";
 export type ArtifactRow = typeof schema.artifact.$inferSelect;
 export type ArtifactFields = Omit<typeof schema.artifact.$inferInsert, "id" | "userId" | "createdAt" | "updatedAt">;
 export type ArtifactMeta = Omit<ArtifactRow, "bodyMd" | "sourceBodyMd" | "userId">;
+export type PitchWithJob = {
+  key: string;
+  title: string;
+  createdAt: Date;
+  slug: string;
+  roleTitle: string;
+  jobStatus: "active" | "closed";
+  companyName: string;
+};
 export type ArtifactScopeRef = { opportunityId: string } | { companyId: string };
 export type RecentPush = {
   id: string;
@@ -122,6 +131,25 @@ export function artifactQueries(db: Db, userId: string) {
         .from(schema.artifact)
         .where(eq(schema.artifact.userId, userId));
       return Number(row?.bytes ?? 0);
+    },
+    // The latest version of each job's pitch, with its job, for the Listen page
+    // of Say it out loud. Company-wide documents are left out, as the Prep tab does.
+    async listLatestPitchesWithJob(): Promise<PitchWithJob[]> {
+      return db
+        .selectDistinctOn([schema.artifact.opportunityId, schema.artifact.key], {
+          key: schema.artifact.key,
+          title: schema.artifact.title,
+          createdAt: schema.artifact.createdAt,
+          slug: schema.opportunity.slug,
+          roleTitle: schema.opportunity.roleTitle,
+          jobStatus: schema.opportunity.status,
+          companyName: schema.company.name,
+        })
+        .from(schema.artifact)
+        .innerJoin(schema.opportunity, and(eq(schema.opportunity.userId, schema.artifact.userId), eq(schema.opportunity.id, schema.artifact.opportunityId)))
+        .innerJoin(schema.company, and(eq(schema.company.userId, schema.artifact.userId), eq(schema.company.id, schema.opportunity.companyId)))
+        .where(and(eq(schema.artifact.userId, userId), eq(schema.artifact.kind, "pitch")))
+        .orderBy(schema.artifact.opportunityId, schema.artifact.key, desc(schema.artifact.version));
     },
     async listAll(): Promise<ArtifactRow[]> {
       return db

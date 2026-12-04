@@ -16,9 +16,10 @@ export type SearchCompany = {
   jobCount: number;
 };
 
-export type SearchIndex = { jobs: SearchJob[]; companies: SearchCompany[] };
-
 export type SearchPage = { id: string; label: string; href: string };
+
+/** `pages` are pages that depend on the user's settings, such as Say it out loud while it is on. */
+export type SearchIndex = { jobs: SearchJob[]; companies: SearchCompany[]; pages: SearchPage[] };
 
 export type SearchResult = {
   /** Unique across the three groups; also the option's element id suffix. */
@@ -36,7 +37,7 @@ export type SearchGroups = { jobs: SearchResult[]; companies: SearchResult[]; pa
 
 type JobRow = { slug: string; roleTitle: string; companyName: string; companyId: string; status: string; stage: { label: string } };
 
-export function buildSearchIndex(companies: { id: string; name: string }[], jobs: JobRow[]): SearchIndex {
+export function buildSearchIndex(companies: { id: string; name: string }[], jobs: JobRow[], pages: SearchPage[] = []): SearchIndex {
   const active = jobs.filter((job) => job.status !== "closed");
   const closed = jobs.filter((job) => job.status === "closed");
   return {
@@ -53,6 +54,7 @@ export function buildSearchIndex(companies: { id: string; name: string }[], jobs
       name: company.name,
       jobCount: jobs.filter((job) => job.companyId === company.id).length,
     })),
+    pages,
   };
 }
 
@@ -109,7 +111,8 @@ export const SEARCH_LIMITS = { jobs: 6, companies: 4, pages: 4 } as const;
  * companies, no pages. Otherwise every word of the query must appear in a
  * job's role or company, a company's name, or a page's name.
  */
-export function searchResults(index: SearchIndex, pages: SearchPage[], query: string): SearchGroups {
+export function searchResults(index: SearchIndex, appPages: SearchPage[], query: string): SearchGroups {
+  const pages = [...appPages, ...index.pages];
   const whole = fold(query).trim().replace(/\s+/g, " ");
   if (whole === "") {
     return {

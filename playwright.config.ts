@@ -236,6 +236,29 @@ export default defineConfig({
         viewport: { width: 390, height: 844 },
       },
     },
+    // Say it out loud turns a switch on the shared account on and off, so its
+    // specs run after the feed specs, one engine at a time.
+    {
+      name: "speak-chromium",
+      testMatch: /speak\.spec\.ts$/,
+      dependencies: ["feed-phone"],
+      use: { ...devices["Desktop Chrome"] },
+    },
+    {
+      name: "speak-webkit",
+      testMatch: /speak\.spec\.ts$/,
+      dependencies: ["speak-chromium"],
+      use: { ...devices["Desktop Safari"] },
+    },
+    {
+      name: "speak-phone",
+      testMatch: /speak\.spec\.ts$/,
+      dependencies: ["speak-webkit"],
+      use: {
+        ...devices["iPhone 13"],
+        viewport: { width: 390, height: 844 },
+      },
+    },
     // Compare and refresh specs: one project per engine, after the first-run account exists.
     // Milestone 20 owns these names too; whichever merges second keeps one copy.
     {

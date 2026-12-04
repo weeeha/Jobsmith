@@ -6,6 +6,7 @@ export * from "./message";
 export * from "./artifact";
 export * from "./api-token";
 export * from "./prep";
+export * from "./speak";
 export * from "./library";
 export * from "./audio";
 export * from "./hosted";
