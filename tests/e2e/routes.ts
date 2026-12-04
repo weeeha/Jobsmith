@@ -46,6 +46,8 @@ export const ROUTES: Route[] = [
   { path: "/pricing", file: "app/(public)/pricing/page.tsx", public: true, requiresFlag: "HOSTED" },
   { path: "/settings/plan", file: "app/(app)/settings/plan/page.tsx", requiresFlag: "HOSTED" },
   { path: "/dev/billing/checkout", file: "app/dev/billing/checkout/page.tsx", query: "session=cs_fake_none", requiresFlag: "HOSTED" },
+  // Development only: the page answers 404 in the production build the sweep runs against.
+  { path: "/dev/primitives", file: "app/dev/primitives/page.tsx", requiresFlag: "development" },
   { path: "/", file: "app/(app)/page.tsx" },
   { path: "/board", file: "app/(app)/board/page.tsx" },
   { path: "/companies", file: "app/(app)/companies/page.tsx" },

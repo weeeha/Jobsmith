@@ -240,13 +240,32 @@
 @utility writing-vertical {
     writing-mode: vertical-rl;
 }
-/* A grouped box inside the app (the look-and-feel draft's "well"): the
-   fill tint on whatever is under it. With the three surface levels the page
-   is the soft grey panel on a phone too, so the tint reads everywhere and
-   the box needs no border or card of its own. */
+/* A grouped box inside the app (the look-and-feel draft's "well"): white
+   (the raised surface in dark) with a hairline, on the soft grey page. Owner
+   decision of 2026-12-01: wells are a surface with an edge, not a fourth
+   grey, so the app keeps exactly three surface levels. */
 @utility well {
+    border: 1px solid var(--border);
     border-radius: var(--radius-button);
-    background-color: var(--surface-fill);
+    background-color: var(--surface-card);
+}
+/* The floating side panel (FloatPanel): 12px off the top, right and bottom
+   edges, at most 880px wide and never wider than the viewport less those
+   margins. Under 640px it covers the screen with no radius or edge (owner
+   decision of 2026-12-01: on a phone, overlays go full screen). */
+@utility float-panel {
+    position: fixed;
+    top: 12px;
+    right: 12px;
+    bottom: 12px;
+    width: min(880px, calc(100% - 24px));
+    border-radius: var(--radius-card);
+    @media (width < 40rem) {
+        inset: 0;
+        width: 100%;
+        border-radius: 0;
+        border-width: 0;
+    }
 }
 /* The Job page's stage strip: joined chevrons with the stage name inside.
    Padding is a clamp so it shrinks before the text does; the first and last
