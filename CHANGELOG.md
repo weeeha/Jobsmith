@@ -26,3 +26,4 @@ All notable changes to this project are recorded here. The format follows [Keep 
 - Below 768px the account menu (sign out, theme) was unreachable because it lived only in the desktop rail. It now sits in the phone top bar beside the bell.
 - The sign-up verification link no longer fails with "invalid token" on Node 24 (the Docker image) after a PDF resume has been read on the same server.
 - `deploy/backup.sh` and `deploy/restore.sh` work on hosts where your user id is not 1000. They now stream the storage tarball through the container instead of sharing the `backups` folder with it, which failed with "Permission denied".
+- A card dropped in the middle of an empty board column that had just opened under it now lands in that column. A quick drop used to go back to the column it came from without a message.

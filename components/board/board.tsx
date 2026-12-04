@@ -11,6 +11,7 @@ import {
   useSensor,
   useSensors,
   useDroppable,
+  useDndContext,
   pointerWithin,
   rectIntersection,
   type Announcements,
@@ -102,6 +103,23 @@ const dropUnderPointer: CollisionDetection = (args) => {
   const underPointer = pointerWithin(args);
   return underPointer.length > 0 ? underPointer : rectIntersection(args);
 };
+
+// Measures every drop zone again as soon as the column under the pointer
+// changes. An empty column is a 40 px strip that opens wide while a card is
+// over it (board-column.tsx). dnd-kit measures drop zones when a drag starts
+// and again for one column only from that column's ResizeObserver, debounced
+// by 25 ms, so a drop inside the opened column before then went to the
+// column whose drag-start box was there (Saved, a silent no-op). A layout
+// effect runs once the opened column is in the DOM and before the next
+// pointer event, so the drop zones always match what is on screen.
+function MeasureDropZonesOnHover() {
+  const { over, droppableContainers, measureDroppableContainers } = useDndContext();
+  const overId = over?.id ?? null;
+  React.useLayoutEffect(() => {
+    measureDroppableContainers(Array.from(droppableContainers.keys()));
+  }, [overId, droppableContainers, measureDroppableContainers]);
+  return null;
+}
 
 export function Board({
   cards,
@@ -315,6 +333,7 @@ export function Board({
             onDragEnd={handleDragEnd}
             onDragCancel={() => setActiveId(null)}
           >
+            <MeasureDropZonesOnHover />
             <section
               tabIndex={0}
               aria-label="Board columns"
