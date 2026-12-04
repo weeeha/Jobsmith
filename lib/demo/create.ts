@@ -6,6 +6,7 @@ import { scopedFor } from "@/lib/db/scoped";
 import * as schema from "@/lib/db/schema";
 import { demoProfileValues } from "./profile-values";
 import { seedDemo } from "@/lib/demo/seed";
+import { seedDemoIllustrationsSafely } from "./illustrations";
 import { DEMO_SIGNUP_HEADER, demoSignupKey } from "./signup-key";
 import { DEMO_EMAIL_DOMAIN, demoCreationAllowed, demoExpiryCutoff } from "./policy";
 
@@ -60,6 +61,7 @@ export async function createDemoAccount(now = new Date()): Promise<DemoResult> {
     const s = scopedFor(userId);
     await s.profile.upsert(demoProfileValues(now));
     await seedDemo(s, now);
+    await seedDemoIllustrationsSafely(s);
     return { ok: true };
   } catch (error) {
     console.error("demo account failed", error);

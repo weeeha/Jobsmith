@@ -1,0 +1,107 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Jobsmith header: style switcher mockup</title>
+<style>
+  :root { --bg:#f6f5f2; --fg:#1d1c1a; --muted:#6b6860; --line:#dcd9d2; --chip:#ffffff; --on:#1d1c1a; --onfg:#ffffff; }
+  @media (prefers-color-scheme: dark) {
+    :root { --bg:#151514; --fg:#ecebe7; --muted:#a19e96; --line:#33322f; --chip:#1f1f1d; --on:#ecebe7; --onfg:#151514; }
+  }
+  * { box-sizing:border-box; }
+  body { margin:0; background:var(--bg); color:var(--fg); font:15px/1.5 -apple-system, BlinkMacSystemFont, "Inter", system-ui, sans-serif; }
+  main { max-width:1120px; margin:0 auto; padding:24px 20px 48px; }
+  .back { color:var(--muted); font-size:13px; text-decoration:none; }
+  .back:hover { color:var(--fg); }
+  .controls { display:flex; flex-wrap:wrap; gap:16px 32px; margin:16px 0 20px; }
+  .group { display:flex; flex-direction:column; gap:6px; }
+  .group span { font-size:12px; color:var(--muted); letter-spacing:.02em; }
+  .seg { display:flex; flex-wrap:wrap; gap:6px; }
+  .seg button { font:inherit; font-size:13px; padding:6px 12px; border-radius:8px; border:1px solid var(--line); background:var(--chip); color:var(--fg); cursor:pointer; }
+  .seg button[aria-pressed="true"] { background:var(--on); color:var(--onfg); border-color:var(--on); }
+  .seg button:focus-visible { outline:2px solid #4c7dff; outline-offset:2px; }
+  .header { position:relative; border-radius:14px; overflow:hidden; aspect-ratio:3.2 / 1; background:var(--line); }
+  .header img { width:100%; height:100%; object-fit:cover; object-position:center 45%; display:block; transition:opacity .25s; }
+  .title { position:absolute; right:20px; bottom:20px; max-width:38%; padding:16px 20px; border-radius:10px; background:var(--bg); color:var(--fg); }
+  .title .co { font-size:13px; color:var(--muted); }
+  .title h1 { margin:2px 0 6px; font-size:clamp(18px, 2.4vw, 28px); line-height:1.2; font-weight:650; }
+  .title .meta { font-size:13px; color:var(--muted); }
+  .below { display:grid; grid-template-columns:1fr 1fr; gap:24px; margin-top:20px; color:var(--muted); font-size:14px; }
+  .below b { color:var(--fg); font-weight:600; }
+  @media (max-width:640px) {
+    .header { aspect-ratio:auto; background:none; }
+    .header { overflow:visible; border-radius:14px 14px 0 0; }
+    .header img { border-radius:14px 14px 0 0; height:auto; aspect-ratio:16 / 9; }
+    .title { position:static; max-width:none; border-radius:0 0 14px 14px; border:1px solid var(--line); border-top:0; }
+    .below { grid-template-columns:1fr; }
+  }
+</style>
+</head>
+<body>
+<main>
+  <a class="back" href="README.md">Back to the findings</a>
+  <div class="controls">
+    <div class="group"><span>Job</span><div class="seg" id="jobs"></div></div>
+    <div class="group"><span>Illustration style</span><div class="seg" id="styles"></div></div>
+    <div class="group"><span>Figure</span><div class="seg" id="figs"></div></div>
+  </div>
+  <div class="header">
+    <img id="art" alt="">
+    <div class="title">
+      <div class="co" id="co"></div>
+      <h1 id="role"></h1>
+      <div class="meta" id="meta"></div>
+    </div>
+  </div>
+  <div class="below">
+    <div><b>Scene inputs.</b> <span id="inputs"></span></div>
+    <div><b>Style note.</b> <span id="note"></span></div>
+  </div>
+</main>
+<script>
+const JOBS = {
+  robotics: { co:"Made-up robotics startup", role:"Product Designer, Robot Fleet App", meta:"~30 people, Hybrid, Montreal",
+              inputs:"Robotics, small team, scrappy and hands-on, orange and graphite, designer in a work apron." },
+  film:     { co:"Made-up film tooling company", role:"Senior Product Designer, Editing Suite", meta:"~300 people, Remote",
+              inputs:"Film tooling, mid-size, creative and crafted, violet and amber, designer in a crew jacket and headset." },
+  bank:     { co:"Made-up fintech bank", role:"Lead Designer, Design System", meta:"~5,000 people, Toronto",
+              inputs:"Banking, large, calm and trusted, teal and soft gold, designer in a smart blazer." }
+};
+const STYLES = {
+  gpt:        { label:"GPT generic", note:"Polished and literal. Reads instantly, looks like stock art." },
+  expressive: { label:"Editorial collage", note:"Torn-paper edges and brush strokes. Most room for the title." },
+  card:       { label:"Storybook card", note:"From your reference: one poetic idea, grainy gouache, warm palette." },
+  comic:      { label:"Comic panel", note:"Ink outlines and halftone. The most consistent designer figure." },
+  surreal:    { label:"Surrealist", note:"Dreamlike plains and floating objects. Leans on melting clocks too often." }
+};
+const state = { job:"robotics", style:"card", fig:"nick2" };
+function seg(id, data, key) {
+  const el = document.getElementById(id);
+  for (const k of Object.keys(data)) {
+    const b = document.createElement("button");
+    b.type = "button"; b.textContent = data[k].label || data[k].co.replace("Made-up ", "").replace(/^./, c => c.toUpperCase());
+    b.onclick = () => { state[key] = k; render(); };
+    b.dataset.k = k; el.appendChild(b);
+  }
+}
+function render() {
+  const j = JOBS[state.job], s = STYLES[state.style];
+  const img = document.getElementById("art");
+  img.src = state.fig === "nick2" ? `img/${state.job}-${state.style}-nick2.jpg` : `img/${state.job}-${state.style}.jpg`;
+  img.alt = `${s.label} illustration for ${j.co}`;
+  document.getElementById("co").textContent = j.co;
+  document.getElementById("role").textContent = j.role;
+  document.getElementById("meta").textContent = j.meta;
+  document.getElementById("inputs").textContent = j.inputs;
+  document.getElementById("note").textContent = s.note;
+  document.querySelectorAll("#jobs button").forEach(b => b.setAttribute("aria-pressed", b.dataset.k === state.job));
+  document.querySelectorAll("#styles button").forEach(b => b.setAttribute("aria-pressed", b.dataset.k === state.style));
+  document.querySelectorAll("#figs button").forEach(b => b.setAttribute("aria-pressed", b.dataset.k === state.fig));
+}
+const FIGS = { nick2:{label:"Nick"}, generic:{label:"Generic designer"} };
+seg("jobs", JOBS, "job"); seg("styles", STYLES, "style"); seg("figs", FIGS, "fig"); render();
+</script>
+</main>
+</body>
+</html>

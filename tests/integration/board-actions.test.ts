@@ -10,6 +10,8 @@ import { makeTestDb, createTestUser } from "../helpers/db";
 import { scoped } from "@/lib/db/scoped";
 import { fakeGuardedFetch } from "../helpers/intake";
 import { seedProfile } from "../helpers/profile";
+import { createFakeImageDriver, fakeImageCalls } from "@/lib/illustrate/drivers/fake";
+import type { IllustrateDeps } from "@/lib/illustrate/deps";
 
 // addJobAction turns the Add job form's text into numbers before
 // addJobFormSchema sees it, so addJob's own tests cannot catch a bad
@@ -28,6 +30,8 @@ const harness = vi.hoisted(() => ({
   throwQueue: false,
   ai: null as AiDriver | null,
   afterCallbacks: [] as (() => unknown)[],
+  illustrate: null as IllustrateDeps | null,
+  throwIllustrate: false,
 }));
 
 vi.mock("@/lib/auth/session", () => ({
@@ -64,7 +68,19 @@ vi.mock("@/lib/fit/score-opportunity", async (importOriginal) => {
   };
 });
 
+vi.mock("@/lib/illustrate/deps", () => ({
+  illustrateDeps: () => {
+    if (harness.throwIllustrate) throw new Error("SECRET-POSTING-TEXT");
+    return (
+      harness.illustrate ?? { ai: null, image: null, dailyCap: 20, now: () => new Date("2026-12-01T15:00:00.000Z") }
+    );
+  },
+}));
+
 afterEach(() => {
+  harness.illustrate = null;
+  harness.throwIllustrate = false;
+  fakeImageCalls.length = 0;
   harness.ai = null;
   harness.afterCallbacks.length = 0;
   harness.throwQueue = false;
@@ -330,6 +346,93 @@ describe("addJobAction fit scoring", () => {
       expect(error).toHaveBeenCalledTimes(1);
       expect(JSON.parse((error.mock.calls[0] as [string, string])[1])).toEqual({ opportunityId: expect.any(String), error: "Error" });
       expect(JSON.stringify(error.mock.calls)).not.toContain("SECRET");
+    } finally {
+      await close();
+    }
+  });
+});
+
+function fakeIllustrate(): IllustrateDeps {
+  return { ai: createFakeDriver(), image: createFakeImageDriver(), dailyCap: 20, now: () => new Date("2026-12-01T15:00:00.000Z") };
+}
+
+describe("addJobAction illustration", () => {
+  it("leaves one pending card row when drivers are on, and a drawing once the after callback has run", async () => {
+    const { db, close } = await makeTestDb();
+    try {
+      await signInAs(db, "drawer@example.com");
+      harness.illustrate = fakeIllustrate();
+      vi.spyOn(console, "info").mockImplementation(() => {});
+
+      expect(await addJobAction(undefined, jobWithPosting("About the job"))).toMatchObject({ ok: true });
+      const rows = await db.select().from(schema.jobIllustration);
+      expect(rows).toHaveLength(1);
+      expect(rows[0]).toMatchObject({ style: "card", status: "pending" });
+      expect(harness.afterCallbacks).toHaveLength(1);
+
+      await runAfterCallbacks();
+      const [row] = await db.select().from(schema.jobIllustration);
+      expect(row).toMatchObject({ style: "card", status: "done" });
+    } finally {
+      await close();
+    }
+  });
+
+  it("queues the style saved as the user's default", async () => {
+    const { db, close } = await makeTestDb();
+    try {
+      await signInAs(db, "drawer@example.com");
+      await seedProfile(scoped(db, harness.userId), { preferences: { illustrationStyle: "comic" } });
+      harness.illustrate = fakeIllustrate();
+
+      expect(await addJobAction(undefined, jobWithPosting(null))).toMatchObject({ ok: true });
+      const rows = await db.select().from(schema.jobIllustration);
+      expect(rows.map((r) => r.style)).toEqual(["comic"]);
+    } finally {
+      await close();
+    }
+  });
+
+  it("falls back to card when the stored preference is not a style", async () => {
+    const { db, close } = await makeTestDb();
+    try {
+      await signInAs(db, "drawer@example.com");
+      await seedProfile(scoped(db, harness.userId), { preferences: { illustrationStyle: "neon" } });
+      harness.illustrate = fakeIllustrate();
+
+      await addJobAction(undefined, jobWithPosting(null));
+      const rows = await db.select().from(schema.jobIllustration);
+      expect(rows.map((r) => r.style)).toEqual(["card"]);
+    } finally {
+      await close();
+    }
+  });
+
+  it("leaves no row and no callback with illustration off", async () => {
+    const { db, close } = await makeTestDb();
+    try {
+      await signInAs(db, "drawer@example.com");
+
+      expect(await addJobAction(undefined, jobWithPosting(null))).toMatchObject({ ok: true });
+      expect(await db.select().from(schema.jobIllustration)).toHaveLength(0);
+      expect(harness.afterCallbacks).toHaveLength(0);
+    } finally {
+      await close();
+    }
+  });
+
+  it("still adds the job and logs only the error name when queueing throws", async () => {
+    const { db, close } = await makeTestDb();
+    try {
+      await signInAs(db, "drawer@example.com");
+      harness.throwIllustrate = true;
+      const error = vi.spyOn(console, "error").mockImplementation(() => {});
+
+      expect(await addJobAction(undefined, jobWithPosting(null))).toMatchObject({ ok: true });
+      expect(await db.select().from(schema.opportunity)).toHaveLength(1);
+      expect(harness.afterCallbacks).toHaveLength(0);
+      expect(error).toHaveBeenCalledTimes(1);
+      expect(JSON.stringify(error.mock.calls)).not.toContain("SECRET-POSTING-TEXT");
     } finally {
       await close();
     }

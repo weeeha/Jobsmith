@@ -34,6 +34,7 @@ describe("next.config", () => {
         "./content/legal/**",
         "./lib/auth/disposable-domains.txt",
         "./lib/doc-export/fonts/**",
+        "./public/demo/illustrations/**/*",
       ],
     });
   });
@@ -45,7 +46,7 @@ describe("next.config", () => {
       "turndown",
       "@mozilla/readability",
     ]);
-    expect(config.experimental?.serverActions?.bodySizeLimit).toBe("2mb");
+    expect(config.experimental?.serverActions?.bodySizeLimit).toBe("5mb"); // just above the 4 MB character photo (lib/illustrate/character.ts)
   });
 
   it("vercel.ts does not set JOBSMITH_STANDALONE", () => {

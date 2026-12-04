@@ -64,6 +64,7 @@ export const ROUTES: Route[] = [
   { path: "/reports/companies", file: "app/(app)/reports/[report]/page.tsx" },
   { path: "/preferences", file: "app/(app)/preferences/page.tsx" },
   { path: "/settings", file: "app/(app)/settings/page.tsx" },
+  { path: "/settings/character", file: "app/(app)/settings/character/page.tsx" },
   { path: "/welcome", file: "app/(app)/welcome/page.tsx" },
   // The owner's pages: a 404 for everyone else, and absent when HOSTED is off.
   { path: "/admin", file: "app/(app)/admin/page.tsx", requiresFlag: "HOSTED" },

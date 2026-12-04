@@ -1,3 +1,4 @@
+import { after } from "next/server";
 import { notFound } from "next/navigation";
 import { requireUser } from "@/lib/auth/session";
 import { userHash } from "@/lib/storage/keys";
@@ -23,6 +24,8 @@ import { vocabularyOf } from "@/lib/packs/vocabulary";
 import { getAiDriver } from "@/lib/ai";
 import { fitCardModel } from "@/lib/fit/card";
 import { loadFitProfile } from "@/lib/fit/profile";
+import { illustrateDeps } from "@/lib/illustrate/deps";
+import { loadJobIllustration } from "@/lib/illustrate/page-load";
 import { getBalance, totalCredits } from "@/lib/credits/balance";
 import { TASK_COSTS } from "@/lib/credits/costs";
 
@@ -66,6 +69,7 @@ export default async function JobPage(props: PageProps<"/jobs/[slug]">) {
         opportunity={view.opportunity}
         companyName={view.company.name}
         needsReview={view.opportunity.needsReview}
+        illustration={await loadJobIllustration(s, slug, view.opportunity, illustrateDeps(), (task) => after(task))}
         actions={<CopyForClaude slug={view.opportunity.slug} tab={tab} />}
       />
       <StageStepper

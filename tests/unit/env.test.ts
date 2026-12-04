@@ -194,6 +194,47 @@ describe("parseEnv: AI", () => {
   });
 });
 
+describe("parseEnv: ILLUSTRATE", () => {
+  it("is null when ILLUSTRATE_DRIVER is unset or blank", () => {
+    expect(parseEnv(validSource).ILLUSTRATE).toBeNull();
+    expect(parseEnv({ ...validSource, ILLUSTRATE_DRIVER: "" }).ILLUSTRATE).toBeNull();
+  });
+
+  it("defaults the daily cap to 20 and reads fake without a command", () => {
+    expect(parseEnv({ ...validSource, ILLUSTRATE_DRIVER: "fake" }).ILLUSTRATE).toEqual({
+      driver: "fake",
+      command: null,
+      dailyCap: 20,
+    });
+  });
+
+  it("reads local with a command and a custom cap", () => {
+    expect(
+      parseEnv({ ...validSource, ILLUSTRATE_DRIVER: "local", ILLUSTRATE_COMMAND: "/x/codex-image.sh", ILLUSTRATE_DAILY_CAP: "5" })
+        .ILLUSTRATE,
+    ).toEqual({ driver: "local", command: "/x/codex-image.sh", dailyCap: 5 });
+  });
+
+  it("requires ILLUSTRATE_COMMAND for local", () => {
+    expect(() => parseEnv({ ...validSource, ILLUSTRATE_DRIVER: "local" })).toThrow(/ILLUSTRATE_COMMAND/);
+  });
+
+  it("rejects local on Vercel", () => {
+    expect(() =>
+      parseEnv({ ...validSource, ILLUSTRATE_DRIVER: "local", ILLUSTRATE_COMMAND: "/x", VERCEL: "1" }),
+    ).toThrow(EnvError);
+    expect(() =>
+      parseEnv({ ...validSource, ILLUSTRATE_DRIVER: "local", ILLUSTRATE_COMMAND: "/x", VERCEL: "1" }),
+    ).toThrow(/only runs on your own machine/);
+  });
+
+  it("rejects an unknown driver and a bad cap", () => {
+    expect(() => parseEnv({ ...validSource, ILLUSTRATE_DRIVER: "cloud" })).toThrow(/ILLUSTRATE_DRIVER/);
+    expect(() => parseEnv({ ...validSource, ILLUSTRATE_DRIVER: "fake", ILLUSTRATE_DAILY_CAP: "-1" })).toThrow(/ILLUSTRATE_DAILY_CAP/);
+    expect(() => parseEnv({ ...validSource, ILLUSTRATE_DRIVER: "fake", ILLUSTRATE_DAILY_CAP: "2.5" })).toThrow(/ILLUSTRATE_DAILY_CAP/);
+  });
+});
+
 describe("parseEnv: STORAGE", () => {
   it("carries STORAGE, local by default", () => {
     const env = parseEnv(validSource);

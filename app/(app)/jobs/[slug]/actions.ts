@@ -1,6 +1,7 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { after } from "next/server";
 import { z } from "zod";
 import { requireUser } from "@/lib/auth/session";
 import { scopedFor } from "@/lib/db/scoped";
@@ -21,6 +22,10 @@ import { fail, ok, type Result } from "@/lib/result";
 import { markResearched } from "@/lib/pipeline/research";
 import { fitDeps } from "@/lib/fit/deps";
 import { queueFitScoring, scoreSafely, type FitRun } from "@/lib/fit/score-opportunity";
+import { illustrateDeps, type IllustrateDeps } from "@/lib/illustrate/deps";
+import { illustrateSafely, queueIllustration, startOfUtcDay } from "@/lib/illustrate/run";
+import { ILLUSTRATION_STYLES, isStalePending, type IllustrationStatus, type IllustrationStyle } from "@/lib/illustrate/values";
+import { getPreferences, saveIllustrationStyle } from "@/lib/preferences/save";
 
 // A blank optional field on the Edit details form means "clear this
 // column" - it is sent as `null`, not swallowed into `undefined` ("leave
@@ -392,4 +397,148 @@ export async function markResearchedAction(opportunityId: string): Promise<Resul
   const job = await s.opportunity.getById(opportunityId);
   if (job) revalidatePath(`/jobs/${job.slug}`);
   return ok(null);
+}
+
+// ---------- illustrations ----------
+
+export type IllustrationActionStatus = IllustrationStatus | "off" | "capped";
+
+const illustrationStyleSchema = z.enum(ILLUSTRATION_STYLES);
+const INVALID_STYLE = "That style does not exist.";
+
+/**
+ * Whether a drawing can be started now: "off" without drivers, "capped" at
+ * the day's limit. Checked before a redraw clears the image it replaces.
+ */
+async function illustrationBlock(s: Scoped, deps: IllustrateDeps): Promise<"off" | "capped" | null> {
+  if (deps.ai === null || deps.image === null) return "off";
+  if ((await s.illustration.runsSince(startOfUtcDay(deps.now()))) >= deps.dailyCap) return "capped";
+  return null;
+}
+
+/** Claims the row again with the given scene and queues the run when this call won it. */
+async function redraw(
+  s: Scoped,
+  userId: string,
+  opportunityId: string,
+  style: IllustrationStyle,
+  scene: null | "keep",
+  deps: IllustrateDeps,
+): Promise<IllustrationActionStatus> {
+  const claim = await s.illustration.reclaim(opportunityId, style, scene, deps.now());
+  if (claim.claimed) {
+    after(() => illustrateSafely(scopedFor(userId), opportunityId, style, deps));
+    return "pending";
+  }
+  return (await s.illustration.get(opportunityId, style))?.status ?? "pending";
+}
+
+export async function setIllustrationStyleAction(
+  opportunityId: string,
+  style: IllustrationStyle,
+): Promise<Result<{ status: IllustrationActionStatus }, "not_found" | "invalid">> {
+  const user = await requireUser();
+  const idParsed = opportunityIdSchema.safeParse(opportunityId);
+  if (!idParsed.success) return fail("not_found", messageFor("not_found"));
+  const styleParsed = illustrationStyleSchema.safeParse(style);
+  if (!styleParsed.success) return fail("invalid", INVALID_STYLE);
+  const s = scopedFor(user.id);
+  const opportunity = await s.opportunity.getById(opportunityId);
+  if (!opportunity || opportunity.status === "closed") return fail("not_found", messageFor("not_found"));
+
+  // The style is saved first, so the choice sticks even when nothing can be
+  // drawn right now (off, capped). The unique key makes a second call for the
+  // same style find the first call's row.
+  await s.opportunity.setIllustrationStyle(opportunityId, styleParsed.data);
+  const deps = illustrateDeps();
+  const queued = await queueIllustration(s, opportunityId, styleParsed.data, deps);
+  if (queued === "not_found") return fail("not_found", messageFor("not_found"));
+  await revalidateJob(s, opportunityId);
+  if (queued === "off" || queued === "capped") return ok({ status: queued });
+  if (queued === "queued") {
+    after(() => illustrateSafely(scopedFor(user.id), opportunityId, styleParsed.data, deps));
+    return ok({ status: "pending" });
+  }
+  const row = await s.illustration.get(opportunityId, styleParsed.data);
+  return ok({ status: row?.status ?? "pending" });
+}
+
+export async function makeDefaultStyleAction(style: IllustrationStyle): Promise<Result<null, "invalid">> {
+  const user = await requireUser();
+  const parsed = illustrationStyleSchema.safeParse(style);
+  if (!parsed.success) return fail("invalid", INVALID_STYLE);
+  await saveIllustrationStyle(scopedFor(user.id), parsed.data);
+  revalidatePath("/settings");
+  return ok(null);
+}
+
+export async function redrawIllustrationAction(
+  opportunityId: string,
+  style: IllustrationStyle,
+): Promise<Result<{ status: IllustrationActionStatus }, "not_found" | "invalid">> {
+  const user = await requireUser();
+  const idParsed = opportunityIdSchema.safeParse(opportunityId);
+  if (!idParsed.success) return fail("not_found", messageFor("not_found"));
+  const styleParsed = illustrationStyleSchema.safeParse(style);
+  if (!styleParsed.success) return fail("invalid", INVALID_STYLE);
+  const s = scopedFor(user.id);
+  const opportunity = await s.opportunity.getById(opportunityId);
+  if (!opportunity || opportunity.status === "closed") return fail("not_found", messageFor("not_found"));
+  const row = await s.illustration.get(opportunityId, styleParsed.data);
+  const deps = illustrateDeps();
+  if (!row) {
+    // Nothing was ever drawn for this style (off, capped or an older job): Redraw starts the first drawing.
+    const queued = await queueIllustration(s, opportunityId, styleParsed.data, deps);
+    if (queued === "not_found") return fail("not_found", messageFor("not_found"));
+    await revalidateJob(s, opportunityId);
+    if (queued === "off" || queued === "capped") return ok({ status: queued });
+    if (queued === "queued") {
+      after(() => illustrateSafely(scopedFor(user.id), opportunityId, styleParsed.data, deps));
+    }
+    return ok({ status: "pending" });
+  }
+  // A fresh pending row is somebody's run in flight: nothing to do but report
+  // it. One pending for more than 10 minutes is a dead run and is taken over.
+  if (row.status === "pending" && !isStalePending(row.startedAt, deps.now())) return ok({ status: "pending" });
+  const blocked = await illustrationBlock(s, deps);
+  if (blocked) return ok({ status: blocked });
+  const status = await redraw(s, user.id, opportunityId, styleParsed.data, "keep", deps);
+  await revalidateJob(s, opportunityId);
+  return ok({ status });
+}
+
+export async function newSceneAction(
+  opportunityId: string,
+): Promise<Result<{ status: IllustrationActionStatus }, "not_found">> {
+  const user = await requireUser();
+  const idParsed = opportunityIdSchema.safeParse(opportunityId);
+  if (!idParsed.success) return fail("not_found", messageFor("not_found"));
+  const s = scopedFor(user.id);
+  const opportunity = await s.opportunity.getById(opportunityId);
+  if (!opportunity || opportunity.status === "closed") return fail("not_found", messageFor("not_found"));
+  const parsedStyle = illustrationStyleSchema.safeParse(opportunity.illustrationStyle);
+  const style = parsedStyle.success ? parsedStyle.data : (await getPreferences(s)).illustrationStyle;
+  const row = await s.illustration.get(opportunityId, style);
+  const deps = illustrateDeps();
+  if (row?.status === "pending" && !isStalePending(row.startedAt, deps.now())) return ok({ status: "pending" });
+  const blocked = await illustrationBlock(s, deps);
+  if (blocked) return ok({ status: blocked });
+
+  // One scene belongs to all styles of a job, so a new scene drops the other
+  // styles' drawings and the current style is drawn again from no scene.
+  await s.illustration.deleteOtherStyles(opportunityId, style);
+  let status: IllustrationActionStatus;
+  if (row) {
+    status = await redraw(s, user.id, opportunityId, style, null, deps);
+  } else {
+    const queued = await queueIllustration(s, opportunityId, style, deps);
+    if (queued === "queued") {
+      after(() => illustrateSafely(scopedFor(user.id), opportunityId, style, deps));
+      status = "pending";
+    } else {
+      status = queued === "off" || queued === "capped" ? queued : "pending";
+    }
+  }
+  await revalidateJob(s, opportunityId);
+  return ok({ status });
 }

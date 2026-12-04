@@ -206,6 +206,7 @@ The root `.env.example` is the full reference. The table lists every variable th
 | `NOTIFY_CHANNELS`; `TELEGRAM_BOT_TOKEN`, `TELEGRAM_UPDATES`, `TELEGRAM_WEBHOOK_SECRET`; `FEED_SCAN`, `FEED_SCORES_PER_DAY_MAX` | alerts; the scan kill switch; the instance score ceiling | in-app only, `poll`; on; 100 | no | Feed |
 | `PACKS_DIR`, `SOURCE_URL`, `MIGRATE_ON_START`, `TICK_INTERVAL_MINUTES` | extra packs; the AGPL source link; the image's `serve` and `scheduler` | unset; the release tag's URL (the commit's on Vercel); `true`; 15 | no | Widen |
 | `DEMO_MODE` | a public showcase instance only, never one that holds a real search | off | no | Core demo sign-in |
+| `ILLUSTRATE_DRIVER`, `ILLUSTRATE_COMMAND`, `ILLUSTRATE_DAILY_CAP` | job header illustrations: `local` runs `ILLUSTRATE_COMMAND` (a path to `codex-image.sh`) on your own machine and is refused on Vercel; the cap counts image runs per user per UTC day | off; unset; 20 | no | Job illustrations |
 <!-- env-table:end -->
 
 ### Compose and Caddy only, and build only

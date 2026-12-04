@@ -11,6 +11,7 @@ export const AI_TASKS = [
   "tailored_cv",
   "cover_letter",
   "question_bank",
+  "describe_scene",
 ] as const;
 export type AiTask = (typeof AI_TASKS)[number];
 

@@ -119,4 +119,4 @@ export const NOT_OPERATOR = [
 // Names the code reads that the spec's table of 60 lacks. DEMO_MODE is the
 // demo sign-in, added after the spec (README "Spec ambiguities"); the owner
 // confirms or removes it.
-export const EXTRA_SINCE_SPEC = ["DEMO_MODE"] as const;
+export const EXTRA_SINCE_SPEC = ["DEMO_MODE", "ILLUSTRATE_DRIVER", "ILLUSTRATE_COMMAND", "ILLUSTRATE_DAILY_CAP"] as const;

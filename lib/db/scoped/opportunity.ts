@@ -434,6 +434,16 @@ export function opportunityQueries(db: Db, userId: string) {
         .returning({ id: schema.opportunity.id });
       return rows.length > 0;
     },
+    // Picking a style is not an edit of the job: updatedAt is the board's
+    // tie-breaker, so it stays where it was.
+    async setIllustrationStyle(id: string, style: OpportunityRow["illustrationStyle"]): Promise<boolean> {
+      const rows = await db
+        .update(schema.opportunity)
+        .set({ illustrationStyle: style })
+        .where(and(eq(schema.opportunity.id, id), eq(schema.opportunity.userId, userId)))
+        .returning({ id: schema.opportunity.id });
+      return rows.length > 0;
+    },
     async update(id: string, values: Partial<OpportunityFields>): Promise<OpportunityRow | null> {
       const fields = stripScopedKeys(values);
       const [row] = await db

@@ -46,6 +46,21 @@ export async function deleteQuestionRows(slug: string): Promise<number> {
   }
 }
 
+/** Deletes a job's illustration rows, so the job looks like one made before
+ * illustrations existed. Returns how many rows went. */
+export async function deleteIllustrationRows(slug: string): Promise<number> {
+  const pool = localPool();
+  try {
+    const result = await pool.query(
+      "delete from job_illustration where opportunity_id in (select id from opportunity where slug = $1)",
+      [slug],
+    );
+    return result.rowCount ?? 0;
+  } finally {
+    await pool.end();
+  }
+}
+
 // A second account with one asset of its own, written behind the app's back, so a
 // spec can ask the asset route for a real id that belongs to someone else. The
 // object is not stored: the route must answer 404 before it ever looks.

@@ -40,13 +40,13 @@ export default defineConfig({
     {
       name: "chromium",
       // links.spec.ts (the dead-link crawl) runs here only: a dead link is the same in every engine.
-      testMatch: /(shell|pipeline|job-page|documents|communications|bridge|mcp|nav|intake|home|preferences|settings-profile|axe-routes|keyboard-board|keyboard-dialogs|health|links)\.spec\.ts$/,
+      testMatch: /(shell|pipeline|job-page|job-illustration|character|documents|communications|bridge|mcp|nav|intake|home|preferences|settings-profile|axe-routes|keyboard-board|keyboard-dialogs|health|links)\.spec\.ts$/,
       dependencies: ["first-run"],
       use: { ...devices["Desktop Chrome"] },
     },
     {
       name: "webkit",
-      testMatch: /(shell|pipeline|job-page|documents|communications|bridge|mcp|nav|intake|home|preferences|settings-profile|axe-routes|keyboard-board|keyboard-dialogs|health)\.spec\.ts$/,
+      testMatch: /(shell|pipeline|job-page|job-illustration|character|documents|communications|bridge|mcp|nav|intake|home|preferences|settings-profile|axe-routes|keyboard-board|keyboard-dialogs|health)\.spec\.ts$/,
       dependencies: ["first-run"],
       use: { ...devices["Desktop Safari"] },
     },
@@ -317,9 +317,10 @@ export default defineConfig({
     // before using the right one to create the only account. AI_PROVIDER=fake
     // means every intake spec's extraction goes through the
     // deterministic fake driver: no network call, no real AI key needed to
-    // run this suite at all.
+    // run this suite at all. ILLUSTRATE_DRIVER=fake does the same for the job
+    // illustrations: a fixed scene and a fixed picture, no image model.
     command:
-      "pnpm build && PACKS_DIR=tests/fixtures/packs/e2e SETUP_TOKEN=e2e-setup-token-0123456789 AUTH_SIGNIN_MAX_PER_MINUTE=1000 AI_PROVIDER=fake FEED_FETCH=fixtures FEED_FIXTURES=tests/fixtures/feed/manifest.json TTS_PROVIDER=fake STORAGE_PROVIDER=local STORAGE_LOCAL_DIR=.data/e2e-storage pnpm start",
+      "pnpm build && PACKS_DIR=tests/fixtures/packs/e2e SETUP_TOKEN=e2e-setup-token-0123456789 AUTH_SIGNIN_MAX_PER_MINUTE=1000 AI_PROVIDER=fake FEED_FETCH=fixtures FEED_FIXTURES=tests/fixtures/feed/manifest.json TTS_PROVIDER=fake STORAGE_PROVIDER=local STORAGE_LOCAL_DIR=.data/e2e-storage ILLUSTRATE_DRIVER=fake ILLUSTRATE_DAILY_CAP=500 pnpm start",
     url: baseURL,
     // Never reuse a server already listening on baseURL: it would be
     // whatever `pnpm dev` or a stale `pnpm start` happens to have running,

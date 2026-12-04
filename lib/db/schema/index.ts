@@ -15,3 +15,4 @@ export * from "./credits";
 export * from "./subscription";
 export * from "./feed";
 export * from "./notify";
+export * from "./illustration";

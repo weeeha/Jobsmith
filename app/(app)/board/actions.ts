@@ -23,6 +23,11 @@ import type { AddJobState } from "@/lib/intake/state";
 import { fitDeps } from "@/lib/fit/deps";
 import { logFitError } from "@/lib/fit/log";
 import { queueFitScoring, scoreSafely } from "@/lib/fit/score-opportunity";
+import { DEFAULT_STYLE } from "@/lib/illustrate/values";
+import { illustrateDeps } from "@/lib/illustrate/deps";
+import { logIllustrationError } from "@/lib/illustrate/log";
+import { illustrateSafely, queueIllustration } from "@/lib/illustrate/run";
+import { getPreferences } from "@/lib/preferences/save";
 import {
   NEEDS_TEXT_MESSAGES,
   NEEDS_DETAILS_MESSAGES,
@@ -170,6 +175,19 @@ export async function addJobAction(_prev: AddJobState, formData: FormData): Prom
     }
   } catch (error) {
     logFitError(result.id, error);
+  }
+
+  // The drawing follows the same rule: claimed before the response, drawn
+  // after it, in the user's default style. A failure to queue is logged by
+  // name only and never fails the add. Feed imports do not draw.
+  try {
+    const style = (await getPreferences(s)).illustrationStyle;
+    const illustrate = illustrateDeps();
+    if ((await queueIllustration(s, result.id, style, illustrate)) === "queued") {
+      after(() => illustrateSafely(scopedFor(user.id), result.id, style, illustrate));
+    }
+  } catch (error) {
+    logIllustrationError(result.id, DEFAULT_STYLE, error);
   }
 
   for (const path of JOB_VIEW_PATHS) revalidatePath(path);

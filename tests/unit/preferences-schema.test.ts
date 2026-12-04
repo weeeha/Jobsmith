@@ -208,3 +208,32 @@ describe("preferencesFromForm", () => {
     expect(parsed.success).toBe(false);
   });
 });
+
+describe("illustrationStyle", () => {
+  it("defaults to card for a stored document without the key and for an unknown value", () => {
+    expect(parsePreferences({ titles: ["x"] }).illustrationStyle).toBe("card");
+    expect(parsePreferences({ illustrationStyle: "neon" }).illustrationStyle).toBe("card");
+    expect(parsePreferences({ illustrationStyle: "surreal" }).illustrationStyle).toBe("surreal");
+  });
+
+  it("lists the same styles as the illustration values", async () => {
+    const { ILLUSTRATION_STYLES } = await import("@/lib/illustrate/values");
+    const { PREFERENCE_ILLUSTRATION_STYLES } = await import("@/lib/preferences/schema");
+    expect([...PREFERENCE_ILLUSTRATION_STYLES]).toEqual([...ILLUSTRATION_STYLES]);
+  });
+
+  it("is carried over when the preferences form saves", async () => {
+    const { savePreferences, saveIllustrationStyle, getPreferences } = await import("@/lib/preferences/save");
+    const { makeTestDb, createTestUser } = await import("../helpers/db");
+    const { scoped } = await import("@/lib/db/scoped");
+    const { db, close } = await makeTestDb();
+    try {
+      const s = scoped(db, (await createTestUser(db, "keeper@example.com")).id);
+      await saveIllustrationStyle(s, "collage");
+      await savePreferences(s, preferencesInputSchema.parse(validInput));
+      expect((await getPreferences(s)).illustrationStyle).toBe("collage");
+    } finally {
+      await close();
+    }
+  });
+});

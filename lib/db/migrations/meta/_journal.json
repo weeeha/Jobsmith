@@ -162,6 +162,13 @@
       "when": 1796178308084,
       "tag": "0022_me",
       "breakpoints": true
+    },
+    {
+      "idx": 23,
+      "version": "7",
+      "when": 1796361710495,
+      "tag": "0023_job_illustrations",
+      "breakpoints": true
     }
   ]
 }

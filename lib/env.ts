@@ -42,6 +42,29 @@ const rawEnvSchema = z.object({
     .refine((value) => value === undefined || (/^https?:\/\//.test(value) && z.url().safeParse(value).success)),
 });
 
+export type IllustrateConfig = { driver: "local" | "fake"; command: string | null; dailyCap: number };
+
+function parseIllustrateConfig(
+  source: Record<string, string | undefined>,
+): { ok: true; config: IllustrateConfig | null } | { ok: false; invalid: string[]; message?: string } {
+  const driver = source.ILLUSTRATE_DRIVER;
+  if (!driver) return { ok: true, config: null };
+  if (driver !== "local" && driver !== "fake") return { ok: false, invalid: ["ILLUSTRATE_DRIVER"] };
+  const invalid: string[] = [];
+  let dailyCap = 20;
+  if (source.ILLUSTRATE_DAILY_CAP) {
+    if (/^\d+$/.test(source.ILLUSTRATE_DAILY_CAP)) dailyCap = Number(source.ILLUSTRATE_DAILY_CAP);
+    else invalid.push("ILLUSTRATE_DAILY_CAP");
+  }
+  if (driver === "local") {
+    if (source.VERCEL) {
+      return { ok: false, invalid: ["ILLUSTRATE_DRIVER"], message: "ILLUSTRATE_DRIVER=local only runs on your own machine" };
+    }
+    if (!source.ILLUSTRATE_COMMAND) invalid.push("ILLUSTRATE_COMMAND");
+  }
+  if (invalid.length > 0) return { ok: false, invalid };
+  return { ok: true, config: { driver, command: driver === "local" ? source.ILLUSTRATE_COMMAND! : null, dailyCap } };
+}
 // Every operator variable this module reads, checked against .env.example and
 // docs/self-hosting.md by tests/unit/env-inventory.test.ts.
 // DATABASE_URL_UNPOOLED is read by scripts/migrate.ts and listed here so the
@@ -56,6 +79,9 @@ export const ENV_NAMES = [
   "ALLOW_SIGNUP",
   "DEMO_MODE",
   "CRON_SECRET",
+  "ILLUSTRATE_DRIVER",
+  "ILLUSTRATE_COMMAND",
+  "ILLUSTRATE_DAILY_CAP",
 ] as const;
 
 export type Env = {
@@ -79,6 +105,7 @@ export type Env = {
   BILLING_CONFIG: BillingConfig | null;
   FEED: FeedConfig;
   NOTIFY: NotifyConfig;
+  ILLUSTRATE: IllustrateConfig | null;
 };
 
 export class EnvError extends Error {
@@ -126,6 +153,9 @@ export function parseEnv(source: Record<string, string | undefined>): Env {
   const emailResult = parseEmailConfig(source);
   const feedResult = parseFeedConfig(source);
   const notifyResult = parseNotifyConfig(source);
+  const illustrateResult = parseIllustrateConfig(source);
+
+  if (!illustrateResult.ok && illustrateResult.message) throw new EnvError(illustrateResult.message);
 
   if (
     !result.success ||
@@ -138,7 +168,8 @@ export function parseEnv(source: Record<string, string | undefined>): Env {
     !billingConfigResult.ok ||
     !emailResult.ok ||
     !feedResult.ok ||
-    !notifyResult.ok
+    !notifyResult.ok ||
+    !illustrateResult.ok
   ) {
     const names = new Set<string>();
     if (!result.success) {
@@ -172,6 +203,9 @@ export function parseEnv(source: Record<string, string | undefined>): Env {
     if (!notifyResult.ok) {
       for (const name of notifyResult.invalid) names.add(name);
     }
+    if (!illustrateResult.ok) {
+      for (const name of illustrateResult.invalid) names.add(name);
+    }
     throw new EnvError(`Invalid environment variables: ${[...names].join(", ")}`);
   }
 
@@ -202,6 +236,7 @@ export function parseEnv(source: Record<string, string | undefined>): Env {
     BILLING_CONFIG: billingConfigResult.ok ? billingConfigResult.config : null,
     FEED: feedResult.config,
     NOTIFY: notifyResult.config,
+    ILLUSTRATE: illustrateResult.config,
   };
 }
 

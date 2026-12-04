@@ -31,6 +31,12 @@ export const GENERIC_SENIORITY_LABELS: Record<SeniorityValue, string> = {
   executive: "Executive",
 };
 
+// The five drawing styles, repeated here because this file also reaches client
+// components and lib/illustrate/values.ts pulls in the database schema. A unit
+// test keeps the two lists equal.
+export const PREFERENCE_ILLUSTRATION_STYLES = ["card", "comic", "gpt", "collage", "surreal"] as const;
+export type PreferenceIllustrationStyle = (typeof PREFERENCE_ILLUSTRATION_STYLES)[number];
+
 export const LIST_MAX_ENTRIES = 20;
 export const LIST_ENTRY_MAX = 80;
 export const PAY_MAX = 10_000_000;
@@ -54,6 +60,7 @@ export type Preferences = {
   companySize: { min: number | null; max: number | null };
   scoreThreshold: number;
   attention: { followUpDays: number; savedDays: number };
+  illustrationStyle: PreferenceIllustrationStyle;
 };
 
 export const DEFAULT_PREFERENCES: Preferences = {
@@ -72,6 +79,7 @@ export const DEFAULT_PREFERENCES: Preferences = {
   companySize: { min: null, max: null },
   scoreThreshold: 70,
   attention: { followUpDays: 7, savedDays: 3 },
+  illustrationStyle: "card",
 };
 
 /** Trimmed, blanks dropped, duplicates removed without regard to case (the first spelling wins). */
@@ -139,6 +147,8 @@ const storedDocumentSchema = z.object({
       savedDays: storedInt(1, ATTENTION_DAYS_MAX).catch(DEFAULT_PREFERENCES.attention.savedDays),
     })
     .catch({ ...DEFAULT_PREFERENCES.attention }),
+  // Older stored documents have no such key, and an unknown value is ignored.
+  illustrationStyle: z.enum(PREFERENCE_ILLUSTRATION_STYLES).catch(DEFAULT_PREFERENCES.illustrationStyle),
 });
 
 export function parsePreferences(raw: unknown): Preferences {
@@ -208,7 +218,11 @@ export const preferencesInputSchema = z
 
 export type PreferencesInput = z.infer<typeof preferencesInputSchema>;
 
-export function toPreferencesDocument(input: PreferencesInput): Preferences {
+// The form has no drawing-style field, so the saved style is carried over.
+export function toPreferencesDocument(
+  input: PreferencesInput,
+  illustrationStyle: PreferenceIllustrationStyle = DEFAULT_PREFERENCES.illustrationStyle,
+): Preferences {
   return {
     version: PREFERENCES_VERSION,
     titles: input.titles,
@@ -225,5 +239,6 @@ export function toPreferencesDocument(input: PreferencesInput): Preferences {
     companySize: { min: input.sizeMin, max: input.sizeMax },
     scoreThreshold: input.scoreThreshold,
     attention: { followUpDays: input.followUpDays, savedDays: input.savedDays },
+    illustrationStyle,
   };
 }

@@ -3,6 +3,7 @@ import { scopedFor } from "@/lib/db/scoped";
 import { listApiTokens } from "@/lib/auth/api-token";
 import { getProfile, timeZoneOptions } from "@/lib/profile";
 import { ApiTokensSection } from "@/components/settings/api-tokens-section";
+import { CharacterSection } from "@/components/settings/character-section";
 import { AccountSection } from "@/components/settings/account-section";
 import { ExportSection } from "@/components/settings/export-section";
 import { loadAccountSummary } from "@/lib/account/summary";
@@ -66,6 +67,7 @@ export default async function SettingsPage(props: PageProps<"/settings">) {
       {/* Grouped so the first section is :first-child and drops its hairline. */}
       <div className="flex flex-col gap-8">
         <ProfileSection profile={profile} timeZones={timeZoneOptions()} pack={{ packs, activeId: active.pack.id, notices: packNotices(active) }} />
+        <CharacterSection />
         {/* No provider call here: the section loads the voice list itself, on demand. */}
         <VoiceSection provider={env().TTS?.provider ?? null} settings={prep} storage={storage} />
         <SpeakSection on={speakOn} />

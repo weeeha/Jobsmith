@@ -478,6 +478,30 @@ const cases: Case[] = [
     },
   },
   {
+    name: "illustration.get hides A's job illustration from B, and B's photo.get never returns A's photo",
+    run: async (a, b, ids) => {
+      await a.illustration.claimPending(ids.opportunityId, "card", { place: "k", metaphor: "m", scale: "mid", palette: ["#000000", "#111111", "#222222"], mood: "x", outfit: "o", props: "p" }, new Date());
+      expect(await a.illustration.get(ids.opportunityId, "card")).not.toBeNull();
+      expect(await b.illustration.get(ids.opportunityId, "card")).toBeNull();
+      expect(await b.illustration.anyScene(ids.opportunityId)).toBeNull();
+      await a.illustration.photo.put(new Uint8Array([7, 7, 7]));
+      expect(await b.illustration.photo.get()).toBeNull();
+      expect(await a.illustration.photo.get()).not.toBeNull();
+      await a.illustration.character.claim("card", new Date());
+      expect(await b.illustration.character.get("card")).toBeNull();
+      expect(await b.illustration.runsSince(new Date(0))).toBe(0);
+    },
+  },
+  {
+    name: "illustration.claimPending cannot write against A's opportunity as B",
+    run: async (a, b, ids) => {
+      await expect(
+        b.illustration.claimPending(ids.opportunityId, "card", null, new Date()),
+      ).rejects.toThrow();
+      expect(await a.illustration.get(ids.opportunityId, "card")).toBeNull();
+    },
+  },
+  {
     name: "prepQuestion.listForJob and listByQuestionKey hide A's rows from B",
     run: async (a, b, ids) => {
       expect(await b.prepQuestion.listForJob(ids.opportunityId)).toEqual([]);

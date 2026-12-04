@@ -13,6 +13,7 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { CloseDialog } from "@/components/board/close-dialog";
 import { EditDetailsDialog } from "@/components/job/edit-details-dialog";
+import { IllustrationMenuItems, JobIllustration, type JobIllustrationData } from "@/components/job/job-illustration";
 import { ReviewNotice } from "@/components/job/review-notice";
 import { LocalTime } from "@/components/local-time";
 import { useAnnounce } from "@/components/live-announcer";
@@ -47,11 +48,13 @@ interface JobHeaderProps {
   };
   companyName: string;
   needsReview: boolean;
+  /** The illustrated band above the title; without it the header is text only. */
+  illustration?: JobIllustrationData;
   /** Extra controls shown before the Job actions menu (the job page's Copy context for Claude). */
   actions?: React.ReactNode;
 }
 
-export function JobHeader({ opportunity, companyName, needsReview, actions }: JobHeaderProps) {
+export function JobHeader({ opportunity, companyName, needsReview, illustration, actions }: JobHeaderProps) {
   const [editOpen, setEditOpen] = React.useState(false);
   const [closeOpen, setCloseOpen] = React.useState(false);
   const [isReopenPending, startReopenTransition] = React.useTransition();
@@ -140,11 +143,12 @@ export function JobHeader({ opportunity, companyName, needsReview, actions }: Jo
     });
   }
 
-  return (
-    <header className="flex flex-col gap-3">
+  const titleBlock = (
       <div className="flex items-start justify-between gap-4">
         <div className="min-w-0">
-          <h1 className="text-xl leading-7 font-semibold text-foreground">{opportunity.roleTitle}</h1>
+          <h1 title={opportunity.roleTitle} className="line-clamp-2 text-xl leading-7 font-semibold break-words text-foreground">
+            {opportunity.roleTitle}
+          </h1>
           {/* Company and place as separate spans with an icon each, spaced
               apart rather than joined with a middle dot. */}
           <p className="mt-1 flex flex-wrap gap-x-4 gap-y-1 text-muted-foreground">
@@ -178,6 +182,15 @@ export function JobHeader({ opportunity, companyName, needsReview, actions }: Jo
             </DropdownMenuTrigger>
             <DropdownMenuContent>
               <DropdownMenuItem onClick={() => setEditOpen(true)}>Edit details</DropdownMenuItem>
+              {illustration ? (
+                <IllustrationMenuItems
+                  opportunityId={opportunity.id}
+                  style={illustration.style}
+                  status={illustration.status}
+                  stale={illustration.stale}
+                  readOnly={opportunity.status === "closed"}
+                />
+              ) : null}
               <DropdownMenuSeparator />
               {opportunity.status === "active" ? (
                 <DropdownMenuItem onClick={() => setCloseOpen(true)}>Close job</DropdownMenuItem>
@@ -190,6 +203,22 @@ export function JobHeader({ opportunity, companyName, needsReview, actions }: Jo
           </DropdownMenu>
         </div>
       </div>
+  );
+
+  return (
+    <header className="flex flex-col gap-3">
+      {illustration ? (
+        <JobIllustration
+          {...illustration}
+          opportunityId={opportunity.id}
+          companyName={companyName}
+          readOnly={opportunity.status === "closed"}
+        >
+          {titleBlock}
+        </JobIllustration>
+      ) : (
+        titleBlock
+      )}
 
       {needsReview ? (
         <ReviewNotice opportunityId={opportunity.id} onEditDetails={() => setEditOpen(true)} />
