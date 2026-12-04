@@ -104,7 +104,8 @@ export function buildCompanyOverviews(
           }))
         : [];
 
-      const facts = [company.industry, company.hq, company.size].flatMap((value) => (value?.trim() ? [value.trim()] : []));
+      // Industry and place only: with the size as well the line was cut on most cards. The size is in the company profile.
+      const facts = [company.industry, company.hq].flatMap((value) => (value?.trim() ? [value.trim()] : []));
       return {
         id: company.id,
         name: company.name,

@@ -22,7 +22,7 @@ export const DEMO_COMPANIES: DemoCompany[] = [
     name: "Acme Robotics",
     domain: "acme-robotics.example",
     industry: "Robotics",
-    hq: "Remote, offices in Boston and Rotterdam",
+    hq: "Boston and Rotterdam",
     size: "200 to 500 people",
     summary: "Builds picking robots and the fleet software warehouses use to run them.",
     notesMd: "Met their design lead at a meetup in October. The fleet dashboard team is the one to aim for.",

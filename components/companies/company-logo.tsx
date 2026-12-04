@@ -47,41 +47,47 @@ export function CompanyLogo({
   label?: string;
   className?: string;
 }) {
-  // The URL that failed to load, so a replaced logo gets a fresh try.
+  // The URL that failed to load, so a replaced logo gets a fresh try, and the
+  // URL that has loaded: until it has, the monogram shows, so a logo that is
+  // still on its way is never a blank white square.
   const [failedSrc, setFailedSrc] = React.useState<string | null>(null);
+  const [loadedSrc, setLoadedSrc] = React.useState<string | null>(null);
 
   const { box, px, letters } = COMPANY_LOGO_SIZES[size];
   const named = label ? { role: "img" as const, "aria-label": label } : { "aria-hidden": true as const };
   const showImage = Boolean(src) && failedSrc !== src;
+  const loaded = showImage && loadedSrc === src;
 
   return (
     <span
       data-slot="company-logo"
       data-size={size}
       data-fallback={showImage ? undefined : "monogram"}
+      data-loaded={loaded ? "" : undefined}
       {...named}
       className={cn(
-        "inline-flex flex-none items-center justify-center overflow-hidden",
+        "relative inline-flex flex-none items-center justify-center overflow-hidden",
         box,
-        showImage ? "bg-card ring-1 ring-border ring-inset" : "bg-surface-fill font-semibold text-muted-foreground",
+        loaded ? "bg-card ring-1 ring-border ring-inset" : "bg-surface-fill font-semibold text-muted-foreground",
         className,
       )}
     >
+      {loaded ? null : initials(name).slice(0, letters)}
       {showImage ? (
         // The bytes come from the user's own upload through the scoped asset
-        // route; there is nothing for the image optimiser to do.
+        // route; there is nothing for the image optimiser to do. The image
+        // sits over the monogram and fades in once it has loaded.
         <Image
           src={src!}
           alt=""
           width={px}
           height={px}
           unoptimized
+          onLoad={() => setLoadedSrc(src ?? null)}
           onError={() => setFailedSrc(src ?? null)}
-          className="size-full object-contain"
+          className={cn("absolute inset-0 size-full object-contain transition-opacity duration-fast ease-standard", loaded ? "opacity-100" : "opacity-0")}
         />
-      ) : (
-        initials(name).slice(0, letters)
-      )}
+      ) : null}
     </span>
   );
 }

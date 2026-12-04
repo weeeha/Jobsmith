@@ -9,11 +9,12 @@ import { stopTrackingAction } from "@/app/(app)/companies/actions";
 import { CompanyLogo } from "@/components/companies/company-logo";
 import { TrackCompanyDialog } from "@/components/feed/track-company-dialog";
 import { BAND_TONE, ToneChip } from "@/components/fit/fit-chips";
-import { FloatPanel, FloatPanelBody, FloatPanelHeader, FloatPanelNav, type FloatPanelNavItem } from "@/components/float-panel";
+import { FloatPanel, FloatPanelBody, FloatPanelHeader } from "@/components/float-panel";
 import { EditCompanyDialog } from "@/components/job/edit-company-dialog";
 import { LocalTime } from "@/components/local-time";
 import { Markdown } from "@/components/markdown";
 import { PersonAvatar } from "@/components/person-avatar";
+import { DetailTabs, type DetailTabItem } from "@/components/super-ai/detail-tabs";
 import { Badge } from "@/components/ui/badge";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { formatDocRef } from "@/lib/artifacts/tabs";
@@ -32,8 +33,8 @@ const TEXT_LINK_CLASS =
 /**
  * The company profile, on the floating side panel: who the company is, the
  * roles it has open and the user's own jobs there, the people, and the
- * research. Opened by `?company=<id>` on the Companies page; closing goes
- * back to `closeHref`.
+ * research, as tabs under the company's name. Opened by `?company=<id>` on
+ * the Companies page; closing goes back to `closeHref`.
  *
  * It shows only what the app stores. Reviews have no saved form yet, so that
  * section is an empty state; product images and headcount facts from the
@@ -51,7 +52,7 @@ export function CompanyProfilePanel({ profile, closeHref }: { profile: CompanyPr
   const titleId = `company-profile-${overview.id}`;
   const bodyId = `${titleId}-body`;
 
-  const sections: (FloatPanelNavItem & { id: SectionId })[] = [
+  const sections: (DetailTabItem & { id: SectionId })[] = [
     { id: "overview", label: "Overview" },
     // The dot marks roles the user has not opened in the Feed yet.
     { id: "jobs", label: "Jobs", count: profile.openRoles.length + profile.jobs.length, attention: profile.openRoles.some((role) => role.isNew) },
@@ -90,7 +91,7 @@ export function CompanyProfilePanel({ profile, closeHref }: { profile: CompanyPr
         }
       />
 
-      <div data-slot="company-profile-head" className="flex flex-none flex-wrap items-start gap-4 border-b px-6 pt-3 pb-4 max-sm:px-4">
+      <div data-slot="company-profile-head" className="flex flex-none flex-wrap items-start gap-4 px-6 pt-3 pb-2 max-sm:px-4">
         <CompanyLogo name={overview.name} src={overview.logoUrl} size="lg" />
         <div className="flex min-w-0 flex-1 basis-64 flex-col gap-1">
           <h2 id={titleId} ref={headingRef} tabIndex={-1} className="text-xl leading-7 font-semibold break-words text-foreground outline-none">
@@ -126,19 +127,20 @@ export function CompanyProfilePanel({ profile, closeHref }: { profile: CompanyPr
         </div>
       </div>
 
-      <FloatPanelBody
-        id={bodyId}
-        label={current.label}
-        nav={
-          <FloatPanelNav
-            label="Company sections"
-            controls={bodyId}
-            items={sections}
-            current={current.id}
-            onSelect={(id) => setSection(id as SectionId)}
-          />
-        }
-      >
+      {/* The sections are tabs across the top (owner, 2026-12-01: not a list down the right side).
+          The strip scrolls sideways on a phone; the extra pixel under the tabs keeps their marker inside it. */}
+      <div data-slot="company-profile-tabs" className="flex-none border-b px-6 max-sm:overflow-x-auto max-sm:px-4">
+        <DetailTabs
+          ariaLabel="Company sections"
+          controls={bodyId}
+          items={sections}
+          activeId={current.id}
+          onSelect={(id) => setSection(id as SectionId)}
+          className="w-max min-w-full border-b-0 pb-px"
+        />
+      </div>
+
+      <FloatPanelBody id={bodyId} label={current.label}>
         {current.id === "overview" ? <OverviewSection profile={profile} /> : null}
         {current.id === "jobs" ? <JobsSection profile={profile} /> : null}
         {current.id === "people" ? <PeopleSection profile={profile} /> : null}

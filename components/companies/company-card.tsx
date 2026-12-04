@@ -32,27 +32,38 @@ export function CompanyCard({ company }: { company: CompanyOverview }) {
   const headingId = `company-${company.id}`;
 
   return (
-    <Card role="article" aria-labelledby={headingId} className="h-full gap-0 py-0">
+    // Lifts like the Feed and Board cards: the shadow deepens and the card rises 1px (dark: the surface steps up).
+    <Card
+      role="article"
+      aria-labelledby={headingId}
+      className="h-full gap-0 py-0 transition duration-base ease-standard hover:shadow-lift-hover motion-safe:hover:-translate-y-px dark:hover:bg-surface-secondary"
+    >
       <div className="flex items-start gap-3 px-4 pt-4">
         <CompanyLogo name={company.name} src={company.logoUrl} />
         <div className="flex min-w-0 flex-1 flex-col gap-0.5">
-          <h2 id={headingId} className="break-words text-base font-semibold text-foreground">
-            {/* A heading that opens the profile: no underline (design rule 7), the ring shows focus. */}
-            <Link
-              href={`/companies?company=${company.id}`}
-              scroll={false}
-              className="rounded-sm outline-none hover:text-muted-foreground focus-visible:ring-2 focus-visible:ring-ring"
-            >
-              {company.name}
-            </Link>
-          </h2>
+          {/* Edit shares a line with the name only, so the facts under it get the card's full width. */}
+          <div className="flex min-h-6 items-start gap-2">
+            <h2 id={headingId} className="min-w-0 flex-1 break-words text-base font-semibold text-foreground">
+              {/* A heading that opens the profile: no underline (design rule 7), the ring shows focus. */}
+              <Link
+                href={`/companies?company=${company.id}`}
+                scroll={false}
+                className="rounded-sm outline-none hover:text-muted-foreground focus-visible:ring-2 focus-visible:ring-ring"
+              >
+                {company.name}
+              </Link>
+            </h2>
+            <Button type="button" variant="ghost" size="sm" onClick={() => setEditOpen(true)} className={cn(CARD_ACTION_CLASS, "-my-1 flex-none")} aria-label={`Edit ${company.name}`}>
+              Edit
+            </Button>
+          </div>
           {company.facts.length > 0 ? (
-            <p className="break-words text-xs text-muted-foreground">{company.facts.join(" · ")}</p>
+            // One line: a wrapped facts line left a dot hanging at the end and made the cards uneven.
+            <p className="truncate text-xs text-muted-foreground" title={company.facts.join(" · ")}>
+              {company.facts.join(" · ")}
+            </p>
           ) : null}
         </div>
-        <Button type="button" variant="ghost" size="sm" onClick={() => setEditOpen(true)} className={CARD_ACTION_CLASS} aria-label={`Edit ${company.name}`}>
-          Edit
-        </Button>
       </div>
 
       <div className="px-4 pt-3">
@@ -71,9 +82,27 @@ export function CompanyCard({ company }: { company: CompanyOverview }) {
       </div>
 
       <div className="flex flex-1 flex-col gap-1 px-4 py-3">
-        <h3 className="text-xs font-medium text-muted-foreground">
-          Your jobs <span className="text-foreground">{closed > 0 ? `${active} active, ${closed} closed` : active}</span>
-        </h3>
+        <div className="flex min-h-5 items-center gap-3">
+          <h3 className="flex-none text-xs font-medium text-muted-foreground">
+            Your jobs <span className="text-foreground">{closed > 0 ? `${active} active, ${closed} closed` : active}</span>
+          </h3>
+          {/* Research shared by every job here sits on the heading line, so a card with research is no taller than one without. */}
+          {company.research.length > 0 ? (
+            <ul className="flex min-w-0 flex-1 items-center justify-end gap-3">
+              {company.research.map((doc) => (
+                <li key={doc.key} className="flex min-w-0 items-center gap-1.5 text-xs">
+                  <FileText aria-hidden className="size-3.5 shrink-0 text-muted-foreground" />
+                  <Link
+                    href={`/jobs/${doc.jobSlug}?tab=research&doc=${formatDocRef({ scope: "company", key: doc.key })}`}
+                    className={cn(LINK_CLASS, "min-w-0 truncate font-medium")}
+                  >
+                    {doc.title}
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          ) : null}
+        </div>
         {company.jobs.length === 0 ? (
           <p className="text-sm text-muted-foreground">None on your board yet.</p>
         ) : (
@@ -88,33 +117,22 @@ export function CompanyCard({ company }: { company: CompanyOverview }) {
             ))}
           </ul>
         )}
-        {company.research.length > 0 ? (
-          <ul className="mt-1 flex flex-col gap-1">
-            {company.research.map((doc) => (
-              <li key={doc.key} className="flex items-center gap-2 text-sm">
-                <FileText aria-hidden className="size-4 shrink-0 text-muted-foreground" />
-                <Link
-                  href={`/jobs/${doc.jobSlug}?tab=research&doc=${formatDocRef({ scope: "company", key: doc.key })}`}
-                  className={cn(LINK_CLASS, "min-w-0 truncate font-medium")}
-                >
-                  {doc.title}
-                </Link>
-                <span className="shrink-0 text-muted-foreground">shared with every job here</span>
-              </li>
-            ))}
-          </ul>
-        ) : null}
       </div>
 
       <div className="mt-auto px-4 pb-4">
         {company.tracking ? (
           <TrackingLine companyId={company.id} companyName={company.name} view={company.tracking} />
         ) : (
-          <div className="flex min-h-8 flex-wrap items-center gap-2 border-t border-border pt-3 text-sm">
-            <p className="min-w-0 flex-1 text-muted-foreground">
-              <span className="font-medium text-foreground">Not tracked.</span> Track it to see new roles from its careers page.
+          // The same shape as a tracked company's tracking line (one text line, then the
+          // action row), so every card in a row ends on the same lines.
+          <div className="flex flex-col gap-2 border-t border-border pt-3 text-sm">
+            <p className="text-muted-foreground">
+              <span className="block truncate font-medium text-foreground">Not tracked</span>
+              <span className="block truncate">New roles here do not reach your Feed.</span>
             </p>
-            <TrackCompanyDialog mode="track" companyId={company.id} companyName={company.name} triggerLabel="Track" triggerClassName={CARD_ACTION_CLASS} />
+            <div className="flex items-center">
+              <TrackCompanyDialog mode="track" companyId={company.id} companyName={company.name} triggerLabel="Track" triggerClassName={CARD_ACTION_CLASS} />
+            </div>
           </div>
         )}
       </div>

@@ -22,7 +22,7 @@ export default async function LibraryPage(props: PageProps<"/library">) {
   const filtered = Boolean(query.q || query.kind || query.tag || query.includeArchived);
 
   return (
-    <div className="flex flex-col gap-6 px-4 pt-5 pb-6 md:px-6">
+    <div className="page-column flex flex-col gap-6 px-4 pt-5 pb-6 md:px-6">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <h1 className="text-xl leading-7 font-semibold">Library</h1>
         <div className="flex flex-wrap items-center gap-2">

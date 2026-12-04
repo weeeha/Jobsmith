@@ -43,7 +43,7 @@ describe("the demo seed", () => {
       for (const details of DEMO_COMPANIES) {
         const overview = overviews.find((company) => company.name === details.name)!;
         expect(overview.summary).toBe(details.summary);
-        expect(overview.facts).toEqual([details.industry, details.hq, details.size].filter((fact) => fact !== null));
+        expect(overview.facts).toEqual([details.industry, details.hq].filter((fact) => fact !== null));
       }
       expect(overviews.filter((company) => company.summary === null).map((company) => company.name)).toEqual(["Quartzline Energy"]);
       expect(overviews.filter((company) => company.research.length > 0).map((company) => company.name).sort()).toEqual(

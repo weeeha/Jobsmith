@@ -1,7 +1,6 @@
 "use client";
 
 import * as React from "react";
-import { useRouter } from "next/navigation";
 import { toast } from "sonner";
 import {
   DndContext,
@@ -21,7 +20,6 @@ import {
 } from "@dnd-kit/core";
 
 import { Button } from "@/components/ui/button";
-import { ModeTabs } from "@/components/super-ai/mode-tabs";
 import { EmptyState } from "@/components/super-ai/empty-state";
 import { useAnnounce } from "@/components/live-announcer";
 import { BoardColumn } from "@/components/board/board-column";
@@ -76,22 +74,6 @@ function screenReaderInstructionsFor(vocabulary: StageVocabulary): ScreenReaderI
   return {
     draggable: `To move this job, open its Move menu, or focus its title and press 1 through ${visibleKinds(vocabulary).length} to change its column, or C to close it. Dragging with a pointer also works.`,
   };
-}
-
-export function BoardViewSwitch({ view }: { view: "active" | "closed" }) {
-  const router = useRouter();
-
-  return (
-    <ModeTabs
-      label="Board view"
-      modes={[
-        { value: "active", label: "Active" },
-        { value: "closed", label: "Closed" },
-      ]}
-      value={view}
-      onValueChange={(value) => router.push(value === "closed" ? "/board?view=closed" : "/board")}
-    />
-  );
 }
 
 // The drop goes to the column under the pointer. The default, the column the

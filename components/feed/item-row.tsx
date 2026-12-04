@@ -55,10 +55,13 @@ export function ItemRow({
   jobHref,
   selected,
   pending,
+  showCompany = true,
   onAdd,
   onDismiss,
   onRestore,
 }: {
+  /** False under a group header that already names the company. */
+  showCompany?: boolean;
   item: FeedRow;
   view: FeedView;
   openHref: string;
@@ -87,7 +90,7 @@ export function ItemRow({
       <article
         aria-labelledby={titleId}
         data-selected={selected || undefined}
-        className="group/card flex gap-4 rounded-well bg-card px-4 py-3.5 shadow-lift transition duration-base ease-standard hover:shadow-lift-hover data-selected:ring-2 data-selected:ring-primary dark:shadow-none dark:hover:bg-surface-secondary"
+        className="group/card flex gap-4 rounded-well bg-card px-4 py-3.5 shadow-lift transition duration-base ease-standard hover:shadow-lift-hover motion-safe:hover:-translate-y-px data-selected:ring-2 data-selected:ring-primary dark:shadow-none dark:hover:bg-surface-secondary"
       >
         <span
           aria-hidden="true"
@@ -108,19 +111,21 @@ export function ItemRow({
           </div>
           {/* unslop-waive CPY-8 · the meta line joins short facts of one role · owner decision of
               2026-12-01: middle dots in meta lines stay */}
-          <p className="flex min-w-0 items-center gap-1.5 text-xs leading-5 text-muted-foreground">
-            <CompanyLogo name={item.companyName} src={item.companyLogoUrl} size="xs" />
-            <span className="min-w-0 break-words">
-              <span className="font-medium text-foreground">{item.companyName}</span>
-              {facts.map((fact) => ` · ${fact}`).join("")}
-              {item.postedAt ? (
-                <>
-                  {" · Posted "}
-                  <LocalTime value={item.postedAt} mode="date" />
-                </>
-              ) : null}
-            </span>
-          </p>
+          {showCompany || facts.length > 0 || item.postedAt ? (
+            <p className="flex min-w-0 items-center gap-1.5 text-xs leading-5 text-muted-foreground">
+              {showCompany ? <CompanyLogo name={item.companyName} src={item.companyLogoUrl} size="xs" /> : null}
+              <span className="min-w-0 break-words">
+                {showCompany ? <span className="font-medium text-foreground">{item.companyName}</span> : null}
+                {facts.map((fact, index) => (showCompany || index > 0 ? ` · ${fact}` : fact)).join("")}
+                {item.postedAt ? (
+                  <>
+                    {showCompany || facts.length > 0 ? " · Posted " : "Posted "}
+                    <LocalTime value={item.postedAt} mode="date" />
+                  </>
+                ) : null}
+              </span>
+            </p>
+          ) : null}
           <ul className="mt-0.5 flex flex-wrap gap-1" aria-label="Notes">
             {chips.map((chip) => (
               <li key={chip.key}>

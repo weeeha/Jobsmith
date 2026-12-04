@@ -8,6 +8,8 @@ vi.mock("next/navigation", () => ({ usePathname: () => "/funnel", useRouter: () 
 vi.mock("next-themes", () => ({ useTheme: () => ({ theme: "light", setTheme: vi.fn() }) }));
 vi.mock("@/lib/offline/clear", () => ({ clearOfflineData: vi.fn() }));
 vi.mock("@/components/notify/bell", () => ({ Bell: () => <span data-testid="bell" /> }));
+// The search popup loads its list through a server action; it has its own test.
+vi.mock("@/components/shell/search-dialog", () => ({ SearchDialog: () => null }));
 vi.mock("@/components/super-ai/account-menu", () => ({ AccountMenu: () => null }));
 
 beforeAll(() => {
@@ -83,5 +85,40 @@ describe("navigation", () => {
     expect(resolveWindow(["all", "90d"], null)).toBe("90d");
     expect(resolveWindow(undefined, null)).toBe("90d");
     expect(resolveWindow("search", null)).toBe("90d");
+  });
+});
+
+describe("search", () => {
+  it("the rail and the phone top bar each have a Search button that opens a dialog", () => {
+    render(
+      <AppShell email="a@example.test" userHash="aaaa" onSignOut={vi.fn()}>
+        <p>page</p>
+      </AppShell>,
+    );
+    const rail = screen.getByRole("navigation", { name: "Main" });
+    const button = within(rail).getByRole("button", { name: "Search" });
+    expect(button.getAttribute("aria-haspopup")).toBe("dialog");
+    expect(button.getAttribute("aria-expanded")).toBe("false");
+    // Search is the first control under the mark, before the page links.
+    const controls = [...rail.querySelectorAll("a, button")];
+    expect(controls.indexOf(button)).toBe(1);
+    fireEvent.click(button);
+    expect(button.getAttribute("aria-expanded")).toBe("true");
+  });
+
+  it("Cmd+K and Ctrl+K open search, and the same keys close it", () => {
+    render(
+      <AppShell email="a@example.test" userHash="aaaa" onSignOut={vi.fn()}>
+        <p>page</p>
+      </AppShell>,
+    );
+    const button = within(screen.getByRole("navigation", { name: "Main" })).getByRole("button", { name: "Search" });
+    fireEvent.keyDown(window, { key: "k", metaKey: true });
+    expect(button.getAttribute("aria-expanded")).toBe("true");
+    fireEvent.keyDown(window, { key: "K", ctrlKey: true });
+    expect(button.getAttribute("aria-expanded")).toBe("false");
+    // A plain "k" is typing, not the shortcut.
+    fireEvent.keyDown(window, { key: "k" });
+    expect(button.getAttribute("aria-expanded")).toBe("false");
   });
 });

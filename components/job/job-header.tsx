@@ -196,7 +196,7 @@ export function JobHeader({ opportunity, companyName, needsReview, actions }: Jo
       ) : null}
 
       {opportunity.status === "closed" && opportunity.closedReason && opportunity.closedAt ? (
-        <div role="status" className="flex flex-wrap items-center gap-3 rounded-lg bg-surface-fill p-3 text-sm">
+        <div role="status" className="flex flex-wrap items-center well gap-3 p-3 text-sm">
           <p className="text-foreground">
             Closed: {CLOSED_REASON_LABELS[opportunity.closedReason]} on <LocalTime value={opportunity.closedAt} mode="date" />.
           </p>

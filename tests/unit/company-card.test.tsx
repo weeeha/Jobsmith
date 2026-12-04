@@ -103,7 +103,7 @@ describe("CompanyCard", () => {
     expect(screen.queryByRole("button", { name: "Track" })).toBeNull();
     rerender(<CompanyCard company={overview()} />);
     expect(screen.queryByTestId("tracking-line")).toBeNull();
-    expect(screen.getByText("Not tracked.")).toBeTruthy();
+    expect(screen.getByText("Not tracked")).toBeTruthy();
     expect(screen.getByRole("button", { name: "Track" })).toBeTruthy();
   });
 });

@@ -6,6 +6,8 @@ All notable changes to this project are recorded here. The format follows [Keep 
 
 ### Added
 
+- Search: a search button at the top of the rail and in the phone top bar, or Cmd/Ctrl+K, opens a popup that finds your jobs, companies and the app's pages. Arrow keys move through the results and Enter opens one.
+- Table and Calendar views of your jobs beside the Board, with a switch between them. The Table sorts by any column; the Calendar shows calls and next actions by month or week.
 - Companies show a logo and a short description, both set in Edit company (PNG, JPG or WebP up to 1 MB, stored with your other files). A company's name opens its profile: overview, open roles and your jobs there, people, and research.
 - A floating side panel and a person avatar with an initials fallback, the shared pieces for the Feed's job panel and the company profile.
 - A "Source code" link on the sign-in page and in Settings, with the running version beside it in Settings. It points at the release tag or commit that runs, or at `SOURCE_URL` when an operator sets one.
@@ -16,6 +18,11 @@ All notable changes to this project are recorded here. The format follows [Keep 
 ### Changed
 - The demo copy and `pnpm seed` now start with 14 fictional jobs at eight companies, covering every stage, with company descriptions, people, cover letters, CVs, research, prep documents and Feed roles for two tracked companies.
 
+- The page column is centred in a wide window instead of sitting at the left edge.
+- A company's profile shows its sections as tabs across the top instead of a list down the side.
+- Company cards show industry and place on one line (the size is in the profile), research links sit beside "Your jobs", and tracked and untracked cards end on the same two lines, so the cards in a row are the same height.
+- Feed rows no longer say "Remote" twice, and under a company heading they no longer repeat the company's name and logo.
+- Every page shares one content width, so the right edge of the content no longer moves from page to page; the Board keeps the full width. Cards lift slightly on hover, and rail items, filter chips and panel section lists respond to a press. All motion is off when reduced motion is set.
 - The Feed has view tabs with counts, quieter filters, one card per role with its company logo, and a job panel that opens over the list. Company names open the company profile.
 - Grouped boxes such as Next action and the fit box are white with a hairline instead of a grey tint, so the app keeps three surface levels.
 - The sign-up page's not-found screen has a heading and a landmark, and every page is scanned by axe in CI. The README, an accessibility statement, performance budgets (with a `perf` CI job) and a Firefox smoke project are new.

@@ -50,25 +50,30 @@ export function TrackingLine({ companyId, companyName, view }: { companyId: stri
 
   return (
     <div data-slot="tracking-line" className="flex flex-col gap-2 border-t border-border pt-3 text-sm">
-      <p className="break-words text-muted-foreground">
-        <span className="font-medium text-foreground">{view.reader}</span>
-        {" · "}
-        {view.lastCheck ? (
-          <>
-            Checked <LocalTime value={view.lastCheck} mode="datetime" />
-          </>
-        ) : (
-          "Not checked yet"
-        )}
-        {unsupported ? null : (
-          <>
-            {" · "}
-            {view.openRoles} open{" · "}
-            {view.matchingRoles} match
-          </>
-        )}
-        {" · "}
-        <span>{HEALTH_LABEL[view.health]}</span>
+      {/* Always two lines, each cut rather than wrapped, so a tracked card and an untracked one
+          beside it end on the same lines: what is read and what it found, then how the last check went. */}
+      <p className="text-muted-foreground">
+        <span className="block truncate">
+          <span className="font-medium text-foreground">{view.reader}</span>
+          {unsupported ? null : (
+            <>
+              {" · "}
+              {view.openRoles} open{" · "}
+              {view.matchingRoles} match
+            </>
+          )}
+        </span>
+        <span className="block truncate">
+          <span>{HEALTH_LABEL[view.health]}</span>
+          {" · "}
+          {view.lastCheck ? (
+            <>
+              Checked <LocalTime value={view.lastCheck} mode="datetime" />
+            </>
+          ) : (
+            "Not checked yet"
+          )}
+        </span>
       </p>
       {view.healthLine ? (
         <p className={view.health === "ok" ? "text-muted-foreground" : "break-words text-foreground"}>{view.healthLine}</p>
