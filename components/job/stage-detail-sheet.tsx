@@ -187,7 +187,7 @@ function StageDetailSheetBody({
             </p>
           ) : null}
 
-          <FieldRow label="Date and time" hint={fieldErrors?.scheduledAt}>
+          <FieldRow label="Date and time" error={fieldErrors?.scheduledAt}>
             {(id, describedBy) => (
               <LocalDateTimeInput
                 id={id}
@@ -208,7 +208,7 @@ function StageDetailSheetBody({
             )}
           </FieldRow>
 
-          <FieldRow label="Format" hint={fieldErrors?.format}>
+          <FieldRow label="Format" error={fieldErrors?.format}>
             {(id) => (
               <Select
                 id={id}
@@ -233,7 +233,7 @@ function StageDetailSheetBody({
             )}
           </FieldRow>
 
-          <FieldRow label="Outcome notes" hint={fieldErrors?.outcomeMd}>
+          <FieldRow label="Outcome notes" error={fieldErrors?.outcomeMd}>
             {(id, describedBy) => (
               <Textarea
                 id={id}
