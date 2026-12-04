@@ -10,19 +10,40 @@ export const SCENE_POSTING_CHARS = 6_000;
 export const SCENE_TIMEOUT_MS = 20_000;
 export const SCENE_MAX_OUTPUT_TOKENS = 500;
 
-const text = z.string().trim().max(SCENE_TEXT_MAX);
+/** Past this a field is runaway output, not a long sentence, and the scene is refused. */
+export const SCENE_TEXT_RUNAWAY = 1_000;
+
 const colour = z.string().regex(/^#[0-9a-f]{6}$/i);
 
-export const sceneSchema = z.object({
-  place: text,
-  metaphor: text,
-  scale: z.enum(SCENE_SCALES),
-  palette: z.tuple([colour, colour, colour]),
-  mood: text,
-  outfit: text,
-  props: text,
-});
+function sceneShape(text: z.ZodString) {
+  return z.object({
+    place: text,
+    metaphor: text,
+    scale: z.enum(SCENE_SCALES),
+    palette: z.tuple([colour, colour, colour]),
+    mood: text,
+    outfit: text,
+    props: text,
+  });
+}
+
+/** A stored scene: every text field fits SCENE_TEXT_MAX. */
+export const sceneSchema = sceneShape(z.string().trim().max(SCENE_TEXT_MAX));
 export type Scene = z.infer<typeof sceneSchema>;
+
+// What the model may return. In testing (2026-12-04) a field reached 151 of
+// 160 characters, and a few characters over used to throw the whole scene
+// away (ai_bad_output, no picture), so a long field is trimmed instead.
+const modelSceneSchema = sceneShape(z.string().trim().max(SCENE_TEXT_RUNAWAY));
+
+/** Trims to SCENE_TEXT_MAX at the last word break, dropping trailing commas; one long word is cut. */
+export function clipSceneText(value: string): string {
+  if (value.length <= SCENE_TEXT_MAX) return value;
+  const cut = value.slice(0, SCENE_TEXT_MAX + 1);
+  const lastBreak = cut.lastIndexOf(" ");
+  const clipped = lastBreak > 0 ? cut.slice(0, lastBreak) : value.slice(0, SCENE_TEXT_MAX);
+  return clipped.replace(/[\s,;:]+$/, "");
+}
 
 export type SceneInput = {
   companyName: string;
@@ -84,7 +105,7 @@ export async function describeScene(
 ): Promise<Result<{ scene: Scene; modelId: string }, AiErrorCode>> {
   const result = await ai.generate({
     task: "describe_scene",
-    schema: sceneSchema,
+    schema: modelSceneSchema,
     instructions: SCENE_INSTRUCTIONS,
     prompt: scenePrompt(input),
     maxOutputTokens: SCENE_MAX_OUTPUT_TOKENS,
@@ -92,7 +113,15 @@ export async function describeScene(
     userId,
   });
   if (!result.ok) return fail(result.code, result.message);
-  const scene = { ...result.data.object };
+  const o = result.data.object;
+  const scene: Scene = {
+    ...o,
+    place: clipSceneText(o.place),
+    metaphor: clipSceneText(o.metaphor),
+    mood: clipSceneText(o.mood),
+    outfit: clipSceneText(o.outfit),
+    props: clipSceneText(o.props),
+  };
   // The database decides scale, not the model.
   if (input.size !== null && /\d/.test(input.size)) scene.scale = scaleFromSize(input.size);
   return ok({ scene, modelId: result.data.modelId });

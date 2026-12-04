@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { createFakeDriver } from "@/lib/ai/fake";
-import { describeScene, scaleFromSize, sceneSchema, SCENE_INSTRUCTIONS } from "@/lib/illustrate/scene";
+import { describeScene, scaleFromSize, sceneSchema, SCENE_INSTRUCTIONS, SCENE_TEXT_MAX, SCENE_TEXT_RUNAWAY } from "@/lib/illustrate/scene";
 import { DEFAULT_STYLE, ILLUSTRATION_STYLES, STYLE_FAMILY, STYLE_LABELS } from "@/lib/illustrate/values";
 
 const bare = { companyName: "Acme", industry: null, size: null, hq: null, roleTitle: "Product Designer", workMode: null, postingMd: null };
@@ -52,9 +52,33 @@ describe("describeScene", () => {
     expect(r.ok && r.data.scene.scale).toBe("solo");
   });
 
-  it("fails with ai_bad_output on a 400 character place", async () => {
+  it("trims a field a little over the limit at a word, instead of losing the scene", async () => {
+    const props = "a laptop, a mug of coffee, ".repeat(7).trim();
+    expect(props.length).toBeGreaterThan(SCENE_TEXT_MAX);
+    const driver = createFakeDriver({
+      describe_scene: () => ({ place: "p", metaphor: "m", scale: "mid", palette: ["#000000", "#111111", "#222222"], mood: "x", outfit: "o", props }),
+    });
+    const r = await describeScene(driver, bare, "u1");
+    expect(r.ok).toBe(true);
+    if (r.ok) {
+      expect(r.data.scene.props.length).toBeLessThanOrEqual(SCENE_TEXT_MAX);
+      expect(props.startsWith(r.data.scene.props)).toBe(true);
+      expect(r.data.scene.props).not.toMatch(/[\s,]$/);
+      expect(sceneSchema.safeParse(r.data.scene).success).toBe(true);
+    }
+  });
+
+  it("trims a 400 character word with no spaces to the limit", async () => {
     const driver = createFakeDriver({
       describe_scene: () => ({ place: "x".repeat(400), metaphor: "m", scale: "mid", palette: ["#000000", "#111111", "#222222"], mood: "x", outfit: "o", props: "q" }),
+    });
+    const r = await describeScene(driver, bare, "u1");
+    expect(r.ok && r.data.scene.place).toBe("x".repeat(SCENE_TEXT_MAX));
+  });
+
+  it("still fails with ai_bad_output on runaway text", async () => {
+    const driver = createFakeDriver({
+      describe_scene: () => ({ place: "x".repeat(SCENE_TEXT_RUNAWAY + 1), metaphor: "m", scale: "mid", palette: ["#000000", "#111111", "#222222"], mood: "x", outfit: "o", props: "q" }),
     });
     const r = await describeScene(driver, bare, "u1");
     expect(!r.ok && r.code).toBe("ai_bad_output");
