@@ -268,7 +268,8 @@ test("a pay figure the browser cannot read is rejected, not dropped", async ({ p
   await expect(dialog.getByRole("alert")).toHaveText("Check the highlighted fields.");
   await expect(payFrom).toHaveAccessibleDescription("Enter a number.");
   await expect(payFrom).toHaveAttribute("aria-invalid", "true");
-  await expect(dialog.getByRole("button", { name: "Add job" })).toBeFocused();
+  // A rejected form puts focus on the first field to fix.
+  await expect(payFrom).toBeFocused();
 
   await page.keyboard.press("Escape");
   await expect(dialog).toBeHidden();
