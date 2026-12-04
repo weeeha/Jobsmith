@@ -22,7 +22,7 @@ export default async function FeedPage({ searchParams }: { searchParams: Promise
 
   // One readable width for the whole page, the header included (owner decision of 2026-12-01).
   return (
-    <div className="flex w-full max-w-5xl flex-col gap-4 p-6 max-sm:p-4">
+    <div className="flex w-full max-w-5xl flex-col gap-4 px-4 pt-5 pb-6 md:px-6">
       <FeedHeader query={query} counts={page.counts} newCount={page.newCount} hasSources={page.hasSources} />
       {page.hasSources ? <FeedFilters query={query} sources={page.sources} threshold={page.threshold} /> : null}
       <FeedList page={page} query={query} />
