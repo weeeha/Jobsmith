@@ -47,6 +47,9 @@ async function expectNoHorizontalScroll(page: Page) {
 }
 
 test("track a company by board link and see the dialog's count", async ({ page }, testInfo) => {
+  // Every axe scan reloads /companies twice and shoots it full page; by the feed projects the shared
+  // account holds every spec's companies on that one unpaged list, and a scan ran past 30 seconds.
+  test.slow();
   await login(page);
   const name = uniqueName(testInfo, "Northwind Traders");
   const dialog = await track(page, name, BOARD);
@@ -59,6 +62,9 @@ test("track a company by board link and see the dialog's count", async ({ page }
 });
 
 test("a missing board is tracked with a warning line", async ({ page }, testInfo) => {
+  // Every axe scan reloads /companies twice and shoots it full page; by the feed projects the shared
+  // account holds every spec's companies on that one unpaged list, and a scan ran past 30 seconds.
+  test.slow();
   await login(page);
   const name = uniqueName(testInfo, "Ghost Works");
   const dialog = await track(page, name, GHOST);
@@ -74,6 +80,9 @@ test("a missing board is tracked with a warning line", async ({ page }, testInfo
 });
 
 test("a script-rendered careers page shows the unsupported message and no Check now", async ({ page }, testInfo) => {
+  // Every axe scan reloads /companies twice and shoots it full page; by the feed projects the shared
+  // account holds every spec's companies on that one unpaged list, and a scan ran past 30 seconds.
+  test.slow();
   await login(page);
   const name = uniqueName(testInfo, "Scripted Co");
   const dialog = await track(page, name, SCRIPTED);
