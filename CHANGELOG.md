@@ -41,6 +41,7 @@ All notable changes to this project are recorded here. The format follows [Keep 
 - On a job's Prep tab, the offline and install cards now sit at the end of the page. They appear only once the page has loaded, and above the question banks they pushed everything down by about 130 pixels, so a quick tap on Quick-fire, Prepare audio or Mark could land on the wrong spot.
 - In Settings, the line above the voice fields stays once the voice list loads and says how many voices there are. It used to vanish, which pulled the fields and Delete all audio up by a line just as you might tap them.
 - In Drill, a key pressed the moment a step appears (Space, the right arrow or a mark key) is no longer lost: the keyboard shortcuts are listening before the step is drawn.
+- Write a new version of a fit brief now shows the new version when it is ready. A run that finished before the page reloaded was already marked done, so the page never refreshed and kept showing the old version until you reloaded it yourself.
 - The Feed's job panel counts from the whole list on later pages: the 21st role reads "Job 21 of 40", not "Job 1 of 40".
 - The Applications per week report says "last 26 weeks" (or months) in its heading when older bars are left out, so the total matches the bars.
 - A message's other party is kept on one line in the brief for Claude, so a name with line breaks cannot add lines outside the message's fenced text.

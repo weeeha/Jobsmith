@@ -20,6 +20,7 @@ import { NOTE_MAX, type StartError, type WriteTask } from "@/lib/generate/values
 import type { Result } from "@/lib/result";
 import { CostLine } from "@/components/credits/cost-line";
 import { WritePaywall, type CreditsView } from "@/components/credits/write-paywall";
+import { noteRunStarted } from "@/components/generate/started-runs";
 import { TASK_COSTS } from "@/lib/credits/costs";
 import { refusalMessage } from "@/lib/credits/refusal";
 
@@ -100,6 +101,7 @@ export function WriteDialog({
       announce(message);
       return;
     }
+    noteRunStarted(result.data.generationId);
     setOpen(false);
     setNote("");
     announce(`Writing your ${TASK_WORDS[which]}`);
