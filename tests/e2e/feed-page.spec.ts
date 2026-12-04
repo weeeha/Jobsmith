@@ -1,4 +1,4 @@
-import { test, expect, type Page } from "@playwright/test";
+import { test, expect, type Locator, type Page } from "@playwright/test";
 import { scanForViolations } from "./axe";
 import { EMAIL } from "./account";
 import { makeSourceDue, runFeedScan } from "./feed";
@@ -42,6 +42,18 @@ async function trackAndScan(page: Page, name: string) {
   await runFeedScan(["--user", EMAIL]);
 }
 
+// A card's actions show on hover and keyboard focus; on a touch screen (the phone project) they
+// sit in the card's More menu instead.
+async function rowAction(page: Page, row: Locator, name: "Dismiss" | "Restore" | "Add to board") {
+  const more = row.getByRole("button", { name: /^More actions for/ });
+  if (await more.isVisible()) {
+    await more.click();
+    await page.getByRole("menuitem", { name }).click();
+  } else {
+    await row.getByRole("button", { name: new RegExp(`^${name}`) }).click();
+  }
+}
+
 async function expectNoHorizontalScroll(page: Page) {
   const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
   expect(overflow, "page is wider than the viewport").toBeLessThanOrEqual(0);
@@ -69,18 +81,23 @@ test("dismiss and undo on Feed, then restore from the Dismissed view", async ({ 
   const name = uniqueName(testInfo, "Dismiss Works");
   await trackAndScan(page, name);
   await page.goto("/feed");
-  const rows = page.locator('[data-slot="feed-row"]');
-  const before = await rows.count();
-  await rows.first().getByRole("button", { name: "Dismiss" }).click();
+  // The list refreshes after a dismiss and holds rows from earlier specs (and from a first attempt,
+  // on a retry), so follow one role of this company's group instead of counting the whole list.
+  const group = feedGroup(page, name);
+  const title = (await group.getByRole("heading", { level: 3 }).first().textContent())?.trim() ?? "";
+  expect(title).not.toBe("");
+  const role = group.locator('[data-slot="feed-row"]').filter({ has: page.getByRole("heading", { level: 3, name: title, exact: true }) });
+  await rowAction(page, role, "Dismiss");
   await expect(page.getByRole("button", { name: "Undo" })).toBeVisible();
-  await expect(rows).toHaveCount(before - 1);
+  await expect(role).toHaveCount(0);
   await page.getByRole("button", { name: "Undo" }).click();
-  await expect(rows).toHaveCount(before);
+  await expect(role).toHaveCount(1);
 
-  await rows.first().getByRole("button", { name: "Dismiss" }).click();
+  await rowAction(page, role, "Dismiss");
+  await expect(role).toHaveCount(0);
   await page.goto("/feed?view=dismissed");
-  await page.locator('[data-slot="feed-row"]').first().getByRole("button", { name: "Restore" }).click();
-  await expect(page.locator('[data-slot="feed-row"]')).toHaveCount(0);
+  await rowAction(page, role, "Restore");
+  await expect(role).toHaveCount(0);
 });
 
 test("snooze a source for 7 days: the group says so and its roles leave the Home card", async ({ page }, testInfo) => {
@@ -95,7 +112,7 @@ test("snooze a source for 7 days: the group says so and its roles leave the Home
   await expect(page.getByRole("region", { name: "New roles" }).getByText(name)).toHaveCount(0);
 });
 
-test("the item sheet shows the posting, the filters and Open original, and marks the item seen", async ({ page }, testInfo) => {
+test("the job panel shows the posting, the filters and Open original, and marks the item seen", async ({ page }, testInfo) => {
   await login(page);
   const name = uniqueName(testInfo, "Sheet Co");
   await trackAndScan(page, name);
@@ -106,9 +123,9 @@ test("the item sheet shows the posting, the filters and Open original, and marks
   await expect(sheet.getByRole("heading", { name: "Your filters" })).toBeVisible();
   const original = sheet.getByRole("link", { name: "Open original" });
   await expect(original).toHaveAttribute("rel", "noopener noreferrer nofollow");
-  await scanForViolations(page, "feed with the item sheet open", testInfo);
+  await scanForViolations(page, "feed with the job panel open", testInfo);
   if (testInfo.project.name.endsWith("phone")) await expectNoHorizontalScroll(page);
-  await sheet.getByRole("button", { name: "Close" }).click();
+  await sheet.getByRole("button", { name: "Close the job" }).click();
   await expect(page).not.toHaveURL(/item=/);
 });
 
@@ -118,8 +135,18 @@ test("keyboard only: Add to board and Dismiss reach the live region", async ({ p
   await trackAndScan(page, name);
   await page.goto("/feed");
   const first = page.locator('[data-slot="feed-row"]').first();
-  await first.getByRole("button", { name: "Dismiss" }).focus();
-  await page.keyboard.press("Enter");
+  const more = first.getByRole("button", { name: /^More actions for/ });
+  if (await more.isVisible()) {
+    // Touch screen: the More menu, opened and chosen from with the keyboard.
+    await more.focus();
+    await page.keyboard.press("Enter");
+    await expect(page.getByRole("menuitem", { name: "Dismiss" })).toBeVisible();
+    await page.getByRole("menuitem", { name: "Dismiss" }).focus();
+    await page.keyboard.press("Enter");
+  } else {
+    await first.getByRole("button", { name: /^Dismiss/ }).focus();
+    await page.keyboard.press("Enter");
+  }
   await expect(page.getByRole("status").filter({ hasText: "Dismissed." })).toBeAttached();
 });
 

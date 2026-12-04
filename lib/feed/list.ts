@@ -1,3 +1,4 @@
+import { logoUrl } from "@/lib/companies/logo-url";
 import type { Scoped } from "@/lib/db/scoped";
 import type { FeedListRow } from "@/lib/db/scoped/feed-item";
 import { fitBand, FIT_BAND_WORDS, type FitBand } from "@/lib/fit/bands";
@@ -15,9 +16,14 @@ export type FeedRow = {
   companyId: string | null;
   sourceKind: string;
   companyName: string;
+  /** The company's uploaded logo; null when it has none or the role has no company row. */
+  companyLogoUrl: string | null;
   roleTitle: string;
   location: string | null;
   workMode: WorkMode | null;
+  compMin: number | null;
+  compMax: number | null;
+  compCurrency: string | null;
   postedAt: Date | null;
   firstSeenAt: Date;
   state: FeedListRow["state"];
@@ -32,6 +38,7 @@ export type FeedRow = {
   attribution: string | null;
   alsoOn: number;
   opportunityId: string | null;
+  opportunitySlug: string | null;
   url: string;
 };
 
@@ -40,6 +47,8 @@ export type FeedGroup = {
   kind: "company" | "source";
   label: string;
   companyId: string | null;
+  /** A company group's logo; null for a source group or a company without one. */
+  logoUrl: string | null;
   sourceId: string | null;
   snoozedUntil: Date | null;
   items: FeedRow[];
@@ -50,6 +59,10 @@ export type FeedSourceOption = { id: string; label: string; kind: string; compan
 export type FeedPage = {
   groups: FeedGroup[];
   sources: FeedSourceOption[];
+  /** How many roles each view holds under the current filters, for the view tabs. */
+  counts: Record<FeedView, number>;
+  /** Roles not yet opened in the To review view, under the current filters. */
+  newCount: number;
   total: number;
   shown: number;
   nextCursor: number | null;
@@ -89,7 +102,9 @@ export async function loadFeed(s: Scoped, query: FeedQuery, now: Date): Promise<
   const { preferences } = await loadFitProfile(s);
   const threshold = preferences.scoreThreshold;
   const sources = await s.feedSource.list();
-  const companies = new Map((await s.company.list()).map((c) => [c.id, c.name]));
+  const companyRows = await s.company.list();
+  const companies = new Map(companyRows.map((c) => [c.id, c.name]));
+  const logos = new Map(companyRows.map((c) => [c.id, logoUrl(c.logoAssetId)]));
   const options: FeedSourceOption[] = sources.map((src) => ({
     id: src.id,
     kind: src.kind,
@@ -97,21 +112,29 @@ export async function loadFeed(s: Scoped, query: FeedQuery, now: Date): Promise<
     label: sourceLabel({ label: src.label, url: src.url, companyName: src.companyId ? (companies.get(src.companyId) ?? null) : null }),
   }));
 
-  const raw = await s.feedItem.listForFeed(VIEW_STATES[query.view]);
+  // Every view's rows in one read, so each view tab can show its count under the same filters.
+  const all = await s.feedItem.listForFeed(Object.values(VIEW_STATES).flat());
   const twins = new Map<string, number>();
-  for (const row of raw) if (row.duplicateOfId) twins.set(row.duplicateOfId, (twins.get(row.duplicateOfId) ?? 0) + 1);
+  for (const row of all) if (row.duplicateOfId) twins.set(row.duplicateOfId, (twins.get(row.duplicateOfId) ?? 0) + 1);
 
   const needle = query.q.toLowerCase();
+  const counts: Record<FeedView, number> = { review: 0, saved: 0, dismissed: 0, expired: 0 };
+  let newCount = 0;
   const rows: { row: FeedRow; source: FeedListRow }[] = [];
-  for (const item of raw) {
+  for (const item of all) {
     if (item.duplicateOfId !== null) continue;
+    const view = (Object.keys(VIEW_STATES) as FeedView[]).find((v) => VIEW_STATES[v].includes(item.state));
+    if (!view) continue;
     const check = itemFilter(item, preferences);
-    if (query.view === "review" && query.misses === "hide" && !check.pass) continue;
+    if (view === "review" && query.misses === "hide" && !check.pass) continue;
     if (query.sources.length > 0 && !query.sources.includes(item.sourceId)) continue;
     if (query.modes.length > 0 && (item.workMode === null || !query.modes.includes(item.workMode))) continue;
     if (needle !== "" && !`${item.roleTitle} ${item.companyName}`.toLowerCase().includes(needle)) continue;
     if (query.min === "40" && !(item.fitScore !== null && item.fitScore >= 40)) continue;
     if (query.min === "threshold" && !(item.fitScore !== null && item.fitScore >= threshold)) continue;
+    counts[view] += 1;
+    if (item.state === "new") newCount += 1;
+    if (view !== query.view) continue;
     const band = item.fitScore === null ? null : fitBand(item.fitScore, threshold);
     rows.push({
       source: item,
@@ -121,9 +144,13 @@ export async function loadFeed(s: Scoped, query: FeedQuery, now: Date): Promise<
         companyId: item.companyId,
         sourceKind: item.sourceKind,
         companyName: item.companyName,
+        companyLogoUrl: item.companyId ? (logos.get(item.companyId) ?? null) : null,
         roleTitle: item.roleTitle,
         location: item.location,
         workMode: item.workMode,
+        compMin: item.compMin,
+        compMax: item.compMax,
+        compCurrency: item.compCurrency,
         postedAt: item.postedAt,
         firstSeenAt: item.firstSeenAt,
         state: item.state,
@@ -137,6 +164,7 @@ export async function loadFeed(s: Scoped, query: FeedQuery, now: Date): Promise<
         attribution: item.attribution,
         alsoOn: twins.get(item.id) ?? 0,
         opportunityId: item.opportunityId,
+        opportunitySlug: item.opportunitySlug,
         url: item.url,
       },
     });
@@ -155,6 +183,7 @@ export async function loadFeed(s: Scoped, query: FeedQuery, now: Date): Promise<
         kind: query.group,
         label: byCompany ? row.companyName : (option?.label ?? "Source"),
         companyId: byCompany ? row.companyId : (option?.companyId ?? null),
+        logoUrl: byCompany ? row.companyLogoUrl : null,
         sourceId: byCompany ? null : row.sourceId,
         snoozedUntil: source.snoozedUntil && source.snoozedUntil.getTime() > now.getTime() ? source.snoozedUntil : null,
         items: [],
@@ -184,10 +213,19 @@ export async function loadFeed(s: Scoped, query: FeedQuery, now: Date): Promise<
   return {
     groups: pageGroups,
     sources: options,
+    counts,
+    newCount,
     total,
     shown: slice.length,
     nextCursor: end < total ? end : null,
     threshold,
     hasSources: sources.length > 0,
   };
+}
+
+// "Job 2 of 7": where the open role sits in the list as shown, or null when the filters hide it.
+export function jobPosition(page: Pick<FeedPage, "groups" | "total">, itemId: string): string | null {
+  const ids = page.groups.flatMap((g) => g.items.map((i) => i.id));
+  const index = ids.indexOf(itemId);
+  return index === -1 ? null : `Job ${index + 1} of ${page.total}`;
 }

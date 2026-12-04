@@ -23,3 +23,44 @@ export function rowFacts(item: Pick<FeedRow, "location" | "workMode">): string[]
   if (item.workMode) facts.push(MODE_WORDS[item.workMode]);
   return facts;
 }
+
+export function workModeWord(mode: FeedRow["workMode"]): string | null {
+  return mode ? MODE_WORDS[mode] : null;
+}
+
+// "165,000 to 190,000 USD", or null when the posting states no pay. A fixed locale, so the server
+// and the browser print the same text.
+export function payText(item: Pick<FeedRow, "compMin" | "compMax" | "compCurrency">): string | null {
+  const { compMin, compMax, compCurrency } = item;
+  if (compMin === null && compMax === null) return null;
+  const n = (value: number) => value.toLocaleString("en-US");
+  const figures = compMin !== null && compMax !== null && compMin !== compMax ? `${n(compMin)} to ${n(compMax)}` : n((compMin ?? compMax)!);
+  return compCurrency ? `${figures} ${compCurrency}` : figures;
+}
+
+export type CardChipTone = "approved" | "pending" | "action" | "neutral" | "outline";
+export type CardChip = { key: string; text: string; tone: CardChipTone; band?: "good" | "mixed" | "weak" };
+
+const BAND_TONES = { good: "approved", mixed: "pending", weak: "neutral" } as const;
+
+// The chips on a Feed card, in order: the score with its band (or Scoring, or Not scored), the
+// filters it misses, On your board, Changed, Also on N sources, and a preset's attribution. "New"
+// is not a chip: it sits beside the title. Tone always comes with words, never color alone.
+export function cardChips(
+  item: Pick<FeedRow, "fitScore" | "fitStatus" | "band" | "bandWords" | "misses" | "state" | "changed" | "alsoOn" | "attribution">,
+): CardChip[] {
+  const chips: CardChip[] = [];
+  if (item.fitScore !== null && item.band && item.bandWords) {
+    chips.push({ key: "fit", text: `${item.fitScore} ${item.bandWords}`, tone: BAND_TONES[item.band], band: item.band });
+  } else if (item.fitStatus === "pending") {
+    chips.push({ key: "fit", text: "Scoring", tone: "outline" });
+  } else {
+    chips.push({ key: "fit", text: "Not scored", tone: "outline" });
+  }
+  if (item.misses.length > 0) chips.push({ key: "misses", text: missesLine(item.misses), tone: "action" });
+  if (item.state === "saved") chips.push({ key: "board", text: "On your board", tone: "neutral" });
+  if (item.changed) chips.push({ key: "changed", text: "Changed", tone: "neutral" });
+  if (item.alsoOn > 0) chips.push({ key: "also", text: alsoOnLine(item.alsoOn), tone: "neutral" });
+  if (item.attribution) chips.push({ key: "via", text: `via ${item.attribution}`, tone: "neutral" });
+  return chips;
+}

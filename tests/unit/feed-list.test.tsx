@@ -32,9 +32,13 @@ const row = (id: string, over: Partial<FeedRow> = {}): FeedRow => ({
   companyId: "c1",
   sourceKind: "company",
   companyName: "Northwind",
+  companyLogoUrl: null,
   roleTitle: `Role ${id}`,
   location: null,
   workMode: null,
+  compMin: null,
+  compMax: null,
+  compCurrency: null,
   postedAt: null,
   firstSeenAt: new Date("2026-12-01T10:00:00Z"),
   state: "new",
@@ -48,6 +52,7 @@ const row = (id: string, over: Partial<FeedRow> = {}): FeedRow => ({
   attribution: null,
   alsoOn: 0,
   opportunityId: null,
+  opportunitySlug: null,
   url: "https://example.com/x",
   ...over,
 });
@@ -56,6 +61,7 @@ const group = (items: FeedRow[], over: Partial<FeedGroup> = {}): FeedGroup => ({
   kind: "company",
   label: "Northwind",
   companyId: "c1",
+  logoUrl: null,
   sourceId: null,
   snoozedUntil: null,
   items,
@@ -64,6 +70,8 @@ const group = (items: FeedRow[], over: Partial<FeedGroup> = {}): FeedGroup => ({
 const page = (groups: FeedGroup[], over: Partial<FeedPage> = {}): FeedPage => ({
   groups,
   sources: [],
+  counts: { review: 0, saved: 0, dismissed: 0, expired: 0 },
+  newCount: 0,
   total: groups.reduce((n, g) => n + g.items.length, 0),
   shown: 0,
   nextCursor: null,
@@ -81,10 +89,26 @@ function show(p: FeedPage, query = DEFAULT_FEED_QUERY) {
 }
 
 describe("FeedList", () => {
+  it("a company group's header carries the company's 24px logo tile: the monogram, or the image when there is one", () => {
+    const { unmount } = show(page([group([row("a")])]));
+    const tile = screen.getByRole("region", { name: "Northwind, 1 role." }).querySelector('header [data-slot="company-logo"]') as HTMLElement;
+    expect(tile.getAttribute("data-size")).toBe("sm");
+    expect(tile.textContent).toBe("N");
+    unmount();
+    show(page([group([row("a")], { logoUrl: "/api/assets/a1" })]));
+    expect(document.querySelector('header [data-slot="company-logo"] img')).not.toBeNull();
+  });
+
+  it("a source group's header has no logo tile", () => {
+    show(page([group([row("a")], { key: "s:s1", kind: "source", label: "Remote board", companyId: null, sourceId: "s1" })]));
+    expect(document.querySelector('header [data-slot="company-logo"]')).toBeNull();
+  });
+
   it("renders groups with headers and counts", () => {
     show(page([group([row("a"), row("b")])]));
     const section = screen.getByRole("region", { name: "Northwind, 2 roles." });
-    expect(within(section).getByRole("heading", { name: /Northwind/ }).textContent).toContain("2");
+    expect(within(section).getByRole("heading", { name: "Northwind" }).querySelector("a")?.getAttribute("href")).toBe("/companies?company=c1");
+    expect(within(section).getByText("2")).toBeTruthy();
     expect(within(section).getAllByRole("listitem").length).toBeGreaterThanOrEqual(2);
   });
 
@@ -102,7 +126,7 @@ describe("FeedList", () => {
   it("Add to board calls the action, hides the row and offers 'Open it'", async () => {
     actions.addToBoardAction.mockResolvedValue({ ok: true, message: "Added to your board.", data: { slug: "northwind-role-a", kind: "created" } });
     show(page([group([row("a"), row("b")])]));
-    fireEvent.click(screen.getAllByRole("button", { name: "Add to board" })[0]);
+    fireEvent.click(screen.getAllByRole("button", { name: /^Add to board/ })[0]);
     await waitFor(() => expect(actions.addToBoardAction).toHaveBeenCalledWith("a"));
     await waitFor(() => expect(screen.queryByRole("link", { name: "Role a" })).toBeNull());
     const [message, options] = toast.mock.calls[0];
@@ -115,7 +139,7 @@ describe("FeedList", () => {
   it("an item already on the board says so", async () => {
     actions.addToBoardAction.mockResolvedValue({ ok: true, message: "This job is already on your board.", data: { slug: "x", kind: "already_on_board" } });
     show(page([group([row("a")])]));
-    fireEvent.click(screen.getByRole("button", { name: "Add to board" }));
+    fireEvent.click(screen.getByRole("button", { name: /^Add to board/ }));
     await waitFor(() => expect(toast).toHaveBeenCalled());
     expect(toast.mock.calls[0][0]).toBe("This job is already on your board.");
   });
@@ -124,7 +148,7 @@ describe("FeedList", () => {
     actions.dismissAction.mockResolvedValue({ ok: true, message: "Dismissed.", data: {} });
     actions.restoreAction.mockResolvedValue({ ok: true, message: "Restored.", data: {} });
     show(page([group([row("a"), row("b")])]));
-    fireEvent.click(screen.getAllByRole("button", { name: "Dismiss" })[0]);
+    fireEvent.click(screen.getAllByRole("button", { name: /^Dismiss/ })[0]);
     await waitFor(() => expect(toast).toHaveBeenCalled());
     const [message, options] = toast.mock.calls[0];
     expect(message).toBe("Dismissed.");
@@ -138,7 +162,7 @@ describe("FeedList", () => {
   it("a failed action shows its message and keeps the row", async () => {
     actions.dismissAction.mockResolvedValue({ ok: false, message: "Something went wrong. Nothing was changed." });
     show(page([group([row("a")])]));
-    fireEvent.click(screen.getByRole("button", { name: "Dismiss" }));
+    fireEvent.click(screen.getByRole("button", { name: /^Dismiss/ }));
     await waitFor(() => expect(toast.error).toHaveBeenCalledWith("Something went wrong. Nothing was changed."));
     expect(screen.getByRole("link", { name: "Role a" })).toBeTruthy();
   });
@@ -146,7 +170,7 @@ describe("FeedList", () => {
   it("the Dismissed view shows Restore", async () => {
     actions.restoreAction.mockResolvedValue({ ok: true, message: "Restored.", data: {} });
     show(page([group([row("a", { state: "dismissed", isNew: false })])]), { ...DEFAULT_FEED_QUERY, view: "dismissed" });
-    fireEvent.click(screen.getByRole("button", { name: "Restore" }));
+    fireEvent.click(screen.getByRole("button", { name: /^Restore/ }));
     await waitFor(() => expect(actions.restoreAction).toHaveBeenCalledWith("a"));
   });
 
@@ -160,11 +184,9 @@ describe("FeedList", () => {
     expect(screen.queryByRole("button", { name: "Show more" })).toBeNull();
   });
 
-  it("Mark all seen is offered in the review view", async () => {
-    actions.markAllSeenAction.mockResolvedValue({ ok: true, message: "Marked 2 roles seen.", data: { count: 2 } });
-    show(page([group([row("a")])]));
-    fireEvent.click(screen.getByRole("button", { name: "Mark all seen" }));
-    await waitFor(() => expect(actions.markAllSeenAction).toHaveBeenCalled());
+  it("an empty view says so", () => {
+    show(page([]));
+    expect(screen.getByText("Nothing here.")).toBeTruthy();
   });
 });
 

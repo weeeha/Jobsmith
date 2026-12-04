@@ -1,0 +1,298 @@
+"use client";
+
+import * as React from "react";
+import Link from "next/link";
+import { useRouter } from "next/navigation";
+import { ExternalLink } from "lucide-react";
+import { toast } from "sonner";
+
+import { addToBoardAction, dismissAction, openItemAction, scoreThisJobAction } from "@/app/(app)/feed/actions";
+import { CopyButton } from "@/components/copy-button";
+import { FitResult } from "@/components/fit/fit-result";
+import { useScoringRefresh } from "@/components/fit/use-scoring-refresh";
+import { FloatPanel, FloatPanelBody, FloatPanelHeader } from "@/components/float-panel";
+import { useAnnounce } from "@/components/live-announcer";
+import { LocalTime } from "@/components/local-time";
+import { Markdown } from "@/components/markdown";
+import { Button, buttonVariants } from "@/components/ui/button";
+import type { ItemDetail } from "@/lib/feed/detail";
+import { FEED_COPY } from "@/lib/feed/messages";
+import { payText, workModeWord } from "@/lib/feed/row-model";
+import { FILTER_OUTCOME_WORDS, FILTER_ROW_LABELS, filterDetail } from "@/lib/fit/messages";
+import { useIsMobile } from "@/hooks/use-mobile";
+import { cn } from "@/lib/utils";
+import { CompanyLogo } from "@/components/companies/company-logo";
+
+// A posting longer than this starts folded, with Show more.
+const FOLD_CHARS = 900;
+
+const STATE_WORDS: Record<ItemDetail["item"]["state"], string> = {
+  new: "To review",
+  seen: "To review",
+  saved: "On your board",
+  dismissed: "Dismissed",
+  expired: "Expired",
+};
+
+/**
+ * The draft's "Feed, job open": the role in the floating panel over the feed. Opening it marks the
+ * role seen and queues scoring when it is eligible; closing goes back to the list the URL held.
+ */
+export function ItemPanel({ detail, closeHref, position }: { detail: ItemDetail; closeHref: string; position: string | null }) {
+  const router = useRouter();
+  const announce = useAnnounce();
+  const [pending, startTransition] = React.useTransition();
+  const [expanded, setExpanded] = React.useState(false);
+  const itemId = detail.item.id;
+  const item = detail.item;
+
+  // Opening marks the item seen and queues scoring when it is eligible; once per item.
+  React.useEffect(() => {
+    let live = true;
+    void openItemAction(itemId).then((result) => {
+      if (live && result.ok) router.refresh();
+    });
+    return () => {
+      live = false;
+    };
+  }, [itemId, router]);
+
+  useScoringRefresh(detail.fit.view === "scoring");
+
+  const close = () => router.push(closeHref, { scroll: false });
+
+  function scoreIt() {
+    startTransition(async () => {
+      const result = await scoreThisJobAction(itemId);
+      if (!result.ok) toast.error(result.message);
+      else if (result.data.status === "failed") toast.error(FEED_COPY.scoreFailed);
+      router.refresh();
+    });
+  }
+
+  function add() {
+    startTransition(async () => {
+      const result = await addToBoardAction(itemId);
+      if (!result.ok) {
+        toast.error(result.message);
+        return;
+      }
+      announce(result.message);
+      toast(result.message, { action: { label: FEED_COPY.openIt, onClick: () => router.push(`/jobs/${result.data.slug}`) } });
+      router.refresh();
+    });
+  }
+
+  function dismiss() {
+    startTransition(async () => {
+      const result = await dismissAction(itemId);
+      if (!result.ok) {
+        toast.error(result.message);
+        return;
+      }
+      announce(result.message);
+      close();
+    });
+  }
+
+  const pay = payText(item);
+  const mode = workModeWord(item.workMode);
+  const fit = detail.fit;
+  const folds = (detail.bodyMd?.length ?? 0) > FOLD_CHARS;
+  const canAct = item.state === "new" || item.state === "seen";
+  const titleId = `feed-job-${itemId}`;
+  // On a phone the side column falls below the posting, so the actions move up under the title.
+  const isPhone = useIsMobile();
+  const actionBlock = (
+    <div className="flex flex-col gap-2">
+      {detail.onBoard ? (
+        <Link href={`/jobs/${detail.onBoard.slug}`} className={buttonVariants({ size: "touch" })}>
+          Open job page
+        </Link>
+      ) : canAct ? (
+        <Button type="button" size="touch" disabled={pending} onClick={add}>
+          {FEED_COPY.addToBoard}
+        </Button>
+      ) : null}
+      {canAct ? (
+        <Button type="button" variant="outline" size="touch" disabled={pending} onClick={dismiss}>
+          {FEED_COPY.dismiss}
+        </Button>
+      ) : null}
+      {detail.closedDuplicate ? (
+        <p className="text-sm text-muted-foreground">
+          {FEED_COPY.hadBefore}.{" "}
+          <Link href={`/jobs/${detail.closedDuplicate.slug}`} className="font-medium text-foreground underline underline-offset-2">
+            {FEED_COPY.openIt}
+          </Link>
+        </p>
+      ) : null}
+    </div>
+  );
+
+  return (
+    <FloatPanel open onOpenChange={(open) => (open ? undefined : close())} labelledBy={titleId}>
+      <FloatPanelHeader
+        backLabel="Back to the feed"
+        label={position ?? "Job"}
+        closeLabel="Close the job"
+        actions={
+          <a
+            href={detail.originalUrl}
+            target="_blank"
+            rel="noopener noreferrer nofollow"
+            className={buttonVariants({ variant: "ghost", size: "sm" })}
+          >
+            {FEED_COPY.openOriginal}
+            <ExternalLink aria-hidden="true" />
+          </a>
+        }
+      />
+      <FloatPanelBody id={`${titleId}-body`} label="Job details">
+        <div className="flex flex-col gap-x-8 gap-y-6 md:flex-row md:items-start">
+          <div className="flex min-w-0 flex-1 flex-col gap-5">
+            <div className="flex flex-col gap-1">
+              <h2 id={titleId} className="text-xl font-semibold break-words">
+                {item.roleTitle}
+              </h2>
+              <p className="flex flex-wrap items-center gap-x-1.5 gap-y-1 text-muted-foreground">
+                <CompanyLogo name={item.companyName} src={detail.companyLogoUrl} size="xs" />
+                {item.companyId ? (
+                  <Link
+                    href={`/companies?company=${item.companyId}`}
+                    className="inline-flex min-h-6 items-center rounded-sm font-medium text-foreground underline-offset-4 outline-none hover:underline focus-visible:underline focus-visible:ring-2 focus-visible:ring-ring"
+                  >
+                    {item.companyName}
+                  </Link>
+                ) : (
+                  <span className="font-medium text-foreground">{item.companyName}</span>
+                )}
+                {item.location ? <span className="basis-full break-words">{item.location}</span> : null}
+              </p>
+            </div>
+
+            {isPhone ? actionBlock : null}
+
+            <dl className="flex flex-wrap gap-2">
+              <div className="well min-w-32 flex-1 p-3">
+                <dt className="text-xs text-muted-foreground">Pay</dt>
+                <dd className="mt-0.5 font-medium break-words">{pay ?? "Not listed"}</dd>
+              </div>
+              <div className="well min-w-32 flex-1 p-3">
+                <dt className="text-xs text-muted-foreground">Work mode</dt>
+                <dd className="mt-0.5 font-medium">{mode ?? "Not listed"}</dd>
+              </div>
+              <div className="well min-w-32 flex-1 p-3">
+                <dt className="text-xs text-muted-foreground">Posted</dt>
+                <dd className="mt-0.5 font-medium">{item.postedAt ? <LocalTime value={item.postedAt} mode="date" /> : "Not listed"}</dd>
+              </div>
+            </dl>
+
+            {fit.view === "scored" && fit.fit && fit.band ? (
+              // FitResult brings its own "Fit" heading and frame.
+              <FitResult fit={fit.fit} band={fit.band} hardFilters={detail.hardFilters} level={3} />
+            ) : (
+              <section aria-labelledby={`${titleId}-fit`} className="flex flex-col gap-2">
+                <h3 id={`${titleId}-fit`} className="text-base font-semibold">
+                  Fit
+                </h3>
+                <div className="flex flex-wrap items-center gap-3">
+                  {fit.message ? (
+                    <p role="status" className="min-w-0 flex-1 text-muted-foreground">
+                      {fit.message}
+                    </p>
+                  ) : null}
+                  {fit.canScore ? (
+                    <Button type="button" variant="outline" size="sm" disabled={pending} onClick={scoreIt}>
+                      {pending ? FEED_COPY.scoring : FEED_COPY.scoreThisJob}
+                    </Button>
+                  ) : null}
+                </div>
+              </section>
+            )}
+
+            <section aria-labelledby={`${titleId}-filters`} className="flex flex-col gap-2">
+              <h3 id={`${titleId}-filters`} className="text-base font-semibold">
+                Your filters
+              </h3>
+              <ul className="flex flex-col gap-1.5">
+                {detail.hardFilters.checks.map((check) => (
+                  <li key={check.filter} className="break-words">
+                    <span className="font-medium text-foreground">{FILTER_ROW_LABELS[check.filter]}</span>{" "}
+                    <span className="text-muted-foreground">
+                      {FILTER_OUTCOME_WORDS[check.outcome]}. {filterDetail(check)}
+                    </span>
+                  </li>
+                ))}
+              </ul>
+            </section>
+
+            <section aria-labelledby={`${titleId}-posting`} className="flex flex-col gap-2">
+              <h3 id={`${titleId}-posting`} className="text-base font-semibold">
+                Posting
+              </h3>
+              {detail.bodyMd ? (
+                <>
+                  <div id={`${titleId}-posting-text`} className={cn("min-w-0", folds && !expanded && "max-h-48 overflow-hidden")}>
+                    <Markdown source={detail.bodyMd} headingBase={4} />
+                  </div>
+                  {folds ? (
+                    <Button
+                      type="button"
+                      variant="link"
+                      className="self-start px-0"
+                      aria-expanded={expanded}
+                      aria-controls={`${titleId}-posting-text`}
+                      onClick={() => setExpanded((open) => !open)}
+                    >
+                      {expanded ? "Show less" : "Show more"}
+                    </Button>
+                  ) : null}
+                </>
+              ) : (
+                <p className="text-muted-foreground">{FEED_COPY.noBody}</p>
+              )}
+            </section>
+          </div>
+
+          <div className="flex min-w-0 flex-col gap-4 md:w-56 md:flex-none">
+            {isPhone ? null : actionBlock}
+            <dl className="text-sm">
+              <div className="border-t py-2">
+                <dt className="text-xs text-muted-foreground">Source</dt>
+                <dd className="mt-0.5 break-words">
+                  {detail.sourceLabel}
+                  {detail.attribution ? ` (via ${detail.attribution})` : ""}
+                </dd>
+              </div>
+              <div className="border-t py-2">
+                <dt className="text-xs text-muted-foreground">First seen</dt>
+                <dd className="mt-0.5">
+                  <LocalTime value={item.firstSeenAt} />
+                </dd>
+              </div>
+              <div className="border-t py-2">
+                <dt className="text-xs text-muted-foreground">Status</dt>
+                <dd className="mt-0.5">{STATE_WORDS[item.state]}</dd>
+              </div>
+            </dl>
+            <div className="flex flex-col gap-1 border-t pt-2">
+              <span className="text-xs text-muted-foreground">Posting link</span>
+              <div className="flex min-w-0 items-center gap-1.5">
+                <a
+                  href={detail.originalUrl}
+                  target="_blank"
+                  rel="noopener noreferrer nofollow"
+                  className="min-h-6 min-w-0 flex-1 truncate font-mono text-xs leading-6 text-foreground underline-offset-2 hover:underline"
+                >
+                  {detail.originalUrl}
+                </a>
+                <CopyButton value={detail.originalUrl} label="Copy the posting link" />
+              </div>
+            </div>
+          </div>
+        </div>
+      </FloatPanelBody>
+    </FloatPanel>
+  );
+}

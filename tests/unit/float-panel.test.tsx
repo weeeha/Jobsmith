@@ -113,6 +113,7 @@ describe("FloatPanel", () => {
     expect(after).toBeTruthy();
     await act(async () => {
       after!.focus();
+      // unslop-waive MOT-7 · waits one frame once, the frame Base UI moves focus in · a test step, not a running loop
       await new Promise((resolve) => requestAnimationFrame(() => resolve(null)));
       await new Promise((resolve) => setTimeout(resolve, 0));
     });
