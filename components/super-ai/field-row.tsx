@@ -7,6 +7,8 @@ import { cn } from "@/lib/utils";
 interface FieldRowProps extends Omit<React.ComponentProps<"div">, "children"> {
   label: string;
   hint?: string;
+  /** A validation message. Shown instead of `hint`, in the error colour. */
+  error?: string;
   /**
    * Optional trailing slot, normally a `reset-affordance` (A11). It is what makes
    * a row feel bound to a value. Omitting it renders exactly what shipped before.
@@ -15,9 +17,10 @@ interface FieldRowProps extends Omit<React.ComponentProps<"div">, "children"> {
   children: (controlId: string, describedBy?: string) => React.ReactNode;
 }
 
-function FieldRow({ label, hint, reset, className, children, ...props }: FieldRowProps) {
+function FieldRow({ label, hint, error, reset, className, children, ...props }: FieldRowProps) {
   const id = React.useId();
-  const hintId = hint ? `${id}-hint` : undefined;
+  const message = error || hint;
+  const hintId = message ? `${id}-hint` : undefined;
   return (
     <div data-slot="field-row" className={cn("space-y-1.5", className)} {...props}>
       <div className="flex flex-col gap-1.5">
@@ -29,9 +32,13 @@ function FieldRow({ label, hint, reset, className, children, ...props }: FieldRo
           {reset ? <span data-slot="field-row-reset">{reset}</span> : null}
         </div>
       </div>
-      {hint ? (
-        <p id={hintId} data-slot="field-row-hint" className="text-muted-foreground text-xs">
-          {hint}
+      {message ? (
+        <p
+          id={hintId}
+          data-slot="field-row-hint"
+          className={cn("text-xs", error ? "text-destructive" : "text-muted-foreground")}
+        >
+          {message}
         </p>
       ) : null}
     </div>

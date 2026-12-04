@@ -178,7 +178,7 @@ function PasteForm({
       ) : null}
 
       <div className="flex max-h-96 flex-col gap-3 overflow-y-auto">
-        <FieldRow label="Title" hint={fieldErrors?.title}>
+        <FieldRow label="Title" error={fieldErrors?.title}>
           {(id, describedBy) => (
             <Input
               id={id}
@@ -190,7 +190,7 @@ function PasteForm({
           )}
         </FieldRow>
 
-        <FieldRow label="Kind" hint={fieldErrors?.kind}>
+        <FieldRow label="Kind" error={fieldErrors?.kind}>
           {(id) => (
             <Select id={id} name="kind" items={kindItems} defaultValue={initial?.kind ?? defaultKind}>
               <SelectTrigger>
@@ -210,7 +210,7 @@ function PasteForm({
         {/* A company-shared document has no stage, enforced in the
             database by artifact_company_stage_check. */}
         {scope !== "company" ? (
-          <FieldRow label="Stage" hint={fieldErrors?.stageId}>
+          <FieldRow label="Stage" error={fieldErrors?.stageId}>
             {(id) => (
               <Select id={id} name="stageId" items={stageItems} defaultValue={initial?.stageId ?? ""}>
                 <SelectTrigger>
@@ -229,7 +229,7 @@ function PasteForm({
           </FieldRow>
         ) : null}
 
-        <FieldRow label="Markdown" hint={fieldErrors?.bodyMd}>
+        <FieldRow label="Markdown" error={fieldErrors?.bodyMd}>
           {(id, describedBy) => (
             <Textarea
               id={id}

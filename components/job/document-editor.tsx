@@ -176,7 +176,7 @@ function EditForm({
       />
 
       {mode === "write" ? (
-        <FieldRow label="Markdown" hint={fieldError}>
+        <FieldRow label="Markdown" error={fieldError}>
           {(id, describedBy) => (
             <Textarea
               id={id}
