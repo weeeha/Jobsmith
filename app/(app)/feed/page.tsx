@@ -21,8 +21,8 @@ export default async function FeedPage({ searchParams }: { searchParams: Promise
   const detail = query.item ? await loadItemDetail(s, query.item, { now, aiOn: fitDeps().ai !== null }) : null;
 
   return (
-    <div className="flex flex-col gap-4 p-6">
-      <h1 className="text-lg font-semibold">{FEED_COPY.heading}</h1>
+    <div className="flex flex-col gap-4 px-4 pt-5 pb-6 md:px-6">
+      <h1 className="text-xl leading-7 font-semibold">{FEED_COPY.heading}</h1>
       {page.hasSources ? <FeedFilters query={query} sources={page.sources} threshold={page.threshold} /> : null}
       <FeedList page={page} query={query} />
       {detail ? <ItemSheet key={detail.item.id} detail={detail} closeHref={feedHref(query, { item: null })} /> : null}
