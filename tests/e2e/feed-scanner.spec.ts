@@ -47,8 +47,8 @@ async function expectNoHorizontalScroll(page: Page) {
 }
 
 test("track a company by board link and see the dialog's count", async ({ page }, testInfo) => {
-  // Every axe scan reloads /companies twice and shoots it full page; by the feed projects the shared
-  // account holds every spec's companies on that one unpaged list, and a scan ran past 30 seconds.
+  // By the feed projects the shared account holds every spec's companies on one unpaged /companies
+  // list, so each scan looks at this company's card only, and its two reloads still need the time.
   test.slow();
   await login(page);
   const name = uniqueName(testInfo, "Northwind Traders");
@@ -57,13 +57,13 @@ test("track a company by board link and see the dialog's count", async ({ page }
   await dialog.getByRole("button", { name: "Done" }).click();
   await expect(dialog).toHaveCount(0);
   await expect(card(page, name).getByText("Greenhouse board")).toBeVisible();
-  await scanForViolations(page, "companies with an ok tracking line", testInfo);
+  await scanForViolations(page, "companies with an ok tracking line", testInfo, { scope: card(page, name) });
   if (testInfo.project.name.endsWith("phone")) await expectNoHorizontalScroll(page);
 });
 
 test("a missing board is tracked with a warning line", async ({ page }, testInfo) => {
-  // Every axe scan reloads /companies twice and shoots it full page; by the feed projects the shared
-  // account holds every spec's companies on that one unpaged list, and a scan ran past 30 seconds.
+  // By the feed projects the shared account holds every spec's companies on one unpaged /companies
+  // list, so each scan looks at this company's card only, and its two reloads still need the time.
   test.slow();
   await login(page);
   const name = uniqueName(testInfo, "Ghost Works");
@@ -71,17 +71,17 @@ test("a missing board is tracked with a warning line", async ({ page }, testInfo
   await expect(dialog.getByText(/The first check failed: not found\./)).toBeVisible();
   await dialog.getByRole("button", { name: "Done" }).click();
   await expect(card(page, name).getByText(/Last check failed\. Trying again at/)).toBeVisible();
-  await scanForViolations(page, "companies with a warning line", testInfo);
+  await scanForViolations(page, "companies with a warning line", testInfo, { scope: card(page, name) });
 
   await setSourceHealth(name, "failing", "not_found");
   await page.reload();
   await expect(card(page, name).getByText(/Checks keep failing: not found\. Trying again at/)).toBeVisible();
-  await scanForViolations(page, "companies with a failing line", testInfo);
+  await scanForViolations(page, "companies with a failing line", testInfo, { scope: card(page, name) });
 });
 
 test("a script-rendered careers page shows the unsupported message and no Check now", async ({ page }, testInfo) => {
-  // Every axe scan reloads /companies twice and shoots it full page; by the feed projects the shared
-  // account holds every spec's companies on that one unpaged list, and a scan ran past 30 seconds.
+  // By the feed projects the shared account holds every spec's companies on one unpaged /companies
+  // list, so each scan looks at this company's card only, and its two reloads still need the time.
   test.slow();
   await login(page);
   const name = uniqueName(testInfo, "Scripted Co");
@@ -95,7 +95,7 @@ test("a script-rendered careers page shows the unsupported message and no Check 
   await expect(actions.action("Edit link")).toBeVisible();
   await expect(actions.action("Check now")).toHaveCount(0);
   if (actions.touch) await page.keyboard.press("Escape");
-  await scanForViolations(page, "companies with an unsupported line", testInfo);
+  await scanForViolations(page, "companies with an unsupported line", testInfo, { scope: card(page, name) });
 });
 
 test("Check now is spaced by 10 minutes: allowed after the first scan has aged, then disabled", async ({ page }, testInfo) => {
