@@ -87,7 +87,7 @@ function NoteForm({ opportunityId }: { opportunityId: string }) {
         </p>
       ) : null}
 
-      <FieldRow label="Add a note" hint={fieldErrors?.body}>
+      <FieldRow label="Add a note" error={fieldErrors?.body}>
         {(id, describedBy) => (
           <Textarea id={id} name="body" aria-describedby={describedBy} aria-invalid={Boolean(fieldErrors?.body)} />
         )}
