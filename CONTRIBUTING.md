@@ -73,7 +73,7 @@ Pick in this order: a registry item, a `base-nova` primitive, a copy from the Mi
 
 Say in the pull request why you need a new dependency and under which license it comes. The check is `pnpm check:licenses`, which reads `scripts/licenses-allowlist.json`.
 
-Allowed: MIT, MIT-0, ISC, 0BSD, BSD-2-Clause, BSD-3-Clause, Apache-2.0, BlueOak-1.0.0, CC0-1.0, MPL-2.0, LGPL-2.1-or-later, LGPL-3.0, AGPL-3.0, and OFL-1.1 for fonts.
+Allowed: MIT, MIT-0, ISC, 0BSD, BSD-2-Clause, BSD-3-Clause, Apache-2.0, BlueOak-1.0.0, CC0-1.0, MPL-2.0, Python-2.0, CC-BY-4.0, Unlicense, Zlib, LGPL-2.1-or-later, LGPL-3.0, AGPL-3.0, and OFL-1.1 for fonts.
 
 Refused: GPL-2.0-only (incompatible with AGPL-3.0), SSPL, BUSL, Commons Clause, non-commercial licenses, and code with no license.
 

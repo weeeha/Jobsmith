@@ -88,6 +88,12 @@ test("an unknown window value falls back without an error", async ({ page }) => 
 test("phone: nothing scrolls sideways at 390px with the weekly list, the closes table and the company table", async ({ page }, testInfo) => {
   await login(page);
 
+  // The board's digit and close shortcuts exist only on the desktop columns;
+  // the phone rows move a job through the Move sheet. The data is made at a
+  // desktop width and the phone width is set after, so the sideways-scroll
+  // check below still runs at 390px.
+  await page.setViewportSize({ width: 1280, height: 800 });
+
   // One job applied (digit 2) and one closed (c), so the weekly list, the
   // closes table and the company table all have a row.
   const longCompany = uniqueName(testInfo, "Northwind Harbour Logistics and Maritime Services International");
@@ -112,9 +118,7 @@ test("phone: nothing scrolls sideways at 390px with the weekly list, the closes 
   await closeDialog.getByRole("button", { name: "Close job" }).click();
   await expect(page.getByText(`Closed Design Lead at ${closedCompany}.`)).toBeAttached();
 
-  // The board's digit and close shortcuts belong to the desktop columns, so
-  // the data is made above at the engine's own size; the phone width is set
-  // here so the check also runs in the desktop engines.
+  // Phone width, set here so the check also runs in the desktop engines.
   await page.setViewportSize({ width: 390, height: 844 });
   for (const win of ["search", "90d", "all"]) {
     await page.goto(`/funnel?window=${win}`);
