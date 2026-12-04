@@ -1,7 +1,7 @@
 import { EventEmitter } from "node:events";
 import { describe, expect, it } from "vitest";
 import type { Request } from "@playwright/test";
-import { trackRouterRequests, type RequestEvents } from "../e2e/router-requests";
+import { QUIET_MS, trackRouterRequests, type RequestEvents } from "../e2e/router-requests";
 
 const main = {};
 
@@ -26,13 +26,37 @@ const action = (url: string) => request({ method: "POST", url, headers: { "next-
 const response = (req: Request) => ({ request: () => req, frame: () => main });
 
 describe("trackRouterRequests", () => {
+  // CI, prep-library (WebKit, and once on a branch without these changes): the Create item action
+  // finished, the router started its refresh a moment later, and a goto that checked in between
+  // aborted that refresh, which Next answers with a full navigation ("interrupted by another
+  // navigation"). Settled means quiet for a while, not empty at one instant.
+  it("waits out a quiet window after the last request ends", () => {
+    const { page, emit } = fakePage();
+    let now = 1_000;
+    const open = trackRouterRequests(page, () => now);
+    const create = action("/library");
+    emit("request", create);
+    emit("requestfinished", create);
+    now = 1_100;
+    expect(open()).not.toEqual([]);
+    now = 1_000 + QUIET_MS;
+    expect(open()).toEqual([]);
+  });
+
+  it("is settled at once on a page that has not fetched anything", () => {
+    const { page } = fakePage();
+    expect(trackRouterRequests(page, () => 5_000)()).toEqual([]);
+  });
+
   it("lists a server action until it finishes", () => {
     const { page, emit } = fakePage();
-    const open = trackRouterRequests(page);
+    let now = 0;
+    const open = trackRouterRequests(page, () => now);
     const bell = action("/library");
     emit("request", bell);
     expect(open()).toEqual(["POST /library 00bell"]);
     emit("requestfinished", bell);
+    now = QUIET_MS;
     expect(open()).toEqual([]);
   });
 
