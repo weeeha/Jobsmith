@@ -123,10 +123,12 @@ test("Mark group seen clears the New chips of a group", async ({ page }, testInf
   const name = uniqueName(testInfo, "Seen Co");
   await trackAndScan(page, name);
   await page.goto("/feed");
-  await expect(page.getByText("New", { exact: true }).first()).toBeVisible();
+  // Other specs on this account leave their own groups with New chips, so count this group's only.
+  const group = page.getByRole("region", { name: `${name},` });
+  await expect(group.getByText("New", { exact: true }).first()).toBeVisible();
   await page.getByRole("button", { name: `Actions for ${name}` }).click();
   await page.getByRole("menuitem", { name: "Mark group seen" }).click();
-  await expect(page.getByText("New", { exact: true })).toHaveCount(0);
+  await expect(group.getByText("New", { exact: true })).toHaveCount(0);
 });
 
 test("axe on /feed and Home in this theme, and the phone path through the More sheet", async ({ page }, testInfo) => {
