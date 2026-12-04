@@ -2,6 +2,7 @@
 
 import * as React from "react";
 import Link from "next/link";
+import { TOUR_PATH } from "@/lib/onboarding/tour";
 import { toast } from "sonner";
 
 import { saveProfileAction } from "@/app/(app)/settings/actions";
@@ -127,6 +128,9 @@ export function ProfileSection({ profile, timeZones, pack }: ProfileSectionProps
           </Button>
           <Link href="/welcome" className="inline-flex min-h-6 items-center text-sm underline underline-offset-4">
             Fill my profile from a resume
+          </Link>
+          <Link href={TOUR_PATH} className="inline-flex min-h-6 items-center text-sm underline underline-offset-4">
+            Take the tour again
           </Link>
           {fieldErrors ? (
             <p role="alert" className="text-sm text-destructive">
