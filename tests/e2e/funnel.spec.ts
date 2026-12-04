@@ -86,6 +86,9 @@ test("an unknown window value falls back without an error", async ({ page }) => 
 });
 
 test("phone: nothing scrolls sideways at 390px with the weekly list, the closes table and the company table", async ({ page }, testInfo) => {
+  // Two jobs made on the board, a move and a close, then three Funnel windows and an axe scan:
+  // on debrief-phone (WebKit) this ran past the default 30 seconds with every page rendered.
+  test.slow();
   await login(page);
 
   // The board's digit and close shortcuts exist only on the desktop columns;
