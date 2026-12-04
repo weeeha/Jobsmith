@@ -5,7 +5,7 @@ import { getDb } from "@/lib/db/client";
 import { scopedFor } from "@/lib/db/scoped";
 import * as schema from "@/lib/db/schema";
 import { demoProfileValues } from "./profile-values";
-import { seedJobs } from "./seed-jobs";
+import { seedDemo } from "@/lib/demo/seed";
 import { DEMO_SIGNUP_HEADER, demoSignupKey } from "./signup-key";
 import { DEMO_EMAIL_DOMAIN, demoCreationAllowed, demoExpiryCutoff } from "./policy";
 
@@ -35,7 +35,7 @@ async function demoCapacity(now: Date) {
 export type DemoResult = { ok: true } | { ok: false; reason: "busy" | "failed" };
 
 /**
- * Creates a throwaway account with the six fictional jobs and signs the
+ * Creates a throwaway account with the fictional demo content and signs the
  * current request into it (the nextCookies plugin sets the session cookie
  * from inside a server action). The visitor never sees the password.
  */
@@ -59,7 +59,7 @@ export async function createDemoAccount(now = new Date()): Promise<DemoResult> {
     userId = result.user.id;
     const s = scopedFor(userId);
     await s.profile.upsert(demoProfileValues(now));
-    await seedJobs(s);
+    await seedDemo(s, now);
     return { ok: true };
   } catch (error) {
     console.error("demo account failed", error);

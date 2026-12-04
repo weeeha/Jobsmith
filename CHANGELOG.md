@@ -14,6 +14,7 @@ All notable changes to this project are recorded here. The format follows [Keep 
 - A "What jobs are you after?" step on the welcome page when the resume is skipped, which saves titles, seniority, locations and work modes to Preferences.
 
 ### Changed
+- The demo copy and `pnpm seed` now start with 14 fictional jobs at eight companies, covering every stage, with company descriptions, people, cover letters, CVs, research, prep documents and Feed roles for two tracked companies.
 
 - The Feed has view tabs with counts, quieter filters, one card per role with its company logo, and a job panel that opens over the list. Company names open the company profile.
 - Grouped boxes such as Next action and the fit box are white with a hairline instead of a grey tint, so the app keeps three surface levels.
