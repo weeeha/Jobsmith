@@ -35,14 +35,20 @@ export async function scanForViolations(page: Page, label: string, testInfo: Tes
     await page.reload();
     // A dialog that opens on load fades in; scanning mid-fade reads its text
     // at partial opacity and fails contrast. Wait out the finite animations
-    // only, so a spinner's infinite one never blocks the scan.
+    // only, so a spinner's infinite one never blocks the scan. A finite one that
+    // never settles (seen on WebKit in CI with the Feed job panel open) held the
+    // test until its timeout, so stop waiting after 3 seconds and let the scan
+    // say what it sees.
     await page.evaluate(() =>
-      Promise.all(
-        document
-          .getAnimations()
-          .filter((a) => a.effect?.getComputedTiming().endTime !== Infinity)
-          .map((a) => a.finished.catch(() => undefined)),
-      ),
+      Promise.race([
+        Promise.all(
+          document
+            .getAnimations()
+            .filter((a) => a.effect?.getComputedTiming().endTime !== Infinity)
+            .map((a) => a.finished.catch(() => undefined)),
+        ),
+        new Promise((resolve) => setTimeout(resolve, 3000)),
+      ]),
     );
 
     const shot = `test-results/screens/${testInfo.project.name}-${slug}-${colorScheme}.png`;
