@@ -73,6 +73,7 @@ const page = (groups: FeedGroup[], over: Partial<FeedPage> = {}): FeedPage => ({
   counts: { review: 0, saved: 0, dismissed: 0, expired: 0 },
   newCount: 0,
   total: groups.reduce((n, g) => n + g.items.length, 0),
+  start: 0,
   shown: 0,
   nextCursor: null,
   threshold: 70,

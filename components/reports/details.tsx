@@ -191,7 +191,7 @@ export function AddedDetail({ data, params }: DetailProps) {
       {report.tiles.jobs === 0 ? (
         <Empty />
       ) : (
-        <DetailBox heading={weekly.bars.length === 0 ? "No applications in this window" : `${count(total, "application", "applications")}, ${by} by ${by}`}>
+        <DetailBox heading={weekly.bars.length === 0 ? "No applications in this window" : `${count(total, "application", "applications")}, ${by} by ${by}${weekly.cropped ? `, last ${weekly.bars.length} ${by}s` : ""}`}>
           {weekly.bars.length === 0 ? null : view === "table" ? (
             <ReportTable
               label={title}
