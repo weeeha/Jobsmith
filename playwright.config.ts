@@ -40,13 +40,13 @@ export default defineConfig({
     {
       name: "chromium",
       // links.spec.ts (the dead-link crawl) runs here only: a dead link is the same in every engine.
-      testMatch: /(shell|pipeline|job-page|documents|bridge|mcp|nav|intake|home|preferences|settings-profile|axe-routes|keyboard-board|keyboard-dialogs|health|links)\.spec\.ts$/,
+      testMatch: /(shell|pipeline|job-page|documents|communications|bridge|mcp|nav|intake|home|preferences|settings-profile|axe-routes|keyboard-board|keyboard-dialogs|health|links)\.spec\.ts$/,
       dependencies: ["first-run"],
       use: { ...devices["Desktop Chrome"] },
     },
     {
       name: "webkit",
-      testMatch: /(shell|pipeline|job-page|documents|bridge|mcp|nav|intake|home|preferences|settings-profile|axe-routes|keyboard-board|keyboard-dialogs|health)\.spec\.ts$/,
+      testMatch: /(shell|pipeline|job-page|documents|communications|bridge|mcp|nav|intake|home|preferences|settings-profile|axe-routes|keyboard-board|keyboard-dialogs|health)\.spec\.ts$/,
       dependencies: ["first-run"],
       use: { ...devices["Desktop Safari"] },
     },

@@ -2,6 +2,7 @@ import type { Db } from "../client";
 import { profileQueries } from "./profile";
 import { companyQueries } from "./company";
 import { companyAliasQueries } from "./company-alias";
+import { messageQueries } from "./message";
 import { opportunityQueries } from "./opportunity";
 import { stageQueries } from "./stage";
 import { personQueries } from "./person";
@@ -32,6 +33,7 @@ export * from "./strip";
 export * from "./profile";
 export * from "./company";
 export * from "./company-alias";
+export * from "./message";
 export * from "./opportunity";
 export * from "./stage";
 export * from "./person";
@@ -80,6 +82,7 @@ export type Scoped = {
   profile: ReturnType<typeof profileQueries>;
   company: ReturnType<typeof companyQueries>;
   companyAlias: ReturnType<typeof companyAliasQueries>;
+  message: ReturnType<typeof messageQueries>;
   opportunity: ReturnType<typeof opportunityQueries>;
   stage: ReturnType<typeof stageQueries>;
   person: ReturnType<typeof personQueries>;
@@ -116,6 +119,7 @@ export function scoped(db: Db, userId: string): Scoped {
     profile: profileQueries(db, userId),
     company: companyQueries(db, userId),
     companyAlias: companyAliasQueries(db, userId),
+    message: messageQueries(db, userId),
     opportunity: opportunityQueries(db, userId),
     stage: stageQueries(db, userId),
     person: personQueries(db, userId),

@@ -1,10 +1,11 @@
 // The fictional content a demo copy gets on top of the six seed jobs: company
-// details, eight more jobs, people, documents and Feed roles. Every company,
+// details, eight more jobs, people, documents, messages and Feed roles. Every company,
 // person and posting here is invented, and every address ends in `.example`,
 // a reserved name that can never resolve.
 import type { ArtifactKind } from "@/lib/artifacts/kinds";
 import type { ClosedReason, PersonRole, StageFormat, WorkMode } from "@/lib/pipeline/values";
 import type { StageKind } from "@/lib/pipeline/kinds";
+import type { MessageChannel, MessageDirection } from "@/lib/db/schema/message";
 
 export type DemoCompany = {
   name: string;
@@ -91,6 +92,20 @@ export type DemoCall = { stage: StageKind; inDays: number; format: StageFormat }
 /** `forStage` hangs a prep document on that stage of the job. */
 export type DemoDocument = { kind: ArtifactKind; title: string; bodyMd: string; sent?: boolean; forStage?: StageKind };
 
+/**
+ * A message filed on a job. `byClaude` files it as the bridge would, with a
+ * made-up mail id; `person` is matched to the job's people by name.
+ */
+export type DemoMessage = {
+  direction: MessageDirection;
+  channel: MessageChannel;
+  person: string;
+  subject?: string;
+  bodyMd: string;
+  hoursAgo: number;
+  byClaude?: boolean;
+};
+
 /** A job the six-job seed does not create. Days count back from the moment of seeding. */
 export type DemoJob = {
   companyName: string;
@@ -107,10 +122,11 @@ export type DemoJob = {
   people?: DemoPerson[];
   notes?: string[];
   documents?: DemoDocument[];
+  messages?: DemoMessage[];
 };
 
 /** Extras hung on a job the six-job seed already created, found by company and role. */
-export type DemoJobExtras = Pick<DemoJob, "companyName" | "roleTitle" | "call" | "people" | "notes" | "documents">;
+export type DemoJobExtras = Pick<DemoJob, "companyName" | "roleTitle" | "call" | "people" | "notes" | "documents" | "messages">;
 
 const CV_BODY = [
   "# Product designer",
@@ -155,6 +171,24 @@ export const DEMO_JOB_EXTRAS: DemoJobExtras[] = [
       { name: "Imani Brooks", role: "referrer", title: "Senior Product Designer", notesMd: "Worked together on a design system. Offered to refer." },
     ],
     notes: ["Applied through the referral link. Recruiter said to expect a reply within a week."],
+    messages: [
+      {
+        direction: "out",
+        channel: "linkedin",
+        person: "Sam Reyes",
+        bodyMd:
+          "Hi Sam, Imani Brooks referred me for the Staff Product Designer role and I applied through her link this week. Happy to share more on the fleet tools work if it helps.",
+        hoursAgo: 96,
+      },
+      {
+        direction: "in",
+        channel: "linkedin",
+        person: "Sam Reyes",
+        bodyMd:
+          "Thanks for reaching out. I have your application and passed it to the hiring manager today. You should hear from me by the end of next week either way.",
+        hoursAgo: 70,
+      },
+    ],
     documents: [
       {
         kind: "cover_letter",
@@ -298,6 +332,45 @@ export const DEMO_JOBS: DemoJob[] = [
       { name: "Dana Whitlock", role: "recruiter", title: "Senior Recruiter" },
     ],
     notes: ["Offer arrived by email. They asked for an answer by the end of next week.", "Ask about the equity refresh before answering."],
+    messages: [
+      {
+        direction: "in",
+        channel: "phone",
+        person: "Renee Castillo",
+        bodyMd:
+          "Renee called before the offer went out. The team is four designers and a researcher, split across dispatch and the carrier app.\n\nShe wants the new lead to set up a weekly design review in the first month.",
+        hoursAgo: 150,
+      },
+      {
+        direction: "in",
+        channel: "email",
+        person: "Dana Whitlock",
+        subject: "Offer: Lead Product Designer",
+        bodyMd:
+          "Hi,\n\nThe written offer for Lead Product Designer is attached. The base and the start date match what Renee described on the call.\n\nWe would like an answer by Friday of next week. Let me know if you want to talk through any part of it.\n\nDana",
+        hoursAgo: 72,
+        byClaude: true,
+      },
+      {
+        direction: "out",
+        channel: "email",
+        person: "Dana Whitlock",
+        subject: "Re: Offer: Lead Product Designer",
+        bodyMd:
+          "Thanks Dana. One question before I answer: how does the equity refresh work after the first year, and is it reviewed with the yearly salary review?",
+        hoursAgo: 50,
+      },
+      {
+        direction: "in",
+        channel: "email",
+        person: "Dana Whitlock",
+        subject: "Re: Offer: Lead Product Designer",
+        bodyMd:
+          "Good question. Refreshes are reviewed every year with salary, and Renee can walk you through last year's numbers. Would Wednesday at 2 PM work for a short call?",
+        hoursAgo: 26,
+        byClaude: true,
+      },
+    ],
     documents: [{ kind: "cv", title: "CV, operations tools", sent: true, bodyMd: CV_BODY }],
   },
   {

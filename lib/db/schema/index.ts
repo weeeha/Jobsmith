@@ -2,6 +2,7 @@ export * from "./auth";
 export * from "./app";
 export * from "./pipeline";
 export * from "./company-alias";
+export * from "./message";
 export * from "./artifact";
 export * from "./api-token";
 export * from "./prep";

@@ -6,6 +6,7 @@ import { DEMO_COMPANIES, DEMO_FEED, DEMO_JOBS, DEMO_JOB_EXTRAS, DEMO_RESEARCH } 
 import { STAGE_KIND_LIST } from "@/lib/pipeline/kinds";
 import { loadCompanyOverviews } from "@/lib/companies/load";
 import { dueSources } from "@/lib/db/system";
+import { groupThreads } from "@/lib/messages/threads";
 
 const now = new Date("2026-12-01T12:00:00.000Z");
 const DAY = 24 * 60 * 60 * 1000;
@@ -90,6 +91,22 @@ describe("the demo seed", () => {
       const wanted = [...DEMO_JOBS, ...DEMO_JOB_EXTRAS].flatMap((job) => (job.people ?? []).map((person) => person.name));
       expect(people.map((person) => person.name)).toEqual(expect.arrayContaining(wanted));
       expect(people).toHaveLength(wanted.length + 2);
+    } finally {
+      await close();
+    }
+  });
+
+  it("files message threads on two jobs, each linked to a person on that job, some of them filed by Claude", async () => {
+    const { s, close } = await seeded();
+    try {
+      const messages = await s.message.listAll();
+      const wanted = [...DEMO_JOBS, ...DEMO_JOB_EXTRAS].flatMap((job) => job.messages ?? []);
+      expect(messages).toHaveLength(wanted.length);
+      expect(new Set(messages.map((m) => m.opportunityId)).size).toBe(2);
+      expect(messages.every((m) => m.personId !== null)).toBe(true);
+      expect(messages.filter((m) => m.source === "claude").length).toBe(wanted.filter((m) => m.byClaude).length);
+      const kestrel = messages.filter((m) => m.counterpart === "Dana Whitlock");
+      expect(groupThreads(kestrel)).toHaveLength(1);
     } finally {
       await close();
     }

@@ -753,6 +753,32 @@ const cases: Case[] = [
       expect(smuggled.userId).toBe(a.userId);
     },
   },
+  {
+    name: "message: B cannot read, update, delete or count A's messages; insert ignores a smuggled userId and a foreign person",
+    run: async (a, b, ids) => {
+      expect(await b.message.getById(ids.messageId)).toBeNull();
+      expect(await b.message.listForOpportunity(ids.opportunityId)).toEqual([]);
+      expect(await b.message.countForOpportunity(ids.opportunityId)).toBe(0);
+      expect(await b.message.listAll()).toEqual([]);
+      expect(await b.message.update(ids.messageId, { subject: "B was here" })).toBeNull();
+      expect(await b.message.deleteById(ids.messageId)).toBeNull();
+      expect((await a.message.getById(ids.messageId))?.subject).toBe("Seed subject");
+      const bIds = await seedOneOfEach(b);
+      const smuggled = await a.message.insert({
+        opportunityId: ids.opportunityId,
+        personId: bIds.personId,
+        direction: "out",
+        channel: "other",
+        counterpart: "X",
+        bodyMd: "x",
+        sentAt: new Date(),
+        source: "manual",
+        userId: b.userId,
+      } as never);
+      expect(smuggled?.userId).toBe(a.userId);
+      expect(smuggled?.personId).toBeNull();
+    },
+  },
 ];
 
 describe("scoped tenant isolation", () => {

@@ -92,8 +92,12 @@ describe("collectExport", () => {
         expect(JSON.stringify(rows)).not.toContain(alice.id);
         expect("userId" in rows[0]).toBe(false);
       }
-      // 3 once the credit tables joined the export, 4 once company aliases did (Milestone 24).
-      expect(doc.version).toBe(3 + 1);
+      expect(doc.messages.map((r) => r.id)).toEqual([ids.messageId]);
+      expect(Object.keys(doc.messages[0]).sort()).toEqual(columns(schema.message));
+      expect(JSON.stringify(doc.messages)).not.toContain(alice.id);
+      // 3 once the credit tables joined the export, 4 once company aliases did
+      // (Milestone 24), 5 once messages did (Communications tab).
+      expect(doc.version).toBe(5);
     } finally {
       await close();
     }

@@ -6,8 +6,8 @@ import type { Route } from "./routes";
  * the browser so tests/unit/crawl.test.ts can prove each rule on its own.
  */
 
-/** How many addresses of one shape the crawl opens: enough for every tab of a job and every control of a report, without opening every job. */
-export const PER_ROUTE_CAP = 6;
+/** How many addresses of one shape the crawl opens: enough for all seven tabs of a job and every control of a report, without opening every job. */
+export const PER_ROUTE_CAP = 8;
 
 /** Pages nothing in the app links to, on purpose: the first-run page and the hosted owner's pages. */
 export const UNLINKED_ON_PURPOSE = ["/welcome", "/admin", "/admin/users", "/admin/users/[id]"];

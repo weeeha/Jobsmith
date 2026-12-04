@@ -19,7 +19,8 @@ export type ToolDefinition<I extends z.ZodType = z.ZodType, O extends z.ZodType 
   handler(ctx: ToolContext, args: z.infer<I>): Promise<ToolOutcome>;
 };
 
-// The twelve tool names of the Contract. A tool outside this list is a bug.
+// The fourteen tool names of the Contract (twelve from milestone 30, two from
+// the Communications tab). A tool outside this list is a bug.
 export const ALLOWED_TOOL_NAMES: readonly string[] = [
   "list_jobs",
   "get_job",
@@ -33,6 +34,8 @@ export const ALLOWED_TOOL_NAMES: readonly string[] = [
   "create_request",
   "cancel_request",
   "list_feed_items",
+  "list_messages",
+  "add_message",
 ];
 
 // Names left out because a "Before starting" check of milestone 30 did not print
