@@ -46,11 +46,22 @@ export const ROUTES: Route[] = [
   { path: "/pricing", file: "app/(public)/pricing/page.tsx", public: true, requiresFlag: "HOSTED" },
   { path: "/settings/plan", file: "app/(app)/settings/plan/page.tsx", requiresFlag: "HOSTED" },
   { path: "/dev/billing/checkout", file: "app/dev/billing/checkout/page.tsx", query: "session=cs_fake_none", requiresFlag: "HOSTED" },
+  // Development only: the page answers 404 in the production build the sweep runs against.
+  { path: "/dev/primitives", file: "app/dev/primitives/page.tsx", requiresFlag: "development" },
   { path: "/", file: "app/(app)/page.tsx" },
   { path: "/board", file: "app/(app)/board/page.tsx" },
+  { path: "/board/table", file: "app/(app)/board/table/page.tsx" },
+  { path: "/board/calendar", file: "app/(app)/board/calendar/page.tsx" },
   { path: "/companies", file: "app/(app)/companies/page.tsx" },
   { path: "/feed", file: "app/(app)/feed/page.tsx" },
-  { path: "/funnel", file: "app/(app)/funnel/page.tsx" },
+  { path: "/reports", file: "app/(app)/reports/page.tsx" },
+  // One page file, six reports: each id is listed so the sweep opens them all.
+  { path: "/reports/stages", file: "app/(app)/reports/[report]/page.tsx" },
+  { path: "/reports/added", file: "app/(app)/reports/[report]/page.tsx" },
+  { path: "/reports/response", file: "app/(app)/reports/[report]/page.tsx" },
+  { path: "/reports/time", file: "app/(app)/reports/[report]/page.tsx" },
+  { path: "/reports/outcomes", file: "app/(app)/reports/[report]/page.tsx" },
+  { path: "/reports/companies", file: "app/(app)/reports/[report]/page.tsx" },
   { path: "/preferences", file: "app/(app)/preferences/page.tsx" },
   { path: "/settings", file: "app/(app)/settings/page.tsx" },
   { path: "/welcome", file: "app/(app)/welcome/page.tsx" },
@@ -58,6 +69,7 @@ export const ROUTES: Route[] = [
   { path: "/admin", file: "app/(app)/admin/page.tsx", requiresFlag: "HOSTED" },
   { path: "/admin/users", file: "app/(app)/admin/users/page.tsx", requiresFlag: "HOSTED" },
   { path: "/admin/users/[id]", file: "app/(app)/admin/users/[id]/page.tsx", needsAccount: true, requiresFlag: "HOSTED" },
+  { path: "/me", file: "app/(app)/me/page.tsx" },
   { path: "/library", file: "app/(app)/library/page.tsx" },
   { path: "/library/[id]", file: "app/(app)/library/[id]/page.tsx", needsLibraryItem: true },
   { path: "/library/drill", file: "app/(app)/library/drill/page.tsx" },
@@ -68,6 +80,15 @@ export const ROUTES: Route[] = [
   { path: "/jobs/[slug]/quick-fire", file: "app/(app)/jobs/[slug]/quick-fire/page.tsx", needsJob: true, needsBank: true, query: `doc=${BANK_DOC}` },
   { path: "/jobs/[slug]/compare", file: "app/(app)/jobs/[slug]/compare/page.tsx", needsJob: true, needsJobDocVersions: true },
   { path: "/companies/[id]/compare", file: "app/(app)/companies/[id]/compare/page.tsx", needsCompanyDocVersions: true },
+  // Say it out loud: Start, Listen, and the five practice pages of one [page] file, each by name
+  // so an unknown page (a 404) never counts as reached.
+  { path: "/speak", file: "app/(speak)/speak/page.tsx" },
+  { path: "/speak/listen", file: "app/(speak)/speak/listen/page.tsx" },
+  { path: "/speak/words", file: "app/(speak)/speak/[page]/page.tsx" },
+  { path: "/speak/phrases", file: "app/(speak)/speak/[page]/page.tsx" },
+  { path: "/speak/fixes", file: "app/(speak)/speak/[page]/page.tsx" },
+  { path: "/speak/sentences", file: "app/(speak)/speak/[page]/page.tsx" },
+  { path: "/speak/long", file: "app/(speak)/speak/[page]/page.tsx" },
 ];
 
 /** Routes whose page file is missing (a flag-gated or later milestone's page): skipped by name. */

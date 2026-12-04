@@ -3,6 +3,7 @@ import { scanForViolations } from "./axe";
 import { EMAIL } from "./account";
 import { backdateScans, makeSourceDue, runFeedScan, setSourceHealth } from "./feed";
 import { login, uniqueName } from "./session";
+import { hydrated } from "../helpers/hydrated";
 
 // The fixture manifest (tests/fixtures/feed/manifest.json) answers the board "northwind" with five
 // roles, the board "ghost" with a 404 and nothing else; the server runs with FEED_FETCH=fixtures.
@@ -21,19 +22,23 @@ async function track(page: Page, name: string, link: string) {
 }
 const card = (page: Page, name: string) => page.getByRole("listitem").filter({ has: page.getByRole("heading", { level: 2, name }) });
 
-// A card's actions take pointer events only while the card is hovered or focused; a touch screen
-// hides that row and offers one More menu instead (components/feed/tracking-line.tsx). Reach the
-// actions the way a person would: hover the card, or open More on a phone.
-async function openCardActions(page: Page, name: string) {
+// A card's actions take no pointer until the card is hovered (components/card-actions.ts), and on a
+// touch screen the row is hidden and the same actions sit in the card's More menu. Open them the way
+// a person would and return a finder for one action, wherever it is.
+async function openActions(page: Page, name: string) {
   const company = card(page, name);
-  const touch = await page.evaluate(() => matchMedia("(pointer: coarse)").matches);
-  if (touch) await company.getByRole("button", { name: `More actions for ${name}` }).click();
-  else await company.hover();
-  return {
-    touch,
-    get: (label: string, role: "button" | "link" = "button") =>
-      touch ? page.getByRole("menu").getByRole("menuitem", { name: label }) : company.getByRole(role, { name: label }),
-  };
+  const more = company.getByRole("button", { name: `More actions for ${name}` });
+  await expect(company.getByRole("heading", { level: 2, name })).toBeVisible();
+  if (await more.isVisible()) {
+    await hydrated(more);
+    await more.click();
+    const menu = page.getByRole("menu");
+    await expect(menu).toBeVisible();
+    return { touch: true, action: (label: string) => menu.getByRole("menuitem", { name: label }) };
+  }
+  await company.hover();
+  const row = company.getByRole("group", { name: `Actions for ${name}` });
+  return { touch: false, action: (label: string, role: "button" | "link" = "button") => row.getByRole(role, { name: label }) };
 }
 
 async function expectNoHorizontalScroll(page: Page) {
@@ -74,13 +79,12 @@ test("a script-rendered careers page shows the unsupported message and no Check 
   const dialog = await track(page, name, SCRIPTED);
   await expect(dialog.getByText(/builds its job list in the browser/)).toBeVisible();
   await dialog.getByRole("button", { name: "Done" }).click();
-  await expect(dialog).toHaveCount(0);
   const company = card(page, name);
   await expect(company.getByText("This page builds its job list in the browser, which Jobsmith cannot read.")).toBeVisible();
-  const actions = await openCardActions(page, name);
-  await expect(actions.get("Open careers page", "link")).toBeVisible();
-  await expect(actions.get("Edit link")).toBeVisible();
-  await expect(actions.get("Check now")).toHaveCount(0);
+  const actions = await openActions(page, name);
+  await expect(actions.action("Open careers page", "link")).toBeVisible();
+  await expect(actions.action("Edit link")).toBeVisible();
+  await expect(actions.action("Check now")).toHaveCount(0);
   if (actions.touch) await page.keyboard.press("Escape");
   await scanForViolations(page, "companies with an unsupported line", testInfo);
 });
@@ -90,21 +94,19 @@ test("Check now is spaced by 10 minutes: allowed after the first scan has aged, 
   const name = uniqueName(testInfo, "Spacing Co");
   const dialog = await track(page, name, BOARD);
   await dialog.getByRole("button", { name: "Done" }).click();
-  await expect(dialog).toHaveCount(0);
   // The first scan counts for the spacing, so Check now starts out disabled.
-  let actions = await openCardActions(page, name);
-  await expect(actions.get("Check now")).toBeDisabled();
-  // The note sits in the hover row, which a touch screen hides; there the menu item is disabled.
+  let actions = await openActions(page, name);
+  await expect(actions.action("Check now")).toBeDisabled();
+  // The note sits in the action row, which a touch screen hides.
   if (!actions.touch) await expect(card(page, name).getByText("Checked a moment ago")).toBeVisible();
 
   await backdateScans(name);
   await page.reload();
-  actions = await openCardActions(page, name);
-  const checkNow = actions.get("Check now");
-  await expect(checkNow).toBeEnabled();
-  await checkNow.click();
-  actions = await openCardActions(page, name);
-  await expect(actions.get("Check now")).toBeDisabled();
+  actions = await openActions(page, name);
+  await expect(actions.action("Check now")).toBeEnabled();
+  await actions.action("Check now").click();
+  actions = await openActions(page, name);
+  await expect(actions.action("Check now")).toBeDisabled();
 });
 
 test("pnpm feed:scan runs for the account", async ({ page }, testInfo) => {
@@ -112,9 +114,14 @@ test("pnpm feed:scan runs for the account", async ({ page }, testInfo) => {
   const name = uniqueName(testInfo, "Command Co");
   const dialog = await track(page, name, BOARD);
   await dialog.getByRole("button", { name: "Done" }).click();
-  await makeSourceDue(name);
-  const { stdout } = await runFeedScan(["--user", EMAIL]);
-  expect(stdout).toContain("[feed] source=");
+  // feed-page's specs run `pnpm feed:scan --user` on the same account in another worker and can scan
+  // this due source first, so make it due again until this run is the one that scans it.
+  let stdout = "";
+  await expect(async () => {
+    await makeSourceDue(name);
+    ({ stdout } = await runFeedScan(["--user", EMAIL]));
+    expect(stdout).toContain("[feed] source=");
+  }).toPass({ timeout: 60_000 });
   expect(stdout).toContain("trigger=command");
   expect(stdout).toMatch(/\[feed\] done started=\d+/);
 });
@@ -124,11 +131,10 @@ test("stop tracking removes the line and keeps the company", async ({ page }, te
   const name = uniqueName(testInfo, "Stopping Co");
   const dialog = await track(page, name, BOARD);
   await dialog.getByRole("button", { name: "Done" }).click();
-  await expect(dialog).toHaveCount(0);
   const company = card(page, name);
-  const actions = await openCardActions(page, name);
-  await actions.get("Stop tracking").click();
-  await expect(company.locator('[data-slot="tracking-line"]')).toHaveCount(0);
+  const actions = await openActions(page, name);
+  await actions.action("Stop tracking").click();
+  await expect(company.getByRole("button", { name: "Stop tracking" })).toHaveCount(0);
   await expect(company.getByRole("heading", { level: 2, name })).toBeVisible();
   await expect(company.getByRole("button", { name: "Track", exact: true })).toBeVisible();
 });

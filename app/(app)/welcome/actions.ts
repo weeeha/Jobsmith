@@ -7,9 +7,9 @@ import { scopedFor } from "@/lib/db/scoped";
 import { fieldErrorsFromZod, type FormState } from "@/lib/forms/state";
 import { HEADLINE_MAX, RESUME_MAX } from "@/lib/profile";
 import { discardDraft } from "@/lib/onboarding/draft";
-import { saveOnboarding, skipOnboarding } from "@/lib/onboarding/save";
+import { saveJobTargets, saveOnboarding, skipOnboarding } from "@/lib/onboarding/save";
 import { AFTER_SAVE_PATH, AFTER_SKIP_PATH, WELCOME_PATH } from "@/lib/onboarding/welcome";
-import { SENIORITY_VALUES } from "@/lib/preferences/schema";
+import { jobTargetsInputSchema, SENIORITY_VALUES } from "@/lib/preferences/schema";
 import { WORK_MODES } from "@/lib/pipeline/values";
 import { messageFor } from "@/lib/pipeline/messages";
 import { z } from "zod";
@@ -62,6 +62,23 @@ export async function saveOnboardingAction(_prev: FormState, formData: FormData)
     new Date(),
   );
   if (!result.ok) return { ok: false, code: result.code, message: result.message };
+  revalidatePath("/", "layout");
+  redirect(AFTER_SAVE_PATH);
+}
+
+// The step shown when the resume was skipped: which jobs the user is after.
+export async function saveJobTargetsAction(_prev: FormState, formData: FormData): Promise<FormState> {
+  const user = await requireUser();
+  const parsed = jobTargetsInputSchema.safeParse({
+    titles: strings(formData, "titles"),
+    seniority: strings(formData, "seniority"),
+    locations: strings(formData, "locations"),
+    workModes: strings(formData, "workModes"),
+  });
+  if (!parsed.success) {
+    return { ok: false, code: "invalid", message: messageFor("invalid"), fieldErrors: fieldErrorsFromZod(parsed.error) };
+  }
+  await saveJobTargets(scopedFor(user.id), parsed.data, new Date());
   revalidatePath("/", "layout");
   redirect(AFTER_SAVE_PATH);
 }

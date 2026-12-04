@@ -402,6 +402,8 @@ Tools:
 | `get_profile` | Your headline, time zone and preferences; pass `include_resume` for the resume text. |
 | `list_feed_items` | Roles your feed found, newest first: `state` new (default), saved or all, `limit` 1 to 50 (default 20). The same list is at `GET /api/bridge/feed`. |
 | `write_document` | Adds a version of a document under a key. |
+| `list_messages` | A job's messages (emails, LinkedIn messages, call notes), newest first, with bodies: `limit` 1 to 50 (default 20), and `cursor` from a previous answer for older ones. |
+| `add_message` | Files one message under a job by slug. Pass the mail's own id as `external_id` so filing it again changes nothing. Matches `person_email`, then `person_name`, to a person on the job. It never sends anything. |
 
 `write_document` follows the push rules: a repeat with the same body reports `unchanged` and changes
 nothing; a new body adds a version; it never deletes a document, never marks one sent and never
@@ -503,7 +505,8 @@ The legal pages are templates. The operator fills in the name and contact addres
 `DEMO_MODE=true` puts a "Try the demo" button on the login page, for an
 instance that exists to show Jobsmith to visitors. Each click creates a
 throwaway account under the reserved `demo.invalid` domain, fills it with
-the same six fictional jobs as `pnpm seed`, and signs the visitor in. The
+the same fictional jobs, companies and documents as `pnpm seed`, and signs
+the visitor in. The
 visitor never sees a password, and nobody sees anyone else's copy.
 
 Copies are deleted 24 hours after they were made: every demo click first

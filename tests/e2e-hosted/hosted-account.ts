@@ -3,6 +3,7 @@ import { expect, type Page, type TestInfo } from "@playwright/test";
 import { Pool } from "pg";
 import { hydrated } from "../helpers/hydrated";
 import { latestLink } from "../helpers/outbox";
+import { skipTour } from "../helpers/tour";
 
 export const OWNER_EMAIL = "e2e-owner@example.com";
 export const OWNER_PASSWORD = "correct horse battery staple";
@@ -65,7 +66,12 @@ export async function gotoSettled(page: Page, path: string): Promise<void> {
 
 export async function signOut(page: Page): Promise<void> {
   await gotoSettled(page, "/board");
-  await page.getByRole("button", { name: /Account menu/i }).click();
+  // The rail holds the Account menu on a wide screen, the top bar on a phone.
+  // A click before React attaches its handler does nothing, so wait for hydration first.
+  const accountMenu = page.getByRole("button", { name: /Account menu/i });
+  await expect(accountMenu).toBeVisible();
+  await hydrated(accountMenu);
+  await accountMenu.click();
   await page.getByRole("menuitem", { name: "Sign out" }).click();
   await expect(page).toHaveURL(/\/login$/);
 }
@@ -88,10 +94,16 @@ export async function signUpAndVerify(page: Page, testInfo: TestInfo, tag = ""):
   return email;
 }
 
-// The shortcut for specs that are not about onboarding: skip the welcome page.
+// The shortcut for specs that are not about onboarding: skip both welcome
+// steps, then close the tour the board opens with.
 export async function completeOnboarding(page: Page): Promise<void> {
-  await page.goto("/welcome");
-  await page.getByRole("button", { name: "Skip for now" }).click();
+  await page.goto("/welcome?step=jobs");
+  // Skip is a client click: one that lands before hydration does nothing.
+  const skip = page.getByRole("button", { name: "Skip for now" });
+  await hydrated(skip);
+  await skip.click();
+  await expect(page).toHaveURL(/\/board\?tour=1$/);
+  await skipTour(page);
   await expect(page).toHaveURL(/\/board$/);
 }
 

@@ -9,11 +9,13 @@ import { JobHeader } from "@/components/job/job-header";
 import { CopyForClaude } from "@/components/job/copy-for-claude";
 import { StageStepper } from "@/components/job/stage-stepper";
 import { NextActionBar } from "@/components/job/next-action-bar";
-import { JobTabs, type JobTabId } from "@/components/job/job-tabs";
+import { JobTabs } from "@/components/job/job-tabs";
+import { resolveJobTab } from "@/lib/job/tabs";
 import { TabOverview } from "@/components/job/tab-overview";
 import { TabResearch } from "@/components/job/tab-research";
 import { TabPeople } from "@/components/job/tab-people";
 import { TabDocuments } from "@/components/job/tab-documents";
+import { TabCommunications } from "@/components/job/tab-communications";
 import { TabTimeline } from "@/components/job/tab-timeline";
 import { TabPrep } from "@/components/job/tab-prep";
 import { getActivePack } from "@/lib/packs/active";
@@ -31,12 +33,6 @@ import { TASK_COSTS } from "@/lib/credits/costs";
 // page, and after() runs within the route's configured maximum, while a question
 // bank can take four minutes.
 export const maxDuration = 300;
-
-const TAB_IDS: readonly JobTabId[] = ["overview", "research", "people", "documents", "timeline", "prep"];
-
-function resolveTab(value: string | string[] | undefined): JobTabId {
-  return typeof value === "string" && (TAB_IDS as readonly string[]).includes(value) ? (value as JobTabId) : "overview";
-}
 
 function resolveVersion(value: string | string[] | undefined): number | undefined {
   if (typeof value !== "string") return undefined;
@@ -57,14 +53,15 @@ export default async function JobPage(props: PageProps<"/jobs/[slug]">) {
   const vocabulary = vocabularyOf((await getActivePack(s)).pack);
   const state = toOpportunityState(view);
   const controls = stageControlsFor(state, new Date());
-  const tab = resolveTab(searchParams.tab);
+  const tab = resolveJobTab(searchParams.tab);
+  const messageCount = await s.message.countForOpportunity(view.opportunity.id);
   const docRef = parseDocRef(searchParams.doc);
   const version = resolveVersion(searchParams.v);
   const stageOptions = view.stages.map((stage) => ({ id: stage.id, label: stage.label }));
   const basePath = `/jobs/${slug}`;
 
   return (
-    <div className="flex flex-col gap-4 px-4 pt-5 pb-6 md:px-6">
+    <div className="page-column flex flex-col gap-4 px-4 pt-5 pb-6 md:px-6">
       <JobHeader
         opportunity={view.opportunity}
         companyName={view.company.name}
@@ -81,7 +78,7 @@ export default async function JobPage(props: PageProps<"/jobs/[slug]">) {
       />
       <NextActionBar opportunity={view.opportunity} />
       <div>
-        <JobTabs activeTab={tab} basePath={basePath} />
+        <JobTabs activeTab={tab} basePath={basePath} counts={{ communications: messageCount }} />
         {tab === "overview" && (
           <TabOverview
             opportunity={view.opportunity}
@@ -123,6 +120,14 @@ export default async function JobPage(props: PageProps<"/jobs/[slug]">) {
             version={version}
             basePath={basePath}
             stages={stageOptions}
+          />
+        )}
+        {tab === "communications" && (
+          <TabCommunications
+            opportunityId={view.opportunity.id}
+            messages={await s.message.listForOpportunity(view.opportunity.id)}
+            people={view.people.map((link) => link.person.name)}
+            jobLabel={`${view.opportunity.roleTitle} at ${view.company.name}`}
           />
         )}
         {tab === "timeline" && <TabTimeline opportunityId={view.opportunity.id} events={view.events} />}

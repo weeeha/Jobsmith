@@ -2,7 +2,7 @@ import type { Scoped } from "@/lib/db/scoped";
 import { fail, ok, type Result } from "@/lib/result";
 import { isTimeZone } from "@/lib/time/zone";
 import { HEADLINE_MAX, RESUME_MAX } from "@/lib/profile";
-import { normalizeList, parsePreferences } from "@/lib/preferences/schema";
+import { normalizeList, parsePreferences, type JobTargetsInput } from "@/lib/preferences/schema";
 import type { ResumeSuggestions } from "./draft-types";
 
 export type FilledList = "titles" | "seniority" | "locations" | "workModes";
@@ -53,6 +53,21 @@ export async function saveOnboarding(
     });
     if (input.generationId !== null) await tx.generation.clearOutput(input.generationId);
     return ok({ filled });
+  });
+}
+
+/**
+ * Saves the "What jobs are you after" step, shown when the resume was skipped.
+ * The four lists are what the user just chose on screen, so they replace the
+ * stored ones; every other preference is left as it is. The lists and
+ * `onboarded_at` land in one write.
+ */
+export async function saveJobTargets(s: Scoped, input: JobTargetsInput, now: Date): Promise<void> {
+  const current = await s.profile.get();
+  const prefs = parsePreferences(current?.preferences);
+  await s.profile.upsert({
+    preferences: { ...prefs, titles: input.titles, seniority: input.seniority, locations: input.locations, workModes: input.workModes },
+    onboardedAt: now,
   });
 }
 

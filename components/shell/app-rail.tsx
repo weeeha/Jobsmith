@@ -3,9 +3,11 @@
 import * as React from "react";
 import Image from "next/image";
 import Link from "next/link";
+import { Search } from "lucide-react";
 
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { RAIL_ITEM_CLASS } from "@/components/shell/rail-classes";
+import { Kbd } from "@/components/super-ai/kbd";
 import { cn } from "@/lib/utils";
 
 export interface RailItem {
@@ -20,13 +22,14 @@ export interface RailItem {
 /**
  * The desktop navigation rail from the look-and-feel draft: 64px, dark in
  * both themes, icons with the page name as an accessible name and a tooltip.
- * The mark goes Home; the main items sit at the top and Settings, the bell
- * and the account menu at the foot.
+ * The mark goes Home; search and the main items sit at the top and Settings,
+ * the bell and the account menu at the foot.
  */
 export function AppRail({
   items,
   footItems,
   activeId,
+  search,
   bell,
   account,
   className,
@@ -34,6 +37,8 @@ export function AppRail({
   items: RailItem[];
   footItems: RailItem[];
   activeId: string | undefined;
+  /** The search button (RailSearchButton), first under the mark. */
+  search?: React.ReactNode;
   /** The notification bell; null until the shell knows it is on a wide screen. */
   bell: React.ReactNode;
   account: React.ReactNode;
@@ -51,6 +56,7 @@ export function AppRail({
       >
         <Image src="/brand/mark-on-dark.svg" alt="" width={26} height={26} unoptimized />
       </Link>
+      {search}
       {items.map((item) => (
         <RailLink key={item.id} item={item} current={item.id === activeId} />
       ))}
@@ -82,4 +88,30 @@ function RailLink({ item, current }: { item: RailItem; current: boolean }) {
       <TooltipContent side="right">{item.label}</TooltipContent>
     </Tooltip>
   );
+}
+
+/**
+ * The rail's search button: opens the search popup. Its tooltip also names
+ * the keyboard shortcut.
+ */
+export function RailSearchButton({ open, onOpen }: { open: boolean; onOpen: () => void }) {
+  return (
+    <Tooltip>
+      <TooltipTrigger
+        render={<button type="button" aria-label="Search" aria-haspopup="dialog" aria-expanded={open} onClick={onOpen} className={RAIL_ITEM_CLASS} />}
+      >
+        <Search aria-hidden="true" className="size-5" />
+      </TooltipTrigger>
+      <TooltipContent side="right" className="flex items-center gap-2">
+        Search
+        <ShortcutHint />
+      </TooltipContent>
+    </Tooltip>
+  );
+}
+
+// Rendered only while the tooltip is open, in the browser, so reading the platform here is safe.
+function ShortcutHint() {
+  const mac = typeof navigator !== "undefined" && /Mac|iPhone|iPad/.test(navigator.userAgent);
+  return <Kbd>{mac ? "\u2318K" : "Ctrl K"}</Kbd>;
 }
