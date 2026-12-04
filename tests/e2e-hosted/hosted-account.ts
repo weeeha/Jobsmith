@@ -1,7 +1,9 @@
 import path from "node:path";
 import { expect, type Page, type TestInfo } from "@playwright/test";
 import { Pool } from "pg";
+import { hydrated } from "../helpers/hydrated";
 import { latestLink } from "../helpers/outbox";
+import { skipTour } from "../helpers/tour";
 
 export const OWNER_EMAIL = "e2e-owner@example.com";
 export const OWNER_PASSWORD = "correct horse battery staple";
@@ -11,9 +13,13 @@ export const CRON_SECRET = "c".repeat(40);
 export const STRANGER_PASSWORD = "an equally long passphrase";
 export const OUTBOX = path.resolve(".jobsmith/e2e-outbox");
 
-// One stranger per project, so the three browsers never share an account.
+// One stranger per project, so the three browsers never share an account,
+// and a fresh one per retry: the first attempt already signed this address
+// up, so a second sign-up would get the "you already have an account" mail
+// and no new verify link, and latestLink would hand back the spent one.
 export function strangerEmail(testInfo: TestInfo, tag = ""): string {
-  return `riley-${testInfo.project.name}${tag}@example.com`;
+  const attempt = testInfo.retry ? `-retry${testInfo.retry}` : "";
+  return `riley-${testInfo.project.name}${tag}${attempt}@example.com`;
 }
 
 export function pool(): Pool {
@@ -60,7 +66,12 @@ export async function gotoSettled(page: Page, path: string): Promise<void> {
 
 export async function signOut(page: Page): Promise<void> {
   await gotoSettled(page, "/board");
-  await page.getByRole("button", { name: /Account menu/i }).click();
+  // The rail holds the Account menu on a wide screen, the top bar on a phone.
+  // A click before React attaches its handler does nothing, so wait for hydration first.
+  const accountMenu = page.getByRole("button", { name: /Account menu/i });
+  await expect(accountMenu).toBeVisible();
+  await hydrated(accountMenu);
+  await accountMenu.click();
   await page.getByRole("menuitem", { name: "Sign out" }).click();
   await expect(page).toHaveURL(/\/login$/);
 }
@@ -83,17 +94,29 @@ export async function signUpAndVerify(page: Page, testInfo: TestInfo, tag = ""):
   return email;
 }
 
-// The shortcut for specs that are not about onboarding: skip the welcome page.
+// The shortcut for specs that are not about onboarding: skip both welcome
+// steps, then close the tour the board opens with.
 export async function completeOnboarding(page: Page): Promise<void> {
-  await page.goto("/welcome");
-  await page.getByRole("button", { name: "Skip for now" }).click();
+  await page.goto("/welcome?step=jobs");
+  // Skip is a client click: one that lands before hydration does nothing.
+  const skip = page.getByRole("button", { name: "Skip for now" });
+  await hydrated(skip);
+  await skip.click();
+  await expect(page).toHaveURL(/\/board\?tour=1$/);
+  await skipTour(page);
   await expect(page).toHaveURL(/\/board$/);
 }
 
 // Puts a resume on the profile through Settings, the way a person would.
 export async function giveResume(page: Page, resume: string): Promise<void> {
   await page.goto("/settings");
-  await page.getByLabel("Resume", { exact: true }).fill(resume);
+  const field = page.getByLabel("Resume", { exact: true });
+  // A fill before hydration is written over with the saved resume, and Save
+  // then keeps the old text and still says "Profile saved." On WebKit in CI
+  // that made a second CV identical to the first, so no version 2 appeared.
+  await hydrated(field);
+  await field.fill(resume);
+  await expect(field).toHaveValue(resume);
   await page.getByRole("button", { name: "Save profile" }).click();
   await expect(page.getByText("Profile saved.").first()).toBeVisible();
 }

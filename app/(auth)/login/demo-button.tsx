@@ -13,7 +13,7 @@ export function DemoButton() {
         {pending ? "Opening the demo…" : "Try the demo"}
       </Button>
       <p className="text-xs text-muted-foreground">
-        Opens your own copy with six fictional jobs. Nothing to sign up for; the copy is deleted after 24 hours.
+        Opens your own copy with 14 fictional jobs at eight companies. Nothing to sign up for; the copy is deleted after 24 hours.
       </p>
       {state?.error && (
         <p role="alert" className="text-sm text-destructive">

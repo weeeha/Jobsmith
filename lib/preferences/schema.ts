@@ -174,6 +174,16 @@ function inputInt(min: number, max: number, message: string) {
   return z.number({ error: message }).int(message).min(min, message).max(max, message);
 }
 
+/** The four lists the welcome page asks for when no resume was given. */
+export const jobTargetsInputSchema = z.object({
+  titles: inputList,
+  seniority: z.array(z.enum(SENIORITY_VALUES, { error: "Pick from the listed levels." })),
+  locations: inputList,
+  workModes: z.array(z.enum(WORK_MODES, { error: "Pick from the listed work modes." })),
+});
+
+export type JobTargetsInput = z.infer<typeof jobTargetsInputSchema>;
+
 export const preferencesInputSchema = z
   .object({
     titles: inputList,

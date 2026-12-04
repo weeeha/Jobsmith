@@ -1,6 +1,7 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { JOB_VIEW_PATHS } from "@/lib/jobs/views";
 import { after } from "next/server";
 import { requireUser } from "@/lib/auth/session";
 import { scopedFor, type Scoped } from "@/lib/db/scoped";
@@ -40,7 +41,7 @@ import {
 // job's slug is not part of any of these actions' own return values, so it
 // is re-read here; a not-found id simply yields no second revalidation.
 async function revalidateBoardAndJob(s: Scoped, opportunityId: string) {
-  revalidatePath("/board");
+  for (const path of JOB_VIEW_PATHS) revalidatePath(path);
   const opportunity = await s.opportunity.getById(opportunityId);
   if (opportunity) revalidatePath(`/jobs/${opportunity.slug}`);
 }
@@ -189,7 +190,7 @@ export async function addJobAction(_prev: AddJobState, formData: FormData): Prom
     logIllustrationError(result.id, DEFAULT_STYLE, error);
   }
 
-  revalidatePath("/board");
+  for (const path of JOB_VIEW_PATHS) revalidatePath(path);
   if (placement && !placement.ok) {
     return { ok: false, code: placement.code, message: messageFor(placement.code) };
   }

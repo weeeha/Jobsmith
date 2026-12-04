@@ -121,7 +121,7 @@ function TrackForm({ mode, companyId, companyName, initialLink, onClose }: Props
         ) : null}
         <FieldRow
           label="Link"
-          hint={linkError ?? "A Greenhouse, Ashby or Lever board, or the careers page."}
+          error={linkError} hint="A Greenhouse, Ashby or Lever board, or the careers page."
         >
           {(id, describedBy) => (
             <Input

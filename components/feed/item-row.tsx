@@ -1,86 +1,196 @@
 "use client";
 
 import Link from "next/link";
+import { Ellipsis } from "lucide-react";
 
+import { ToneChip } from "@/components/fit/fit-chips";
 import { LocalTime } from "@/components/local-time";
-import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
+import { Button, buttonVariants } from "@/components/ui/button";
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import type { FeedRow } from "@/lib/feed/list";
 import { FEED_COPY } from "@/lib/feed/messages";
-import { rowChips, rowFacts } from "@/lib/feed/row-model";
+import { cardChips, payText, rowFacts } from "@/lib/feed/row-model";
 import type { FeedView } from "@/lib/feed/query";
+import { cn } from "@/lib/utils";
+import { CompanyLogo } from "@/components/companies/company-logo";
 
-// One role. The title is a link that opens the sheet; the actions are siblings of it, never
-// children, so there are no nested interactive elements (axe nested-interactive).
+// The card's actions fade in on hover and on keyboard focus inside the card and keep their space,
+// so the card never moves. Opacity only: a pointer reaches them by hovering the card, which shows
+// them, so they need no pointer-events switch (one made Playwright's hit check see the card).
+// On a touch screen they give way to the More menu.
+// unslop-waive STA-12 · on a touch screen the row takes no space · the More menu holds every action
+const CARD_ACTIONS =
+  "opacity-0 transition-opacity duration-fast ease-standard group-hover/card:opacity-100 group-focus-within/card:opacity-100 pointer-coarse:hidden";
+
+type RowAction = { key: string; label: string; ariaLabel: string; run?: () => void; href?: string; primary?: boolean };
+
+// What a role offers in each view: Add to board and Dismiss while reviewing, Open job once it is
+// on the board, Restore once dismissed, nothing once expired.
+export function rowActions(
+  item: Pick<FeedRow, "roleTitle" | "companyName" | "state" | "opportunityId">,
+  view: FeedView,
+  handlers: { onAdd: () => void; onDismiss: () => void; onRestore: () => void },
+  jobHref: string | null,
+): RowAction[] {
+  const name = `${item.roleTitle} at ${item.companyName}`;
+  if (view === "dismissed") return [{ key: "restore", label: FEED_COPY.restore, ariaLabel: `${FEED_COPY.restore} ${name}`, run: handlers.onRestore }];
+  if (view === "expired") return [];
+  if (view === "saved" || item.state === "saved") {
+    return jobHref ? [{ key: "open", label: "Open job", ariaLabel: `Open job ${name}`, href: jobHref }] : [];
+  }
+  const actions: RowAction[] = [
+    { key: "add", label: FEED_COPY.addToBoard, ariaLabel: `${FEED_COPY.addToBoard}: ${name}`, run: handlers.onAdd, primary: true },
+  ];
+  if (view === "review") actions.push({ key: "dismiss", label: FEED_COPY.dismiss, ariaLabel: `${FEED_COPY.dismiss} ${name}`, run: handlers.onDismiss });
+  return actions;
+}
+
+// One role as the draft's wide borderless card: a dot and "New" while unread, the title (a link
+// that opens the job panel), a meta line, the chips, and its actions on hover and keyboard focus
+// (a More menu on a touch screen). The title and the actions are siblings, never nested.
 export function ItemRow({
   item,
   view,
   openHref,
+  jobHref,
+  selected,
   pending,
+  showCompany = true,
   onAdd,
   onDismiss,
   onRestore,
 }: {
+  /** False under a group header that already names the company. */
+  showCompany?: boolean;
   item: FeedRow;
   view: FeedView;
   openHref: string;
+  /** The board job's page when this role is on the board. */
+  jobHref: string | null;
+  /** The role whose panel is open, or was last opened. */
+  selected: boolean;
   pending: boolean;
   onAdd: (item: FeedRow) => void;
   onDismiss: (item: FeedRow) => void;
   onRestore: (item: FeedRow) => void;
 }) {
-  const facts = rowFacts(item);
-  const chips = rowChips(item);
-  const onBoard = view === "saved" || item.state === "saved";
+  const titleId = `feed-item-${item.id}`;
+  const facts = [...rowFacts(item), payText(item)].filter((f): f is string => Boolean(f));
+  const chips = cardChips(item);
+  const actions = rowActions(
+    item,
+    view,
+    { onAdd: () => onAdd(item), onDismiss: () => onDismiss(item), onRestore: () => onRestore(item) },
+    jobHref,
+  );
+  const name = `${item.roleTitle} at ${item.companyName}`;
+
   return (
-    <li data-slot="feed-row" className="flex flex-col gap-2 border-b border-border px-4 py-3 sm:flex-row sm:items-center sm:justify-between">
-      <div className="flex min-w-0 flex-col gap-1">
-        <Link
-          href={openHref}
-          scroll={false}
-          className="break-words rounded-sm text-sm font-medium text-foreground underline-offset-2 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-        >
-          {item.roleTitle}
-        </Link>
-        <p className="break-words text-sm text-muted-foreground">
-          {[item.companyName, ...facts].join(" · ")}
-          {item.postedAt ? (
-            <>
-              {" · "}
-              <LocalTime value={item.postedAt} />
-            </>
+    <li data-slot="feed-row">
+      <article
+        aria-labelledby={titleId}
+        data-selected={selected || undefined}
+        className="group/card flex gap-4 rounded-well bg-card px-4 py-3.5 shadow-lift transition duration-base ease-standard hover:shadow-lift-hover motion-safe:hover:-translate-y-px data-selected:ring-2 data-selected:ring-primary dark:shadow-none dark:hover:bg-surface-secondary"
+      >
+        <span
+          aria-hidden="true"
+          className={cn("mt-2 size-2 flex-none rounded-full", item.isNew ? "bg-accent-info" : "bg-transparent")}
+        />
+        <div className="flex min-w-0 flex-1 flex-col gap-1.5">
+          <div className="flex flex-wrap items-baseline gap-x-2 gap-y-0.5">
+            <h3 id={titleId} className={cn("min-w-0 text-base break-words", item.isNew ? "font-semibold" : "font-medium")}>
+              <Link
+                href={openHref}
+                scroll={false}
+                className="rounded-sm text-foreground outline-none focus-visible:ring-2 focus-visible:ring-ring"
+              >
+                {item.roleTitle}
+              </Link>
+            </h3>
+            {item.isNew ? <span className="font-mono text-xs text-accent-info">New</span> : null}
+          </div>
+          {/* unslop-waive CPY-8 · the meta line joins short facts of one role · owner decision of
+              2026-12-01: middle dots in meta lines stay */}
+          {showCompany || facts.length > 0 || item.postedAt ? (
+            <p className="flex min-w-0 items-center gap-1.5 text-xs leading-5 text-muted-foreground">
+              {showCompany ? <CompanyLogo name={item.companyName} src={item.companyLogoUrl} size="xs" /> : null}
+              <span className="min-w-0 break-words">
+                {showCompany ? <span className="font-medium text-foreground">{item.companyName}</span> : null}
+                {facts.map((fact, index) => (showCompany || index > 0 ? ` · ${fact}` : fact)).join("")}
+                {item.postedAt ? (
+                  <>
+                    {showCompany || facts.length > 0 ? " · Posted " : "Posted "}
+                    <LocalTime value={item.postedAt} mode="date" />
+                  </>
+                ) : null}
+              </span>
+            </p>
           ) : null}
-        </p>
-        {chips.length > 0 ? (
-          <ul className="flex flex-wrap gap-1.5" aria-label="Notes">
+          <ul className="mt-0.5 flex flex-wrap gap-1" aria-label="Notes">
             {chips.map((chip) => (
-              <li key={chip}>
-                <Badge variant="outline">{chip}</Badge>
+              <li key={chip.key}>
+                <ToneChip tone={chip.tone} data-band={chip.band}>
+                  {chip.text}
+                </ToneChip>
               </li>
             ))}
           </ul>
-        ) : null}
-      </div>
-      <div className="flex shrink-0 items-center gap-2">
-        {view === "dismissed" ? (
-          <Button type="button" variant="outline" size="sm" disabled={pending} onClick={() => onRestore(item)}>
-            {FEED_COPY.restore}
-          </Button>
-        ) : onBoard && item.opportunityId ? (
-          <span className="text-sm text-muted-foreground">{FEED_COPY.onYourBoard}</span>
-        ) : view === "expired" ? null : (
+        </div>
+
+        {actions.length > 0 ? (
           <>
-            <Button type="button" size="sm" disabled={pending} onClick={() => onAdd(item)}>
-              {FEED_COPY.addToBoard}
-            </Button>
-            {view === "review" ? (
-              <Button type="button" variant="outline" size="sm" disabled={pending} onClick={() => onDismiss(item)}>
-                {FEED_COPY.dismiss}
-              </Button>
-            ) : null}
+            <div role="group" aria-label={`Actions for ${name}`} className={cn("flex flex-none items-start gap-1.5 self-start", CARD_ACTIONS)}>
+              {actions.map((action) =>
+                action.href ? (
+                  <Link key={action.key} href={action.href} aria-label={action.ariaLabel} className={buttonVariants({ variant: "outline", size: "sm" })}>
+                    {action.label}
+                  </Link>
+                ) : (
+                  <Button
+                    key={action.key}
+                    type="button"
+                    size="sm"
+                    variant={action.primary ? "outline" : "ghost"}
+                    disabled={pending}
+                    aria-label={action.ariaLabel}
+                    onClick={action.run}
+                  >
+                    {action.label}
+                  </Button>
+                ),
+              )}
+            </div>
+            <DropdownMenu>
+              <DropdownMenuTrigger
+                render={
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    size="icon"
+                    aria-label={`More actions for ${name}`}
+                    className="hidden flex-none self-start pointer-coarse:inline-flex"
+                  />
+                }
+              >
+                <Ellipsis aria-hidden="true" />
+              </DropdownMenuTrigger>
+              <DropdownMenuContent align="end" sideOffset={4}>
+                {actions.map((action) =>
+                  action.href ? (
+                    <DropdownMenuItem key={action.key} render={<Link href={action.href} />}>
+                      {action.label}
+                    </DropdownMenuItem>
+                  ) : (
+                    <DropdownMenuItem key={action.key} disabled={pending} onClick={action.run}>
+                      {action.label}
+                    </DropdownMenuItem>
+                  ),
+                )}
+              </DropdownMenuContent>
+            </DropdownMenu>
           </>
-        )}
-      </div>
+        ) : null}
+      </article>
     </li>
   );
 }

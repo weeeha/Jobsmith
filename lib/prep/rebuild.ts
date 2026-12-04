@@ -4,6 +4,7 @@ import { type Result, ok, fail } from "@/lib/result";
 import { includeMatches, loadIncludeDocs, makeIncludeResolver } from "./includes";
 import { parseQuestionBank } from "./parse";
 import { PARSED_KINDS } from "./values";
+import { rebuildSpeakForArtifact } from "@/lib/speak/rebuild";
 
 function isParsedKind(kind: string): boolean {
   return (PARSED_KINDS as readonly string[]).includes(kind);
@@ -17,6 +18,8 @@ export async function rebuildForArtifact(
   artifact: ArtifactRow,
   options: { dependents?: boolean } = {},
 ): Promise<{ rows: number; warnings: number }> {
+  // A speaking sheet's items come from the same save, in the same transaction.
+  await rebuildSpeakForArtifact(tx, artifact);
   const result = await rebuildOne(tx, artifact);
   // A changed document also changes every document of the job that includes it.
   // Includes go one level deep, so dependents never trigger more rebuilds.

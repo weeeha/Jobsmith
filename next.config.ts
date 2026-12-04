@@ -49,6 +49,11 @@ const nextConfig: NextConfig = {
       bodySizeLimit: "5mb",
     },
   },
+  async redirects() {
+    // Reports replaced the Funnel page. An old address keeps its query
+    // string, so /funnel?window=all lands on /reports?window=all.
+    return [{ source: "/funnel", destination: "/reports", permanent: true }];
+  },
   async headers() {
     return [
       {

@@ -138,8 +138,36 @@
     {
       "idx": 19,
       "version": "7",
-      "when": 1796162118879,
-      "tag": "0019_job_illustrations",
+      "when": 1796136231504,
+      "tag": "0019_company_logo_summary",
+      "breakpoints": true
+    },
+    {
+      "idx": 20,
+      "version": "7",
+      "when": 1796170704044,
+      "tag": "0020_message",
+      "breakpoints": true
+    },
+    {
+      "idx": 21,
+      "version": "7",
+      "when": 1796175520595,
+      "tag": "0021_speak",
+      "breakpoints": true
+    },
+    {
+      "idx": 22,
+      "version": "7",
+      "when": 1796178308084,
+      "tag": "0022_me",
+      "breakpoints": true
+    },
+    {
+      "idx": 23,
+      "version": "7",
+      "when": 1796361710495,
+      "tag": "0023_job_illustrations",
       "breakpoints": true
     }
   ]

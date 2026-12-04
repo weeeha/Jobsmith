@@ -219,7 +219,7 @@ function PersonForm({
       ) : null}
 
       <div className="flex max-h-96 flex-col gap-3 overflow-y-auto">
-        <FieldRow label="Name" hint={fieldErrors?.name}>
+        <FieldRow label="Name" error={fieldErrors?.name}>
           {(id, describedBy) => (
             <Input
               id={id}
@@ -231,7 +231,7 @@ function PersonForm({
           )}
         </FieldRow>
 
-        <FieldRow label="Title" hint={fieldErrors?.title}>
+        <FieldRow label="Title" error={fieldErrors?.title}>
           {(id, describedBy) => (
             <Input
               id={id}
@@ -243,7 +243,7 @@ function PersonForm({
           )}
         </FieldRow>
 
-        <FieldRow label="Role in this process" hint={fieldErrors?.role}>
+        <FieldRow label="Role in this process" error={fieldErrors?.role}>
           {(id) => (
             <Select id={id} name="role" defaultValue={initial?.role ?? PERSON_ROLES[0]} items={PERSON_ROLE_ITEMS}>
               <SelectTrigger>
@@ -260,7 +260,7 @@ function PersonForm({
           )}
         </FieldRow>
 
-        <FieldRow label="Stage" hint={fieldErrors?.stageId}>
+        <FieldRow label="Stage" error={fieldErrors?.stageId}>
           {(id) => (
             <Select id={id} name="stageId" defaultValue={initial?.stageId ?? ""} items={stageItems}>
               <SelectTrigger>
@@ -278,7 +278,7 @@ function PersonForm({
           )}
         </FieldRow>
 
-        <FieldRow label="LinkedIn" hint={fieldErrors?.linkedinUrl}>
+        <FieldRow label="LinkedIn" error={fieldErrors?.linkedinUrl}>
           {(id, describedBy) => (
             <Input
               id={id}
@@ -290,7 +290,7 @@ function PersonForm({
           )}
         </FieldRow>
 
-        <FieldRow label="Email" hint={fieldErrors?.email}>
+        <FieldRow label="Email" error={fieldErrors?.email}>
           {(id, describedBy) => (
             <Input
               id={id}
@@ -303,7 +303,7 @@ function PersonForm({
           )}
         </FieldRow>
 
-        <FieldRow label="Notes" hint={fieldErrors?.notesMd}>
+        <FieldRow label="Notes" error={fieldErrors?.notesMd}>
           {(id, describedBy) => (
             <Textarea
               id={id}

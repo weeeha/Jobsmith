@@ -630,6 +630,15 @@ const cases: Case[] = [
     },
   },
   {
+    name: "report job titles hide A's jobs from B",
+    run: async (a, b, ids) => {
+      const mine = await a.opportunity.listForReports();
+      expect(mine.map((r) => r.id)).toEqual([ids.opportunityId]);
+      expect(Object.keys(mine[0]).sort()).toEqual(["id", "roleTitle", "slug"]);
+      expect(await b.opportunity.listForReports()).toEqual([]);
+    },
+  },
+  {
     name: "event.opportunityIdsWithKind sees only the caller's events",
     run: async (a, b, ids) => {
       await a.event.insert({ opportunityId: ids.opportunityId, kind: "research_acknowledged", body: "Marked as researched." });
@@ -766,6 +775,32 @@ const cases: Case[] = [
       const other = await a.company.insert({ name: "Acme Two", nameKey: "acmetwo" });
       const smuggled = await a.companyAlias.insert({ companyId: other.id, name: "Acme 2", nameKey: "acme2", source: "rename", userId: b.userId } as never);
       expect(smuggled.userId).toBe(a.userId);
+    },
+  },
+  {
+    name: "message: B cannot read, update, delete or count A's messages; insert ignores a smuggled userId and a foreign person",
+    run: async (a, b, ids) => {
+      expect(await b.message.getById(ids.messageId)).toBeNull();
+      expect(await b.message.listForOpportunity(ids.opportunityId)).toEqual([]);
+      expect(await b.message.countForOpportunity(ids.opportunityId)).toBe(0);
+      expect(await b.message.listAll()).toEqual([]);
+      expect(await b.message.update(ids.messageId, { subject: "B was here" })).toBeNull();
+      expect(await b.message.deleteById(ids.messageId)).toBeNull();
+      expect((await a.message.getById(ids.messageId))?.subject).toBe("Seed subject");
+      const bIds = await seedOneOfEach(b);
+      const smuggled = await a.message.insert({
+        opportunityId: ids.opportunityId,
+        personId: bIds.personId,
+        direction: "out",
+        channel: "other",
+        counterpart: "X",
+        bodyMd: "x",
+        sentAt: new Date(),
+        source: "manual",
+        userId: b.userId,
+      } as never);
+      expect(smuggled?.userId).toBe(a.userId);
+      expect(smuggled?.personId).toBeNull();
     },
   },
 ];

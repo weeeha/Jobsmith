@@ -1,9 +1,10 @@
 import type { Scoped } from "@/lib/db/scoped";
 import { parseFeedSettings } from "@/lib/feed/settings";
+import { parseMe } from "@/lib/me/doc";
 import { parsePreferences } from "@/lib/preferences/schema";
 
 export const EXPORT_FORMAT = "jobsmith-export";
-export const EXPORT_VERSION = 4;
+export const EXPORT_VERSION = 7;
 
 export type ExportAccount = { email: string; name: string; createdAt: Date };
 
@@ -44,6 +45,8 @@ export async function collectExport(s: Scoped, account: ExportAccount, now: Date
     feedItems,
     scanRuns,
     companyAliases,
+    messages,
+    speakChecks,
   ] = await Promise.all([
       s.profile.get(),
       s.company.list(),
@@ -67,6 +70,8 @@ export async function collectExport(s: Scoped, account: ExportAccount, now: Date
       s.feedItem.listAll(),
       s.scanRun.listAll(),
       s.companyAlias.listAll(),
+      s.message.listAll(),
+      s.speakCheck.listForExport(),
     ]);
 
   return {
@@ -79,6 +84,7 @@ export async function collectExport(s: Scoped, account: ExportAccount, now: Date
           headline: profile.headline,
           timezone: profile.timezone,
           resumeMd: profile.resumeMd,
+          me: parseMe(profile.me),
           searchStartedOn: profile.searchStartedOn,
           preferences: parsePreferences(profile.preferences),
           feed: parseFeedSettings(profile.feed),
@@ -121,6 +127,10 @@ export async function collectExport(s: Scoped, account: ExportAccount, now: Date
     scanRuns: withoutUserId(scanRuns),
     // Old and merged names of the user's companies (Milestone 24).
     companyAliases: withoutUserId(companyAliases),
+    messages: withoutUserId(messages),
+    // Which Say it out loud lines have a clean take (version 6). The lines
+    // themselves are rebuilt from the speaking sheets and banks above.
+    speakChecks,
     // Metadata of every model run: never the stored draft and never the inputs.
     generations: generations.map((g) => ({
       id: g.id,

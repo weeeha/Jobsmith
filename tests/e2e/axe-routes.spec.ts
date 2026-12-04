@@ -4,7 +4,7 @@ import { test, expect, type Page, type TestInfo } from "@playwright/test";
 import { scanForViolations } from "./axe";
 import { runCli } from "./cli";
 import { ROUTES, missingRoutes, type Route } from "./routes";
-import { addJobAndOpen, login, uniqueName } from "./session";
+import { addJobAndOpen, createLibraryItem, login, uniqueName } from "./session";
 import { companyIdOfJob } from "./db";
 import { createToken } from "./token";
 
@@ -43,20 +43,6 @@ async function pushTwoVersions(page: Page, slug: string, testInfo: TestInfo): Pr
   return companyIdOfJob(slug);
 }
 
-async function createLibraryItem(page: Page, title: string): Promise<string> {
-  await page.goto("/library");
-  await page.getByRole("button", { name: "New item" }).click();
-  const dialog = page.getByRole("dialog", { name: "New library item" });
-  await expect(dialog).toBeVisible();
-  await dialog.getByLabel("Title").fill(title);
-  await dialog.getByLabel("Body").fill("Led a design system used by four product teams.");
-  await dialog.getByRole("button", { name: "Create item" }).click();
-  await expect(dialog).toBeHidden();
-  await page.getByRole("link", { name: title }).click();
-  await expect(page).toHaveURL(/\/library\/[0-9a-f-]{36}$/);
-  return new URL(page.url()).pathname.split("/").pop() as string;
-}
-
 async function pushBank(page: Page, slug: string, testInfo: TestInfo) {
   const origin = new URL(page.url()).origin;
   const token = await createToken(page, uniqueName(testInfo, "CLI"), testInfo);
@@ -76,7 +62,7 @@ test("axe zero violations on every public route in light and dark", async ({ pag
 
 test("axe zero violations on every signed-in route in light and dark", async ({ page }, testInfo) => {
   // Every signed-in route, each scanned in light and dark with a reload: the
-  // route list grew with Feed, Funnel, Companies and Compare, and the WebKit
+  // route list grew with Feed, Reports, Companies and Compare, and the WebKit
   // and phone runs passed test.slow()'s 90 s, so this one test gets 5 minutes.
   test.setTimeout(300_000);
   const skipped = missingRoutes().map((r) => r.path);

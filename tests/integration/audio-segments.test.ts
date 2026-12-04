@@ -712,10 +712,17 @@ describe("segment writers", () => {
     return out;
   }
 
-  // recordings.ts is the one other asset writer: the user's kept recordings.
-  const EXEMPT = [path.join("lib", "audio", "segments.ts"), path.join("lib", "audio", "recordings.ts")];
+  // recordings.ts is the one other audio asset writer: the user's kept recordings.
+  // lib/companies/logo.ts writes company logos, which are assets of kind "logo" and never audio,
+  // and lib/companies/merge.ts removes the logo of a merged-away company that the target did not take.
+  const EXEMPT = [
+    path.join("lib", "audio", "segments.ts"),
+    path.join("lib", "audio", "recordings.ts"),
+    path.join("lib", "companies", "logo.ts"),
+    path.join("lib", "companies", "merge.ts"),
+  ];
 
-  it("only lib/audio/segments.ts writes tts_segment rows and their assets, and lib/audio/recordings.ts the recording assets", () => {
+  it("only lib/audio/segments.ts writes tts_segment rows and their assets, lib/audio/recordings.ts the recording assets and lib/companies/logo.ts the logo assets", () => {
     const root = path.resolve(__dirname, "../..");
     const writers = /\b(ttsSegment\.(insert|update|deleteByIds)|asset\.(insert|delete))\b/;
     const offenders = [...walk(path.join(root, "lib")), ...walk(path.join(root, "app"))]
@@ -723,6 +730,21 @@ describe("segment writers", () => {
       .filter((file) => writers.test(readFileSync(file, "utf8")))
       .map((file) => path.relative(root, file));
     expect(offenders).toEqual([]);
+  });
+
+  it("lib/companies/logo.ts writes only logo assets and no tts_segment rows", () => {
+    const source = readFileSync(path.resolve(__dirname, "../../lib/companies/logo.ts"), "utf8");
+    expect(source).not.toMatch(/ttsSegment\.(insert|update|deleteByIds)/);
+    const kinds = [...source.matchAll(/kind:\s*"([a-z_]+)"/g)].map((match) => match[1]);
+    expect(kinds.length).toBeGreaterThan(0);
+    expect(new Set(kinds)).toEqual(new Set(["logo"]));
+  });
+
+  it("lib/companies/merge.ts only removes a logo asset: it adds none and writes no tts_segment rows", () => {
+    const source = readFileSync(path.resolve(__dirname, "../../lib/companies/merge.ts"), "utf8");
+    expect(source).not.toMatch(/ttsSegment\.(insert|update|deleteByIds)/);
+    expect(source).not.toMatch(/asset\.insert/);
+    expect(source.match(/asset\.delete\(([^)]*)\)/g)).toEqual(["asset.delete(source.logoAssetId)"]);
   });
 
   it("lib/audio/recordings.ts writes no tts_segment rows", () => {

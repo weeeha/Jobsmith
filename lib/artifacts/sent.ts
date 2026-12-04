@@ -1,6 +1,12 @@
 import { type Result, ok, fail } from "@/lib/result";
 import type { Scoped } from "@/lib/db/scoped";
 import { kindInfo } from "@/lib/artifacts/kinds";
+import { MESSAGE_BODY_MAX } from "@/lib/db/schema/message";
+
+/** The externalId a sent message draft is filed under, so a version is filed once. */
+export function draftExternalId(key: string, version: number): string {
+  return `doc:${key}@v${version}`;
+}
 
 export async function markArtifactSent(
   s: Scoped,
@@ -39,6 +45,23 @@ export async function markArtifactSent(
       occurredAt: resolvedNow,
       meta: { key, version, title: row.title },
     });
+
+    // A message draft that went out is also an outgoing message on the
+    // Communications tab. The document stays a document.
+    if (row.kind === "message_draft") {
+      const company = await tx.company.getById(opportunity.companyId);
+      await tx.message.insert({
+        opportunityId: opportunity.id,
+        direction: "out",
+        channel: "other",
+        counterpart: company?.name ?? "Unknown",
+        subject: row.title,
+        bodyMd: row.bodyMd.slice(0, MESSAGE_BODY_MAX),
+        sentAt: resolvedNow,
+        source: "manual",
+        externalId: draftExternalId(key, version),
+      });
+    }
 
     return ok({ title: row.title });
   });

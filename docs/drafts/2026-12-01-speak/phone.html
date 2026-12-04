@@ -1,0 +1,23 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Draft: Say it out loud on a phone</title>
+<script src="draft.js"></script>
+<link rel="stylesheet" href="draft.css">
+</head>
+<body data-screen="phone">
+<div class="draftnote">
+  <p>The same four screens at 375 wide, each in its own frame. Each frame scrolls and works like the full page.</p>
+  <nav aria-label="Draft screens">
+    <div class="seg"><a href="index.html" data-screen="start">Start</a><a href="words.html" data-screen="words">Words</a><a href="one.html" data-screen="one">One at a time</a><a href="off.html" data-screen="off">Off</a><a href="phone.html" data-screen="phone">Phone</a></div>
+    <div class="seg"><a data-theme-link="light">Light</a><a data-theme-link="dark">Dark</a></div>
+  </nav>
+</div>
+<main class="mcol mmain wide">
+  <h1>On a phone</h1>
+  <div class="frames"><figure><iframe data-src="index.html" title="Start at 375 wide" loading="lazy"></iframe><figcaption>Start, 375 wide</figcaption></figure><figure><iframe data-src="words.html" title="Words at 375 wide" loading="lazy"></iframe><figcaption>Words, 375 wide</figcaption></figure><figure><iframe data-src="one.html?i=4&bar=ready" title="One at a time, with a take at 375 wide" loading="lazy"></iframe><figcaption>One at a time, with a take, 375 wide</figcaption></figure><figure><iframe data-src="off.html" title="Switched off at 375 wide" loading="lazy"></iframe><figcaption>Switched off, 375 wide</figcaption></figure></div>
+</main>
+</body>
+</html>

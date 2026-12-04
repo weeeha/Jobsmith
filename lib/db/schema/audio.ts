@@ -38,7 +38,7 @@ export const asset = pgTable(
     index("asset_user_idx").on(t.userId),
     unique("asset_storage_key_unique").on(t.storageKey),
     unique("asset_user_id_id_unique").on(t.userId, t.id),
-    check("asset_kind_check", sql`${t.kind} in ('tts_segment', 'recording', 'other')`),
+    check("asset_kind_check", sql`${t.kind} in ('tts_segment', 'recording', 'logo', 'other')`),
   ],
 );
 

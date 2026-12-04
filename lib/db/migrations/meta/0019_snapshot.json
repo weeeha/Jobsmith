@@ -1,5 +1,5 @@
 {
-  "id": "c1ad9ecf-8dc2-41ce-9db7-2e2105abe6ea",
+  "id": "9c404de5-409a-470b-9edd-11a887a4f75d",
   "prevId": "49d0a45e-46b7-4ad1-9440-98db9cc8c26d",
   "version": "7",
   "dialect": "postgresql",
@@ -662,6 +662,18 @@
           "primaryKey": false,
           "notNull": false
         },
+        "summary": {
+          "name": "summary",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "logo_asset_id": {
+          "name": "logo_asset_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false
+        },
         "tracked": {
           "name": "tracked",
           "type": "boolean",
@@ -698,6 +710,19 @@
           ],
           "onDelete": "cascade",
           "onUpdate": "no action"
+        },
+        "company_logo_asset_id_asset_id_fk": {
+          "name": "company_logo_asset_id_asset_id_fk",
+          "tableFrom": "company",
+          "tableTo": "asset",
+          "columnsFrom": [
+            "logo_asset_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "set null",
+          "onUpdate": "no action"
         }
       },
       "compositePrimaryKeys": {},
@@ -728,6 +753,10 @@
         "company_ats_region_check": {
           "name": "company_ats_region_check",
           "value": "\"company\".\"ats_region\" in ('us', 'eu')"
+        },
+        "company_summary_length_check": {
+          "name": "company_summary_length_check",
+          "value": "char_length(\"company\".\"summary\") <= 160"
         }
       },
       "isRLSEnabled": false
@@ -1056,12 +1085,6 @@
           "primaryKey": false,
           "notNull": false
         },
-        "illustration_style": {
-          "name": "illustration_style",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false
-        },
         "created_at": {
           "name": "created_at",
           "type": "timestamp with time zone",
@@ -1207,10 +1230,6 @@
         "opportunity_status_check": {
           "name": "opportunity_status_check",
           "value": "\"opportunity\".\"status\" in ('active', 'closed')"
-        },
-        "opportunity_illustration_style_check": {
-          "name": "opportunity_illustration_style_check",
-          "value": "\"opportunity\".\"illustration_style\" is null or \"opportunity\".\"illustration_style\" in ('card', 'comic', 'gpt', 'collage', 'surreal')"
         },
         "opportunity_closed_reason_check": {
           "name": "opportunity_closed_reason_check",
@@ -3083,7 +3102,7 @@
       "checkConstraints": {
         "asset_kind_check": {
           "name": "asset_kind_check",
-          "value": "\"asset\".\"kind\" in ('tts_segment', 'recording', 'other')"
+          "value": "\"asset\".\"kind\" in ('tts_segment', 'recording', 'logo', 'other')"
         }
       },
       "isRLSEnabled": false
@@ -5817,386 +5836,6 @@
           "value": "\"telegram_link\".\"status\" in ('pending', 'linked', 'blocked', 'unlinked')"
         }
       },
-      "isRLSEnabled": false
-    },
-    "public.illustration_run": {
-      "name": "illustration_run",
-      "schema": "",
-      "columns": {
-        "id": {
-          "name": "id",
-          "type": "uuid",
-          "primaryKey": true,
-          "notNull": true,
-          "default": "gen_random_uuid()"
-        },
-        "user_id": {
-          "name": "user_id",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "kind": {
-          "name": "kind",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "created_at": {
-          "name": "created_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "now()"
-        }
-      },
-      "indexes": {
-        "illustration_run_user_created_idx": {
-          "name": "illustration_run_user_created_idx",
-          "columns": [
-            {
-              "expression": "user_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            },
-            {
-              "expression": "created_at",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": false,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        }
-      },
-      "foreignKeys": {
-        "illustration_run_user_id_user_id_fk": {
-          "name": "illustration_run_user_id_user_id_fk",
-          "tableFrom": "illustration_run",
-          "tableTo": "user",
-          "columnsFrom": [
-            "user_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
-        }
-      },
-      "compositePrimaryKeys": {},
-      "uniqueConstraints": {},
-      "policies": {},
-      "checkConstraints": {
-        "illustration_run_kind_check": {
-          "name": "illustration_run_kind_check",
-          "value": "\"illustration_run\".\"kind\" in ('job', 'character')"
-        }
-      },
-      "isRLSEnabled": false
-    },
-    "public.job_illustration": {
-      "name": "job_illustration",
-      "schema": "",
-      "columns": {
-        "id": {
-          "name": "id",
-          "type": "uuid",
-          "primaryKey": true,
-          "notNull": true,
-          "default": "gen_random_uuid()"
-        },
-        "user_id": {
-          "name": "user_id",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "opportunity_id": {
-          "name": "opportunity_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "scene": {
-          "name": "scene",
-          "type": "jsonb",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "style": {
-          "name": "style",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "status": {
-          "name": "status",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "'pending'"
-        },
-        "started_at": {
-          "name": "started_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "image": {
-          "name": "image",
-          "type": "bytea",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "model_id": {
-          "name": "model_id",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "error": {
-          "name": "error",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "created_at": {
-          "name": "created_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "now()"
-        },
-        "updated_at": {
-          "name": "updated_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "now()"
-        }
-      },
-      "indexes": {
-        "job_illustration_user_created_idx": {
-          "name": "job_illustration_user_created_idx",
-          "columns": [
-            {
-              "expression": "user_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            },
-            {
-              "expression": "created_at",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": false,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        }
-      },
-      "foreignKeys": {
-        "job_illustration_user_id_user_id_fk": {
-          "name": "job_illustration_user_id_user_id_fk",
-          "tableFrom": "job_illustration",
-          "tableTo": "user",
-          "columnsFrom": [
-            "user_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
-        },
-        "job_illustration_opportunity_fk": {
-          "name": "job_illustration_opportunity_fk",
-          "tableFrom": "job_illustration",
-          "tableTo": "opportunity",
-          "columnsFrom": [
-            "user_id",
-            "opportunity_id"
-          ],
-          "columnsTo": [
-            "user_id",
-            "id"
-          ],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
-        }
-      },
-      "compositePrimaryKeys": {},
-      "uniqueConstraints": {
-        "job_illustration_opportunity_style_unique": {
-          "name": "job_illustration_opportunity_style_unique",
-          "nullsNotDistinct": false,
-          "columns": [
-            "opportunity_id",
-            "style"
-          ]
-        }
-      },
-      "policies": {},
-      "checkConstraints": {
-        "job_illustration_style_check": {
-          "name": "job_illustration_style_check",
-          "value": "\"job_illustration\".\"style\" in ('card', 'comic', 'gpt', 'collage', 'surreal')"
-        },
-        "job_illustration_status_check": {
-          "name": "job_illustration_status_check",
-          "value": "\"job_illustration\".\"status\" in ('pending', 'done', 'failed')"
-        }
-      },
-      "isRLSEnabled": false
-    },
-    "public.user_character": {
-      "name": "user_character",
-      "schema": "",
-      "columns": {
-        "user_id": {
-          "name": "user_id",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "family": {
-          "name": "family",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "status": {
-          "name": "status",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "'pending'"
-        },
-        "started_at": {
-          "name": "started_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "image": {
-          "name": "image",
-          "type": "bytea",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "accepted": {
-          "name": "accepted",
-          "type": "boolean",
-          "primaryKey": false,
-          "notNull": true,
-          "default": false
-        },
-        "created_at": {
-          "name": "created_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "now()"
-        },
-        "updated_at": {
-          "name": "updated_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "now()"
-        }
-      },
-      "indexes": {},
-      "foreignKeys": {
-        "user_character_user_id_user_id_fk": {
-          "name": "user_character_user_id_user_id_fk",
-          "tableFrom": "user_character",
-          "tableTo": "user",
-          "columnsFrom": [
-            "user_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
-        }
-      },
-      "compositePrimaryKeys": {
-        "user_character_pk": {
-          "name": "user_character_pk",
-          "columns": [
-            "user_id",
-            "family"
-          ]
-        }
-      },
-      "uniqueConstraints": {},
-      "policies": {},
-      "checkConstraints": {
-        "user_character_family_check": {
-          "name": "user_character_family_check",
-          "value": "\"user_character\".\"family\" in ('card', 'comic', 'surreal', 'gpt')"
-        },
-        "user_character_status_check": {
-          "name": "user_character_status_check",
-          "value": "\"user_character\".\"status\" in ('pending', 'done', 'failed')"
-        }
-      },
-      "isRLSEnabled": false
-    },
-    "public.user_character_photo": {
-      "name": "user_character_photo",
-      "schema": "",
-      "columns": {
-        "user_id": {
-          "name": "user_id",
-          "type": "text",
-          "primaryKey": true,
-          "notNull": true
-        },
-        "image": {
-          "name": "image",
-          "type": "bytea",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "created_at": {
-          "name": "created_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "now()"
-        }
-      },
-      "indexes": {},
-      "foreignKeys": {
-        "user_character_photo_user_id_user_id_fk": {
-          "name": "user_character_photo_user_id_user_id_fk",
-          "tableFrom": "user_character_photo",
-          "tableTo": "user",
-          "columnsFrom": [
-            "user_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
-        }
-      },
-      "compositePrimaryKeys": {},
-      "uniqueConstraints": {},
-      "policies": {},
-      "checkConstraints": {},
       "isRLSEnabled": false
     }
   },

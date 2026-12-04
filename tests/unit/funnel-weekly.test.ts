@@ -51,8 +51,10 @@ describe("weeklyBars", () => {
     expect(bars).toHaveLength(MAX_WEEKLY_BARS);
     expect(bars.at(-1)).toMatchObject({ key: "2026-11", label: "Nov 2026", count: 1, share: 100 });
     expect(bars[0].key).toBe("2024-10");
+    expect(weeklyBars(days.map(applied), "UTC").cropped).toBe(true);
     const short = weeklyBars(["2024-01-10", "2024-01-11", "2024-03-05", "2024-09-05"].map(applied), "UTC");
     expect(short.unit).toBe("month");
+    expect(short.cropped).toBe(false);
     expect(short.bars.map((b) => [b.key, b.count, b.share]).slice(0, 3)).toEqual([["2024-01", 2, 100], ["2024-02", 0, 0], ["2024-03", 1, 50]]);
   });
 

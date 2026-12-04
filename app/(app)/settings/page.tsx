@@ -9,6 +9,8 @@ import { ExportSection } from "@/components/settings/export-section";
 import { loadAccountSummary } from "@/lib/account/summary";
 import { ProfileSection } from "@/components/settings/profile-section";
 import { VoiceSection } from "@/components/settings/voice-section";
+import { SpeakSection } from "@/components/settings/speak-section";
+import { isSpeakOn } from "@/lib/prep/settings";
 import { SourceLink } from "@/components/source-link";
 import { appVersion } from "@/lib/source-url";
 import { env } from "@/lib/env";
@@ -32,7 +34,7 @@ export default async function SettingsPage(props: PageProps<"/settings">) {
   const searchParams = await props.searchParams;
   const pendingToken = typeof searchParams.delete === "string" ? searchParams.delete : undefined;
   const s = scopedFor(user.id);
-  const [tokens, profile, prep, storage, active, preferences, summary] = await Promise.all([
+  const [tokens, profile, prep, storage, active, preferences, summary, speakOn] = await Promise.all([
     listApiTokens(s),
     getProfile(s),
     getPrepSettings(s),
@@ -40,6 +42,7 @@ export default async function SettingsPage(props: PageProps<"/settings">) {
     getActivePack(s),
     getPreferences(s),
     loadAccountSummary(user.id),
+    isSpeakOn(s),
   ]);
   const on = features();
   const now = new Date();
@@ -59,7 +62,7 @@ export default async function SettingsPage(props: PageProps<"/settings">) {
     });
 
   return (
-    <div className="flex max-w-4xl flex-col gap-8 px-4 pt-5 pb-6 md:px-6">
+    <div className="page-column flex flex-col gap-8 px-4 pt-5 pb-6 md:px-6">
       <h1 className="text-xl leading-7 font-semibold">Settings</h1>
       {/* Grouped so the first section is :first-child and drops its hairline. */}
       <div className="flex flex-col gap-8">
@@ -67,6 +70,7 @@ export default async function SettingsPage(props: PageProps<"/settings">) {
         <CharacterSection />
         {/* No provider call here: the section loads the voice list itself, on demand. */}
         <VoiceSection provider={env().TTS?.provider ?? null} settings={prep} storage={storage} />
+        <SpeakSection on={speakOn} />
         {credits && (
           <PlanSection
             plan={credits.plan}

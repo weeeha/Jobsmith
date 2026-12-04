@@ -5,13 +5,15 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useTheme } from "next-themes";
 
-import { Ellipsis } from "lucide-react";
+import { Ellipsis, Search } from "lucide-react";
 
 import { AppTopbar } from "@/components/super-ai/app-topbar";
 import { AccountMenu } from "@/components/super-ai/account-menu";
 import { Bell } from "@/components/notify/bell";
-import { AppRail, type RailItem } from "@/components/shell/app-rail";
+import { AppRail, RailSearchButton, type RailItem } from "@/components/shell/app-rail";
 import { filledIcon, outlineIcon } from "@/components/shell/rail-icons";
+import { SearchDialog } from "@/components/shell/search-dialog";
+import { Button } from "@/components/ui/button";
 import { Sheet, SheetContent, SheetHeader, SheetTitle } from "@/components/ui/sheet";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { clearOfflineData } from "@/lib/offline/clear";
@@ -20,10 +22,11 @@ import { cn } from "@/lib/utils";
 export const NAV_ITEMS = [
   { id: "home", label: "Home", href: "/" },
   { id: "board", label: "Board", href: "/board" },
-  { id: "funnel", label: "Funnel", href: "/funnel" },
+  { id: "reports", label: "Reports", href: "/reports" },
   { id: "companies", label: "Companies", href: "/companies" },
   { id: "feed", label: "Feed", href: "/feed" },
   { id: "library", label: "Library", href: "/library" },
+  { id: "me", label: "Me", href: "/me" },
   { id: "preferences", label: "Preferences", href: "/preferences" },
   { id: "settings", label: "Settings", href: "/settings" },
 ];
@@ -92,6 +95,19 @@ export function AppShell({
   const moreItems = isAdmin ? [...MORE_ITEMS, { id: "admin", label: "Admin", href: "/admin" }] : MORE_ITEMS;
   const { theme, setTheme } = useTheme();
   const [moreOpen, setMoreOpen] = React.useState(false);
+  const [searchOpen, setSearchOpen] = React.useState(false);
+
+  // Cmd+K on a Mac, Ctrl+K elsewhere, opens and closes search from any page.
+  React.useEffect(() => {
+    function onKeyDown(event: KeyboardEvent) {
+      if ((event.metaKey || event.ctrlKey) && !event.altKey && !event.shiftKey && event.key.toLowerCase() === "k") {
+        event.preventDefault();
+        setSearchOpen((open) => !open);
+      }
+    }
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, []);
   const isMoreActive = moreItems.some((item) => item.href === pathname || (item.id === "admin" && pathname.startsWith("/admin")));
   const wide = useWideScreen();
 
@@ -101,6 +117,18 @@ export function AppShell({
     await clearOfflineData(userHash).catch(() => undefined);
     await onSignOut();
   }, [userHash, onSignOut]);
+
+  const accountMenu = (className: string, menuSide?: "bottom") => (
+    <AccountMenu
+      user={{ name: email, email }}
+      theme={theme ?? "system"}
+      onThemeChange={setTheme}
+      onSignOut={signOut}
+      balance={balance ?? undefined}
+      menuSide={menuSide}
+      className={className}
+    />
+  );
 
   const railItems: RailItem[] = navItems.map((item) => ({ ...item, icon: outlineIcon(item.id), currentIcon: filledIcon(item.id) }));
 
@@ -112,19 +140,18 @@ export function AppShell({
           items={railItems.filter((item) => !RAIL_FOOT_IDS.includes(item.id))}
           footItems={railItems.filter((item) => RAIL_FOOT_IDS.includes(item.id))}
           activeId={activeId}
+          search={<RailSearchButton open={searchOpen} onOpen={() => setSearchOpen(true)} />}
           bell={wide === true ? <Bell placement="rail" /> : null}
+          // The avatar and its focus ring take the rail's own pair, which stays
+          // dark in both themes; the menu itself is portalled out of this
+          // wrapper and keeps the popover colours. A phone has no rail, so its
+          // menu lives in the top bar instead (one of the two at a time).
           account={
-            <AccountMenu
-              user={{ name: email, email }}
-              theme={theme ?? "system"}
-              onThemeChange={setTheme}
-              onSignOut={signOut}
-              balance={balance ?? undefined}
-              // The avatar and its focus ring take the rail's own pair, which
-              // stays dark in both themes; the menu itself is portalled out
-              // of this wrapper and keeps the popover colours.
-              className="[&_[data-slot=account-menu-avatar]]:bg-surface-rail-active [&_[data-slot=account-menu-avatar]]:text-text-on-rail [&_[data-slot=account-menu-trigger]]:focus-visible:ring-text-on-rail"
-            />
+            wide === false
+              ? null
+              : accountMenu(
+                  "[&_[data-slot=account-menu-avatar]]:bg-surface-rail-active [&_[data-slot=account-menu-avatar]]:text-text-on-rail [&_[data-slot=account-menu-trigger]]:focus-visible:ring-text-on-rail",
+                )
           }
         />
 
@@ -135,7 +162,20 @@ export function AppShell({
         <div className="flex min-w-0 flex-1 flex-col md:p-2">
           {/* The phone keeps a slim top bar: on a wide screen the rail holds
               the bell, and the phone has no rail. */}
-          <AppTopbar className="bg-surface-panel px-4 md:hidden" context="document" title="Jobsmith" actions={wide === false ? <Bell /> : null} />
+          <AppTopbar className="bg-surface-panel px-4 md:hidden" context="document" title="Jobsmith"
+            actions={
+              wide === false ? (
+                <>
+                  <Button type="button" variant="ghost" size="icon" aria-label="Search" aria-haspopup="dialog" aria-expanded={searchOpen} onClick={() => setSearchOpen(true)}>
+                    <Search aria-hidden="true" />
+                  </Button>
+                  <Bell />
+                  {/* p-1.5 around the 32px avatar makes the 44px touch target. */}
+                  {accountMenu("[&_[data-slot=account-menu-trigger]]:p-1.5", "bottom")}
+                </>
+              ) : null
+            }
+          />
           {/* The page panel: the soft grey middle level of the three, one
               rounded, bordered surface beside the rail on a wide screen and
               the whole screen on a phone (a phone has no room for the grey
@@ -173,6 +213,8 @@ export function AppShell({
           More
         </button>
       </nav>
+
+      <SearchDialog open={searchOpen} onOpenChange={setSearchOpen} pages={navItems} />
 
       <Sheet open={moreOpen} onOpenChange={setMoreOpen}>
         <SheetContent side="bottom">

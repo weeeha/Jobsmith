@@ -9,6 +9,15 @@ export type PrepQuestionFields = Omit<
   "id" | "userId" | "createdAt" | "updatedAt"
 >;
 
+/** A question with the job and document it came from, for Say it out loud. */
+export type PrepQuestionWithSource = PrepQuestionRow & {
+  slug: string;
+  roleTitle: string;
+  companyName: string;
+  jobStatus: "active" | "closed";
+  title: string;
+};
+
 export function prepQuestionQueries(db: Db, userId: string) {
   const table = schema.prepQuestion;
   return {
@@ -85,6 +94,26 @@ export function prepQuestionQueries(db: Db, userId: string) {
         else out.set(r.opportunityId, [r.questionKey]);
       }
       return out;
+    },
+    // Every question of the user with its job, company and document title.
+    // Ordering across jobs is the caller's; within a document, by position.
+    async listAllWithSource(): Promise<PrepQuestionWithSource[]> {
+      const rows = await db
+        .select({
+          q: table,
+          slug: schema.opportunity.slug,
+          roleTitle: schema.opportunity.roleTitle,
+          jobStatus: schema.opportunity.status,
+          companyName: schema.company.name,
+          title: schema.artifact.title,
+        })
+        .from(table)
+        .innerJoin(schema.opportunity, and(eq(schema.opportunity.userId, table.userId), eq(schema.opportunity.id, table.opportunityId)))
+        .innerJoin(schema.company, and(eq(schema.company.userId, table.userId), eq(schema.company.id, schema.opportunity.companyId)))
+        .innerJoin(schema.artifact, and(eq(schema.artifact.userId, table.userId), eq(schema.artifact.id, table.artifactId)))
+        .where(eq(table.userId, userId))
+        .orderBy(asc(table.artifactKey), asc(table.position));
+      return rows.map((r) => ({ ...r.q, slug: r.slug, roleTitle: r.roleTitle, jobStatus: r.jobStatus, companyName: r.companyName, title: r.title }));
     },
     async listAll(): Promise<PrepQuestionRow[]> {
       return db
