@@ -45,23 +45,32 @@ const SETS: DemoSet[] = [
   },
 ];
 
-const DEFAULT_IMAGE_DIR = path.join(process.cwd(), "public", "demo", "illustrations");
-
 export type DemoSeedOptions = { now?: Date; imageDir?: string };
+
+// The default path is written out in full so the build traces only this
+// folder. A path built from a variable made Turbopack trace the whole project
+// into the server bundle. imageDir is for tests and is left out of tracing.
+async function readImage(file: string, imageDir: string | undefined): Promise<Uint8Array> {
+  const bytes =
+    imageDir === undefined
+      ? await readFile(path.join(process.cwd(), "public", "demo", "illustrations", file))
+      : await readFile(/*turbopackIgnore: true*/ path.join(imageDir, file));
+  return new Uint8Array(bytes);
+}
 
 /**
  * Gives the matching seeded jobs done card and comic rows. Rows are written
  * with `insertDone`, not claimed, so no run is recorded against the cap.
  * Jobs at other companies get nothing and show the fallback band.
  */
-export async function seedDemoIllustrations(s: Scoped, { now = new Date(), imageDir = DEFAULT_IMAGE_DIR }: DemoSeedOptions = {}) {
+export async function seedDemoIllustrations(s: Scoped, { now = new Date(), imageDir }: DemoSeedOptions = {}) {
   const board = await s.opportunity.listBoard();
   for (const set of SETS) {
     const jobs = board.filter((card) => card.companyName === set.company);
     if (jobs.length === 0) continue;
     const bytes = {
-      card: new Uint8Array(await readFile(path.join(imageDir, set.images.card))),
-      comic: new Uint8Array(await readFile(path.join(imageDir, set.images.comic))),
+      card: await readImage(set.images.card, imageDir),
+      comic: await readImage(set.images.comic, imageDir),
     };
     for (const job of jobs) {
       for (const style of ["card", "comic"] as const) {
