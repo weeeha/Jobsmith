@@ -61,8 +61,20 @@ export async function gotoSettled(page: Page, path: string): Promise<void> {
 
 export async function signOut(page: Page): Promise<void> {
   await gotoSettled(page, "/board");
-  await page.getByRole("button", { name: /Account menu/i }).click();
-  await page.getByRole("menuitem", { name: "Sign out" }).click();
+  // A wide screen signs out from the rail's Account menu; a phone has no rail, so from the More sheet.
+  // Either click does nothing before React attaches its handler, so wait for hydration first.
+  const accountMenu = page.getByRole("button", { name: /Account menu/i });
+  const more = page.getByRole("navigation", { name: "Primary" }).getByRole("button", { name: "More" });
+  await expect(accountMenu.or(more)).toBeVisible();
+  if (await accountMenu.isVisible()) {
+    await hydrated(accountMenu);
+    await accountMenu.click();
+    await page.getByRole("menuitem", { name: "Sign out" }).click();
+  } else {
+    await hydrated(more);
+    await more.click();
+    await page.getByRole("dialog", { name: "More" }).getByRole("button", { name: "Sign out" }).click();
+  }
   await expect(page).toHaveURL(/\/login$/);
 }
 
