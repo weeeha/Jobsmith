@@ -9,6 +9,8 @@ export interface DetailTabItem {
   label: string;
   /** Shown as a badge and folded into the accessible name. */
   count?: number;
+  /** Draws a dot before the label and adds "needs attention" to the accessible name. */
+  attention?: boolean;
 }
 
 export interface DetailTabsProps {
@@ -16,6 +18,8 @@ export interface DetailTabsProps {
   activeId: string;
   onSelect: (id: string) => void;
   ariaLabel: string;
+  /** Id of the panel the tabs switch (aria-controls on each tab). */
+  controls?: string;
   className?: string;
 }
 
@@ -29,7 +33,7 @@ export interface DetailTabsProps {
    Roving tabindex, matching ViewSwitcher and ModeSwitcher, so the shell has one
    keyboard idiom rather than a third.
    ─────────────────────────────────────────────────────────────────────────── */
-export function DetailTabs({ items, activeId, onSelect, ariaLabel, className }: DetailTabsProps) {
+export function DetailTabs({ items, activeId, onSelect, ariaLabel, controls, className }: DetailTabsProps) {
   const listRef = useRef<HTMLDivElement>(null);
   // The underline is one bar that slides to the selected tab (transform
   // only). Until it has been measured, the selected tab draws its own
@@ -98,7 +102,8 @@ export function DetailTabs({ items, activeId, onSelect, ariaLabel, className }: 
             aria-selected={selected}
             // The count belongs in the name: a coloured badge is invisible to a
             // screen reader, and "Activity" alone hides that there are three.
-            aria-label={item.count === undefined ? item.label : `${item.label}, ${item.count}`}
+            aria-label={[item.label, item.count, item.attention ? "needs attention" : undefined].filter((part) => part !== undefined).join(", ")}
+            aria-controls={controls}
             tabIndex={selected ? 0 : -1}
             onClick={() => onSelect(item.id)}
             className={cn(
@@ -108,6 +113,7 @@ export function DetailTabs({ items, activeId, onSelect, ariaLabel, className }: 
                 : "text-muted-foreground hover:text-foreground border-transparent",
             )}
           >
+            {item.attention ? <span aria-hidden="true" data-slot="detail-tabs-attention" className="me-1.5 size-1.5 flex-none rounded-full bg-status-action" /> : null}
             <span>{item.label}</span>
             {item.count === undefined ? null : (
               <span className={cn("ms-1.5 text-xs font-normal tabular-nums", selected ? "text-muted-foreground" : "text-text-tertiary")}>

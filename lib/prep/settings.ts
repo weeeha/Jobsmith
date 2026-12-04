@@ -86,8 +86,30 @@ export async function savePrepSettings(s: Scoped, input: PrepSettingsInput): Pro
     gapFactor: input.gapFactor,
     browserVoices: { ...input.browserVoices },
   };
-  await s.profile.upsert({ prep: document });
+  // The Say it out loud switch shares this document but is not a voice
+  // setting: carry it over so saving voices never turns the module off.
+  const stored = (await s.profile.get())?.prep;
+  const carried = isRecord(stored) && stored.speakOn === true ? { speakOn: true } : {};
+  await s.profile.upsert({ prep: { ...document, ...carried } });
   return ok(document);
+}
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === "object" && value !== null && !Array.isArray(value);
+}
+
+/** The one reader of the Say it out loud switch: pages, entry points and search all ask here. Off unless stored as true. */
+export async function isSpeakOn(s: Scoped): Promise<boolean> {
+  const stored = (await s.profile.get())?.prep;
+  return isRecord(stored) && stored.speakOn === true;
+}
+
+/** Turns Say it out loud on or off and leaves the voice settings as they are. */
+export async function setSpeakOn(s: Scoped, on: boolean): Promise<void> {
+  const stored = (await s.profile.get())?.prep;
+  const rest = isRecord(stored) ? { ...stored } : {};
+  delete rest.speakOn;
+  await s.profile.upsert({ prep: on ? { ...rest, speakOn: true } : rest });
 }
 
 // Saved ids win. Without them: Vivian and Ryan when the provider lists them,

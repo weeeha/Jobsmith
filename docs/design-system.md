@@ -71,7 +71,7 @@ Other dependencies: `@dnd-kit/core` `6.3.1` (not a registry item; the board's dr
   - `components/ui/button.tsx`: `border-transparent` moved from the base into the variants that want it. A `Link` built from `buttonVariants` gets no class merge, so the outline variant's border colour lost to the base's transparent one and outline links showed no border.
   - `components/super-ai/account-menu.tsx`: the menu opens to the right of the rail, aligned to its foot (`side="right" align="end" sideOffset={12}`).
   - `components/super-ai/mode-tabs.tsx`: `spacing={0.5}`. At the default 0 the toggle group squares its items off (`rounded-none` wins on specificity).
-  - App code: `components/segmented.ts` holds the segmented switch classes for a ToggleGroup in app code (Preferences' work modes and seniority); the Funnel window links use the same look as links. The signed-out pages (`components/auth/auth-shell.tsx`, login, setup) are one bordered panel, 400px, 32px padding, with the mark and a 20px title, instead of the `Card` primitive. Every app page heading is 20px over a 28px line, and pages are padded 20px on top and 24px at the sides (16px on a phone).
+  - App code: `components/segmented.ts` holds the segmented switch classes for a ToggleGroup in app code (Preferences' work modes and seniority); the Reports window links use the same look as links. The signed-out pages (`components/auth/auth-shell.tsx`, login, setup) are one bordered panel, 400px, 32px padding, with the mark and a 20px title, instead of the `Card` primitive. Every app page heading is 20px over a 28px line, and pages are padded 20px on top and 24px at the sides (16px on a phone).
 - Look and feel, stage 3 (2026-11-30, draft v10, "style first"):
   - `app/globals.css`: three surface levels. `--surface-page` is the grey backdrop behind the rail and the panel (light ink-200, was base-50); a new `--surface-panel` is the soft grey page panel (light ink-100, dark #161616), and the whole screen on a phone; everything raised stays `--surface`/`--card`/`--popover`, white in light and one step up in dark (#212121, was base-900, with `--surface-secondary` #2a2a2a and `--surface-tertiary` #333333 a step above that). `--surface-sunken` (lanes) is #ececee and #111111. New: `--surface-fill` (a 6% and 8% tint for chips, switch tracks, notes and wells, so they read on any level), `--border-control` (input borders, 3:1 or more on white, the panel and a lane), `--elevation-lift` and `--elevation-lift-hover` (a borderless card's lift; dark lifts by a surface step instead). `--text-tertiary` moves to #60606a, which holds 4.5:1 on the new greys. The `well` utility is now the fill tint everywhere, and the `chevron`, `chevron-first`, `chevron-last` and `chevron-none` utilities draw the stage strip.
   - `components/ui/card.tsx`: borderless, `shadow-lift` in light and no shadow in dark, a 2px ring when keyboard focus is inside. `components/ui/badge.tsx`: the secondary chip is the fill tint with secondary text. `components/super-ai/detail-tabs.tsx`: one underline that slides (transform) to the selected tab, measured with a ResizeObserver, the selected tab's own border as the fallback until then; counts at regular weight, tertiary unless selected. `components/super-ai/mode-tabs.tsx`: the raised-pill segment (white on a lift shadow, one surface step in dark, on a tinted track).
@@ -92,6 +92,26 @@ Other dependencies: `@dnd-kit/core` `6.3.1` (not a registry item; the board's dr
   width instead of forcing the page wider. `DetailTabs` already accepts a `className` prop
   (`DetailTabsProps.className`), so this needed no change to the vendored file itself - nothing to
   re-apply after a re-sync.
+
+## Overlay primitives (2026-12-01)
+
+Shared pieces for the Feed redesign and the company profile, from the look-and-feel draft. No screen uses them yet; `/dev/primitives` shows them in development (signed in, never in production).
+
+- `components/float-panel.tsx`: the floating side panel. `FloatPanel` is Base UI's Dialog: modal (focus trapped, the page behind hidden from assistive tech and not scrolling), Escape and a scrim click close it, and focus returns to what opened it. It sets `aria-modal="true"` itself, because Base UI does not. Geometry lives in the `float-panel` utility in `app/globals.css`: 12px off the top, right and bottom edges, `min(880px, 100% - 24px)` wide, 16px radius, the overlay shadow; under 640px it covers the screen with no radius or edge (owner decision: on a phone, overlays go full screen). `FloatPanelHeader` is the top row: back (closes, or runs `onBack` to return to a previous panel), a short label, actions and an optional close. `FloatPanelBody` is the scrolling region (`role="region"`, named), with `FloatPanelNav` beside it: a 200px section list on the right with counts and an attention dot (`bg-status-action`), a 44px-high strip above the content on a phone.
+- `components/person-avatar.tsx`: a photo in a circle at 24, 32 or 48px, or initials on the fill tint when there is no photo or it fails to load. Initials, never a silhouette, so a person without a photo reads like a company without a logo. Text stays at 12px or larger, so the 24px circle shows one initial. Decorative unless given `label`.
+- The company logo tile is built on `feat/companies-redesign` (it owns the logo data); there is one logo component, not two.
+- `app/globals.css`: the `well` utility is now white (the raised surface in dark) with a 1px `--border` hairline and the 8px radius, in place of the fill tint (owner decision of 2026-12-01: wells are a surface with an edge, not a fourth grey). Every screen that uses `well` (Home, the Job page's Next action, Prep, Compare, Funnel tiles, the fit card and others) takes it.
+
+## Companies and the company profile (2026-12-01)
+
+Screenshots: `docs/screenshots/companies-redesign/` (1280 and 390, light and dark, Chromium and WebKit, fictional data).
+
+- `components/companies/company-logo.tsx`: the one company logo tile. The uploaded image on a white tile with a hairline, or the monogram on the fill tint when there is no logo or the image fails to load (it tries again when the logo is replaced). Four sizes on the radius steps: 20, 24, 40 and 56px. The 20px tile shows one letter, because two do not fit at 12px text. Decorative unless given `label`.
+- `components/companies/company-card.tsx`: one company on the Companies page. The name is a link that opens the profile (`/companies?company=<id>`), with no underline. Actions show on hover and keyboard focus; a touch screen keeps them visible or behind More.
+- `components/companies/company-profile-panel.tsx`: the profile, on `FloatPanel` with the section list at the side (a strip on a phone). Sections: Overview, Jobs, People, Reviews, Research. It shows only what the app stores: Reviews is an empty state (nothing is fetched and no summary is stored yet), and the draft's product images and headcount facts are left out. The view model is `lib/companies/profile.ts`; a person on several jobs shows one role, in the order of `COMPANY_ROLE_ORDER`.
+- `FloatPanelHeader` takes a `className`, so a panel can put its own block under the top row without a second hairline.
+- `app/globals.css`: the `dialog-fields-tall` utility is the scrolling field area of a tall dialog (Edit company), `min(36rem, 70dvh)`.
+- Logos are stored as assets of kind `logo` through the storage provider (`lib/companies/logo.ts`): PNG, JPG or WebP by their first bytes, SVG refused, 1 MB at most. No third-party logo service is called.
 
 ## New application code (no registry or primitive match)
 
@@ -276,22 +296,26 @@ Other dependencies: `@dnd-kit/core` `6.3.1` (not a registry item; the board's dr
   Quick-fire and Library drill are scanned with axe in light and dark (`scanForViolations` for the two server
   pages, `scanInPlace` for the two that keep their state in the page), and checked for sideways scroll at 390 px.
   The context document's two new sections are text, so they need no component or token.
-- `components/funnel/` (the Funnel page): hand-written, built from `TableView`, `SectionHeader`,
-  `Button`, `buttonVariants`, `Dialog`, `Input` and `FieldRow`. `bar-list.tsx` is the bar list: a bar is a
-  plain element in one hue (`bg-chart-1`) on a `bg-chart-grid` track, sized by `w-[var(--share)]` with the
-  variable set from a `style` prop so `pnpm check:tokens` sees no arbitrary value, the number printed beside
-  every bar in foreground text (so contrast never rests on the bar hue), no legend. `chart-with-table.tsx` is
-  the table twin toggle: the chart is `aria-hidden`, a `TableView` holding the same numbers is `sr-only` until
-  the `Table` button (`aria-pressed`) shows it and hides the chart. `tables.tsx` holds the sections; each table
-  is a `TableView` from `md` up and two-line list rows below it, so nothing scrolls sideways at 390 px.
-  `window-toggle.tsx` is three links to `?window=` with `aria-current`; `search-start.tsx` is the search start
-  line with an Edit dialog. `tiles.tsx` is the five headline numbers on the Home side cards' shell. The registry
-  has no bar list, chart toggle or stat tile.
-- Milestone 29 end to end (`tests/e2e/funnel.spec.ts`): `/funnel` is scanned with axe in light and dark and checked
-  for sideways scroll at 390 px. The scan found one defect, fixed in `chart-with-table.tsx`: the hidden table twin
-  keeps `TableView`'s `overflow-auto` inside its 1px clip, which axe reads as a scroll container with no keyboard
-  focus, so the twin gets `overflow-visible` until the `Table` button shows it. `tables.tsx` is a client module
-  because its column definitions hold functions, which a server page cannot pass to a client component.
+- `components/funnel/` and `components/reports/` (the Reports pages): hand-written, built from `Card`, `Badge`,
+  `Button`, `buttonVariants`, `Dialog`, `Input`, `FieldRow` and `EmptyState`. `funnel/bar-list.tsx` is the bar
+  list: a bar is a plain element in one hue (`bg-chart-1`) on a `bg-chart-grid` track, sized by `w-[var(--share)]`
+  with the variable set from a `style` prop so `pnpm check:tokens` sees no arbitrary value, the number printed
+  beside every bar in foreground text (so contrast never rests on the bar hue), no legend. `funnel/window-toggle.tsx`
+  is three links to `?window=` with `aria-current`, and carries a page's other address values; `funnel/search-start.tsx`
+  is the search start line with an Edit dialog; `funnel/tiles.tsx` is the four headline numbers. `reports/report-card.tsx`
+  is a dashboard card: an `article` named by its title, whose title link is stretched over the card so the whole
+  card is one click target. `reports/charts.tsx` holds the column chart, the split bar and the count rows the cards
+  draw. `reports/report-table.tsx` is the flat table used inside a white box (first cell of each row is the row
+  header, number columns right-aligned with tabular figures, `phone: false` drops a column below `md`).
+  `reports/pick-bars.tsx` is a bar list whose rows are links that pick a stage; `reports/link-switch.tsx` is a
+  segmented switch whose options are links. Every control on a report page is a link, so the address holds the
+  whole view and the pages render on the server with no client table. The registry has no bar list, link switch
+  or stat tile.
+- Reports end to end (`tests/e2e/reports.spec.ts`; Milestone 29's `funnel.spec.ts`, renamed with the page): the
+  dashboard and the six report pages are scanned with axe in light and dark through `tests/e2e/routes.ts` and
+  checked for sideways scroll at 390 px. `tests/e2e/links.spec.ts` opens every address the app links to and fails
+  on a missing or broken page. The old chart-and-table twin (`chart-with-table.tsx`) and the `TableView` sections
+  (`tables.tsx`) left with the Funnel page.
 - Decision: no chart library. The page draws a handful of horizontal bars, which are plain elements; a library
   would add a client bundle, its own color handling outside the token layer and an SVG that needs a text twin
   anyway. Every chart already has a table twin, so the table is the accessible form and the bars are the
@@ -321,3 +345,14 @@ Written by hand on the base-nova primitives, because the registry could not be f
 ## Feed pieces (Milestone 16)
 
 Written by hand on the base-nova primitives, because no registry item matches them: `components/feed/tracking-line.tsx` (one line under a tracked company: reader, last check, open and matching roles, the health in words, and Check now, Edit link and Stop tracking; "Open careers page" is a plain link styled with `buttonVariants`) and `components/feed/track-company-dialog.tsx` (the Track a company and Edit link dialog, one form on `FieldRow` and `Input`). Health is never colour alone: each state has its own sentence. They use semantic token classes only, `LocalTime` for times and `useAnnounce` for the live region.
+
+## Feed redesign (2026-12-01)
+
+The Feed as the look-and-feel draft's Feed artboard draws it, on the app's own data.
+
+- `components/feed/feed-header.tsx`: the title, a line saying how many roles are new ("3 new roles to review." or "All caught up."), Mark all seen while any are new, and the view tabs (`DetailTabs`, sliding underline) with each view's count in its name. `loadFeed` reads every view's rows once and counts each view under the current filters, so a count matches what its tab shows.
+- `components/feed/feed-filters.tsx`: the draft's quiet chip row: a search field on the fill tint (applies on Enter), dropdown chips for the score floor, the sources (several can be picked) and the grouping, toggle chips for the work modes and for jobs that miss your filters, and Clear all when anything differs from the defaults. Every choice is still a URL, so a filtered view can be bookmarked; the old Apply button is gone.
+- `components/feed/feed-list.tsx`: no grey box around the list. A group heading is the company name as a link with no underline at rest (to the company page), its count, Snoozed until when snoozed, and the existing Actions menu (Snooze source, Mark group seen, Stop tracking). A marked slot waits for the company logo from `feat/companies-redesign`.
+- `components/feed/item-row.tsx`: one wide borderless card per role (`rounded-well bg-card shadow-lift`, a surface step in dark): a dot and "New" while unread (also in words, never colour alone), the title as the link that opens the job panel, a meta line (company, location, work mode, pay, posted date; middle dots stay, owner decision of 2026-12-01, waived on the record), the chips (score with its band, or Scoring or Not scored, misses, On your board, Changed, Also on N sources, attribution), and its actions (Add to board and Dismiss, Open job, Restore) on hover and keyboard focus through `CARD_ACTIONS_CLASS`, or a More menu on a touch screen. The open role carries the primary ring. Only the title link draws a focus ring, so a focused card never shows two (design review N6).
+- `components/feed/item-panel.tsx`: the draft's "Feed, job open" on `FloatPanel`, in place of the old side sheet: back, "Job 2 of 7", Open original and close in the header; the title, the company and location, wells for pay, work mode and posted date, the fit result, your filters and the posting (folded past 900 characters, with Show more) in the main column; Add to board or Open job page, Dismiss, the source, first seen, status and the posting link with Copy in the side column. Opening it still marks the role seen and queues scoring.
+- Not built because the app does not hold it: a two-line posting preview on each card (the list query carries no posting text, on purpose), the time of the last check and "since your last visit" in the header line, the time of the next check in the empty state, and the company profile panel from a company name (it links to the company page for now).

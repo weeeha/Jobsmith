@@ -29,10 +29,23 @@ export async function scanForViolations(page: Page, label: string, testInfo: Tes
   for (const colorScheme of ["light", "dark"] as const) {
     await page.emulateMedia({ colorScheme });
     await page.reload();
+    // A dialog that opens on load fades in; scanning mid-fade reads its text
+    // at partial opacity and fails contrast. Wait out the finite animations
+    // only, so a spinner's infinite one never blocks the scan.
+    await page.evaluate(() =>
+      Promise.all(
+        document
+          .getAnimations()
+          .filter((a) => a.effect?.getComputedTiming().endTime !== Infinity)
+          .map((a) => a.finished.catch(() => undefined)),
+      ),
+    );
 
     await evidenceShot(page, `test-results/screens/${testInfo.project.name}-${slug}-${colorScheme}.png`);
 
-    const results = await new AxeBuilder({ page }).analyze();
+    // Base UI's focus guards around an open dialog take role="button" on WebKit on purpose, so
+    // VoiceOver's virtual cursor triggers the focus trap; they are the library's, not app markup.
+    const results = await new AxeBuilder({ page }).exclude("[data-base-ui-focus-guard]").analyze();
     for (const violation of results.violations) {
       console.log(`[${label} / ${colorScheme}] ${violation.id} (${violation.impact}): ${violation.help}`);
       for (const node of violation.nodes) {

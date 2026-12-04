@@ -39,13 +39,14 @@ export default defineConfig({
     },
     {
       name: "chromium",
-      testMatch: /(shell|pipeline|job-page|documents|bridge|mcp|nav|intake|home|preferences|settings-profile|axe-routes|keyboard-board|keyboard-dialogs|health)\.spec\.ts$/,
+      // links.spec.ts (the dead-link crawl) runs here only: a dead link is the same in every engine.
+      testMatch: /(shell|pipeline|job-page|documents|communications|bridge|mcp|nav|intake|home|preferences|settings-profile|axe-routes|keyboard-board|keyboard-dialogs|health|links)\.spec\.ts$/,
       dependencies: ["first-run"],
       use: { ...devices["Desktop Chrome"] },
     },
     {
       name: "webkit",
-      testMatch: /(shell|pipeline|job-page|documents|bridge|mcp|nav|intake|home|preferences|settings-profile|axe-routes|keyboard-board|keyboard-dialogs|health)\.spec\.ts$/,
+      testMatch: /(shell|pipeline|job-page|documents|communications|bridge|mcp|nav|intake|home|preferences|settings-profile|axe-routes|keyboard-board|keyboard-dialogs|health)\.spec\.ts$/,
       dependencies: ["first-run"],
       use: { ...devices["Desktop Safari"] },
     },
@@ -141,24 +142,24 @@ export default defineConfig({
         viewport: { width: 390, height: 844 },
       },
     },
-    // The funnel specs change the shared account's search start date, so they
+    // The reports specs change the shared account's search start date, so they
     // run after the prep specs, one engine at a time. Milestone 25 widens
     // the regex for the debrief specs.
     {
       name: "debrief-chromium",
-      testMatch: /funnel\.spec\.ts$/,
+      testMatch: /reports\.spec\.ts$/,
       dependencies: ["prep-voice-phone"],
       use: { ...devices["Desktop Chrome"] },
     },
     {
       name: "debrief-webkit",
-      testMatch: /funnel\.spec\.ts$/,
+      testMatch: /reports\.spec\.ts$/,
       dependencies: ["debrief-chromium"],
       use: { ...devices["Desktop Safari"] },
     },
     {
       name: "debrief-phone",
-      testMatch: /funnel\.spec\.ts$/,
+      testMatch: /reports\.spec\.ts$/,
       dependencies: ["debrief-webkit"],
       use: {
         ...devices["iPhone 13"],
@@ -166,7 +167,7 @@ export default defineConfig({
       },
     },
     // The carry specs create documents and edit them on their own jobs; they
-    // run after the funnel specs. They are skipped until Milestone 21's
+    // run after the reports specs. They are skipped until Milestone 21's
     // compare page exists (see tests/e2e/carry.spec.ts).
     {
       name: "carry-chromium",
@@ -230,6 +231,53 @@ export default defineConfig({
       name: "feed-phone",
       testMatch: /feed-.*\.spec\.ts$/,
       dependencies: ["feed-webkit"],
+      use: {
+        ...devices["iPhone 13"],
+        viewport: { width: 390, height: 844 },
+      },
+    },
+    // Say it out loud turns a switch on the shared account on and off, so its
+    // specs run after the feed specs, one engine at a time.
+    {
+      name: "speak-chromium",
+      testMatch: /speak\.spec\.ts$/,
+      dependencies: ["feed-phone"],
+      use: { ...devices["Desktop Chrome"] },
+    },
+    {
+      name: "speak-webkit",
+      testMatch: /speak\.spec\.ts$/,
+      dependencies: ["speak-chromium"],
+      use: { ...devices["Desktop Safari"] },
+    },
+    {
+      name: "speak-phone",
+      testMatch: /speak\.spec\.ts$/,
+      dependencies: ["speak-webkit"],
+      use: {
+        ...devices["iPhone 13"],
+        viewport: { width: 390, height: 844 },
+      },
+    },
+    // The Me specs write the shared account's Me document and resume, so they run once
+    // everything else has finished, one engine at a time, and put the account's own
+    // profile back when they are done.
+    {
+      name: "me-chromium",
+      testMatch: /\/me\.spec\.ts$/,
+      dependencies: ["speak-phone"],
+      use: { ...devices["Desktop Chrome"] },
+    },
+    {
+      name: "me-webkit",
+      testMatch: /\/me\.spec\.ts$/,
+      dependencies: ["me-chromium"],
+      use: { ...devices["Desktop Safari"] },
+    },
+    {
+      name: "me-phone",
+      testMatch: /\/me\.spec\.ts$/,
+      dependencies: ["me-webkit"],
       use: {
         ...devices["iPhone 13"],
         viewport: { width: 390, height: 844 },

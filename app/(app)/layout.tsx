@@ -5,7 +5,9 @@ import { OfflineProvider } from "@/components/offline/offline-provider";
 import { Toaster } from "@/components/ui/sonner";
 import { scopedFor } from "@/lib/db/scoped";
 import { features } from "@/lib/hosted/features";
+import { Suspense } from "react";
 import { WelcomeRedirect } from "@/components/onboarding/welcome-redirect";
+import { ProductTour } from "@/components/onboarding/product-tour";
 import { TermsGate } from "@/components/legal/terms-gate";
 import { needsTerms, utcDay } from "@/lib/legal/gate";
 import { userHash } from "@/lib/storage/keys";
@@ -62,6 +64,10 @@ export default async function AppLayout({ children }: LayoutProps<"/">) {
         </AppShell>
         <Toaster />
         <WelcomeRedirect hosted={on.hosted} onboardedAt={onboardedAt} />
+        {/* Reads the URL's search params, so it needs its own boundary. */}
+        <Suspense fallback={null}>
+          <ProductTour />
+        </Suspense>
         {on.legal && <TermsGate pending={termsPending} onAccept={acceptTermsAction} onSignOut={logout} />}
       </OfflineProvider>
     </LiveAnnouncerProvider>

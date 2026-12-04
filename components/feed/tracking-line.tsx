@@ -28,6 +28,9 @@ export function TrackingLine({ companyId, companyName, view }: { companyId: stri
   const [pending, startTransition] = React.useTransition();
   const [notice, setNotice] = React.useState<string | null>(null);
   const unsupported = view.health === "unsupported";
+  // A failed check needs attention, so its actions stay in view at rest
+  // (and on touch), instead of waiting for hover.
+  const attention = view.health === "warning" || view.health === "failing";
   const [editOpen, setEditOpen] = React.useState(false);
 
   function checkNow() {
@@ -47,25 +50,30 @@ export function TrackingLine({ companyId, companyName, view }: { companyId: stri
 
   return (
     <div data-slot="tracking-line" className="flex flex-col gap-2 border-t border-border pt-3 text-sm">
-      <p className="break-words text-muted-foreground">
-        <span className="font-medium text-foreground">{view.reader}</span>
-        {" · "}
-        {view.lastCheck ? (
-          <>
-            Checked <LocalTime value={view.lastCheck} mode="datetime" />
-          </>
-        ) : (
-          "Not checked yet"
-        )}
-        {unsupported ? null : (
-          <>
-            {" · "}
-            {view.openRoles} open{" · "}
-            {view.matchingRoles} match
-          </>
-        )}
-        {" · "}
-        <span>{HEALTH_LABEL[view.health]}</span>
+      {/* Always two lines, each cut rather than wrapped, so a tracked card and an untracked one
+          beside it end on the same lines: what is read and what it found, then how the last check went. */}
+      <p className="text-muted-foreground">
+        <span className="block truncate">
+          <span className="font-medium text-foreground">{view.reader}</span>
+          {unsupported ? null : (
+            <>
+              {" · "}
+              {view.openRoles} open{" · "}
+              {view.matchingRoles} match
+            </>
+          )}
+        </span>
+        <span className="block truncate">
+          <span>{HEALTH_LABEL[view.health]}</span>
+          {" · "}
+          {view.lastCheck ? (
+            <>
+              Checked <LocalTime value={view.lastCheck} mode="datetime" />
+            </>
+          ) : (
+            "Not checked yet"
+          )}
+        </span>
       </p>
       {view.healthLine ? (
         <p className={view.health === "ok" ? "text-muted-foreground" : "break-words text-foreground"}>{view.healthLine}</p>
@@ -79,7 +87,7 @@ export function TrackingLine({ companyId, companyName, view }: { companyId: stri
           (they stay in the tab order, so Tab reveals them), and the row keeps
           its height so the card never moves. A touch screen has no hover:
           the row is hidden there and one More button opens the same actions. */}
-      <div role="group" aria-label={`Actions for ${companyName}`} className={cn("flex flex-wrap items-center gap-2", CARD_ACTIONS_CLASS)}>
+      <div role="group" aria-label={`Actions for ${companyName}`} className={cn("flex flex-wrap items-center gap-2", !attention && CARD_ACTIONS_CLASS)}>
         {unsupported ? (
           view.openCareersUrl ? (
             <a
@@ -102,7 +110,7 @@ export function TrackingLine({ companyId, companyName, view }: { companyId: stri
           Stop tracking
         </Button>
       </div>
-      <div className="hidden pointer-coarse:flex">
+      <div className={attention ? "hidden" : "hidden pointer-coarse:flex"}>
         <DropdownMenu>
           <DropdownMenuTrigger
             render={<Button type="button" variant="outline" size="touch" aria-label={`More actions for ${companyName}`} />}

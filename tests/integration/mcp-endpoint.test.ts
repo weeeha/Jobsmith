@@ -79,7 +79,7 @@ describe("MCP endpoint through the SDK client", () => {
     try {
       const client = await connectClient(deps, tokenA);
       const { tools } = await client.listTools();
-      expect(tools.map((t) => t.name).sort()).toEqual(["get_job", "get_job_context", "get_profile", "list_feed_items", "list_jobs", "write_document"]);
+      expect(tools.map((t) => t.name).sort()).toEqual(["add_message", "get_job", "get_job_context", "get_profile", "list_feed_items", "list_jobs", "list_messages", "write_document"]);
       expect(tools.sort((x, y) => x.name.localeCompare(y.name))).toMatchSnapshot();
       await client.close();
     } finally {

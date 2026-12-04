@@ -40,8 +40,8 @@ describe("loadCompanyOverviews", () => {
       const [company] = overviews;
       expect(company.name).toBe("Acme Robotics");
       expect(company.jobs).toEqual([
-        { slug: active.slug, roleTitle: "Product Designer", stageLabel: "Saved" },
-        { slug: closed.slug, roleTitle: "Support Engineer", stageLabel: "Closed" },
+        { slug: active.slug, roleTitle: "Product Designer", stageLabel: "Saved", closed: false },
+        { slug: closed.slug, roleTitle: "Support Engineer", stageLabel: "Closed", closed: true },
       ]);
       expect(company.research).toEqual([{ key: "recon", title: "Company recon", jobSlug: active.slug }]);
       expect(company.tracking).toBeNull();

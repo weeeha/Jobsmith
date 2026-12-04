@@ -51,6 +51,9 @@ export type OpportunitySummary = {
   updatedAt: Date;
 };
 
+/** What a report needs to name and link a job it counted. */
+export type ReportJobRow = { id: string; slug: string; roleTitle: string };
+
 // Ids, dates, reasons and the source only: nothing a person wrote.
 export type FunnelJobRow = {
   id: string;
@@ -101,7 +104,14 @@ export function opportunityQueries(db: Db, userId: string) {
         .where(eq(schema.opportunity.userId, userId))
         .orderBy(asc(schema.opportunity.createdAt));
     },
-    // Every job this user owns, active and closed, for the Funnel page.
+    // The slug and role title of every job this user owns, for the lists on a report page.
+    async listForReports(): Promise<ReportJobRow[]> {
+      return db
+        .select({ id: schema.opportunity.id, slug: schema.opportunity.slug, roleTitle: schema.opportunity.roleTitle })
+        .from(schema.opportunity)
+        .where(eq(schema.opportunity.userId, userId));
+    },
+    // Every job this user owns, active and closed, for the Reports pages.
     async listForFunnel(): Promise<FunnelJobRow[]> {
       return db
         .select({

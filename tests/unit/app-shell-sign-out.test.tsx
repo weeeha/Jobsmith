@@ -9,6 +9,8 @@ vi.mock("next-themes", () => ({ useTheme: () => ({ theme: "light", setTheme: vi.
 vi.mock("@/lib/offline/clear", () => ({ clearOfflineData: vi.fn() }));
 // The real account menu is a dropdown; the shell only hands it onSignOut.
 vi.mock("@/components/notify/bell", () => ({ Bell: () => null }));
+// The search popup loads its list through a server action; it has its own test.
+vi.mock("@/components/shell/search-dialog", () => ({ SearchDialog: () => null }));
 vi.mock("@/components/super-ai/account-menu", () => ({
   AccountMenu: (p: { onSignOut: () => void }) => (
     <button type="button" onClick={p.onSignOut}>
