@@ -1,0 +1,238 @@
+// @vitest-environment jsdom
+import * as React from "react";
+import { beforeEach, describe, expect, it, vi } from "vitest";
+import { act, fireEvent, render, screen, within } from "@testing-library/react";
+
+const push = vi.fn();
+const stopTrackingAction = vi.fn();
+vi.mock("next/navigation", () => ({ useRouter: () => ({ push, refresh: vi.fn() }) }));
+vi.mock("next/link", () => ({
+  // `scroll` is Next's own prop; a plain anchor must not receive it.
+  default: ({ href, children, ...rest }: { href: string; children: React.ReactNode; scroll?: boolean }) => {
+    delete rest.scroll;
+    return (
+      <a href={href} {...rest}>
+        {children}
+      </a>
+    );
+  },
+}));
+vi.mock("@/app/(app)/companies/actions", () => ({ stopTrackingAction: (id: string) => stopTrackingAction(id) }));
+// The two dialogs have their own tests; here only that the panel opens them matters.
+vi.mock("@/components/job/edit-company-dialog", () => ({
+  EditCompanyDialog: ({ open, company }: { open: boolean; company: { name: string } }) => (open ? <div role="dialog" aria-label={`Edit ${company.name}`} /> : null),
+}));
+vi.mock("@/components/feed/track-company-dialog", () => ({
+  TrackCompanyDialog: ({ triggerLabel, companyName }: { triggerLabel: string; companyName: string }) => (
+    <button type="button" data-company={companyName}>
+      {triggerLabel}
+    </button>
+  ),
+}));
+
+import { CompanyProfilePanel } from "@/components/companies/company-profile-panel";
+import type { CompanyOverview } from "@/lib/companies/overview";
+import type { CompanyProfile } from "@/lib/companies/profile";
+
+const day = (d: number) => new Date(Date.UTC(2026, 10, d, 12));
+
+function overview(partial: Partial<CompanyOverview> = {}): CompanyOverview {
+  return {
+    id: "c1",
+    name: "Acme Robotics",
+    logoUrl: null,
+    summary: "Builds warehouse picking robots and the fleet software that schedules them.",
+    facts: [],
+    company: { id: "c1", name: "Acme Robotics", size: "200 to 500 people", industry: "Robotics", hq: "Boston", careersUrl: "https://acme-robotics.example/careers" },
+    jobs: [],
+    research: [],
+    tracking: {
+      sourceId: "s1",
+      reader: "Greenhouse board",
+      lastCheck: day(30),
+      openRoles: 2,
+      matchingRoles: 1,
+      health: "ok",
+      healthLine: null,
+      nextScanAt: null,
+      canCheckNow: true,
+      openCareersUrl: "https://acme-robotics.example/careers",
+    },
+    ...partial,
+  };
+}
+
+function full(partial: Partial<CompanyProfile> = {}): CompanyProfile {
+  return {
+    overview: overview(),
+    websiteUrl: "https://acme-robotics.example/",
+    notesMd: "Met their design lead at a meetup.",
+    openRoles: [
+      { id: "f1", roleTitle: "Lead Product Designer, Fleet", location: "Remote", firstSeenAt: day(28), isNew: true, fit: { score: 84, band: "good" } },
+      { id: "f2", roleTitle: "Design Systems Designer", location: null, firstSeenAt: day(30), isNew: false, fit: null },
+    ],
+    jobs: [
+      { slug: "staff", roleTitle: "Staff Product Designer", stageLabel: "Applied", closed: false, addedAt: day(15), appliedAt: day(18) },
+      { slug: "old", roleTitle: "Product Designer", stageLabel: "Closed · Rejected", closed: true, addedAt: day(1), appliedAt: null },
+    ],
+    people: [
+      { id: "p1", name: "Dana Okafor", title: "Design Lead, Fleet", role: "hiring_manager", notesMd: "Prefers short case studies.", linkedinUrl: "https://example.com/dana" },
+      { id: "p2", name: "Sam Reyes", title: null, role: null, notesMd: null, linkedinUrl: null },
+    ],
+    research: [{ key: "research", title: "Company research", updatedAt: day(26), jobSlug: "staff" }],
+    ...partial,
+  };
+}
+
+function sparse(): CompanyProfile {
+  return {
+    overview: overview({ id: "c2", name: "Brightwater Games", summary: null, company: { id: "c2", name: "Brightwater Games", industry: "Games" }, tracking: null }),
+    websiteUrl: null,
+    notesMd: null,
+    openRoles: [],
+    jobs: [],
+    people: [],
+    research: [],
+  };
+}
+
+// The Jobs button's name starts with its attention dot ("Needs attention Jobs 4"), so match anywhere.
+function pick(label: RegExp) {
+  fireEvent.click(within(screen.getByRole("navigation", { name: "Company sections" })).getByRole("button", { name: label }));
+}
+
+beforeEach(() => {
+  push.mockReset();
+  stopTrackingAction.mockReset();
+});
+
+describe("CompanyProfilePanel", () => {
+  it("is a modal named by the company, with its description, website and actions", () => {
+    render(<CompanyProfilePanel profile={full()} closeHref="/companies" />);
+    const dialog = screen.getByRole("dialog", { name: "Acme Robotics" });
+    expect(dialog.getAttribute("aria-modal")).toBe("true");
+    expect(within(dialog).getByText(/Builds warehouse picking robots/)).toBeTruthy();
+    const site = within(dialog).getByRole("link", { name: "Website" });
+    expect(site.getAttribute("href")).toBe("https://acme-robotics.example/");
+    expect(site.getAttribute("rel")).toContain("noopener");
+    expect(within(dialog).getByRole("button", { name: "Stop tracking" })).toBeTruthy();
+    expect(within(dialog).getByRole("button", { name: "Edit company" })).toBeTruthy();
+    expect(dialog.querySelector('[data-slot="company-logo"]')?.textContent).toBe("AR");
+  });
+
+  it("lists five sections with counts, and marks Jobs when a role is new", () => {
+    render(<CompanyProfilePanel profile={full()} closeHref="/companies" />);
+    const buttons = within(screen.getByRole("navigation", { name: "Company sections" })).getAllByRole("button");
+    expect(buttons.map((b) => b.textContent)).toEqual(["Overview", "Jobs4", "People2", "Reviews", "Research1"]);
+    expect(buttons[0].getAttribute("aria-current")).toBe("true");
+    expect(within(buttons[1]).getByRole("img", { name: "Needs attention" })).toBeTruthy();
+    expect(within(buttons[2]).queryByRole("img")).toBeNull();
+  });
+
+  it("has no attention mark once every open role has been seen", () => {
+    const profile = full();
+    render(<CompanyProfilePanel profile={{ ...profile, openRoles: profile.openRoles.map((role) => ({ ...role, isNew: false })) }} closeHref="/companies" />);
+    expect(screen.queryByRole("img", { name: "Needs attention" })).toBeNull();
+  });
+
+  it("Overview shows the known facts, where jobs are read from, tracking and the notes", () => {
+    render(<CompanyProfilePanel profile={full()} closeHref="/companies" />);
+    const region = screen.getByRole("region", { name: "Overview" });
+    const terms = Array.from(region.querySelectorAll("dt")).map((dt) => dt.textContent);
+    expect(terms).toEqual(["Size", "Industry", "Location", "Careers page", "Jobs read from", "Tracking"]);
+    expect(within(region).getByRole("link", { name: "acme-robotics.example/careers" }).getAttribute("href")).toBe("https://acme-robotics.example/careers");
+    expect(within(region).getByText("Greenhouse board")).toBeTruthy();
+    expect(within(region).getByText(/Tracked\./)).toBeTruthy();
+    expect(within(region).getByText("Met their design lead at a meetup.")).toBeTruthy();
+  });
+
+  it("Jobs lists the Feed's open roles with their fit and the user's own jobs with their stage", () => {
+    render(<CompanyProfilePanel profile={full()} closeHref="/companies" />);
+    pick(/Jobs/);
+    const region = screen.getByRole("region", { name: "Jobs" });
+    const links = within(region).getAllByRole("link");
+    expect(links.map((a) => a.getAttribute("href"))).toEqual(["/feed?item=f1", "/feed?item=f2", "/jobs/staff", "/jobs/old"]);
+    expect(links[0].textContent).toContain("Lead Product Designer, Fleet");
+    expect(links[0].textContent).toContain("New");
+    expect(links[0].textContent).toContain("Remote");
+    expect(links[0].textContent).toContain("84 Good fit");
+    expect(links[1].textContent).toContain("Not scored");
+    expect(links[2].textContent).toContain("Applied");
+    expect(links[3].textContent).toContain("Closed · Rejected");
+  });
+
+  it("People shows each person with one role, their title and note, and a profile link when there is one", () => {
+    render(<CompanyProfilePanel profile={full()} closeHref="/companies" />);
+    pick(/^People/);
+    const region = screen.getByRole("region", { name: "People" });
+    const rows = within(region).getAllByRole("listitem");
+    expect(rows).toHaveLength(2);
+    expect(rows[0].textContent).toContain("Dana Okafor");
+    expect(rows[0].textContent).toContain("Hiring manager");
+    expect(rows[0].textContent).toContain("Design Lead, Fleet");
+    expect(rows[0].textContent).toContain("Prefers short case studies.");
+    expect(within(rows[0]).getByRole("link", { name: "Dana Okafor profile" }).getAttribute("href")).toBe("https://example.com/dana");
+    expect(rows[0].querySelector('[data-slot="person-avatar"]')?.textContent).toBe("DO");
+    expect(within(rows[1]).queryByRole("link")).toBeNull();
+  });
+
+  it("Research links each document to the job that opens it; Reviews says nothing is fetched", () => {
+    render(<CompanyProfilePanel profile={full()} closeHref="/companies" />);
+    pick(/^Research/);
+    const link = within(screen.getByRole("region", { name: "Research" })).getByRole("link");
+    expect(link.getAttribute("href")).toBe("/jobs/staff?tab=research&doc=company:research");
+    expect(link.textContent).toContain("Company research");
+    pick(/^Reviews/);
+    const reviews = screen.getByRole("region", { name: "Reviews" });
+    expect(within(reviews).getByText("No review summary yet.")).toBeTruthy();
+    expect(within(reviews).getByText(/never fetches reviews/)).toBeTruthy();
+  });
+
+  it("a sparse company gets a Track button, an Add one link and an empty state in every section", () => {
+    render(<CompanyProfilePanel profile={sparse()} closeHref="/companies" />);
+    const dialog = screen.getByRole("dialog", { name: "Brightwater Games" });
+    expect(within(dialog).queryByRole("link", { name: "Website" })).toBeNull();
+    expect(within(dialog).getByRole("button", { name: "Track" })).toBeTruthy();
+    expect(within(dialog).queryByRole("button", { name: "Stop tracking" })).toBeNull();
+    expect(within(dialog).getByText(/No description yet\./)).toBeTruthy();
+    const overviewTerms = Array.from(screen.getByRole("region", { name: "Overview" }).querySelectorAll("dt")).map((dt) => dt.textContent);
+    expect(overviewTerms).toEqual(["Industry", "Jobs read from", "Tracking"]);
+    expect(screen.getByText("Not tracked")).toBeTruthy();
+    pick(/Jobs/);
+    expect(screen.getByText("No open roles found. Track this company to see new ones.")).toBeTruthy();
+    expect(screen.getByText("None yet. Save a role from the Feed to start one.")).toBeTruthy();
+    pick(/^People/);
+    expect(screen.getByText("No people yet.")).toBeTruthy();
+    pick(/^Research/);
+    expect(screen.getByText("No research yet.")).toBeTruthy();
+  });
+
+  it("Add one and Edit company open the edit dialog", () => {
+    render(<CompanyProfilePanel profile={sparse()} closeHref="/companies" />);
+    expect(screen.queryByRole("dialog", { name: "Edit Brightwater Games" })).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Add one" }));
+    expect(screen.getByRole("dialog", { name: "Edit Brightwater Games" })).toBeTruthy();
+  });
+
+  it("Stop tracking runs the action and says the result inside the panel", async () => {
+    stopTrackingAction.mockResolvedValue({ ok: true, data: { message: "" } });
+    render(<CompanyProfilePanel profile={full()} closeHref="/companies" />);
+    await act(async () => {
+      fireEvent.click(screen.getByRole("button", { name: "Stop tracking" }));
+    });
+    expect(stopTrackingAction).toHaveBeenCalledWith("c1");
+    const dialog = screen.getByRole("dialog", { name: "Acme Robotics" });
+    expect(within(dialog).getByRole("status").textContent).toBe("Stopped tracking Acme Robotics.");
+  });
+
+  it("back and Escape go to the close address without scrolling the list", async () => {
+    render(<CompanyProfilePanel profile={full()} closeHref="/companies" />);
+    fireEvent.click(screen.getByRole("button", { name: "Back to Companies" }));
+    expect(push).toHaveBeenCalledWith("/companies", { scroll: false });
+    push.mockReset();
+    await act(async () => {
+      fireEvent.keyDown(screen.getByRole("dialog", { name: "Acme Robotics" }), { key: "Escape" });
+    });
+    expect(push).toHaveBeenCalledWith("/companies", { scroll: false });
+  });
+});

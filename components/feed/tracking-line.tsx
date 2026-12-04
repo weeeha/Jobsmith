@@ -28,6 +28,9 @@ export function TrackingLine({ companyId, companyName, view }: { companyId: stri
   const [pending, startTransition] = React.useTransition();
   const [notice, setNotice] = React.useState<string | null>(null);
   const unsupported = view.health === "unsupported";
+  // A failed check needs attention, so its actions stay in view at rest
+  // (and on touch), instead of waiting for hover.
+  const attention = view.health === "warning" || view.health === "failing";
   const [editOpen, setEditOpen] = React.useState(false);
 
   function checkNow() {
@@ -79,7 +82,7 @@ export function TrackingLine({ companyId, companyName, view }: { companyId: stri
           (they stay in the tab order, so Tab reveals them), and the row keeps
           its height so the card never moves. A touch screen has no hover:
           the row is hidden there and one More button opens the same actions. */}
-      <div role="group" aria-label={`Actions for ${companyName}`} className={cn("flex flex-wrap items-center gap-2", CARD_ACTIONS_CLASS)}>
+      <div role="group" aria-label={`Actions for ${companyName}`} className={cn("flex flex-wrap items-center gap-2", !attention && CARD_ACTIONS_CLASS)}>
         {unsupported ? (
           view.openCareersUrl ? (
             <a
@@ -102,7 +105,7 @@ export function TrackingLine({ companyId, companyName, view }: { companyId: stri
           Stop tracking
         </Button>
       </div>
-      <div className="hidden pointer-coarse:flex">
+      <div className={attention ? "hidden" : "hidden pointer-coarse:flex"}>
         <DropdownMenu>
           <DropdownMenuTrigger
             render={<Button type="button" variant="outline" size="touch" aria-label={`More actions for ${companyName}`} />}
