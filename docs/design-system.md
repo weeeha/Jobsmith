@@ -71,7 +71,7 @@ Other dependencies: `@dnd-kit/core` `6.3.1` (not a registry item; the board's dr
   - `components/ui/button.tsx`: `border-transparent` moved from the base into the variants that want it. A `Link` built from `buttonVariants` gets no class merge, so the outline variant's border colour lost to the base's transparent one and outline links showed no border.
   - `components/super-ai/account-menu.tsx`: the menu opens to the right of the rail, aligned to its foot (`side="right" align="end" sideOffset={12}`).
   - `components/super-ai/mode-tabs.tsx`: `spacing={0.5}`. At the default 0 the toggle group squares its items off (`rounded-none` wins on specificity).
-  - App code: `components/segmented.ts` holds the segmented switch classes for a ToggleGroup in app code (Preferences' work modes and seniority); the Funnel window links use the same look as links. The signed-out pages (`components/auth/auth-shell.tsx`, login, setup) are one bordered panel, 400px, 32px padding, with the mark and a 20px title, instead of the `Card` primitive. Every app page heading is 20px over a 28px line, and pages are padded 20px on top and 24px at the sides (16px on a phone).
+  - App code: `components/segmented.ts` holds the segmented switch classes for a ToggleGroup in app code (Preferences' work modes and seniority); the Reports window links use the same look as links. The signed-out pages (`components/auth/auth-shell.tsx`, login, setup) are one bordered panel, 400px, 32px padding, with the mark and a 20px title, instead of the `Card` primitive. Every app page heading is 20px over a 28px line, and pages are padded 20px on top and 24px at the sides (16px on a phone).
 - Look and feel, stage 3 (2026-11-30, draft v10, "style first"):
   - `app/globals.css`: three surface levels. `--surface-page` is the grey backdrop behind the rail and the panel (light ink-200, was base-50); a new `--surface-panel` is the soft grey page panel (light ink-100, dark #161616), and the whole screen on a phone; everything raised stays `--surface`/`--card`/`--popover`, white in light and one step up in dark (#212121, was base-900, with `--surface-secondary` #2a2a2a and `--surface-tertiary` #333333 a step above that). `--surface-sunken` (lanes) is #ececee and #111111. New: `--surface-fill` (a 6% and 8% tint for chips, switch tracks, notes and wells, so they read on any level), `--border-control` (input borders, 3:1 or more on white, the panel and a lane), `--elevation-lift` and `--elevation-lift-hover` (a borderless card's lift; dark lifts by a surface step instead). `--text-tertiary` moves to #60606a, which holds 4.5:1 on the new greys. The `well` utility is now the fill tint everywhere, and the `chevron`, `chevron-first`, `chevron-last` and `chevron-none` utilities draw the stage strip.
   - `components/ui/card.tsx`: borderless, `shadow-lift` in light and no shadow in dark, a 2px ring when keyboard focus is inside. `components/ui/badge.tsx`: the secondary chip is the fill tint with secondary text. `components/super-ai/detail-tabs.tsx`: one underline that slides (transform) to the selected tab, measured with a ResizeObserver, the selected tab's own border as the fallback until then; counts at regular weight, tertiary unless selected. `components/super-ai/mode-tabs.tsx`: the raised-pill segment (white on a lift shadow, one surface step in dark, on a tinted track).
@@ -296,22 +296,26 @@ Screenshots: `docs/screenshots/companies-redesign/` (1280 and 390, light and dar
   Quick-fire and Library drill are scanned with axe in light and dark (`scanForViolations` for the two server
   pages, `scanInPlace` for the two that keep their state in the page), and checked for sideways scroll at 390 px.
   The context document's two new sections are text, so they need no component or token.
-- `components/funnel/` (the Funnel page): hand-written, built from `TableView`, `SectionHeader`,
-  `Button`, `buttonVariants`, `Dialog`, `Input` and `FieldRow`. `bar-list.tsx` is the bar list: a bar is a
-  plain element in one hue (`bg-chart-1`) on a `bg-chart-grid` track, sized by `w-[var(--share)]` with the
-  variable set from a `style` prop so `pnpm check:tokens` sees no arbitrary value, the number printed beside
-  every bar in foreground text (so contrast never rests on the bar hue), no legend. `chart-with-table.tsx` is
-  the table twin toggle: the chart is `aria-hidden`, a `TableView` holding the same numbers is `sr-only` until
-  the `Table` button (`aria-pressed`) shows it and hides the chart. `tables.tsx` holds the sections; each table
-  is a `TableView` from `md` up and two-line list rows below it, so nothing scrolls sideways at 390 px.
-  `window-toggle.tsx` is three links to `?window=` with `aria-current`; `search-start.tsx` is the search start
-  line with an Edit dialog. `tiles.tsx` is the five headline numbers on the Home side cards' shell. The registry
-  has no bar list, chart toggle or stat tile.
-- Milestone 29 end to end (`tests/e2e/funnel.spec.ts`): `/funnel` is scanned with axe in light and dark and checked
-  for sideways scroll at 390 px. The scan found one defect, fixed in `chart-with-table.tsx`: the hidden table twin
-  keeps `TableView`'s `overflow-auto` inside its 1px clip, which axe reads as a scroll container with no keyboard
-  focus, so the twin gets `overflow-visible` until the `Table` button shows it. `tables.tsx` is a client module
-  because its column definitions hold functions, which a server page cannot pass to a client component.
+- `components/funnel/` and `components/reports/` (the Reports pages): hand-written, built from `Card`, `Badge`,
+  `Button`, `buttonVariants`, `Dialog`, `Input`, `FieldRow` and `EmptyState`. `funnel/bar-list.tsx` is the bar
+  list: a bar is a plain element in one hue (`bg-chart-1`) on a `bg-chart-grid` track, sized by `w-[var(--share)]`
+  with the variable set from a `style` prop so `pnpm check:tokens` sees no arbitrary value, the number printed
+  beside every bar in foreground text (so contrast never rests on the bar hue), no legend. `funnel/window-toggle.tsx`
+  is three links to `?window=` with `aria-current`, and carries a page's other address values; `funnel/search-start.tsx`
+  is the search start line with an Edit dialog; `funnel/tiles.tsx` is the four headline numbers. `reports/report-card.tsx`
+  is a dashboard card: an `article` named by its title, whose title link is stretched over the card so the whole
+  card is one click target. `reports/charts.tsx` holds the column chart, the split bar and the count rows the cards
+  draw. `reports/report-table.tsx` is the flat table used inside a white box (first cell of each row is the row
+  header, number columns right-aligned with tabular figures, `phone: false` drops a column below `md`).
+  `reports/pick-bars.tsx` is a bar list whose rows are links that pick a stage; `reports/link-switch.tsx` is a
+  segmented switch whose options are links. Every control on a report page is a link, so the address holds the
+  whole view and the pages render on the server with no client table. The registry has no bar list, link switch
+  or stat tile.
+- Reports end to end (`tests/e2e/reports.spec.ts`; Milestone 29's `funnel.spec.ts`, renamed with the page): the
+  dashboard and the six report pages are scanned with axe in light and dark through `tests/e2e/routes.ts` and
+  checked for sideways scroll at 390 px. `tests/e2e/links.spec.ts` opens every address the app links to and fails
+  on a missing or broken page. The old chart-and-table twin (`chart-with-table.tsx`) and the `TableView` sections
+  (`tables.tsx`) left with the Funnel page.
 - Decision: no chart library. The page draws a handful of horizontal bars, which are plain elements; a library
   would add a client bundle, its own color handling outside the token layer and an SVG that needs a text twin
   anyway. Every chart already has a table twin, so the table is the accessible form and the bars are the

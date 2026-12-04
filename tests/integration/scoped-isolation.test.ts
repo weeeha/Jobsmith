@@ -606,6 +606,15 @@ const cases: Case[] = [
     },
   },
   {
+    name: "report job titles hide A's jobs from B",
+    run: async (a, b, ids) => {
+      const mine = await a.opportunity.listForReports();
+      expect(mine.map((r) => r.id)).toEqual([ids.opportunityId]);
+      expect(Object.keys(mine[0]).sort()).toEqual(["id", "roleTitle", "slug"]);
+      expect(await b.opportunity.listForReports()).toEqual([]);
+    },
+  },
+  {
     name: "event.opportunityIdsWithKind sees only the caller's events",
     run: async (a, b, ids) => {
       await a.event.insert({ opportunityId: ids.opportunityId, kind: "research_acknowledged", body: "Marked as researched." });

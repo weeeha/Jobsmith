@@ -14,7 +14,7 @@ test("desktop: the sidebar lists eight sections, Companies shows a job under its
   const rail = page.getByRole("navigation", { name: "Main" });
   await expect
     .poll(() => rail.getByRole("link").evaluateAll((links) => links.map((link) => link.getAttribute("aria-label"))))
-    .toEqual(["Jobsmith, go to Home", "Home", "Board", "Funnel", "Companies", "Feed", "Library", "Preferences", "Settings"]);
+    .toEqual(["Jobsmith, go to Home", "Home", "Board", "Reports", "Companies", "Feed", "Library", "Preferences", "Settings"]);
 
   const company = uniqueName(testInfo, "Beacon Robotics");
   const role = "Staff Product Designer";

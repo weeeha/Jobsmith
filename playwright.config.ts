@@ -39,7 +39,8 @@ export default defineConfig({
     },
     {
       name: "chromium",
-      testMatch: /(shell|pipeline|job-page|documents|bridge|mcp|nav|intake|home|preferences|settings-profile|axe-routes|keyboard-board|keyboard-dialogs|health)\.spec\.ts$/,
+      // links.spec.ts (the dead-link crawl) runs here only: a dead link is the same in every engine.
+      testMatch: /(shell|pipeline|job-page|documents|bridge|mcp|nav|intake|home|preferences|settings-profile|axe-routes|keyboard-board|keyboard-dialogs|health|links)\.spec\.ts$/,
       dependencies: ["first-run"],
       use: { ...devices["Desktop Chrome"] },
     },
@@ -141,24 +142,24 @@ export default defineConfig({
         viewport: { width: 390, height: 844 },
       },
     },
-    // The funnel specs change the shared account's search start date, so they
+    // The reports specs change the shared account's search start date, so they
     // run after the prep specs, one engine at a time. Milestone 25 widens
     // the regex for the debrief specs.
     {
       name: "debrief-chromium",
-      testMatch: /funnel\.spec\.ts$/,
+      testMatch: /reports\.spec\.ts$/,
       dependencies: ["prep-voice-phone"],
       use: { ...devices["Desktop Chrome"] },
     },
     {
       name: "debrief-webkit",
-      testMatch: /funnel\.spec\.ts$/,
+      testMatch: /reports\.spec\.ts$/,
       dependencies: ["debrief-chromium"],
       use: { ...devices["Desktop Safari"] },
     },
     {
       name: "debrief-phone",
-      testMatch: /funnel\.spec\.ts$/,
+      testMatch: /reports\.spec\.ts$/,
       dependencies: ["debrief-webkit"],
       use: {
         ...devices["iPhone 13"],
@@ -166,7 +167,7 @@ export default defineConfig({
       },
     },
     // The carry specs create documents and edit them on their own jobs; they
-    // run after the funnel specs. They are skipped until Milestone 21's
+    // run after the reports specs. They are skipped until Milestone 21's
     // compare page exists (see tests/e2e/carry.spec.ts).
     {
       name: "carry-chromium",

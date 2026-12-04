@@ -16,7 +16,7 @@ export async function saveSearchStartedAction(_prev: FormState, formData: FormDa
   if (!result.ok) {
     return { ok: false, code: result.code, message: result.message, fieldErrors: { searchStartedOn: result.message } };
   }
-  revalidatePath("/funnel");
+  revalidatePath("/reports", "layout");
   // Home reads the same start date for its search line.
   revalidatePath("/");
   return { ok: true };

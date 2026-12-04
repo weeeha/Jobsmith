@@ -29,6 +29,14 @@ export const updateCompanySchema = z.object({
   atsRegion: z.enum(ATS_REGIONS).optional(),
 });
 
+// The user's own notes on a company, saved from the profile's Notes tab.
+// Blank text clears the notes.
+export const NOTES_MAX = 50_000;
+export const companyNotesSchema = z
+  .string()
+  .max(NOTES_MAX, "Use 50,000 characters or fewer.")
+  .transform((text) => (text.trim() === "" ? null : text));
+
 export type UpdateCompanyInput = {
   name?: string;
   domain?: string | null;

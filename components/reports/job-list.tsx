@@ -1,0 +1,43 @@
+import Link from "next/link";
+
+import { Badge } from "@/components/ui/badge";
+import { CLOSED_REASON_LABELS } from "@/lib/pipeline/labels";
+import type { JobLine } from "@/lib/reports/jobs";
+
+/**
+ * The jobs behind a number. Each row links to the job and says where it
+ * stands: its stage, or how it closed. `notes` adds a short reading per job,
+ * such as "41 days".
+ */
+export function JobList({ lines, notes, empty }: { lines: JobLine[]; notes?: Map<string, string>; empty: string }) {
+  if (lines.length === 0) return <p className="text-sm text-muted-foreground">{empty}</p>;
+  return (
+    <ul data-slot="job-list" className="flex flex-col divide-y divide-border">
+      {lines.map((line) => {
+        const note = notes?.get(line.id);
+        return (
+          <li key={line.id} className="flex items-center gap-3 py-2 first:pt-0 last:pb-0">
+            <span className="flex min-w-0 flex-1 flex-col">
+              <Link
+                href={`/jobs/${line.slug}`}
+                className="self-start rounded-sm text-sm break-words text-foreground underline-offset-2 outline-none hover:underline focus-visible:ring-2 focus-visible:ring-ring"
+              >
+                {line.roleTitle}
+              </Link>
+              <span className="text-xs break-words text-muted-foreground">{note ? `${line.companyName}, ${note}` : line.companyName}</span>
+            </span>
+            {line.closedReason ? (
+              <Badge variant="outline" className="shrink-0 text-muted-foreground">
+                {CLOSED_REASON_LABELS[line.closedReason]}
+              </Badge>
+            ) : (
+              <Badge variant="secondary" className="shrink-0 text-foreground">
+                {line.stageLabel}
+              </Badge>
+            )}
+          </li>
+        );
+      })}
+    </ul>
+  );
+}
