@@ -75,6 +75,8 @@ test("phone: the bottom bar holds four slots, and More opens a sheet to the rest
   await expect(sheet.getByRole("link", { name: "Library" })).toBeVisible();
   await expect(sheet.getByRole("link", { name: "Me", exact: true })).toHaveAttribute("href", "/me");
   await expect(sheet.getByRole("link", { name: "Preferences" })).toBeVisible();
+  // The phone has no Account menu, so Sign out has to be here (the hosted suite signs out through it).
+  await expect(sheet.getByRole("button", { name: "Sign out" })).toBeVisible();
   await expect(sheet.getByRole("link", { name: "Settings" })).toBeVisible();
 
   await scanOpenOverlay(page, "more sheet", testInfo, async () => {

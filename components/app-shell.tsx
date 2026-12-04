@@ -5,7 +5,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useTheme } from "next-themes";
 
-import { Ellipsis, Search } from "lucide-react";
+import { Ellipsis, LogOut, Search } from "lucide-react";
 
 import { AppTopbar } from "@/components/super-ai/app-topbar";
 import { AccountMenu } from "@/components/super-ai/account-menu";
@@ -222,6 +222,21 @@ export function AppShell({
                 {item.label}
               </Link>
             ))}
+            {/* The phone has no rail, so no Account menu: Sign out lives here,
+                last and below a rule, as it does in that menu. */}
+            <div className="mt-1 border-t border-border pt-1">
+              <button
+                type="button"
+                onClick={() => {
+                  setMoreOpen(false);
+                  void signOut();
+                }}
+                className={cn(MORE_ITEM_CLASS, "w-full")}
+              >
+                <LogOut aria-hidden className="size-5" />
+                Sign out
+              </button>
+            </div>
           </div>
         </SheetContent>
       </Sheet>
