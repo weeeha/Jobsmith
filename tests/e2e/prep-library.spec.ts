@@ -1,6 +1,7 @@
 import { mkdir, readFile, writeFile } from "node:fs/promises";
 import path from "node:path";
-import { test, expect, type Page, type TestInfo } from "./settled";
+import { test, expect, type Locator, type Page, type TestInfo } from "./settled";
+import { hydrated } from "../helpers/hydrated";
 import { scanForViolations } from "./axe";
 import { runCli } from "./cli";
 import { scanInPlace } from "./scan-in-place";
@@ -59,11 +60,22 @@ function row(page: Page, text: string) {
   return page.getByRole("listitem").filter({ hasText: text });
 }
 
+/**
+ * Opens a question's Mark disclosure. Waits for React to own it first: on the
+ * phone project in CI, a click that landed before hydration left the mark
+ * buttons hidden, and the next click waited out the whole test.
+ */
+async function openMark(r: Locator) {
+  const mark = r.getByText("Mark", { exact: true });
+  await hydrated(mark);
+  await mark.click();
+}
+
 /** Marks one question from the hub's disclosure. */
 async function markOnHub(page: Page, slug: string, question: string, level: "Shaky" | "Okay" | "Solid") {
   await page.goto(`/jobs/${slug}?tab=prep`);
   const r = row(page, question);
-  await r.getByText("Mark", { exact: true }).click();
+  await openMark(r);
   await r.getByRole("button", { name: level, exact: true }).click();
   await expect(r.getByRole("button", { name: level, exact: true })).toHaveAttribute("aria-pressed", "true");
 }
@@ -72,7 +84,7 @@ async function markOnHub(page: Page, slug: string, question: string, level: "Sha
 async function saveFromHub(page: Page, slug: string, question: string) {
   await page.goto(`/jobs/${slug}?tab=prep`);
   const r = row(page, question);
-  await r.getByText("Mark", { exact: true }).click();
+  await openMark(r);
   await r.getByRole("button", { name: /^Save to library/ }).click();
   await expect(page.getByText("Saved to library.").first()).toBeVisible();
   await page.getByRole("link", { name: "Open", exact: true }).click();
