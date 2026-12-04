@@ -78,7 +78,7 @@ function NewItemForm({ onClose }: { onClose: () => void }): React.ReactElement {
       ) : null}
 
       <div className="flex max-h-96 flex-col gap-3 overflow-y-auto">
-        <FieldRow label={f.kind} hint={errors?.kind}>
+        <FieldRow label={f.kind} error={errors?.kind}>
           {(id, describedBy) => (
             <NativeSelect id={id} name="kind" defaultValue="story" aria-describedby={describedBy} aria-invalid={Boolean(errors?.kind)}>
               {HAND_CREATED_KINDS.map((kind) => (
@@ -89,17 +89,17 @@ function NewItemForm({ onClose }: { onClose: () => void }): React.ReactElement {
             </NativeSelect>
           )}
         </FieldRow>
-        <FieldRow label={f.title} hint={errors?.title}>
+        <FieldRow label={f.title} error={errors?.title}>
           {(id, describedBy) => (
             <Input id={id} ref={titleRef} name="title" aria-describedby={describedBy} aria-invalid={Boolean(errors?.title)} />
           )}
         </FieldRow>
-        <FieldRow label={f.body} hint={errors?.bodyMd}>
+        <FieldRow label={f.body} error={errors?.bodyMd}>
           {(id, describedBy) => (
             <Textarea id={id} ref={bodyRef} name="bodyMd" rows={6} className="min-w-0" aria-describedby={describedBy} aria-invalid={Boolean(errors?.bodyMd)} />
           )}
         </FieldRow>
-        <FieldRow label={f.tags} hint={errors?.tags ?? "Up to 20 tags, each up to 80 characters."}>
+        <FieldRow label={f.tags} error={errors?.tags} hint="Up to 20 tags, each up to 80 characters.">
           {(id, describedBy) => <ChipField id={id} name="tags" aria-describedby={describedBy} invalid={Boolean(errors?.tags)} />}
         </FieldRow>
       </div>

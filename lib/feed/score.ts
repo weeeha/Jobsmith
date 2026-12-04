@@ -65,6 +65,18 @@ function failedAttempts(fit: unknown): number {
   return typeof n === "number" ? n : 0;
 }
 
+// The local day a cap last refused an item, kept in the fit document beside failedAttempts.
+// Not updatedAt: every scan stamps that on the items it lists.
+function cappedOn(fit: unknown): string | null {
+  const day = (fit as { cappedOn?: unknown } | null)?.cappedOn;
+  return typeof day === "string" ? day : null;
+}
+
+function cappedFit(fit: unknown, day: string): Record<string, unknown> {
+  const kept = typeof fit === "object" && fit !== null && !Array.isArray(fit) ? fit : {};
+  return { ...kept, cappedOn: day };
+}
+
 function ceiling(): number {
   try {
     return env().FEED.scoresPerDayMax;
@@ -126,7 +138,7 @@ export async function scoreItem(
     });
   } catch (error) {
     if (error instanceof Refused) {
-      await s.feedItem.update(itemId, { fitStatus: "capped" }, ctx.now);
+      await s.feedItem.update(itemId, { fitStatus: "capped", fit: cappedFit(item.fit, zonedDate(ctx.now, timeZone)) }, ctx.now);
       return { status: "capped", reason: error.reason };
     }
     throw error;
@@ -195,7 +207,9 @@ export async function scoreEligibleItems(
       if (c.fitStatus === "failed") return failedAttempts(c.fit) === 1;
       if (c.fitStatus === "capped") {
         const young = ctx.now.getTime() - c.firstSeenAt.getTime() < SCORE_DEFAULTS.capRetryDays * DAY_MS;
-        return young && zonedDate(c.updatedAt, timeZone) < today;
+        // No recorded day: capped before the day was kept, so it is due.
+        const day = cappedOn(c.fit);
+        return young && (day === null || day < today);
       }
       return true;
     })
@@ -204,7 +218,7 @@ export async function scoreEligibleItems(
   let stopped = false;
   for (const candidate of candidates) {
     if (stopped) {
-      await s.feedItem.update(candidate.id, { fitStatus: "capped" }, ctx.now);
+      await s.feedItem.update(candidate.id, { fitStatus: "capped", fit: cappedFit(candidate.fit, today) }, ctx.now);
       continue;
     }
     if (ctx.shouldStop?.()) break;

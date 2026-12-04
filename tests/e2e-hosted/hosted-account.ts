@@ -12,9 +12,13 @@ export const CRON_SECRET = "c".repeat(40);
 export const STRANGER_PASSWORD = "an equally long passphrase";
 export const OUTBOX = path.resolve(".jobsmith/e2e-outbox");
 
-// One stranger per project, so the three browsers never share an account.
+// One stranger per project, so the three browsers never share an account,
+// and a fresh one per retry: the first attempt already signed this address
+// up, so a second sign-up would get the "you already have an account" mail
+// and no new verify link, and latestLink would hand back the spent one.
 export function strangerEmail(testInfo: TestInfo, tag = ""): string {
-  return `riley-${testInfo.project.name}${tag}@example.com`;
+  const attempt = testInfo.retry ? `-retry${testInfo.retry}` : "";
+  return `riley-${testInfo.project.name}${tag}${attempt}@example.com`;
 }
 
 export function pool(): Pool {
@@ -61,20 +65,13 @@ export async function gotoSettled(page: Page, path: string): Promise<void> {
 
 export async function signOut(page: Page): Promise<void> {
   await gotoSettled(page, "/board");
-  // A wide screen signs out from the rail's Account menu; a phone has no rail, so from the More sheet.
-  // Either click does nothing before React attaches its handler, so wait for hydration first.
+  // The rail holds the Account menu on a wide screen, the top bar on a phone.
+  // A click before React attaches its handler does nothing, so wait for hydration first.
   const accountMenu = page.getByRole("button", { name: /Account menu/i });
-  const more = page.getByRole("navigation", { name: "Primary" }).getByRole("button", { name: "More" });
-  await expect(accountMenu.or(more)).toBeVisible();
-  if (await accountMenu.isVisible()) {
-    await hydrated(accountMenu);
-    await accountMenu.click();
-    await page.getByRole("menuitem", { name: "Sign out" }).click();
-  } else {
-    await hydrated(more);
-    await more.click();
-    await page.getByRole("dialog", { name: "More" }).getByRole("button", { name: "Sign out" }).click();
-  }
+  await expect(accountMenu).toBeVisible();
+  await hydrated(accountMenu);
+  await accountMenu.click();
+  await page.getByRole("menuitem", { name: "Sign out" }).click();
   await expect(page).toHaveURL(/\/login$/);
 }
 
