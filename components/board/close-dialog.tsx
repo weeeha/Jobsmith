@@ -29,6 +29,14 @@ export function CloseDialog({ open, onOpenChange, job, onConfirm }: CloseDialogP
   // mounted at once, so appending a static suffix to it is still safe.
   const legendId = React.useId();
 
+  // Confirming removes the card from the board at once, so `job` turns null
+  // while the dialog is still fading out. Keep showing the last job until it
+  // is gone; otherwise the dialog collapses to an empty shell mid-fade.
+  const [shownJob, setShownJob] = React.useState(job);
+  if (job && (job.roleTitle !== shownJob?.roleTitle || job.companyName !== shownJob?.companyName)) {
+    setShownJob(job);
+  }
+
   // Clears any reason chosen on a previous open so it cannot linger into
   // the next one. Keyed on `open` rather than derived at render time
   // because the value must survive for the whole time the dialog is open,
@@ -43,13 +51,13 @@ export function CloseDialog({ open, onOpenChange, job, onConfirm }: CloseDialogP
       <DialogContent>
         <DialogHeader>
           <DialogTitle>Close this job</DialogTitle>
-          {job ? (
+          {shownJob ? (
             <DialogDescription>
-              {job.roleTitle} at {job.companyName}
+              {shownJob.roleTitle} at {shownJob.companyName}
             </DialogDescription>
           ) : null}
         </DialogHeader>
-        {job ? (
+        {shownJob ? (
           <fieldset className="flex flex-col gap-2">
             <legend id={legendId} className="text-sm font-medium">
               Reason

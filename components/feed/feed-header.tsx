@@ -34,7 +34,7 @@ export function FeedHeader({
     <div className="flex flex-col gap-2">
       <header className="flex flex-wrap items-start gap-x-4 gap-y-3">
         <div className="min-w-48 flex-1">
-          <h1 className="text-xl font-semibold">{FEED_COPY.heading}</h1>
+          <h1 className="text-xl leading-7 font-semibold">{FEED_COPY.heading}</h1>
           {hasSources ? <p className="mt-0.5 text-sm text-muted-foreground">{newLine(newCount)}</p> : null}
         </div>
         {hasSources && newCount > 0 ? (

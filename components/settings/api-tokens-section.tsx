@@ -195,7 +195,7 @@ function CreateTokenDialogBody({ onOpenChange }: { onOpenChange: (open: boolean)
         </p>
       ) : null}
 
-      <FieldRow label="Name" hint={fieldErrors?.name}>
+      <FieldRow label="Name" error={fieldErrors?.name}>
         {(id, describedBy) => (
           <Input
             id={id}

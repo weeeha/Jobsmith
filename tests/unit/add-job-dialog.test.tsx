@@ -226,7 +226,7 @@ describe("AddJobDialog", () => {
     expect(secondCall.get("intent")).toBe("add_anyway");
   });
 
-  it("Error row (invalid): the alert holds only the message text, and focus returns to Add job", async () => {
+  it("Error row (invalid): the alert holds only the message text, and focus moves to the first field to fix", async () => {
     mockedAction.mockResolvedValue({
       ok: false,
       code: "invalid",
@@ -237,6 +237,14 @@ describe("AddJobDialog", () => {
     await fillAndSubmit({ Company: "Northwind Traders", Role: "Designer" });
 
     expect(within(dialog).getByRole("alert").textContent).toBe("Check the highlighted fields.");
+    expect(document.activeElement).toBe(within(dialog).getByLabelText("Pay from"));
+  });
+
+  it("Error row (invalid) with no field marked: focus returns to Add job", async () => {
+    mockedAction.mockResolvedValue({ ok: false, code: "invalid", message: "Check the highlighted fields." });
+    const { dialog } = await renderDialog();
+    await fillAndSubmit({ Company: "Northwind Traders", Role: "Designer" });
+
     expect(document.activeElement).toBe(within(dialog).getByRole("button", { name: "Add job" }));
   });
 

@@ -5,6 +5,7 @@ import { mailDate } from "@/lib/billing/emails";
 import { endLapsedIfDue, endTrialIfDue } from "@/lib/billing/state";
 import { appLink } from "@/lib/email/links";
 import { DELETION_MAX_ATTEMPTS } from "@/lib/account/ports";
+import { features } from "@/lib/hosted/features";
 import { requestDeletion, runDeletion } from "@/lib/account/delete";
 import type { DeletionDeps } from "@/lib/account/ports";
 import type { Db } from "@/lib/db/client";
@@ -36,19 +37,22 @@ const DAY_MS = 86_400_000;
 // Accounts that never verified their address are deleted after 7 days, through
 // the same two steps as any deletion, so the address frees. No farewell mail:
 // the address was never proven to belong to the person who typed it.
+// Hosted copies only: a copy that is not hosted never verifies an address, so
+// there every account is unverified, the owner's included.
 export async function deleteUnverifiedAccounts(
   db: Db,
   deps: TickDeps,
   now: Date,
   limit = STEP_LIMIT,
 ): Promise<number> {
+  if (!(deps.deletion.hosted ?? features().hosted)) return 0;
   const cutoff = new Date(now.getTime() - UNVERIFIED_DAYS * DAY_MS);
   const stale = await db
     .select({ id: schema.user.id })
     .from(schema.user)
     .where(and(eq(schema.user.emailVerified, false), lt(schema.user.createdAt, cutoff)))
     .limit(limit);
-  const quiet: DeletionDeps = { ...deps.deletion, email: null, hosted: true };
+  const quiet: DeletionDeps = { ...deps.deletion, email: null };
   let handled = 0;
   for (const { id } of stale) {
     const requested = await requestDeletion(db, id, quiet);

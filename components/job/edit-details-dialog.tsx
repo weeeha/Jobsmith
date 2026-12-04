@@ -119,7 +119,7 @@ function EditDetailsForm({
       ) : null}
 
       <div className="flex max-h-96 flex-col gap-3 overflow-y-auto">
-        <FieldRow label="Role" hint={fieldErrors?.roleTitle}>
+        <FieldRow label="Role" error={fieldErrors?.roleTitle}>
           {(id, describedBy) => (
             <Input
               id={id}
@@ -131,7 +131,7 @@ function EditDetailsForm({
           )}
         </FieldRow>
 
-        <FieldRow label="Location" hint={fieldErrors?.location}>
+        <FieldRow label="Location" error={fieldErrors?.location}>
           {(id, describedBy) => (
             <Input
               id={id}
@@ -143,7 +143,7 @@ function EditDetailsForm({
           )}
         </FieldRow>
 
-        <FieldRow label="Work mode" hint={fieldErrors?.workMode}>
+        <FieldRow label="Work mode" error={fieldErrors?.workMode}>
           {(id, describedBy) => {
             const legendId = `${id}-legend`;
             return (
@@ -181,7 +181,7 @@ function EditDetailsForm({
           }}
         </FieldRow>
 
-        <FieldRow label="Link to the posting" hint={fieldErrors?.sourceUrl}>
+        <FieldRow label="Link to the posting" error={fieldErrors?.sourceUrl}>
           {(id, describedBy) => (
             <Input
               id={id}
@@ -194,7 +194,7 @@ function EditDetailsForm({
           )}
         </FieldRow>
 
-        <FieldRow label="Pay from" hint={fieldErrors?.compMin}>
+        <FieldRow label="Pay from" error={fieldErrors?.compMin}>
           {(id, describedBy) => (
             <Input
               id={id}
@@ -208,7 +208,7 @@ function EditDetailsForm({
           )}
         </FieldRow>
 
-        <FieldRow label="Pay to" hint={fieldErrors?.compMax}>
+        <FieldRow label="Pay to" error={fieldErrors?.compMax}>
           {(id, describedBy) => (
             <Input
               id={id}
@@ -222,7 +222,7 @@ function EditDetailsForm({
           )}
         </FieldRow>
 
-        <FieldRow label="Currency" hint={fieldErrors?.compCurrency}>
+        <FieldRow label="Currency" error={fieldErrors?.compCurrency}>
           {(id, describedBy) => (
             <Input
               id={id}
@@ -234,7 +234,7 @@ function EditDetailsForm({
           )}
         </FieldRow>
 
-        <FieldRow label="Pay note" hint={fieldErrors?.compNote}>
+        <FieldRow label="Pay note" error={fieldErrors?.compNote}>
           {(id, describedBy) => (
             <Textarea
               id={id}
@@ -246,7 +246,7 @@ function EditDetailsForm({
           )}
         </FieldRow>
 
-        <FieldRow label="My ask" hint={fieldErrors?.myAsk}>
+        <FieldRow label="My ask" error={fieldErrors?.myAsk}>
           {(id, describedBy) => (
             <Textarea
               id={id}
