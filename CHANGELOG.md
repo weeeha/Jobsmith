@@ -6,6 +6,9 @@ All notable changes to this project are recorded here. The format follows [Keep 
 
 ### Added
 
+- Me: a page for your profile at `/me`, with tabs for Profile, Skills and Strengths and gaps. Edit the header, About, Experience, Skills and Education in place, or use Fill from resume to see proposed sections from your saved resume and accept, change or skip each one before anything is kept. The resume itself is never changed.
+- Me: strengths and gaps are worked out from what you already have, with no model call and nothing stored. Prep confidence by section with a drill link for the two weakest, how many saved postings name each of your skills, and the gaps from your five most recent fit scores.
+- Me: a Me item in the sidebar after Library (in the More sheet on a phone), the profile in `get_profile` for Claude, and in the account export (now version 7). The demo copy starts as a made-up designer with a filled profile, a few marked prep questions and postings that name her skills.
 - Say it out loud: speaking practice for interviews, off by default and turned on in Settings. A speaking sheet on a job's Prep tab (words with their stress, phrases, fixes) and your question banks become six pages: Listen, Words, Phrases, Fixes, Sentences and Long answers, each as a list or one item at a time. Hear a line in the browser's voice, record a take, play it back and tick the clean ones; takes stay in the browser and are gone when you leave. It opens from Library, a job's Prep tab and search, Close returns to where you came from, the ticks are in the account export (version 6), and the demo copy has a sheet on one job.
 - Reports: a dashboard of six report cards (how far jobs got, applications per week, who replied, days in each stage, where jobs closed, by company) under four totals. Each card opens its own page with more detail and controls: pick a stage to see the jobs behind its number, switch a chart to a table, group by week or month, sort companies. Every control is a link, so a view can be bookmarked and the time window travels with you.
 - Communications: a job's emails, LinkedIn messages and call notes on a new tab, grouped into threads with the newest first. Add, edit and delete messages by hand, or ask Claude to file one through the bridge (`add_message`, with `list_messages` to read them back); the same mail filed twice shows once. A sent message draft is filed as a sent message, messages are in the account export, and the demo copy has threads on two jobs.
@@ -35,6 +38,11 @@ All notable changes to this project are recorded here. The format follows [Keep 
 
 ### Fixed
 
+- The Feed's job panel counts from the whole list on later pages: the 21st role reads "Job 21 of 40", not "Job 1 of 40".
+- The Applications per week report says "last 26 weeks" (or months) in its heading when older bars are left out, so the total matches the bars.
+- A message's other party is kept on one line in the brief for Claude, so a name with line breaks cannot add lines outside the message's fenced text.
+- Clicking Record twice while the browser asks for the microphone no longer opens a second stream that kept the microphone on.
+- Upload image in Edit company shows a focus ring when reached with the keyboard.
 - CONTRIBUTING.md lists the four licenses the license check now allows (Python-2.0, CC-BY-4.0, Unlicense, Zlib), so the doc and the check agree again.
 - Field errors in forms show in the error colour instead of the grey used for hints, and a rejected Add job form puts focus on the first field to fix.
 - The Close job dialog keeps the job's name and reasons while it fades out, and no dialog flashes back to full opacity at the end of its fade.

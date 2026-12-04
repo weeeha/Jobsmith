@@ -1,9 +1,10 @@
 import type { Scoped } from "@/lib/db/scoped";
 import { parseFeedSettings } from "@/lib/feed/settings";
+import { parseMe } from "@/lib/me/doc";
 import { parsePreferences } from "@/lib/preferences/schema";
 
 export const EXPORT_FORMAT = "jobsmith-export";
-export const EXPORT_VERSION = 6;
+export const EXPORT_VERSION = 7;
 
 export type ExportAccount = { email: string; name: string; createdAt: Date };
 
@@ -83,6 +84,7 @@ export async function collectExport(s: Scoped, account: ExportAccount, now: Date
           headline: profile.headline,
           timezone: profile.timezone,
           resumeMd: profile.resumeMd,
+          me: parseMe(profile.me),
           searchStartedOn: profile.searchStartedOn,
           preferences: parsePreferences(profile.preferences),
           feed: parseFeedSettings(profile.feed),

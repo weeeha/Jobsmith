@@ -1,5 +1,5 @@
 import * as React from "react";
-import { Building2, ChartColumn, House, Kanban, Library, Rss, Settings, ShieldCheck, SlidersHorizontal } from "lucide-react";
+import { Building2, ChartColumn, CircleUserRound, House, Kanban, Library, Rss, Settings, ShieldCheck, SlidersHorizontal } from "lucide-react";
 
 /**
  * Rail icons in two forms: lucide's outline glyph for every item, and a
@@ -10,7 +10,8 @@ import { Building2, ChartColumn, House, Kanban, Library, Rss, Settings, ShieldCh
  * (a door, windows, a check mark) are cut out by stroking them in the
  * rail's active fill, which is the background the filled icon sits on.
  * Glyphs that are only lines (Board, Library, Preferences, Feed) get the
- * nearest solid reading: bars, books, knobs, a tile.
+ * nearest solid reading: bars, books, knobs, a tile. Me is a solid disc with
+ * the head and shoulders cut out.
  */
 
 const SVG_PROPS = {
@@ -78,6 +79,13 @@ const FILLED: Record<string, React.ReactNode> = {
       <path d="M15.6 6.2a1 1 0 0 1 .7-1.2l1.4-.4a1 1 0 0 1 1.2.7l3.6 13.4a1 1 0 0 1-.7 1.2l-1.4.4a1 1 0 0 1-1.2-.7z" />
     </svg>
   ),
+  me: (
+    <svg {...SVG_PROPS}>
+      <circle cx="12" cy="12" r="10" />
+      <circle className={HOLE} cx="12" cy="10" r="3" />
+      <path className={CUT} d="M7 20.662V19a2 2 0 0 1 2-2h6a2 2 0 0 1 2 2v1.662" />
+    </svg>
+  ),
   preferences: (
     <svg {...SVG_PROPS} fill="none">
       <path d="M10 5H3" />
@@ -112,6 +120,7 @@ const OUTLINE: Record<string, React.ReactNode> = {
   companies: <Building2 aria-hidden className="size-5" />,
   feed: <Rss aria-hidden className="size-5" />,
   library: <Library aria-hidden className="size-5" />,
+  me: <CircleUserRound aria-hidden className="size-5" />,
   preferences: <SlidersHorizontal aria-hidden className="size-5" />,
   settings: <Settings aria-hidden className="size-5" />,
   admin: <ShieldCheck aria-hidden className="size-5" />,

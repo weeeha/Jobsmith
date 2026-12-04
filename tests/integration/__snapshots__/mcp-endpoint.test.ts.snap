@@ -178,7 +178,7 @@ exports[`MCP endpoint through the SDK client > tools/list returns exactly the re
       "openWorldHint": false,
       "readOnlyHint": true,
     },
-    "description": "Get the user's headline, time zone and preferences. Pass include_resume to also get the resume text.",
+    "description": "Get the user's headline, time zone, preferences and Me profile (about, experience, skills, education). Pass include_resume to also get the resume text.",
     "execution": {
       "taskSupport": "forbidden",
     },
@@ -202,6 +202,13 @@ exports[`MCP endpoint through the SDK client > tools/list returns exactly the re
             "string",
             "null",
           ],
+        },
+        "me": {
+          "additionalProperties": {},
+          "propertyNames": {
+            "type": "string",
+          },
+          "type": "object",
         },
         "preferences": {
           "additionalProperties": {},
@@ -233,6 +240,7 @@ exports[`MCP endpoint through the SDK client > tools/list returns exactly the re
         "timezone",
         "preferences",
         "preferences_summary",
+        "me",
         "resume_chars",
       ],
       "type": "object",

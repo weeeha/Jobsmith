@@ -69,6 +69,7 @@ export const ROUTES: Route[] = [
   { path: "/admin", file: "app/(app)/admin/page.tsx", requiresFlag: "HOSTED" },
   { path: "/admin/users", file: "app/(app)/admin/users/page.tsx", requiresFlag: "HOSTED" },
   { path: "/admin/users/[id]", file: "app/(app)/admin/users/[id]/page.tsx", needsAccount: true, requiresFlag: "HOSTED" },
+  { path: "/me", file: "app/(app)/me/page.tsx" },
   { path: "/library", file: "app/(app)/library/page.tsx" },
   { path: "/library/[id]", file: "app/(app)/library/[id]/page.tsx", needsLibraryItem: true },
   { path: "/library/drill", file: "app/(app)/library/drill/page.tsx" },

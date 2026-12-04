@@ -273,7 +273,7 @@ function LogoField({ companyId, name, assetId }: { companyId: string; name: stri
             id={inputId}
             type="file"
             accept="image/png,image/jpeg,image/webp"
-            className="sr-only"
+            className="peer sr-only"
             disabled={busy}
             onChange={(event) => {
               const file = event.target.files?.[0];
@@ -281,7 +281,15 @@ function LogoField({ companyId, name, assetId }: { companyId: string; name: stri
               if (file) void upload(file);
             }}
           />
-          <Button render={<label htmlFor={inputId} />} nativeButton={false} variant="outline" size="sm" disabled={busy}>
+          {/* The real input is visually hidden; its keyboard focus shows on this label. */}
+          <Button
+            render={<label htmlFor={inputId} />}
+            nativeButton={false}
+            variant="outline"
+            size="sm"
+            disabled={busy}
+            className="peer-focus-visible:border-ring peer-focus-visible:ring-3 peer-focus-visible:ring-ring/50"
+          >
             {current ? "Replace image" : "Upload image"}
           </Button>
           {current ? (

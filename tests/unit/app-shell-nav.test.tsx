@@ -49,6 +49,21 @@ describe("navigation", () => {
     expect(within(screen.getByRole("dialog")).getByRole("link", { name: "Feed" }).getAttribute("href")).toBe("/feed");
   });
 
+  it("NAV_ITEMS lists Me directly after Library, and Me is in the More sheet, not on the phone bar", () => {
+    const ids = NAV_ITEMS.map((i) => i.id);
+    expect(ids.indexOf("me")).toBe(ids.indexOf("library") + 1);
+    expect(NAV_ITEMS.find((i) => i.id === "me")).toEqual({ id: "me", label: "Me", href: "/me" });
+    expect(PHONE_TAB_IDS).not.toContain("me");
+    render(
+      <AppShell email="a@example.test" userHash="aaaa" onSignOut={vi.fn()}>
+        <p>page</p>
+      </AppShell>,
+    );
+    const bar = screen.getByRole("navigation", { name: "Primary" });
+    fireEvent.click(within(bar).getByRole("button", { name: "More" }));
+    expect(within(screen.getByRole("dialog")).getByRole("link", { name: "Me" }).getAttribute("href")).toBe("/me");
+  });
+
   it("the bell sits in the topbar's actions on every page", () => {
     render(
       <AppShell email="a@example.test" userHash="aaaa" onSignOut={vi.fn()}>

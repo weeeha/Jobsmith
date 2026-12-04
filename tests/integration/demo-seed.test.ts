@@ -7,6 +7,8 @@ import { STAGE_KIND_LIST } from "@/lib/pipeline/kinds";
 import { loadCompanyOverviews } from "@/lib/companies/load";
 import { dueSources } from "@/lib/db/system";
 import { groupThreads } from "@/lib/messages/threads";
+import { loadMePage } from "@/lib/me/load";
+import { demoProfileValues } from "@/lib/demo/profile-values";
 
 const now = new Date("2026-12-01T12:00:00.000Z");
 const DAY = 24 * 60 * 60 * 1000;
@@ -150,6 +152,21 @@ describe("the demo seed, Say it out loud", () => {
       expect(counts.long.total).toBe(3);
       expect(counts.listen.total).toBeGreaterThan(0);
       expect(await loadSource(s)).toMatchObject({ roleTitle: "Staff Designer, Grid Tools", companyName: "Quartzline Energy", sheets: 1 });
+    } finally {
+      await close();
+    }
+  });
+
+  it("gives the Me page something to show: two prep sections with a shaky mark, and three postings that name a demo skill", async () => {
+    const { s, close } = await seeded();
+    try {
+      await s.profile.upsert(demoProfileValues(now));
+      const page = await loadMePage(s);
+      expect(page.strengths.prep.filter((row) => row.shaky > 0 && row.section !== "Other questions").length).toBeGreaterThanOrEqual(2);
+      expect(page.strengths.prep.some((row) => row.drillHref !== null)).toBe(true);
+      expect(page.strengths.marked).toBeGreaterThan(0);
+      expect(page.strengths.postings.rows.length).toBeGreaterThanOrEqual(3);
+      expect(page.strengths.postings.rows.reduce((total, row) => total + row.count, 0)).toBeGreaterThanOrEqual(3);
     } finally {
       await close();
     }

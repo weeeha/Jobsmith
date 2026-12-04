@@ -61,6 +61,21 @@ async function click(name: string | RegExp) {
 }
 
 describe("RecordBar", () => {
+  it("a second Record click while the microphone prompt is open opens no second stream", async () => {
+    let grant: (stream: StreamLike) => void = () => {};
+    const trackStop = vi.fn();
+    const env: MediaEnv = {
+      getUserMedia: vi.fn(() => new Promise<StreamLike>((resolve) => (grant = resolve))),
+      createRecorder: () => new StubRecorder(),
+    };
+    render(<RecordBar itemKey="word:0123456789abcdef" env={env} createPlayer={stubPlayer} />);
+    await click("Record");
+    await click("Record");
+    expect(env.getUserMedia).toHaveBeenCalledTimes(1);
+    await act(async () => grant({ getTracks: () => [{ stop: trackStop }] }));
+    expect(screen.getByRole("status").textContent).toBe("Recording");
+  });
+
   it("goes idle, recording, ready, playing and never fetches", async () => {
     const { env, trackStop } = makeEnv();
     const player = stubPlayer();

@@ -4,6 +4,7 @@ import { describe, expect, it } from "vitest";
 import * as schema from "@/lib/db/schema";
 import { makeTestDb, createTestUser, seedOneOfEach } from "../helpers/db";
 import { scoped } from "@/lib/db/scoped";
+import { EMPTY_ME } from "@/lib/me/doc";
 import { collectExport, exportFileName } from "@/lib/export/collect";
 
 const NOW = new Date("2026-10-16T09:00:00.000Z");
@@ -21,6 +22,7 @@ describe("collectExport", () => {
         title: "CV", bodyMd: "# CV v2", contentHash: "seed-hash-2", sourceHash: "seed-hash-2", origin: "pushed",
       });
       await s.profile.upsert({ headline: "Designer", resumeMd: "# Resume", timezone: "Europe/Berlin", searchStartedOn: "2026-09-01" });
+      await s.profile.setMeKeys({ name: "Alice", about: "Designer." });
 
       const doc = await collectExport(s, ACCOUNT, NOW);
       expect(doc.format).toBe("jobsmith-export");
@@ -28,6 +30,7 @@ describe("collectExport", () => {
       expect(doc.account.email).toBe(ACCOUNT.email);
       expect(doc.profile?.headline).toBe("Designer");
       expect(doc.profile?.searchStartedOn).toBe("2026-09-01");
+      expect(doc.profile?.me).toEqual({ ...EMPTY_ME, name: "Alice", about: "Designer." });
       expect(doc.profile?.preferences.scoreThreshold).toBe(70);
       expect(doc.companies.map((c) => c.id)).toEqual([ids.companyId]);
       expect(doc.opportunities.map((o) => o.id)).toEqual([ids.opportunityId]);
@@ -97,7 +100,7 @@ describe("collectExport", () => {
       expect(JSON.stringify(doc.messages)).not.toContain(alice.id);
       // 3 once the credit tables joined the export, 4 once company aliases did
       // (Milestone 24), 5 once messages did (Communications tab).
-      expect(doc.version).toBe(6);
+      expect(doc.version).toBe(7);
     } finally {
       await close();
     }
@@ -189,7 +192,7 @@ describe("collectExport", () => {
       await a.speakCheck.set("word:0123456789abcdef", true, NOW);
       await b.speakCheck.set("fix:fedcba9876543210", true, NOW);
       const doc = await collectExport(a, ACCOUNT, NOW);
-      expect(doc.version).toBe(6);
+      expect(doc.version).toBe(7);
       expect(doc.speakChecks).toEqual([{ itemKey: "word:0123456789abcdef", checkedAt: NOW }]);
     } finally {
       await close();

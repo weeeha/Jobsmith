@@ -33,8 +33,10 @@ export const CONTEXT_MESSAGES = 10;
 
 // A counterpart can be a bare address when no name was given; addresses stay
 // out of this document, like a person's email above.
+// Always one line: the name comes from mail, and a line break would let it start
+// a heading or instruction outside the brief's fenced data.
 export function counterpartLabel(counterpart: string): string {
-  return counterpart.includes("@") ? "an email address" : counterpart;
+  return counterpart.includes("@") ? "an email address" : oneLine(counterpart);
 }
 
 // A line of a list: line breaks collapse to spaces. Pipes stay, since these are
