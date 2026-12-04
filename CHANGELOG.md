@@ -16,6 +16,9 @@ All notable changes to this project are recorded here. The format follows [Keep 
 
 ### Fixed
 
+- On a job's Prep tab, the offline and install cards now sit at the end of the page. They appear only once the page has loaded, and above the question banks they pushed everything down by about 130 pixels, so a quick tap on Quick-fire, Prepare audio or Mark could land on the wrong spot.
+- In Settings, the line above the voice fields stays once the voice list loads and says how many voices there are. It used to vanish, which pulled the fields and Delete all audio up by a line just as you might tap them.
+- In Drill, a key pressed the moment a step appears (Space, the right arrow or a mark key) is no longer lost: the keyboard shortcuts are listening before the step is drawn.
 - CONTRIBUTING.md lists the four licenses the license check now allows (Python-2.0, CC-BY-4.0, Unlicense, Zlib), so the doc and the check agree again.
 - Field errors in forms show in the error colour instead of the grey used for hints, and a rejected Add job form puts focus on the first field to fix.
 - The Close job dialog keeps the job's name and reasons while it fades out, and no dialog flashes back to full opacity at the end of its fade.

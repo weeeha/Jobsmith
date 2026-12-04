@@ -88,6 +88,7 @@ export const PREP_COPY = {
     noBrowserVoices: "This browser has no speech voices.",
     browserHint: "Used when a clip is missing. These voices live on this device, so each device picks its own.",
     loadingVoices: "Loading the voice list.",
+    voicesLoaded: (n: number) => (n === 1 ? "1 voice to choose from." : `${n} voices to choose from.`),
     emptyList: "The provider did not return a voice list, so type the voice name it expects.",
     loadFailed: "Could not load the voice list. You can still type a voice name.",
     loadAgain: "Load voices again",

@@ -50,7 +50,9 @@ export const test = base.extend({
 
     const goto = page.goto.bind(page);
     page.goto = async (url, options) => {
-      await expect.poll(() => pending.size, { timeout: 15_000, message: "router requests still loading" }).toBe(0);
+      // Polls the list rather than its size, so a timeout names the requests still open.
+      const open = () => [...pending].map((r) => `${r.method()} ${r.url()} ${r.headers()["next-action"] ?? ""}`.trim());
+      await expect.poll(open, { timeout: 15_000, message: "router requests still loading" }).toEqual([]);
       return goto(url, options);
     };
     await provide(page);
