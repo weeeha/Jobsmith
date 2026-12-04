@@ -7,6 +7,8 @@ vi.mock("next/navigation", () => ({ usePathname: () => "/board", useRouter: () =
 vi.mock("next-themes", () => ({ useTheme: () => ({ theme: "light", setTheme: vi.fn() }) }));
 vi.mock("@/lib/offline/clear", () => ({ clearOfflineData: vi.fn() }));
 vi.mock("@/components/notify/bell", () => ({ Bell: () => null }));
+// The search popup loads its list through a server action; it has its own test.
+vi.mock("@/components/shell/search-dialog", () => ({ SearchDialog: () => null }));
 vi.mock("@/components/super-ai/account-menu", () => ({
   AccountMenu: () => <button type="button">Account menu</button>,
 }));
