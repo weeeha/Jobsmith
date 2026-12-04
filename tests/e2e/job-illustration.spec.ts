@@ -115,7 +115,7 @@ test("at 375 px the title card sits below the picture, not over it", async ({ pa
   await scanForViolations(page, "illustration phone", testInfo);
 });
 
-test("at 1280 px the title card sits on the picture's bottom right at 3.2 to 1", async ({ page }, testInfo) => {
+test("at 1280 px the title card sits on the picture's bottom right at 4.5 to 1", async ({ page }, testInfo) => {
   await login(page);
   await addJobAndOpen(page, testInfo);
   await page.setViewportSize({ width: 1280, height: 800 });
@@ -123,7 +123,7 @@ test("at 1280 px the title card sits on the picture's bottom right at 3.2 to 1",
 
   const bandBox = (await page.getByTestId("job-band").boundingBox())!;
   const cardBox = (await page.getByTestId("job-title-card").boundingBox())!;
-  expect(bandBox.width / bandBox.height).toBeCloseTo(3.2, 1);
+  expect(bandBox.width / bandBox.height).toBeCloseTo(4.5, 1);
   expect(cardBox.x + cardBox.width).toBeLessThanOrEqual(bandBox.x + bandBox.width);
   expect(cardBox.y + cardBox.height).toBeLessThanOrEqual(bandBox.y + bandBox.height);
   expect(cardBox.x).toBeGreaterThan(bandBox.x + bandBox.width / 2);

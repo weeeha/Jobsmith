@@ -134,7 +134,7 @@ export function JobIllustration({
       <div className="flex flex-col md:relative">
         <div
           data-testid="job-band"
-          className="aspect-video overflow-hidden rounded-t-xl bg-muted sm:aspect-[var(--band-ratio)] md:min-h-52 md:rounded-xl"
+          className="aspect-video overflow-hidden rounded-t-xl bg-muted sm:aspect-[var(--band-ratio)] md:min-h-60 md:rounded-xl"
           style={{ "--band-ratio": "4.5 / 1" } as React.CSSProperties}
         >
           {showImage ? (
@@ -154,7 +154,7 @@ export function JobIllustration({
           )}
         </div>
         {/* Stacked under the band below md; over its bottom right from md up, where the band is
-            at least 208 px tall (min-h-52, since the side navigation narrows the column) and the
+            at least 240 px tall (min-h-60, since the side navigation narrows the column) and the
             title is clamped to two lines. */}
         <div
           data-testid="job-title-card"
