@@ -8,7 +8,9 @@ import { cn } from "@/lib/utils";
 
 /**
  * Sizes from the look-and-feel draft: 20px inline in a meta line, 24px beside
- * a group heading, 40px on a card, 56px at the head of a profile or dialog.
+ * a group heading, 40px on a card, 56px at the head of a profile or dialog,
+ * and 64px standing on a company card's cover band (about 110px in the
+ * Spacious style, which is why its px is the larger of the two).
  * The corner radius grows with the tile (4, 6, 8, 12px), and the monogram
  * never goes under 12px. At 20px a two-letter monogram does not fit at 12px
  * ("MW" is about 22px wide in Geist semibold), so the smallest tile shows one
@@ -19,6 +21,7 @@ export const COMPANY_LOGO_SIZES = {
   sm: { box: "size-6 rounded-md text-xs", px: 24, letters: 2 },
   md: { box: "size-10 rounded-lg text-sm", px: 40, letters: 2 },
   lg: { box: "size-14 rounded-well text-lg", px: 56, letters: 2 },
+  xl: { box: "size-16 rounded-well text-xl spacious:size-22 spacious:rounded-2xl spacious:text-3xl", px: 112, letters: 2 },
 } as const;
 
 export type CompanyLogoSize = keyof typeof COMPANY_LOGO_SIZES;

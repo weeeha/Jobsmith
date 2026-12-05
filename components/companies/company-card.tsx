@@ -2,7 +2,7 @@
 
 import * as React from "react";
 import Link from "next/link";
-import { FileText } from "lucide-react";
+import { FileText, MapPin, Tag, Users, type LucideIcon } from "lucide-react";
 
 import { cn } from "@/lib/utils";
 import { CARD_ACTION_CLASS } from "@/components/card-actions";
@@ -15,13 +15,27 @@ import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { formatDocRef } from "@/lib/artifacts/tabs";
 import type { CompanyOverview } from "@/lib/companies/overview";
+import { toneFor } from "@/lib/tone";
 
 const LINK_CLASS =
   "rounded-sm text-foreground underline-offset-2 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring";
 
+type FactLine = { key: string; icon: LucideIcon; value: string };
+
+/** Industry, headquarters and size, in that order, each only when known. */
+export function companyFactLines(company: CompanyOverview["company"]): FactLine[] {
+  const lines: Array<[string, LucideIcon, string | null | undefined]> = [
+    ["industry", Tag, company.industry],
+    ["hq", MapPin, company.hq],
+    ["size", Users, company.size],
+  ];
+  return lines.flatMap(([key, icon, value]) => (value?.trim() ? [{ key, icon, value: value.trim() }] : []));
+}
+
 /**
- * One company on the Companies page: logo or initials, name, facts, the
- * short description, the user's jobs there, shared research and the
+ * One company on the Companies page: a cover band in the company's tone with
+ * the logo (or initials) standing on it, the name, one icon line per fact,
+ * the short description, the user's jobs there, shared research and the
  * tracking line. Actions show on hover and keyboard focus (touch keeps
  * them visible or behind More), so at rest the card is content only.
  */
@@ -30,43 +44,55 @@ export function CompanyCard({ company }: { company: CompanyOverview }) {
   const active = company.jobs.filter((job) => !job.closed).length;
   const closed = company.jobs.length - active;
   const headingId = `company-${company.id}`;
+  const facts = companyFactLines(company.company);
 
   return (
     // Lifts like the Feed and Board cards: the shadow deepens and the card rises 1px (dark: the surface steps up).
     <Card
       role="article"
       aria-labelledby={headingId}
+      data-tone={toneFor(company.id)}
       className="h-full gap-0 py-0 transition duration-base ease-standard hover:shadow-lift-hover motion-safe:hover:-translate-y-px dark:hover:bg-surface-secondary"
     >
-      <div className="flex items-start gap-3 px-4 pt-4">
-        <CompanyLogo name={company.name} src={company.logoUrl} />
-        <div className="flex min-w-0 flex-1 flex-col gap-0.5">
-          {/* Edit shares a line with the name only, so the facts under it get the card's full width. */}
-          <div className="flex min-h-6 items-start gap-2">
-            <h2 id={headingId} className="min-w-0 flex-1 break-words text-base font-semibold text-foreground">
-              {/* A heading that opens the profile: no underline (design rule 7), the ring shows focus. */}
-              <Link
-                href={`/companies?company=${company.id}`}
-                scroll={false}
-                className="rounded-sm outline-none hover:text-muted-foreground focus-visible:ring-2 focus-visible:ring-ring"
-              >
-                {company.name}
-              </Link>
-            </h2>
-            <Button type="button" variant="ghost" size="sm" onClick={() => setEditOpen(true)} className={cn(CARD_ACTION_CLASS, "-my-1 flex-none")} aria-label={`Edit ${company.name}`}>
-              Edit
-            </Button>
-          </div>
-          {company.facts.length > 0 ? (
-            // One line: a wrapped facts line left a dot hanging at the end and made the cards uneven.
-            <p className="truncate text-xs text-muted-foreground" title={company.facts.join(" · ")}>
-              {company.facts.join(" · ")}
-            </p>
-          ) : null}
+      {/* The cover: a band in the company's own tone, with the logo standing on its lower edge. */}
+      <div aria-hidden className="h-14 flex-none tone-band spacious:h-21" />
+      <div className="px-4 spacious:px-5">
+        <div className="flex items-end justify-between gap-2">
+          <span className="-mt-8 inline-flex flex-none rounded-well bg-card shadow-lift ring-1 ring-border spacious:-mt-12 spacious:rounded-2xl">
+            <CompanyLogo name={company.name} src={company.logoUrl} size="xl" />
+          </span>
+          <Button type="button" variant="ghost" size="sm" onClick={() => setEditOpen(true)} className={cn(CARD_ACTION_CLASS, "flex-none")} aria-label={`Edit ${company.name}`}>
+            Edit
+          </Button>
         </div>
+        <h2 id={headingId} className="mt-2.5 break-words text-lg leading-snug font-semibold text-foreground spacious:mt-4 spacious:text-xl">
+          {/* A heading that opens the profile: no underline (design rule 7), the ring shows focus. */}
+          <Link
+            href={`/companies?company=${company.id}`}
+            scroll={false}
+            className="rounded-sm outline-none hover:text-muted-foreground focus-visible:ring-2 focus-visible:ring-ring"
+          >
+            {company.name}
+          </Link>
+        </h2>
+        {/* One icon line per fact, each cut on its own, so a long place never hides the industry. */}
+        <ul aria-label={`About ${company.name}`} className="mt-1.5 flex flex-col gap-0.5 text-sm text-muted-foreground spacious:mt-2.5 spacious:gap-1.5">
+          {facts.length > 0 ? (
+            facts.map(({ key, icon: Icon, value }) => (
+              <li key={key} className="flex min-w-0 items-center gap-2">
+                <Icon aria-hidden className="size-3.5 flex-none spacious:size-4" />
+                <span className="min-w-0 truncate" title={value}>
+                  {value}
+                </span>
+              </li>
+            ))
+          ) : (
+            <li>No details yet</li>
+          )}
+        </ul>
       </div>
 
-      <div className="px-4 pt-3">
+      <div className="px-4 pt-3 spacious:px-5">
         {company.summary ? (
           <p className="line-clamp-2 break-words text-sm text-muted-foreground" title={company.summary}>
             {company.summary}
@@ -81,7 +107,7 @@ export function CompanyCard({ company }: { company: CompanyOverview }) {
         )}
       </div>
 
-      <div className="flex flex-1 flex-col gap-1 px-4 py-3">
+      <div className="flex flex-1 flex-col gap-1 px-4 py-3 spacious:px-5">
         <div className="flex min-h-5 items-center gap-3">
           <h3 className="flex-none text-xs font-medium text-muted-foreground">
             Your jobs <span className="text-foreground">{closed > 0 ? `${active} active, ${closed} closed` : active}</span>
@@ -119,7 +145,7 @@ export function CompanyCard({ company }: { company: CompanyOverview }) {
         )}
       </div>
 
-      <div className="mt-auto px-4 pb-4">
+      <div className="mt-auto px-4 pb-4 spacious:px-5">
         {company.tracking ? (
           <TrackingLine companyId={company.id} companyName={company.name} view={company.tracking} />
         ) : (
