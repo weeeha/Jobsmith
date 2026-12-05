@@ -812,6 +812,48 @@
     --sidebar-ring: var(--border-focus-ring);
 }
 
+/* ═══ Look: accent and density, picked in the account menu (lib/look.ts) ═══
+   Accent: Black is the neutral default pair above. Orange is the logo's own
+   colour; on light its fill carries dark text (white on #e8632b reads 3.4:1),
+   and accent-coloured text steps down to alert-700 (5.2:1 on white). Blue is
+   the info ramp. Only the pair and the two text-like tokens change; every other
+   accent token already derives from the pair. The dark rules must outrank the
+   light ones, which sit after the .dark block and would otherwise win in dark. */
+[data-accent="orange"] {
+    --accent-solid: var(--brand-mark);
+    --accent-on-solid: var(--ink-950);
+    --text-accent: var(--alert-700);
+    --icon-accent: var(--alert-700);
+}
+[data-accent="orange"].dark, [data-accent="orange"] .dark,
+[data-accent="orange"][data-theme="dark"], [data-accent="orange"] [data-theme="dark"] {
+    --accent-solid: var(--alert-400);
+    --accent-on-solid: var(--ink-950);
+    --text-accent: var(--alert-400);
+    --icon-accent: var(--alert-400);
+}
+[data-accent="blue"] {
+    --accent-solid: var(--info-600);
+    --accent-on-solid: var(--base-0);
+    --text-accent: var(--info-600);
+    --icon-accent: var(--info-600);
+}
+[data-accent="blue"].dark, [data-accent="blue"] .dark,
+[data-accent="blue"][data-theme="dark"], [data-accent="blue"] [data-theme="dark"] {
+    --accent-solid: var(--info-400);
+    --accent-on-solid: var(--ink-950);
+    --text-accent: var(--info-400);
+    --icon-accent: var(--info-400);
+}
+/* Density: Spacious scales the root size (all type, which is rem) by 1/8 and
+   the Tailwind spacing unit by a further 1/10, so controls grow about a
+   quarter (a 32px button becomes 40px) and text about an eighth (14px body
+   becomes 15.75px). Compact is the original look and sets nothing. */
+:root[data-density="spacious"] {
+    font-size: 112.5%;
+    --spacing: 0.275rem;
+}
+
 @layer base {
   /* The three font families the @theme block names but never gives a value.
      Storybook and the docs site declare Geist and Geist Mono in their own page
