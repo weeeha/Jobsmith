@@ -9,7 +9,7 @@ import { cn } from "@/lib/utils";
 // segment and carries aria-current="page" instead of aria-pressed. Same
 // classes as SEGMENTED_ITEM_CLASS with the state read from aria-current.
 const ITEM_CLASS =
-  "inline-flex h-7 items-center gap-1.5 rounded-md px-2.5 text-sm font-medium text-muted-foreground outline-none hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring aria-[current=page]:bg-card aria-[current=page]:text-foreground aria-[current=page]:shadow-lift dark:aria-[current=page]:bg-surface-tertiary dark:aria-[current=page]:shadow-none [&_svg]:size-4 [&_svg]:shrink-0";
+  "inline-flex h-7 items-center gap-1.5 rounded-md px-2.5 text-sm font-medium text-muted-foreground transition duration-base ease-standard motion-safe:active:scale-97 outline-none hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring aria-[current=page]:bg-card aria-[current=page]:text-foreground aria-[current=page]:shadow-lift dark:aria-[current=page]:bg-surface-tertiary dark:aria-[current=page]:shadow-none [&_svg]:size-4 [&_svg]:shrink-0";
 
 export type SegmentedLink = {
   href: string;
