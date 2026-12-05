@@ -60,11 +60,11 @@ describe("CompanyLogo", () => {
     expect(container.querySelector("img")).not.toBeNull();
   });
 
-  it("has the draft's four sizes, with the monogram at 12px or larger", () => {
-    expect(Object.keys(COMPANY_LOGO_SIZES)).toEqual(["xs", "sm", "md", "lg"]);
-    expect(Object.values(COMPANY_LOGO_SIZES).map((s) => s.px)).toEqual([20, 24, 40, 56]);
+  it("has the draft's five sizes, with the monogram at 12px or larger", () => {
+    expect(Object.keys(COMPANY_LOGO_SIZES)).toEqual(["xs", "sm", "md", "lg", "xl"]);
+    expect(Object.values(COMPANY_LOGO_SIZES).map((s) => s.px)).toEqual([20, 24, 40, 56, 112]);
     for (const size of Object.values(COMPANY_LOGO_SIZES)) {
-      expect(size.box).toMatch(/\btext-(xs|sm|base|lg)\b/);
+      expect(size.box).toMatch(/\btext-(xs|sm|base|lg|xl)\b/);
     }
     const { container } = render(<CompanyLogo name="Acme Robotics" size="sm" />);
     expect(tile(container).className).toContain("size-6");

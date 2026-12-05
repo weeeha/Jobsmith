@@ -200,7 +200,7 @@ test("edit details: a pay figure the browser cannot read keeps the saved one", a
   await expect(addDialog).toBeHidden();
   await page.getByRole("link", { name: `${role} at ${company}` }).click();
   await expect(page).toHaveURL(/\/jobs\//);
-  await expect(page.getByText("120,000–150,000")).toBeVisible();
+  await expect(page.getByRole("list", { name: "Job facts" }).getByText("120,000–150,000")).toBeVisible();
 
   await page.getByRole("button", { name: "Job actions" }).click();
   await page.getByRole("menuitem", { name: "Edit details" }).click();
@@ -222,5 +222,5 @@ test("edit details: a pay figure the browser cannot read keeps the saved one", a
   await page.keyboard.press("Escape");
   await expect(dialog).toBeHidden();
   await page.reload();
-  await expect(page.getByText("120,000–150,000")).toBeVisible();
+  await expect(page.getByRole("list", { name: "Job facts" }).getByText("120,000–150,000")).toBeVisible();
 });
