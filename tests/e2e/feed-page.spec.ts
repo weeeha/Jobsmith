@@ -2,6 +2,7 @@ import { test, expect, type Locator, type Page } from "@playwright/test";
 import { scanForViolations } from "./axe";
 import { EMAIL } from "./account";
 import { makeSourceDue, runFeedScan } from "./feed";
+import { flattenLiftShadows } from "./flatten-lift-shadows";
 import { login, uniqueName } from "./session";
 
 // Written against the fixture board "northwind" (five roles, the server runs with FEED_FETCH=fixtures
@@ -12,6 +13,12 @@ const BOARD = "https://boards.greenhouse.io/northwind";
 const E2E_RESUME = "# Resume\n\nProduct designer with eight years in internal tools and design systems.";
 
 test.describe.configure({ mode: "serial" });
+
+// CI's Linux WebKit spends about half a second a frame painting the cards' blurred shadows, long
+// enough for the Undo toast to leave before a click lands. See flatten-lift-shadows.ts.
+test.beforeEach(async ({ page, browserName }) => {
+  await flattenLiftShadows(page, browserName);
+});
 
 // One company's group on /feed. Its name reads "<company>, <n> roles." Every spec and project shares
 // one account, so a spec looks inside its own company's group, never at the whole list.
