@@ -23,3 +23,17 @@ export const ROW_CLASS = "group/card relative";
 // Keeps a row's actions shown while one of their menus is open, so the
 // trigger does not vanish under the menu when the pointer moves into it.
 export const ROW_ACTIONS_OPEN_CLASS = "has-aria-expanded:pointer-events-auto has-aria-expanded:opacity-100";
+
+// Every card and list row is one click target that opens its item (design
+// rule, 2026-12-04). The row's one real link (its title) takes this class:
+// its ::after fills the row (`ROW_CLASS` is the containing block), so a
+// click anywhere on the row follows that link and the pointer is a hand all
+// over it. Other links and the actions sit above it with `relative z-10`
+// (CompanyLink and RowActions already do), so nothing is nested. Keyboard
+// focus stays on the one link; name it "<role> at <company>" for a job. A
+// rounded card adds its own radius to the ::after (`after:rounded-well`).
+export const STRETCHED_LINK_CLASS = "after:absolute after:inset-0";
+
+// A plain list row's hover state, for rows that had none: a soft fill that
+// bleeds 8px past the text on both sides, so the text does not move.
+export const ROW_HOVER_CLASS = "-mx-2 rounded-md px-2 transition-colors duration-fast ease-standard hover:bg-surface-hover";

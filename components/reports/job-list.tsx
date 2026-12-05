@@ -1,9 +1,11 @@
 import Link from "next/link";
 
+import { ROW_CLASS, ROW_HOVER_CLASS, STRETCHED_LINK_CLASS } from "@/components/card-actions";
 import { CompanyLink } from "@/components/companies/company-link";
 import { Badge } from "@/components/ui/badge";
 import { CLOSED_REASON_LABELS } from "@/lib/pipeline/labels";
 import type { JobLine } from "@/lib/reports/jobs";
+import { cn } from "@/lib/utils";
 
 /**
  * The jobs behind a number. Each row links to the job and says where it
@@ -17,11 +19,12 @@ export function JobList({ lines, notes, empty }: { lines: JobLine[]; notes?: Map
       {lines.map((line) => {
         const note = notes?.get(line.id);
         return (
-          <li key={line.id} className="flex items-center gap-3 py-2 first:pt-0 last:pb-0">
+          <li key={line.id} className={cn(ROW_CLASS, ROW_HOVER_CLASS, "flex items-center gap-3 py-2")}>
             <span className="flex min-w-0 flex-1 flex-col">
               <Link
                 href={`/jobs/${line.slug}`}
-                className="self-start rounded-sm text-sm break-words text-foreground underline-offset-2 outline-none hover:underline focus-visible:ring-2 focus-visible:ring-ring"
+                aria-label={`${line.roleTitle} at ${line.companyName}`}
+                className={cn(STRETCHED_LINK_CLASS, "self-start rounded-sm text-sm break-words text-foreground underline-offset-2 outline-none hover:underline focus-visible:ring-2 focus-visible:ring-ring")}
               >
                 {line.roleTitle}
               </Link>

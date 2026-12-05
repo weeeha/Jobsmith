@@ -57,3 +57,47 @@ export async function expectRowActionsAtRest(page: Page, where: string): Promise
   }
   return count;
 }
+
+/**
+ * The other design rule as a check: a card or list row is one click target.
+ * Clicks a point of `row` that holds no control and no text of a link (the
+ * stretched title link's ::after, or a plain cell of a table row) and
+ * expects the page to land on `url`. Fails when the row has no such point,
+ * or when a click there does not open the item.
+ */
+export async function expectEmptyAreaOpens(page: Page, row: Locator, url: RegExp, where: string): Promise<void> {
+  await expect(row, `${where}: row`).toBeVisible();
+  // Hover first, so actions that show on hover take the pointer before the
+  // point is picked and a click never lands on one of them. A plain mouse
+  // move: a Board card lifts on hover, which Playwright's hover waits out.
+  await row.scrollIntoViewIfNeeded();
+  const box = await row.boundingBox();
+  expect(box, `${where}: row box`).not.toBeNull();
+  await page.mouse.move(box!.x + 2, box!.y + 2);
+  await page.waitForTimeout(250); // The actions' fade (duration-fast).
+  const point = await row.evaluate((el) => {
+    const CONTROL = "a,button,input,select,textarea,label,summary,[role=menuitem],[role=button]";
+    const box = el.getBoundingClientRect();
+    const inside = (r: DOMRect, x: number, y: number) => x >= r.left && x <= r.right && y >= r.top && y <= r.bottom;
+    for (let j = 1; j <= 5; j += 1) {
+      for (let i = 1; i <= 15; i += 1) {
+        const x = box.left + (box.width * i) / 16;
+        const y = box.top + (box.height * j) / 6;
+        const hit = document.elementFromPoint(x, y);
+        if (!hit || !el.contains(hit)) continue;
+        const control = hit.closest(CONTROL);
+        // Plain content: a table cell, a meta line, a chip.
+        if (control === null) return { x, y };
+        // The title link itself: only its ::after, outside the link's own text.
+        if (control && el.contains(control) && control.matches("a") && getComputedStyle(control, "::after").position === "absolute") {
+          if ([...control.getClientRects()].some((r) => inside(r, x, y))) continue;
+          return { x, y };
+        }
+      }
+    }
+    return null;
+  });
+  expect(point, `${where}: a blank point on the row`).not.toBeNull();
+  await page.mouse.click(point!.x, point!.y);
+  await expect(page, `${where}: a click on the row's empty area opens it`).toHaveURL(url);
+}

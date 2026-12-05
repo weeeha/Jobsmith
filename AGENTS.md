@@ -12,4 +12,5 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
 
 - Row actions (on any list row, card or table row) show on hover or keyboard focus, not at rest: use `<RowActions>` from `components/row-actions.tsx` with `ROW_CLASS` on the row. Touch gets a More menu. In tables they sit in the last cell and keep its width.
 - A company name always links to its profile (`CompanyLink`) and a role title to its job page. Whole-card targets use a stretched link with siblings above it; never nest links.
-- Details and the list of screens left alone: `docs/design-system.md`, "Row actions and links". The e2e check is `expectRowActionsAtRest` in `tests/e2e/row-actions.ts`.
+- Every card and list row is one click target that opens its item: its title link takes `STRETCHED_LINK_CLASS` (named "<role> at <company>" for a job), and a table row is a `ClickableRow` (`components/clickable-row.tsx`). Give a plain list row a hover state (`ROW_HOVER_CLASS`).
+- Details and the list of screens left alone: `docs/design-system.md`, "Row actions and links". The e2e checks are `expectRowActionsAtRest` and `expectEmptyAreaOpens` in `tests/e2e/row-actions.ts`.
