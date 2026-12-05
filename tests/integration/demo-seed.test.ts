@@ -5,6 +5,7 @@ import { DEMO_COMPANY_COUNT, DEMO_JOB_COUNT, seedDemo } from "@/lib/demo/seed";
 import { DEMO_COMPANIES, DEMO_FEED, DEMO_JOBS, DEMO_JOB_EXTRAS, DEMO_RESEARCH } from "@/lib/demo/content";
 import { STAGE_KIND_LIST } from "@/lib/pipeline/kinds";
 import { loadCompanyOverviews } from "@/lib/companies/load";
+import { loadCompanyProfile } from "@/lib/companies/profile";
 import { dueSources } from "@/lib/db/system";
 import { groupThreads } from "@/lib/messages/threads";
 import { loadMePage } from "@/lib/me/load";
@@ -38,6 +39,30 @@ describe("the demo seed", () => {
     }
   });
 
+  it("fills every section of the Acme Robotics, Lumen Health and Northwind Labs profiles", async () => {
+    const { s, close } = await seeded();
+    try {
+      const overviews = await loadCompanyOverviews(s, now);
+      for (const name of ["Acme Robotics", "Lumen Health", "Northwind Labs"]) {
+        const overview = overviews.find((company) => company.name === name)!;
+        const profile = (await loadCompanyProfile(s, overview))!;
+        expect([name, overview.logoUrl !== null], name).toEqual([name, true]);
+        expect(overview.summary, name).not.toBeNull();
+        expect(overview.facts, name).toHaveLength(2);
+        expect(overview.company.size, name).not.toBeNull();
+        expect(overview.tracking, name).not.toBeNull();
+        expect(profile.websiteUrl, name).not.toBeNull();
+        expect(profile.notesMd?.trim(), name).toBeTruthy();
+        expect(profile.openRoles.length, name).toBeGreaterThan(0);
+        expect(profile.jobs.length, name).toBeGreaterThan(0);
+        expect(profile.people.length, name).toBeGreaterThan(1);
+        expect(profile.research.length, name).toBeGreaterThan(0);
+      }
+    } finally {
+      await close();
+    }
+  });
+
   it("gives every company its details, and leaves exactly one without a description", async () => {
     const { s, close } = await seeded();
     try {
@@ -49,6 +74,14 @@ describe("the demo seed", () => {
         expect(overview.facts).toEqual([details.industry, details.hq].filter((fact) => fact !== null));
       }
       expect(overviews.filter((company) => company.summary === null).map((company) => company.name)).toEqual(["Quartzline Energy"]);
+      // Three companies show a sample logo; the rest show their initials.
+      expect(
+        overviews.filter((company) => company.logoUrl !== null).map((company) => [company.name, company.logoUrl]),
+      ).toEqual([
+        ["Acme Robotics", "/demo-logos/acme-robotics.svg"],
+        ["Lumen Health", "/demo-logos/lumen-health.svg"],
+        ["Northwind Labs", "/demo-logos/northwind-labs.svg"],
+      ]);
       expect(overviews.filter((company) => company.research.length > 0).map((company) => company.name).sort()).toEqual(
         DEMO_RESEARCH.map((doc) => doc.companyName).sort(),
       );

@@ -1,6 +1,6 @@
 import type { FeedItemRow } from "@/lib/db/scoped/feed-item";
 import type { Scoped } from "@/lib/db/scoped";
-import { logoUrl } from "@/lib/companies/logo-url";
+import { companyLogoUrl } from "@/lib/companies/logo-url";
 import { hardFilters, type HardFilterResult } from "@/lib/fit/hard-filters";
 import { loadFitProfile } from "@/lib/fit/profile";
 import { findActiveDuplicate, findClosedDuplicate } from "@/lib/pipeline/duplicates";
@@ -79,7 +79,7 @@ export async function loadItemDetail(s: Scoped, itemId: string, ctx: { now: Date
       fitStatus: item.fitStatus,
       filterPass: item.filterPass,
     },
-    companyLogoUrl: logoUrl(itemCompany?.logoAssetId),
+    companyLogoUrl: itemCompany ? companyLogoUrl(itemCompany) : null,
     bodyMd: item.postingMd,
     hardFilters: hardFilters(item, profile.preferences),
     fit: feedFitView({
