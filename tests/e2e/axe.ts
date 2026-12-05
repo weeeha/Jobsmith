@@ -26,9 +26,19 @@ function slugify(label: string): string {
  * With `scope`, only that element is scanned and shot. For a list that grows with every spec on
  * the shared account (/companies by the feed projects), where a whole-page scan outran the test
  * timeout; the whole page is scanned elsewhere while it is still short.
+ *
+ * Every call adds SCAN_BUDGET_MS to the running test's timeout, so the test's own budget (30
+ * seconds, or 90 with test.slow()) covers only its own steps. Measured on CI (runs 47324091360
+ * and 47365186320): about half of all e2e time is spent in here, one call costs up to 18 seconds
+ * on WebKit and the phone project, and a test with two or three calls used 60 to 105 percent of
+ * a flat 30 seconds, so which of those tests timed out changed from run to run.
  */
+export const SCAN_BUDGET_MS = 30_000;
+
 export async function scanForViolations(page: Page, label: string, testInfo: TestInfo, { scope }: { scope?: Locator } = {}) {
   const slug = slugify(label);
+  testInfo.setTimeout(testInfo.timeout + SCAN_BUDGET_MS);
+  const started = Date.now();
 
   for (const colorScheme of ["light", "dark"] as const) {
     await page.emulateMedia({ colorScheme });
@@ -74,4 +84,8 @@ export async function scanForViolations(page: Page, label: string, testInfo: Tes
 
     expect(results.violations, `${label} (${colorScheme}) axe violations`).toEqual([]);
   }
+
+  // Shows in the JSON and HTML reports, so a scan that creeps toward its budget is visible
+  // before it fails.
+  testInfo.annotations.push({ type: "axe-scan", description: `${label}: ${((Date.now() - started) / 1000).toFixed(1)}s` });
 }
