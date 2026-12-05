@@ -135,7 +135,10 @@ test("an answer saved from one job drills from the Library", async ({ page }, te
 
   const itemUrl = await saveFromHub(page, slug, question);
   await expect(page.getByText("Used in 1 job")).toBeVisible();
-  await expect(markLine(page, company).getByRole("link", { name: "Design Lead", exact: true })).toBeVisible();
+  // The source job: the company links to its profile, the role to the job's prep.
+  const sourceLine = page.getByText("Source job:");
+  await expect(sourceLine.getByRole("link", { name: company, exact: true })).toHaveAttribute("href", /^\/companies\?company=/);
+  await expect(sourceLine.getByRole("link", { name: "Design Lead", exact: true })).toHaveAttribute("href", `/jobs/${slug}?tab=prep`);
 
   // The Library lists it.
   await page.goto(`/library?q=${encodeURIComponent(token)}`);

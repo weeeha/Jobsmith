@@ -16,7 +16,7 @@ import type { MoveTarget } from "@/lib/pipeline/rules";
 import type { BoardCard } from "@/lib/db/scoped";
 
 interface MoveMenuProps {
-  card: BoardCard;
+  card: Pick<BoardCard, "roleTitle" | "companyName"> & { stage: Pick<BoardCard["stage"], "kind"> };
   vocabulary: StageVocabulary;
   onMove: (target: MoveTarget) => void;
   onRequestClose: () => void;

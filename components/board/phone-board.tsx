@@ -5,7 +5,8 @@ import Link from "next/link";
 import { toast } from "sonner";
 
 import { Button } from "@/components/ui/button";
-import { CARD_ACTION_CLASS } from "@/components/card-actions";
+import { ROW_CLASS } from "@/components/card-actions";
+import { RowActions } from "@/components/row-actions";
 import { CompanyLink } from "@/components/companies/company-link";
 import { cn } from "@/lib/utils";
 import { Badge } from "@/components/ui/badge";
@@ -242,7 +243,7 @@ export function PhoneBoard({
                     const fit = fits[card.id];
                     const hasChips = (fit !== undefined && hasCardFitChips(fit)) || showStageLabel || days !== null;
                     return (
-                      <li key={card.id} data-slot="board-card" className="group/card relative border-t py-3">
+                      <li key={card.id} data-slot="board-card" className={cn(ROW_CLASS, "border-t py-3")}>
                           {/* Same shape as JobCard (board/job-card.tsx): the
                               role opens the job and stretches over the row,
                               the company opens its profile above that
@@ -270,17 +271,18 @@ export function PhoneBoard({
                               {days !== null && <Badge variant="outline">{daysLabel(days)}</Badge>}
                             </div>
                           )}
+                          {/* Shown on hover and focus in a narrow desktop window; always on touch. */}
+                          <RowActions label={`Actions for ${card.roleTitle} at ${card.companyName}`} className="ms-auto">
                           <Button
                             variant="outline"
                             size="touch"
-                            // Shown on hover and focus in a narrow desktop window; always on touch.
-                            className={cn("relative z-10 ms-auto", CARD_ACTION_CLASS)}
                             data-card-id={card.id}
                             aria-label={`Move ${card.roleTitle} at ${card.companyName}`}
                             onClick={() => setMoveSheetCardId(card.id)}
                           >
                             Move to
                           </Button>
+                          </RowActions>
                         </div>
                         {card.nextAction !== null && (
                           <p className="mt-2 text-xs text-muted-foreground">

@@ -6,7 +6,8 @@ import { useDraggable } from "@dnd-kit/core";
 
 import { Badge } from "@/components/ui/badge";
 import { LocalTime } from "@/components/local-time";
-import { CARD_ACTION_CLASS } from "@/components/card-actions";
+import { ROW_CLASS } from "@/components/card-actions";
+import { RowActions } from "@/components/row-actions";
 import { CompanyLink } from "@/components/companies/company-link";
 import { MoveMenu } from "@/components/board/move-menu";
 import { CardFitChips, hasCardFitChips } from "@/components/fit/fit-chips";
@@ -77,7 +78,8 @@ export function JobCard({ card, fit, now, vocabulary, onMove, onRequestClose, ov
         // marks the card selected with a 2px primary ring. The Move menu shows
         // on hover and keyboard focus (on touch it stays), so at rest the
         // card is content only.
-        "group/card relative rounded-well bg-card px-3.5 py-3 shadow-lift transition duration-base ease-standard hover:shadow-lift-hover has-focus-visible:ring-2 has-focus-visible:ring-ring has-aria-expanded:ring-2 has-aria-expanded:ring-primary dark:shadow-none dark:hover:bg-surface-secondary",
+        ROW_CLASS,
+        "rounded-well bg-card px-3.5 py-3 shadow-lift transition duration-base ease-standard hover:shadow-lift-hover has-focus-visible:ring-2 has-focus-visible:ring-ring has-aria-expanded:ring-2 has-aria-expanded:ring-primary dark:shadow-none dark:hover:bg-surface-secondary",
         isDragging && "opacity-50",
       )}
     >
@@ -113,7 +115,9 @@ export function JobCard({ card, fit, now, vocabulary, onMove, onRequestClose, ov
             at <CompanyLink companyId={card.companyId} name={card.companyName} draggable={false} />
           </p>
         </div>
-        <MoveMenu card={card} vocabulary={vocabulary} onMove={onMove} onRequestClose={onRequestClose} className={CARD_ACTION_CLASS} />
+        <RowActions label={`Actions for ${card.roleTitle} at ${card.companyName}`}>
+          <MoveMenu card={card} vocabulary={vocabulary} onMove={onMove} onRequestClose={onRequestClose} />
+        </RowActions>
       </div>
       {hasChips && (
         <div className="mt-2 flex flex-wrap items-center gap-1">

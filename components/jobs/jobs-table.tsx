@@ -9,6 +9,8 @@ import { EmptyState } from "@/components/super-ai/empty-state";
 import { LocalTime } from "@/components/local-time";
 import { CompanyLink } from "@/components/companies/company-link";
 import { CompanyLogo } from "@/components/companies/company-logo";
+import { ROW_CLASS } from "@/components/card-actions";
+import { ActiveRowActions, ClosedRowActions } from "@/components/jobs/table-row-actions";
 import { BAND_TONE, ToneChip } from "@/components/fit/fit-chips";
 import { FIT_BAND_WORDS } from "@/lib/fit/bands";
 import { boardFailedChip, FIT_MESSAGES } from "@/lib/fit/messages";
@@ -27,6 +29,7 @@ import {
   type Column,
   type Sort,
 } from "@/lib/jobs/table";
+import type { StageVocabulary } from "@/lib/packs/vocabulary";
 import { cn } from "@/lib/utils";
 
 // One white box on a soft shadow (dark: the raised surface), the header a
@@ -76,6 +79,11 @@ function SortableHead<R, K extends string>({
             </th>
           );
         })}
+        {/* The actions column: last, unlabelled on screen, and as wide as
+            its row actions whether they show or not (design rule 10). */}
+        <th scope="col" className="w-px p-0">
+          <span className="sr-only">Actions</span>
+        </th>
       </tr>
     </thead>
   );
@@ -127,7 +135,7 @@ function useSort<K extends string>(initial: Sort<K>) {
   return [sort, (key: K) => setSort((current) => nextSort(current, key))] as const;
 }
 
-export function ActiveJobsTable({ rows }: { rows: ActiveRow[] }) {
+export function ActiveJobsTable({ rows, vocabulary }: { rows: ActiveRow[]; vocabulary: StageVocabulary }) {
   const [sort, onSort] = useSort(DEFAULT_ACTIVE_SORT);
   const sorted = React.useMemo(() => sortRows(rows, ACTIVE_COLUMNS, sort), [rows, sort]);
   const label = ACTIVE_COLUMNS.find((c) => c.key === sort.key)!.label;
@@ -142,7 +150,7 @@ export function ActiveJobsTable({ rows }: { rows: ActiveRow[] }) {
           <SortableHead columns={ACTIVE_COLUMNS} sort={sort} onSort={onSort} />
           <tbody>
             {sorted.map((row) => (
-              <tr key={row.id} className="border-b border-border last:border-b-0">
+              <tr key={row.id} className={cn(ROW_CLASS, "border-b border-border last:border-b-0")}>
                 <RoleCell slug={row.slug} role={row.role} />
                 <CompanyCell companyId={row.companyId} company={row.company} logoUrl={row.logoUrl} />
                 <td className={CELL}>
@@ -168,6 +176,7 @@ export function ActiveJobsTable({ rows }: { rows: ActiveRow[] }) {
                 </td>
                 <td className={cn(CELL, MUTED)}>{row.location ?? "Not listed"}</td>
                 <td className={cn(CELL, MUTED, "whitespace-nowrap tabular-nums")}>{row.pay ?? "Not listed"}</td>
+                <ActiveRowActions row={row} vocabulary={vocabulary} />
               </tr>
             ))}
           </tbody>
@@ -193,7 +202,7 @@ export function ClosedJobsTable({ rows }: { rows: ClosedRow[] }) {
           <SortableHead columns={CLOSED_COLUMNS} sort={sort} onSort={onSort} />
           <tbody>
             {sorted.map((row) => (
-              <tr key={row.id} className="border-b border-border last:border-b-0">
+              <tr key={row.id} className={cn(ROW_CLASS, "border-b border-border last:border-b-0")}>
                 <RoleCell slug={row.slug} role={row.role} />
                 <CompanyCell companyId={row.companyId} company={row.company} logoUrl={row.logoUrl} />
                 <td className={cn(CELL, MUTED)}>{row.closedStage ?? "Not recorded"}</td>
@@ -201,6 +210,7 @@ export function ClosedJobsTable({ rows }: { rows: ClosedRow[] }) {
                 <td className={cn(CELL, MUTED, "whitespace-nowrap")}>
                   <LocalTime value={row.closedAt} mode="date" />
                 </td>
+                <ClosedRowActions row={row} />
               </tr>
             ))}
           </tbody>

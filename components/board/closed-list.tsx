@@ -5,7 +5,8 @@ import Link from "next/link";
 import { toast } from "sonner";
 
 import { Button } from "@/components/ui/button";
-import { CARD_ACTION_CLASS } from "@/components/card-actions";
+import { ROW_CLASS } from "@/components/card-actions";
+import { RowActions } from "@/components/row-actions";
 import { CompanyLink } from "@/components/companies/company-link";
 import { cn } from "@/lib/utils";
 import { EmptyState } from "@/components/super-ai/empty-state";
@@ -88,7 +89,7 @@ function ClosedListRow({ card }: { card: ClosedCard }) {
   }
 
   return (
-    <li className="group/card relative flex items-center justify-between gap-3 border-b px-2 py-3 transition-colors hover:bg-surface-hover">
+    <li className={cn(ROW_CLASS, "flex items-center justify-between gap-3 border-b px-2 py-3 transition-colors hover:bg-surface-hover")}>
       <div className="min-w-0">
         {/* The role opens the job (stretched over the row, so the whole row
             is the click target) and the company opens its profile, above
@@ -107,10 +108,11 @@ function ClosedListRow({ card }: { card: ClosedCard }) {
           {CLOSED_REASON_LABELS[card.closedReason]} · <LocalTime value={card.closedAt} mode="date" />
         </p>
       </div>
+      <RowActions label={`Actions for ${card.roleTitle} at ${card.companyName}`}>
       <Button
         variant="outline"
         // 44px on a phone, the shared 32px from md up.
-        className={cn("relative z-10 h-11 px-4 md:h-8 md:px-2.5", CARD_ACTION_CLASS)}
+        className="h-11 px-4 md:h-8 md:px-2.5"
         data-card-id={card.id}
         disabled={isPending}
         aria-label={`Reopen ${card.roleTitle} at ${card.companyName}`}
@@ -118,6 +120,7 @@ function ClosedListRow({ card }: { card: ClosedCard }) {
       >
         Reopen
       </Button>
+      </RowActions>
     </li>
   );
 }

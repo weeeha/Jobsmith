@@ -38,7 +38,7 @@ export default async function JobsTablePage(props: PageProps<"/board/table">) {
     const preferences = await getPreferences(s);
     const rows = cards.map((card) => activeRow(card, cardFit(card, preferences, now), logos.get(card.companyName) ?? null, now));
     scoring = rows.some((row) => row.fit?.scoring);
-    table = <ActiveJobsTable rows={rows} />;
+    table = <ActiveJobsTable rows={rows} vocabulary={vocabulary} />;
   }
 
   return (

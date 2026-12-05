@@ -15,12 +15,12 @@ export default async function LibraryItemPage(props: PageProps<"/library/[id]">)
   const item = await getLibraryItem(s, id);
   if (!item) notFound();
 
-  let source: { slug: string; label: string } | null = null;
+  let source: { slug: string; roleTitle: string; companyId: string | null; companyName: string | null } | null = null;
   if (item.sourceOpportunityId) {
     const opportunity = await s.opportunity.getById(item.sourceOpportunityId);
     if (opportunity) {
       const company = await s.company.getById(opportunity.companyId);
-      source = { slug: opportunity.slug, label: `${company?.name ?? ""}, ${opportunity.roleTitle}`.replace(/^, /, "") };
+      source = { slug: opportunity.slug, roleTitle: opportunity.roleTitle, companyId: company?.id ?? null, companyName: company?.name ?? null };
     }
   }
   const used = item.questionKey === null ? null : ((await usedInJobs(s, [item.questionKey])).get(item.questionKey) ?? 0);

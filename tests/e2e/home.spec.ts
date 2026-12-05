@@ -95,32 +95,31 @@ test("Snooze moves a due item out of today and says where it went", async ({ pag
   const actions = actionsFor(page, role, company);
   const snooze = actions.getByRole("button", { name: "Snooze" });
   const reach = await rowActions(page, role, company);
-  // On touch the snooze options are a submenu of More, so the last menu open is theirs.
-  const menu = page.getByRole("menu").last();
+  // On touch the snooze options are a labelled group inside More (no
+  // submenu); on desktop the Snooze button opens a menu of just them.
+  const menu = page.getByRole("menu");
+  const options = reach.touch ? menu.getByRole("group", { name: "Snooze" }).getByRole("menuitem") : menu.getByRole("menuitem");
 
   await scanOpenOverlay(
     page,
     "home snooze menu",
     testInfo,
     async () => {
-      if (reach.touch) {
-        await expect(async () => {
-          if (!(await page.getByRole("menuitem", { name: "Snooze" }).isVisible())) await reach.more.click();
-          await expect(page.getByRole("menuitem", { name: "Snooze" })).toBeVisible({ timeout: 1_000 });
-        }).toPass();
-        if (!(await menu.getByRole("menuitem", { name: "Tomorrow" }).isVisible())) {
-          await page.getByRole("menuitem", { name: "Snooze" }).click();
+      // A reopen after the scheme switch: hover only while no menu is open,
+      // since a hover under an open menu waits on its backdrop.
+      if (!(await menu.isVisible())) {
+        if (reach.touch) {
+          await reach.more.click();
+        } else {
+          await reach.row.hover();
+          await snooze.click();
         }
-        await expect(menu.getByRole("menuitem", { name: "Tomorrow" })).toBeVisible();
-      } else {
-        await reach.row.hover();
-        if (!(await menu.isVisible())) await snooze.click();
-        await expect(menu).toBeVisible();
       }
+      await expect(menu.getByRole("menuitem", { name: "Tomorrow" })).toBeVisible();
     },
     '[role="menu"]',
   );
-  await expect(menu.getByRole("menuitem")).toHaveText(["Tomorrow", "In 3 days", "Next week"]);
+  await expect(options).toHaveText(["Tomorrow", "In 3 days", "Next week"]);
 
   // In 3 days, not Tomorrow: Tomorrow at 09:00 in one zone can still fall
   // inside "today" in another, and another spec may change the profile's zone

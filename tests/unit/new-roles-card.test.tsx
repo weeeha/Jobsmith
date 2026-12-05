@@ -41,7 +41,7 @@ describe("NewRolesCardView", () => {
     show(card());
     expect(screen.getByRole("heading", { name: "New roles" })).toBeTruthy();
     expect(screen.getByRole("link", { name: "Role a" }).getAttribute("href")).toBe("/feed?item=a");
-    expect(screen.getAllByText(/Northwind · Berlin/)).toHaveLength(2);
+    expect(screen.getAllByText((_, el) => el?.tagName === "P" && /Northwind · Berlin/.test(el.textContent ?? ""))).toHaveLength(2);
     expect(screen.getByText("Good fit, 82")).toBeTruthy();
     expect(screen.getAllByRole("button", { name: "Add to board" })).toHaveLength(2);
     expect(screen.getAllByRole("button", { name: "Dismiss" })).toHaveLength(2);

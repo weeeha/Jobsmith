@@ -113,6 +113,17 @@ Screenshots: `docs/screenshots/companies-redesign/` (1280 and 390, light and dar
 - `app/globals.css`: the `dialog-fields-tall` utility is the scrolling field area of a tall dialog (Edit company), `min(36rem, 70dvh)`.
 - Logos are stored as assets of kind `logo` through the storage provider (`lib/companies/logo.ts`): PNG, JPG or WebP by their first bytes, SVG refused, 1 MB at most. No third-party logo service is called.
 
+## Row actions and links (2026-12-04)
+
+Two rules for every list row, card and table row, on every screen:
+
+1. **Row actions show on hover or keyboard focus, never on every row at rest.** Wrap a row's buttons in `<RowActions>` (`components/row-actions.tsx`) and give the row `ROW_CLASS` (`components/card-actions.ts`; the Card primitive already has `group/card`). At rest the actions are invisible and take no pointer but keep their space, so nothing moves on hover (design rule 10); Tab reaches them and shows them; an open menu of theirs keeps them shown. On a touch screen a row with several actions shows a More menu (pass the same actions as `menu` items); a row with one action keeps it visible. In a table the actions go in the last cell, under a header that says "Actions" to a screen reader only, and the cell keeps its width while they are hidden (`components/jobs/table-row-actions.tsx`).
+2. **A company name links to its profile and a role title links to its job, everywhere.** Use `CompanyLink` (`components/companies/company-link.tsx`, `/companies?company=<id>`) and a `Link` to `/jobs/<slug>`. When the whole card is the click target, the title is a stretched link (`after:absolute after:inset-0`) and every other link or button in the card sits above it (`relative z-10`), as siblings: links are never nested.
+
+Checked by `expectRowActionsAtRest` (`tests/e2e/row-actions.ts`), which `tests/e2e/axe-routes.spec.ts` runs on every signed-in route on a desktop pointer: any visible actions group at rest fails it, and so does a first row whose actions do not appear on hover. Specs reach a row action with `clickRowAction` from the same file.
+
+Left alone on purpose, since none is a row of a list: the expanded message's actions (Communications), the Feed item panel, a failed generation's Retry notice, Super AI feed rows (each row is itself a button), the Speak player, billing plan cards, pack notices, the Timeline tab's form, and the remove buttons inside editor dialogs and skill chips (form controls, not row actions).
+
 ## New application code (no registry or primitive match)
 
 - `components/shell/app-rail.tsx` and `rail-classes.ts` (look and feel, 2026-11-30): the desktop navigation rail from the look-and-feel draft. It replaces the vendored `AppSidebar`, `SidebarNav` and `SidebarProvider` in `components/app-shell.tsx`; the registry's sidebar is a labelled 256px column with a collapsed icon mode, and the draft's rail is a fixed 64px dark column with tooltips, which that sidebar's collapsed mode does not draw (its rail stays on the light sidebar surface and hides the account menu). Built from `Tooltip`, `next/link`, lucide icons and the rail tokens. The page sits in one `rounded-xl border bg-card` panel beside it. The bell (`components/notify/bell.tsx`, `placement="rail"`) moved from the top bar into the rail; the top bar (`AppTopbar`) stays on phones only, because a phone has no rail and the bell needs a home. The bell polls, so the shell mounts it once, in whichever place shows, after hydration (`useWideScreen`).

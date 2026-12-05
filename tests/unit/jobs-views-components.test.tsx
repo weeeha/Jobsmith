@@ -1,15 +1,28 @@
 // @vitest-environment jsdom
 import { describe, expect, it, vi } from "vitest";
-import { fireEvent, render, screen, within } from "@testing-library/react";
+import { fireEvent, render as rtlRender, screen, within } from "@testing-library/react";
 
 const push = vi.fn();
 vi.mock("next/navigation", () => ({ useRouter: () => ({ push, refresh: vi.fn() }) }));
+vi.mock("@/app/(app)/board/actions", () => ({ moveAction: vi.fn(), closeAction: vi.fn(), reopenAction: vi.fn() }));
 
 import { JobsHeader } from "@/components/jobs/jobs-header";
 import { ActiveJobsTable, ClosedJobsTable } from "@/components/jobs/jobs-table";
+import { LiveAnnouncerProvider } from "@/components/live-announcer";
+
+// The table's row actions announce what they did, as in the app's layout.
+const render = (ui: React.ReactElement) => rtlRender(<LiveAnnouncerProvider>{ui}</LiveAnnouncerProvider>);
 import { JobsCalendar } from "@/components/jobs/jobs-calendar";
 import { calendarEvents, type CalendarStage } from "@/lib/jobs/calendar";
 import type { ActiveRow, ClosedRow } from "@/lib/jobs/table";
+import { STAGE_KIND_LIST } from "@/lib/pipeline/kinds";
+import type { StageVocabulary } from "@/lib/packs/vocabulary";
+
+const VOCABULARY: StageVocabulary = {
+  packId: "test",
+  packVersion: 1,
+  stages: STAGE_KIND_LIST.map((kind) => ({ kind, label: kind, column: kind, hidden: false })),
+};
 
 function activeRow(overrides: Partial<ActiveRow>): ActiveRow {
   return {
@@ -20,6 +33,7 @@ function activeRow(overrides: Partial<ActiveRow>): ActiveRow {
     company: "Acme Robotics",
     logoUrl: null,
     stageLabel: "Saved",
+    stageKind: "saved",
     stageOrder: 0,
     fit: null,
     daysInStage: null,
@@ -70,14 +84,14 @@ describe("JobsHeader", () => {
 
 describe("ActiveJobsTable", () => {
   it("opens sorted by the soonest next action, jobs without one last", () => {
-    render(<ActiveJobsTable rows={ROWS} />);
+    render(<ActiveJobsTable rows={ROWS} vocabulary={VOCABULARY} />);
     expect(bodyRoles()).toEqual(["Staff Product Designer", "Design Lead", "UX Designer"]);
     expect(screen.getByRole("columnheader", { name: /Next action/ }).getAttribute("aria-sort")).toBe("ascending");
     expect(screen.getByText("3 active jobs. Sorted by next action.")).toBeTruthy();
   });
 
   it("sorts by a column on select and reverses on the second select", () => {
-    render(<ActiveJobsTable rows={ROWS} />);
+    render(<ActiveJobsTable rows={ROWS} vocabulary={VOCABULARY} />);
     fireEvent.click(screen.getByRole("button", { name: /^Role/ }));
     expect(bodyRoles()).toEqual(["Design Lead", "Staff Product Designer", "UX Designer"]);
     expect(screen.getByRole("columnheader", { name: /Role/ }).getAttribute("aria-sort")).toBe("ascending");
@@ -88,7 +102,7 @@ describe("ActiveJobsTable", () => {
   });
 
   it("links each role to its job and says plainly what a job does not state", () => {
-    render(<ActiveJobsTable rows={ROWS} />);
+    render(<ActiveJobsTable rows={ROWS} vocabulary={VOCABULARY} />);
     expect(screen.getByRole("link", { name: "Design Lead" }).getAttribute("href")).toBe("/jobs/design-lead");
     const ux = screen.getByRole("rowheader", { name: "UX Designer" }).closest("tr")!;
     expect(within(ux).getByText("None set")).toBeTruthy();
@@ -102,8 +116,17 @@ describe("ActiveJobsTable", () => {
     expect(within(staff).getByText("Scoring")).toBeTruthy();
   });
 
+  it("ends each row with its actions in a last, unlabelled column", () => {
+    render(<ActiveJobsTable rows={ROWS} vocabulary={VOCABULARY} />);
+    expect(screen.getAllByRole("columnheader").at(-1)!.textContent).toBe("Actions");
+    const lead = screen.getByRole("rowheader", { name: "Design Lead" }).closest("tr")!;
+    const cells = lead.querySelectorAll("td");
+    const actions = within(cells[cells.length - 1] as HTMLElement).getByRole("group", { name: "Actions for Design Lead at Northwind Labs" });
+    expect(within(actions).getByRole("button", { name: /Move Design Lead at Northwind Labs/ })).toBeTruthy();
+  });
+
   it("shows an empty state with no jobs", () => {
-    render(<ActiveJobsTable rows={[]} />);
+    render(<ActiveJobsTable rows={[]} vocabulary={VOCABULARY} />);
     expect(screen.queryByRole("table")).toBeNull();
     expect(screen.getByText("No active jobs.")).toBeTruthy();
   });

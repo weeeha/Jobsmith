@@ -1,6 +1,6 @@
 import { daysInStage } from "@/lib/board/days";
 import { payText } from "@/lib/feed/row-model";
-import { STAGE_KIND_LIST } from "@/lib/pipeline/kinds";
+import { STAGE_KIND_LIST, type StageKind } from "@/lib/pipeline/kinds";
 import type { BoardCard, ClosedCard } from "@/lib/db/scoped";
 import type { CardFit } from "@/lib/fit/board";
 import type { ClosedReason } from "@/lib/pipeline/values";
@@ -17,6 +17,8 @@ export type ActiveRow = {
   company: string;
   logoUrl: string | null;
   stageLabel: string;
+  /** The stage's kind, so the row's Move menu can disable the current column. */
+  stageKind: StageKind;
   stageOrder: number;
   fit: CardFit | null;
   /** Whole days in the current stage, or null when the stage has no entered date. */
@@ -50,6 +52,7 @@ export function activeRow(card: BoardCard, fit: CardFit | undefined, logoUrl: st
     company: card.companyName,
     logoUrl,
     stageLabel: card.stage.label,
+    stageKind: card.stage.kind,
     stageOrder: STAGE_KIND_LIST.indexOf(card.stage.kind),
     fit: fit ?? null,
     daysInStage: daysInStage(card.stage.enteredAt, now),

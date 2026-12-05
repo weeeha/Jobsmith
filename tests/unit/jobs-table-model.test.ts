@@ -59,6 +59,7 @@ describe("activeRow", () => {
     );
     expect(r).toMatchObject({
       stageLabel: "Hiring manager",
+      stageKind: "hiring_manager",
       stageOrder: 3,
       daysInStage: 7,
       nextActionAt: "2026-12-02T14:00:00.000Z",
@@ -95,6 +96,7 @@ describe("closedRow", () => {
       id: "c",
       slug: "c",
       role: "Design Lead",
+      companyId: "c1",
       company: "Northwind Labs",
       logoUrl: null,
       closedStage: "Recruiter",

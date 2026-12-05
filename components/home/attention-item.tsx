@@ -5,23 +5,14 @@ import Link from "next/link";
 import { toast } from "sonner";
 
 import { markAppliedFromHomeAction, markDoneFromHomeAction, snoozeFromHomeAction } from "@/app/(app)/home-actions";
-import { Ellipsis } from "lucide-react";
-
 import { markResearchedAction } from "@/app/(app)/jobs/[slug]/actions";
-import { CARD_ACTIONS_CLASS } from "@/components/card-actions";
+import { ROW_CLASS } from "@/components/card-actions";
 import { CompanyLink } from "@/components/companies/company-link";
 import { LocalTime } from "@/components/local-time";
 import { useAnnounce } from "@/components/live-announcer";
 import { Button, buttonVariants } from "@/components/ui/button";
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuSub,
-  DropdownMenuSubContent,
-  DropdownMenuSubTrigger,
-  DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu";
+import { DropdownMenuGroup, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator } from "@/components/ui/dropdown-menu";
+import { RowActions } from "@/components/row-actions";
 import { SnoozeMenu } from "@/components/home/snooze-menu";
 import { MarkResearchedButton } from "@/components/job/mark-researched-button";
 import { ANNOUNCE, FAILURE_MESSAGE, itemCopy, primaryAction, snoozedMessage } from "@/lib/attention/copy";
@@ -97,7 +88,7 @@ export function AttentionItemRow({
   // above the stretch. The actions show on hover and keyboard focus and stay
   // while a menu of theirs is open; on a touch screen a More menu holds them.
   return (
-    <li className="group/card relative flex flex-col gap-3 px-4 py-4 transition-colors hover:bg-surface-hover lg:flex-row lg:items-center lg:justify-between lg:gap-4">
+    <li className={cn(ROW_CLASS, "flex flex-col gap-3 px-4 py-4 transition-colors hover:bg-surface-hover lg:flex-row lg:items-center lg:justify-between lg:gap-4")}>
       <div className="min-w-0 break-words">
         <p className={isInterview ? "text-base font-semibold text-foreground" : "text-sm font-medium text-foreground"}>
           {copy.reason}
@@ -133,14 +124,41 @@ export function AttentionItemRow({
           </p>
         ) : null}
       </div>
-      <div
-        role="group"
-        aria-label={`Actions for ${copy.jobLine}`}
-        className={cn(
-          "relative z-10 flex shrink-0 flex-wrap items-center gap-2",
-          CARD_ACTIONS_CLASS,
-          "has-aria-expanded:pointer-events-auto has-aria-expanded:opacity-100",
-        )}
+      <RowActions
+        label={`Actions for ${copy.jobLine}`}
+        disabled={pending}
+        triggerProps={{ "data-attention-primary": true }}
+        className="flex-wrap"
+        moreClassName="self-start lg:self-center"
+        menu={
+          <>
+            {action.type === "link" ? (
+              <DropdownMenuItem render={<Link href={action.href} />}>{action.label}</DropdownMenuItem>
+            ) : (
+              <DropdownMenuItem onClick={markDone}>{action.label}</DropdownMenuItem>
+            )}
+            {needsResearch ? (
+              <DropdownMenuItem onClick={() => run(() => markResearchedAction(item.job.id), () => announce("Marked as researched."))}>
+                Mark as researched
+              </DropdownMenuItem>
+            ) : null}
+            {isInterview ? null : (
+              // A labelled group, not a submenu: a nested Base UI submenu adds
+              // unnamed focus-guard buttons inside the menu, which axe flags.
+              <>
+                <DropdownMenuSeparator />
+                <DropdownMenuGroup>
+                  <DropdownMenuLabel>Snooze</DropdownMenuLabel>
+                  {SNOOZE_OPTIONS.map((option) => (
+                    <DropdownMenuItem key={option.days} onClick={() => snooze(option.days)}>
+                      {option.label}
+                    </DropdownMenuItem>
+                  ))}
+                </DropdownMenuGroup>
+              </>
+            )}
+          </>
+        }
       >
         {needsResearch ? <MarkResearchedButton opportunityId={item.job.id} /> : null}
         {action.type === "link" ? (
@@ -158,50 +176,7 @@ export function AttentionItemRow({
           </Button>
         )}
         {isInterview ? null : <SnoozeMenu triggerRef={snoozeRef} disabled={pending} onSnooze={snooze} />}
-      </div>
-      <div className="relative z-10 hidden self-start pointer-coarse:flex lg:self-center">
-        <DropdownMenu>
-          <DropdownMenuTrigger
-            render={
-              <Button
-                type="button"
-                variant="outline"
-                size="touch"
-                data-attention-primary
-                disabled={pending}
-                aria-label={`More actions for ${copy.jobLine}`}
-              />
-            }
-          >
-            <Ellipsis aria-hidden className="size-4" />
-            More
-          </DropdownMenuTrigger>
-          <DropdownMenuContent align="start" className="min-w-44">
-            {action.type === "link" ? (
-              <DropdownMenuItem render={<Link href={action.href} />}>{action.label}</DropdownMenuItem>
-            ) : (
-              <DropdownMenuItem onClick={markDone}>{action.label}</DropdownMenuItem>
-            )}
-            {needsResearch ? (
-              <DropdownMenuItem onClick={() => run(() => markResearchedAction(item.job.id), () => announce("Marked as researched."))}>
-                Mark as researched
-              </DropdownMenuItem>
-            ) : null}
-            {isInterview ? null : (
-              <DropdownMenuSub>
-                <DropdownMenuSubTrigger>Snooze</DropdownMenuSubTrigger>
-                <DropdownMenuSubContent className="min-w-36">
-                  {SNOOZE_OPTIONS.map((option) => (
-                    <DropdownMenuItem key={option.days} onClick={() => snooze(option.days)}>
-                      {option.label}
-                    </DropdownMenuItem>
-                  ))}
-                </DropdownMenuSubContent>
-              </DropdownMenuSub>
-            )}
-          </DropdownMenuContent>
-        </DropdownMenu>
-      </div>
+      </RowActions>
     </li>
   );
 }

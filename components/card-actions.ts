@@ -13,3 +13,13 @@ export const CARD_ACTIONS_CLASS =
 // stays visible, since a More menu would hold this one item.
 export const CARD_ACTION_CLASS =
   "pointer-events-none opacity-0 transition-opacity duration-fast ease-standard group-hover/card:pointer-events-auto group-hover/card:opacity-100 group-focus-within/card:pointer-events-auto group-focus-within/card:opacity-100 pointer-coarse:pointer-events-auto pointer-coarse:opacity-100";
+
+// The row, card or table row that owns a set of actions: the hover and focus
+// target the classes above read (`group/card`), and the containing block a
+// stretched title link fills (`relative`). Use it with <RowActions>
+// (components/row-actions.tsx), which is how every list row shows actions.
+export const ROW_CLASS = "group/card relative";
+
+// Keeps a row's actions shown while one of their menus is open, so the
+// trigger does not vanish under the menu when the pointer moves into it.
+export const ROW_ACTIONS_OPEN_CLASS = "has-aria-expanded:pointer-events-auto has-aria-expanded:opacity-100";
