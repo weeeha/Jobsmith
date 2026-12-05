@@ -120,9 +120,15 @@ test("snooze a source for 7 days: the group says so and its roles leave the Home
   const name = uniqueName(testInfo, "Snooze Co");
   await trackAndScan(page, name);
   await page.goto("/feed");
-  await page.getByRole("button", { name: `Actions for ${name}` }).click();
-  await page.getByRole("menuitem", { name: "7 days" }).click();
-  await expect(feedGroup(page, name).getByText(/Snoozed until/)).toBeVisible();
+  // On CI's phone project the open menu's item is sometimes detached under the click (seen on main
+  // too, 2026-12-05), so open the menu again until the choice lands.
+  await expect(async () => {
+    if (!(await page.getByRole("menuitem", { name: "7 days" }).isVisible())) {
+      await page.getByRole("button", { name: `Actions for ${name}` }).click();
+    }
+    await page.getByRole("menuitem", { name: "7 days" }).click({ timeout: 3000 });
+    await expect(feedGroup(page, name).getByText(/Snoozed until/)).toBeVisible({ timeout: 3000 });
+  }).toPass({ timeout: 25_000 });
   await page.goto("/");
   await expect(page.getByRole("region", { name: "New roles" }).getByText(name)).toHaveCount(0);
 });
