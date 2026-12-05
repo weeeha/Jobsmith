@@ -1,3 +1,4 @@
+import { isPlaceKey } from "@/lib/geo/places";
 import { WORK_MODES, type WorkMode } from "@/lib/pipeline/values";
 
 // The Feed page's choices, all in the URL so a view can be bookmarked (spec 5.6). `mode` and
@@ -5,9 +6,11 @@ import { WORK_MODES, type WorkMode } from "@/lib/pipeline/values";
 export const FEED_VIEWS = ["review", "saved", "dismissed", "expired"] as const;
 export const FEED_GROUPS = ["company", "source"] as const;
 export const FEED_MINS = ["any", "40", "threshold"] as const;
+export const FEED_LAYOUTS = ["list", "map"] as const;
 export type FeedView = (typeof FEED_VIEWS)[number];
 export type FeedGrouping = (typeof FEED_GROUPS)[number];
 export type FeedMin = (typeof FEED_MINS)[number];
+export type FeedLayout = (typeof FEED_LAYOUTS)[number];
 
 export type FeedQuery = {
   view: FeedView;
@@ -19,6 +22,10 @@ export type FeedQuery = {
   q: string;
   item: string | null;
   cursor: number;
+  /** List, or the map beside the list. */
+  layout: FeedLayout;
+  /** A pin or tray chosen on the map (a city key, "remote" or "elsewhere"); map layout only. */
+  place: string | null;
 };
 
 export const DEFAULT_FEED_QUERY: FeedQuery = {
@@ -31,6 +38,8 @@ export const DEFAULT_FEED_QUERY: FeedQuery = {
   q: "",
   item: null,
   cursor: 0,
+  layout: "list",
+  place: null,
 };
 
 export const QUERY_MAX_CHARS = 100;
@@ -49,6 +58,8 @@ export function parseFeedQuery(params: Params): FeedQuery {
   const cursorRaw = one(params.cursor);
   const cursor = cursorRaw !== undefined && /^\d{1,7}$/.test(cursorRaw) ? Number(cursorRaw) : 0;
   const item = one(params.item);
+  const layout = oneOf(FEED_LAYOUTS, one(params.layout), "list");
+  const place = one(params.place);
   return {
     view: oneOf(FEED_VIEWS, one(params.view), "review"),
     group: oneOf(FEED_GROUPS, one(params.group), "company"),
@@ -60,6 +71,9 @@ export function parseFeedQuery(params: Params): FeedQuery {
     q: (one(params.q) ?? "").trim().slice(0, QUERY_MAX_CHARS),
     item: item !== undefined && UUID.test(item) ? item : null,
     cursor,
+    layout,
+    // A place only filters the map layout; in the list it would hide roles with no way to see why.
+    place: layout === "map" && place !== undefined && isPlaceKey(place) ? place : null,
   };
 }
 
@@ -76,6 +90,8 @@ export function feedHref(query: FeedQuery, overrides: Partial<FeedQuery> = {}): 
   if (q.q !== "") params.set("q", q.q);
   if (q.item) params.set("item", q.item);
   if (q.cursor > 0) params.set("cursor", String(q.cursor));
+  if (q.layout !== "list") params.set("layout", q.layout);
+  if (q.layout === "map" && q.place) params.set("place", q.place);
   const text = params.toString();
   return text === "" ? "/feed" : `/feed?${text}`;
 }
