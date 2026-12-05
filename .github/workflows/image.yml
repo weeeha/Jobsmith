@@ -24,7 +24,7 @@ jobs:
     steps:
       # Actions are pinned by version tag, the style of ci.yml. Neither
       # workflow pins a commit SHA yet; see the note in the task report.
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           fetch-depth: 0
 
