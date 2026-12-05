@@ -12,6 +12,7 @@ import { FEED_COPY } from "@/lib/feed/messages";
 import { cardChips, payText, rowFacts } from "@/lib/feed/row-model";
 import type { FeedView } from "@/lib/feed/query";
 import { cn } from "@/lib/utils";
+import { CompanyLink } from "@/components/companies/company-link";
 import { CompanyLogo } from "@/components/companies/company-logo";
 
 // The card's actions fade in on hover and on keyboard focus inside the card and keep their space,
@@ -115,7 +116,7 @@ export function ItemRow({
             <p className="flex min-w-0 items-center gap-1.5 text-xs leading-5 text-muted-foreground">
               {showCompany ? <CompanyLogo name={item.companyName} src={item.companyLogoUrl} size="xs" /> : null}
               <span className="min-w-0 break-words">
-                {showCompany ? <span className="font-medium text-foreground">{item.companyName}</span> : null}
+                {showCompany ? <CompanyLink companyId={item.companyId} name={item.companyName} className="font-medium text-foreground" /> : null}
                 {facts.map((fact, index) => (showCompany || index > 0 ? ` · ${fact}` : fact)).join("")}
                 {item.postedAt ? (
                   <>

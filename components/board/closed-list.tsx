@@ -5,6 +5,9 @@ import Link from "next/link";
 import { toast } from "sonner";
 
 import { Button } from "@/components/ui/button";
+import { CARD_ACTION_CLASS } from "@/components/card-actions";
+import { CompanyLink } from "@/components/companies/company-link";
+import { cn } from "@/lib/utils";
 import { EmptyState } from "@/components/super-ai/empty-state";
 import { LocalTime } from "@/components/local-time";
 import { useAnnounce } from "@/components/live-announcer";
@@ -85,17 +88,21 @@ function ClosedListRow({ card }: { card: ClosedCard }) {
   }
 
   return (
-    <li className="flex items-center justify-between gap-3 border-b px-2 py-3 transition-colors hover:bg-surface-hover">
+    <li className="group/card relative flex items-center justify-between gap-3 border-b px-2 py-3 transition-colors hover:bg-surface-hover">
       <div className="min-w-0">
-        {/* A link, not plain text: the row otherwise showed a job's name
-            with no way to open it, so reading a stage's stored details
-            meant reopening the job first. */}
-        <Link
-          href={`/jobs/${card.slug}`}
-          className="block truncate rounded-sm font-medium focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-        >
-          {card.roleTitle} at {card.companyName}
-        </Link>
+        {/* The role opens the job (stretched over the row, so the whole row
+            is the click target) and the company opens its profile, above
+            that stretch. Reopen shows on hover and focus, and on touch. */}
+        <p className="truncate font-medium">
+          <Link
+            href={`/jobs/${card.slug}`}
+            aria-label={`${card.roleTitle} at ${card.companyName}`}
+            className="rounded-sm outline-none after:absolute after:inset-0 focus-visible:ring-2 focus-visible:ring-ring"
+          >
+            {card.roleTitle}
+          </Link>{" "}
+          at <CompanyLink companyId={card.companyId} name={card.companyName} />
+        </p>
         <p className="text-sm text-muted-foreground">
           {CLOSED_REASON_LABELS[card.closedReason]} · <LocalTime value={card.closedAt} mode="date" />
         </p>
@@ -103,7 +110,7 @@ function ClosedListRow({ card }: { card: ClosedCard }) {
       <Button
         variant="outline"
         // 44px on a phone, the shared 32px from md up.
-        className="h-11 px-4 md:h-8 md:px-2.5"
+        className={cn("relative z-10 h-11 px-4 md:h-8 md:px-2.5", CARD_ACTION_CLASS)}
         data-card-id={card.id}
         disabled={isPending}
         aria-label={`Reopen ${card.roleTitle} at ${card.companyName}`}

@@ -26,8 +26,23 @@ async function addOverdueJob(page: Page, company: string, role: string, nextActi
 
 // Every row's actions sit in a group named after its job, so a test can find
 // its own row on an account other projects are adding jobs to at the same time.
+// includeHidden: on a touch screen the group is not displayed (a More menu
+// holds its actions), but it still marks the row.
 const actionsFor = (page: Page, role: string, company: string) =>
-  page.getByRole("group", { name: `Actions for ${role} at ${company}` });
+  page.getByRole("group", { name: `Actions for ${role} at ${company}`, includeHidden: true });
+
+// A row's actions show on hover and keyboard focus (components/card-actions.ts);
+// on a touch screen they sit in the row's More menu. Reaches them the way a
+// person does and says which way it went.
+async function rowActions(page: Page, role: string, company: string) {
+  const actions = actionsFor(page, role, company);
+  const row = page.getByRole("listitem").filter({ has: actions });
+  const more = row.getByRole("button", { name: `More actions for ${role} at ${company}` });
+  await expect(row).toBeVisible();
+  if (await more.isVisible()) return { row, touch: true as const, more };
+  await row.hover();
+  return { row, touch: false as const, more };
+}
 
 async function expectNoHorizontalScroll(page: Page) {
   const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
@@ -50,7 +65,17 @@ test("a due next action shows on Home, and Mark done clears it", async ({ page }
   await scanForViolations(page, "home with items", testInfo);
   if (testInfo.project.name === "phone") await expectNoHorizontalScroll(page);
 
-  await actions.getByRole("button", { name: "Mark done" }).click();
+  const reach = await rowActions(page, role, company);
+  if (reach.touch) {
+    const menu = page.getByRole("menu");
+    await expect(async () => {
+      if (!(await menu.isVisible())) await reach.more.click();
+      await expect(menu).toBeVisible({ timeout: 1_000 });
+    }).toPass();
+    await menu.getByRole("menuitem", { name: "Mark done" }).click();
+  } else {
+    await actions.getByRole("button", { name: "Mark done" }).click();
+  }
   await expect(actions).toHaveCount(0);
 
   // The write went through the pipeline, so the job page agrees.
@@ -69,15 +94,29 @@ test("Snooze moves a due item out of today and says where it went", async ({ pag
   await page.goto("/");
   const actions = actionsFor(page, role, company);
   const snooze = actions.getByRole("button", { name: "Snooze" });
-  const menu = page.getByRole("menu");
+  const reach = await rowActions(page, role, company);
+  // On touch the snooze options are a submenu of More, so the last menu open is theirs.
+  const menu = page.getByRole("menu").last();
 
   await scanOpenOverlay(
     page,
     "home snooze menu",
     testInfo,
     async () => {
-      if (!(await menu.isVisible())) await snooze.click();
-      await expect(menu).toBeVisible();
+      if (reach.touch) {
+        await expect(async () => {
+          if (!(await page.getByRole("menuitem", { name: "Snooze" }).isVisible())) await reach.more.click();
+          await expect(page.getByRole("menuitem", { name: "Snooze" })).toBeVisible({ timeout: 1_000 });
+        }).toPass();
+        if (!(await menu.getByRole("menuitem", { name: "Tomorrow" }).isVisible())) {
+          await page.getByRole("menuitem", { name: "Snooze" }).click();
+        }
+        await expect(menu.getByRole("menuitem", { name: "Tomorrow" })).toBeVisible();
+      } else {
+        await reach.row.hover();
+        if (!(await menu.isVisible())) await snooze.click();
+        await expect(menu).toBeVisible();
+      }
     },
     '[role="menu"]',
   );

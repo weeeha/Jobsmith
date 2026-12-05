@@ -1,10 +1,14 @@
 import Link from "next/link";
 
+import { CompanyLink } from "@/components/companies/company-link";
 import { LocalTime } from "@/components/local-time";
 import { SIDE_COPY } from "@/lib/attention/copy";
 import { kindInfo } from "@/lib/artifacts/kinds";
 import { formatDocRef } from "@/lib/artifacts/tabs";
 import type { RecentPush } from "@/lib/db/scoped";
+
+const LINE_LINK =
+  "rounded-sm underline-offset-4 outline-none hover:underline focus-visible:underline focus-visible:ring-2 focus-visible:ring-ring";
 
 // Opens the pushed document itself, on the tab its kind lives under.
 function hrefFor(push: RecentPush): string {
@@ -40,7 +44,19 @@ export function RecentPushes({ pushes }: { pushes: RecentPush[] }) {
                 </span>
               </div>
               <p className="break-words text-xs text-muted-foreground">
-                {push.job ? `${push.job.roleTitle}, ${push.companyName}` : `${push.companyName}, shared research`}
+                {push.job ? (
+                  <>
+                    <Link href={`/jobs/${push.job.slug}`} className={LINE_LINK}>
+                      {push.job.roleTitle}
+                    </Link>
+                    {", "}
+                    <CompanyLink companyId={push.companyId} name={push.companyName} />
+                  </>
+                ) : (
+                  <>
+                    <CompanyLink companyId={push.companyId} name={push.companyName} />, shared research
+                  </>
+                )}
               </p>
             </li>
           ))}

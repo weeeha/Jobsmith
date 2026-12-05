@@ -20,6 +20,7 @@ function card(overrides: Partial<BoardCard> = {}): BoardCard {
     id: "id",
     slug: "slug",
     roleTitle: "Product Designer",
+    companyId: "c1",
     companyName: "Acme Robotics",
     fitScore: null,
     fitStatus: "none",
@@ -82,6 +83,7 @@ describe("closedRow", () => {
         id: "c",
         slug: "c",
         roleTitle: "Design Lead",
+        companyId: "c1",
         companyName: "Northwind Labs",
         closedReason: "withdrawn",
         closedAt: new Date("2026-11-20T10:00:00.000Z"),
@@ -144,8 +146,8 @@ describe("sortRows", () => {
 
   it("sorts closed rows newest first by default", () => {
     const closed = [
-      { id: "old", slug: "o", role: "R", company: "C", logoUrl: null, closedStage: null, reason: "ghosted" as const, closedAt: "2026-10-01T00:00:00.000Z" },
-      { id: "new", slug: "n", role: "R", company: "C", logoUrl: null, closedStage: null, reason: "rejected" as const, closedAt: "2026-11-01T00:00:00.000Z" },
+      { id: "old", slug: "o", role: "R", companyId: "c1", company: "C", logoUrl: null, closedStage: null, reason: "ghosted" as const, closedAt: "2026-10-01T00:00:00.000Z" },
+      { id: "new", slug: "n", role: "R", companyId: "c1", company: "C", logoUrl: null, closedStage: null, reason: "rejected" as const, closedAt: "2026-11-01T00:00:00.000Z" },
     ];
     expect(sortRows(closed, CLOSED_COLUMNS, { key: "closedAt", dir: "descending" }).map((r) => r.id)).toEqual(["new", "old"]);
   });

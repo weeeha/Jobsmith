@@ -7,6 +7,7 @@ import { ArrowDown, ArrowUp } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { EmptyState } from "@/components/super-ai/empty-state";
 import { LocalTime } from "@/components/local-time";
+import { CompanyLink } from "@/components/companies/company-link";
 import { CompanyLogo } from "@/components/companies/company-logo";
 import { BAND_TONE, ToneChip } from "@/components/fit/fit-chips";
 import { FIT_BAND_WORDS } from "@/lib/fit/bands";
@@ -91,12 +92,12 @@ function RoleCell({ slug, role }: { slug: string; role: string }) {
   );
 }
 
-function CompanyCell({ company, logoUrl }: { company: string; logoUrl: string | null }) {
+function CompanyCell({ companyId, company, logoUrl }: { companyId: string; company: string; logoUrl: string | null }) {
   return (
     <td className={CELL}>
       <span className="flex items-center gap-2 whitespace-nowrap">
         <CompanyLogo name={company} src={logoUrl} size="xs" />
-        {company}
+        <CompanyLink companyId={companyId} name={company} className="inline-flex min-h-6 items-center" />
       </span>
     </td>
   );
@@ -143,7 +144,7 @@ export function ActiveJobsTable({ rows }: { rows: ActiveRow[] }) {
             {sorted.map((row) => (
               <tr key={row.id} className="border-b border-border last:border-b-0">
                 <RoleCell slug={row.slug} role={row.role} />
-                <CompanyCell company={row.company} logoUrl={row.logoUrl} />
+                <CompanyCell companyId={row.companyId} company={row.company} logoUrl={row.logoUrl} />
                 <td className={CELL}>
                   <Badge variant="secondary">{row.stageLabel}</Badge>
                 </td>
@@ -194,7 +195,7 @@ export function ClosedJobsTable({ rows }: { rows: ClosedRow[] }) {
             {sorted.map((row) => (
               <tr key={row.id} className="border-b border-border last:border-b-0">
                 <RoleCell slug={row.slug} role={row.role} />
-                <CompanyCell company={row.company} logoUrl={row.logoUrl} />
+                <CompanyCell companyId={row.companyId} company={row.company} logoUrl={row.logoUrl} />
                 <td className={cn(CELL, MUTED)}>{row.closedStage ?? "Not recorded"}</td>
                 <td className={CELL}>{CLOSED_REASON_LABELS[row.reason]}</td>
                 <td className={cn(CELL, MUTED, "whitespace-nowrap")}>

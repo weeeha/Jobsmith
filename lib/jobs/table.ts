@@ -13,6 +13,7 @@ export type ActiveRow = {
   id: string;
   slug: string;
   role: string;
+  companyId: string;
   company: string;
   logoUrl: string | null;
   stageLabel: string;
@@ -32,6 +33,7 @@ export type ClosedRow = {
   id: string;
   slug: string;
   role: string;
+  companyId: string;
   company: string;
   logoUrl: string | null;
   closedStage: string | null;
@@ -44,6 +46,7 @@ export function activeRow(card: BoardCard, fit: CardFit | undefined, logoUrl: st
     id: card.id,
     slug: card.slug,
     role: card.roleTitle,
+    companyId: card.companyId,
     company: card.companyName,
     logoUrl,
     stageLabel: card.stage.label,
@@ -63,6 +66,7 @@ export function closedRow(card: ClosedCard, logoUrl: string | null): ClosedRow {
     id: card.id,
     slug: card.slug,
     role: card.roleTitle,
+    companyId: card.companyId,
     company: card.companyName,
     logoUrl,
     closedStage: card.closedStageLabel,

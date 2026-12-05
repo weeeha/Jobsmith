@@ -1,5 +1,6 @@
 import Link from "next/link";
 
+import { CompanyLink } from "@/components/companies/company-link";
 import { Badge } from "@/components/ui/badge";
 import { CLOSED_REASON_LABELS } from "@/lib/pipeline/labels";
 import type { JobLine } from "@/lib/reports/jobs";
@@ -24,7 +25,10 @@ export function JobList({ lines, notes, empty }: { lines: JobLine[]; notes?: Map
               >
                 {line.roleTitle}
               </Link>
-              <span className="text-xs break-words text-muted-foreground">{note ? `${line.companyName}, ${note}` : line.companyName}</span>
+              <span className="text-xs break-words text-muted-foreground">
+                <CompanyLink companyId={line.companyId} name={line.companyName} />
+                {note ? `, ${note}` : null}
+              </span>
             </span>
             {line.closedReason ? (
               <Badge variant="outline" className="shrink-0 text-muted-foreground">

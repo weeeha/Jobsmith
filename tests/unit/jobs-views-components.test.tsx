@@ -16,6 +16,7 @@ function activeRow(overrides: Partial<ActiveRow>): ActiveRow {
     id: "id",
     slug: "slug",
     role: "Product Designer",
+    companyId: "c1",
     company: "Acme Robotics",
     logoUrl: null,
     stageLabel: "Saved",
@@ -111,8 +112,8 @@ describe("ActiveJobsTable", () => {
 describe("ClosedJobsTable", () => {
   it("lists the reason and the stage the job closed at, newest first", () => {
     const rows: ClosedRow[] = [
-      { id: "o", slug: "old", role: "Principal Designer", company: "Lumen Health", logoUrl: null, closedStage: "Panel", reason: "rejected", closedAt: "2026-10-01T00:00:00.000Z" },
-      { id: "n", slug: "new", role: "Design Lead", company: "Orbit Analytics", logoUrl: null, closedStage: null, reason: "withdrawn", closedAt: "2026-11-20T00:00:00.000Z" },
+      { id: "o", slug: "old", role: "Principal Designer", companyId: "c1", company: "Lumen Health", logoUrl: null, closedStage: "Panel", reason: "rejected", closedAt: "2026-10-01T00:00:00.000Z" },
+      { id: "n", slug: "new", role: "Design Lead", companyId: "c1", company: "Orbit Analytics", logoUrl: null, closedStage: null, reason: "withdrawn", closedAt: "2026-11-20T00:00:00.000Z" },
     ];
     render(<ClosedJobsTable rows={rows} />);
     expect(bodyRoles()).toEqual(["Design Lead", "Principal Designer"]);

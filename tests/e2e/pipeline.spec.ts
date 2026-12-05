@@ -281,8 +281,12 @@ test("keyboard-only pass: digits move the focused card, c closes it, and it can 
   // this page re-renders with it), so the button's own disappearance below
   // already cannot happen before the server has committed the reopen, and
   // needs no separate announcement wait before the navigation that follows.
-  await page.getByRole("button", { name: `Reopen ${role} at ${company}` }).click();
-  await expect(page.getByRole("button", { name: `Reopen ${role} at ${company}` })).toBeHidden();
+  // Reopen shows on hover and keyboard focus (components/card-actions.ts), so
+  // the pointer reaches it the way a person's does: over the row first.
+  const reopen = page.getByRole("button", { name: `Reopen ${role} at ${company}` });
+  await page.getByRole("listitem").filter({ has: reopen }).hover();
+  await reopen.click();
+  await expect(reopen).toBeHidden();
   // Same reasoning as the close above: the reopened row's own Reopen button
   // is gone along with the rest of that row, and the shared closed list's
   // exact remaining contents are not knowable from here - but focus must

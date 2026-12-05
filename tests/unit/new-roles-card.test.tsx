@@ -19,6 +19,7 @@ afterEach(cleanup);
 const row = (id: string, over = {}) => ({
   id,
   roleTitle: `Role ${id}`,
+  companyId: "c1",
   companyName: "Northwind",
   location: "Berlin",
   workMode: null,
