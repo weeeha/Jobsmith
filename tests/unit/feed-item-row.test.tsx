@@ -80,8 +80,8 @@ describe("ItemRow", () => {
 
   it("is a card named by its role, with the company, facts, pay and chips", () => {
     show();
-    expect(screen.getByRole("article", { name: "Product Designer" })).toBeTruthy();
-    expect(screen.getByRole("link", { name: "Product Designer" }).getAttribute("href")).toBe("/feed?item=i1");
+    expect(screen.getByRole("article", { name: "Product Designer at Northwind Traders" })).toBeTruthy();
+    expect(screen.getByRole("link", { name: "Product Designer at Northwind Traders" }).getAttribute("href")).toBe("/feed?item=i1");
     expect(screen.getByRole("link", { name: "Northwind Traders" }).getAttribute("href")).toBe("/companies?company=c1");
     expect(screen.getByText("New")).toBeTruthy();
     const facts = within(screen.getByRole("list", { name: "About this role" }));
@@ -101,7 +101,7 @@ describe("ItemRow", () => {
   it("makes the whole card one target: the title link stretches over it and the company link and actions sit above", () => {
     show();
     expect(screen.getByRole("article").className).toContain("relative");
-    expect(screen.getByRole("link", { name: "Product Designer" }).className).toContain("after:inset-0");
+    expect(screen.getByRole("link", { name: "Product Designer at Northwind Traders" }).className).toContain("after:inset-0");
     expect(screen.getByRole("link", { name: "Northwind Traders" }).className).toContain("z-10");
     expect(screen.getByRole("group", { name: /^Actions for/ }).className).toContain("z-10");
   });
@@ -124,7 +124,7 @@ describe("ItemRow", () => {
 
   it("the role link and the action buttons are siblings, never nested", () => {
     show();
-    const link = screen.getByRole("link", { name: "Product Designer" });
+    const link = screen.getByRole("link", { name: "Product Designer at Northwind Traders" });
     expect(link.querySelector("button, a")).toBeNull();
     for (const button of within(screen.getByRole("group")).getAllByRole("button")) expect(button.closest("a")).toBeNull();
   });

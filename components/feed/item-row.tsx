@@ -13,6 +13,7 @@ import { cardChips, cardFacts } from "@/lib/feed/row-model";
 import { FactChips } from "@/components/feed/fact-chips";
 import type { FeedView } from "@/lib/feed/query";
 import { cn } from "@/lib/utils";
+import { ROW_CLASS, STRETCHED_LINK_CLASS } from "@/components/card-actions";
 import { CompanyLink } from "@/components/companies/company-link";
 import { CompanyLogo } from "@/components/companies/company-logo";
 
@@ -95,7 +96,7 @@ export function ItemRow({
       <article
         aria-labelledby={titleId}
         data-selected={selected || undefined}
-        className="group/card relative flex gap-3 rounded-well bg-card p-3 shadow-lift transition duration-base ease-standard hover:shadow-lift-hover motion-safe:hover:-translate-y-px data-selected:ring-2 data-selected:ring-primary sm:gap-4 sm:p-4 dark:shadow-none dark:hover:bg-surface-secondary"
+        className={cn(ROW_CLASS, "flex gap-3 rounded-well bg-card p-3 shadow-lift transition duration-base ease-standard hover:shadow-lift-hover motion-safe:hover:-translate-y-px data-selected:ring-2 data-selected:ring-primary sm:gap-4 sm:p-4 dark:shadow-none dark:hover:bg-surface-secondary")}
       >
         {showCompany ? <CompanyLogo name={item.companyName} src={item.companyLogoUrl} size="md" /> : null}
         <div className="flex min-w-0 flex-1 flex-col gap-2">
@@ -105,7 +106,11 @@ export function ItemRow({
                 <Link
                   href={openHref}
                   scroll={false}
-                  className="rounded-sm text-foreground underline-offset-4 outline-none after:absolute after:inset-0 after:rounded-well hover:underline focus-visible:underline focus-visible:after:ring-2 focus-visible:after:ring-ring"
+                  aria-label={name}
+                  className={cn(
+                    STRETCHED_LINK_CLASS,
+                    "rounded-sm text-foreground underline-offset-4 outline-none after:rounded-well hover:underline focus-visible:underline focus-visible:after:ring-2 focus-visible:after:ring-ring",
+                  )}
                 >
                   {item.roleTitle}
                 </Link>

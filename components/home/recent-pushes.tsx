@@ -1,14 +1,16 @@
 import Link from "next/link";
 
+import { ROW_CLASS, ROW_HOVER_CLASS, STRETCHED_LINK_CLASS } from "@/components/card-actions";
 import { CompanyLink } from "@/components/companies/company-link";
 import { LocalTime } from "@/components/local-time";
 import { SIDE_COPY } from "@/lib/attention/copy";
 import { kindInfo } from "@/lib/artifacts/kinds";
 import { formatDocRef } from "@/lib/artifacts/tabs";
 import type { RecentPush } from "@/lib/db/scoped";
+import { cn } from "@/lib/utils";
 
 const LINE_LINK =
-  "rounded-sm underline-offset-4 outline-none hover:underline focus-visible:underline focus-visible:ring-2 focus-visible:ring-ring";
+  "relative z-10 rounded-sm underline-offset-4 outline-none hover:underline focus-visible:underline focus-visible:ring-2 focus-visible:ring-ring";
 
 // Opens the pushed document itself, on the tab its kind lives under.
 function hrefFor(push: RecentPush): string {
@@ -29,13 +31,15 @@ export function RecentPushes({ pushes }: { pushes: RecentPush[] }) {
       {pushes.length === 0 ? (
         <p className="mt-3 text-muted-foreground">{SIDE_COPY.noPushes}</p>
       ) : (
-        <ul className="mt-3 flex flex-col gap-3">
+        <ul className="mt-3 flex flex-col gap-1">
           {pushes.map((push) => (
-            <li key={push.id} className="min-w-0">
+            // The document opens from anywhere on its row (its title stretches over it);
+            // the job and the company open their own pages, above that stretch.
+            <li key={push.id} className={cn(ROW_CLASS, ROW_HOVER_CLASS, "min-w-0 py-1")}>
               <div className="flex items-baseline justify-between gap-2">
                 <Link
                   href={hrefFor(push)}
-                  className="min-w-0 break-words font-medium text-foreground underline-offset-4 hover:underline"
+                  className={cn(STRETCHED_LINK_CLASS, "min-w-0 break-words rounded-sm font-medium text-foreground underline-offset-4 outline-none after:rounded-md hover:underline focus-visible:ring-2 focus-visible:ring-ring")}
                 >
                   {push.title}
                 </Link>

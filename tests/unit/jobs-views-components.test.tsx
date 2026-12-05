@@ -103,23 +103,34 @@ describe("ActiveJobsTable", () => {
 
   it("links each role to its job and says plainly what a job does not state", () => {
     render(<ActiveJobsTable rows={ROWS} vocabulary={VOCABULARY} />);
-    expect(screen.getByRole("link", { name: "Design Lead" }).getAttribute("href")).toBe("/jobs/design-lead");
-    const ux = screen.getByRole("rowheader", { name: "UX Designer" }).closest("tr")!;
+    expect(screen.getByRole("link", { name: "Design Lead at Northwind Labs" }).getAttribute("href")).toBe("/jobs/design-lead");
+    const ux = screen.getByRole("rowheader", { name: "UX Designer at Brightwater Games" }).closest("tr")!;
     expect(within(ux).getByText("None set")).toBeTruthy();
     expect(within(ux).getByText("Not scored")).toBeTruthy();
     expect(within(ux).getByText("90,000 to 110,000 CAD")).toBeTruthy();
-    const lead = screen.getByRole("rowheader", { name: "Design Lead" }).closest("tr")!;
+    const lead = screen.getByRole("rowheader", { name: "Design Lead at Northwind Labs" }).closest("tr")!;
     expect(within(lead).getByText("82 Good fit")).toBeTruthy();
     expect(within(lead).getByText("7 days")).toBeTruthy();
     expect(within(lead).getAllByText("Not listed")).toHaveLength(2);
-    const staff = screen.getByRole("rowheader", { name: "Staff Product Designer" }).closest("tr")!;
+    const staff = screen.getByRole("rowheader", { name: "Staff Product Designer at Acme Robotics" }).closest("tr")!;
     expect(within(staff).getByText("Scoring")).toBeTruthy();
+  });
+
+  it("opens a row's job from a click on a plain cell, but not from its links", () => {
+    push.mockClear();
+    render(<ActiveJobsTable rows={ROWS} vocabulary={VOCABULARY} />);
+    const lead = screen.getByRole("rowheader", { name: "Design Lead at Northwind Labs" }).closest("tr")!;
+    fireEvent.click(within(lead).getByText("Send the portfolio link"));
+    expect(push).toHaveBeenCalledWith("/jobs/design-lead");
+    push.mockClear();
+    fireEvent.click(within(lead).getByRole("link", { name: "Northwind Labs" }));
+    expect(push).not.toHaveBeenCalled();
   });
 
   it("ends each row with its actions in a last, unlabelled column", () => {
     render(<ActiveJobsTable rows={ROWS} vocabulary={VOCABULARY} />);
     expect(screen.getAllByRole("columnheader").at(-1)!.textContent).toBe("Actions");
-    const lead = screen.getByRole("rowheader", { name: "Design Lead" }).closest("tr")!;
+    const lead = screen.getByRole("rowheader", { name: "Design Lead at Northwind Labs" }).closest("tr")!;
     const cells = lead.querySelectorAll("td");
     const actions = within(cells[cells.length - 1] as HTMLElement).getByRole("group", { name: "Actions for Design Lead at Northwind Labs" });
     expect(within(actions).getByRole("button", { name: /Move Design Lead at Northwind Labs/ })).toBeTruthy();
@@ -140,7 +151,7 @@ describe("ClosedJobsTable", () => {
     ];
     render(<ClosedJobsTable rows={rows} />);
     expect(bodyRoles()).toEqual(["Design Lead", "Principal Designer"]);
-    const lead = screen.getByRole("rowheader", { name: "Design Lead" }).closest("tr")!;
+    const lead = screen.getByRole("rowheader", { name: "Design Lead at Orbit Analytics" }).closest("tr")!;
     expect(within(lead).getByText("Not recorded")).toBeTruthy();
     expect(screen.getByRole("columnheader", { name: /Closed on/ }).getAttribute("aria-sort")).toBe("descending");
   });

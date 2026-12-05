@@ -1,6 +1,7 @@
 import { test, expect, type Page } from "@playwright/test";
 import { scanForViolations } from "./axe";
 import { scanOpenOverlay } from "./scan-open";
+import { expectEmptyAreaOpens } from "./row-actions";
 import { login, uniqueName, addJobAndOpen } from "./session";
 
 // A next action two days in the past, as the "When" field's own
@@ -127,4 +128,16 @@ test("Snooze moves a due item out of today and says where it went", async ({ pag
   await menu.getByRole("menuitem", { name: "In 3 days" }).click();
   await expect(page.getByText(/^Snoozed to \w+ \d+ \w+\.$/)).toBeVisible();
   await expect(actions).toHaveCount(0);
+});
+
+// Design rule (2026-12-04): a Home row is one click target that opens its job.
+test("a click on a due row's empty area opens its job", async ({ page }, testInfo) => {
+  await login(page);
+  const company = uniqueName(testInfo, "Rowclick Labs");
+  const role = "Row Click Designer";
+  await addOverdueJob(page, company, role, uniqueName(testInfo, "Send the deck"));
+  const slug = new URL(page.url()).pathname.split("/").pop();
+  await page.goto("/");
+  const row = page.getByRole("listitem").filter({ has: actionsFor(page, role, company) });
+  await expectEmptyAreaOpens(page, row, new RegExp(`/jobs/${slug}(\\?|$)`), "Home row");
 });

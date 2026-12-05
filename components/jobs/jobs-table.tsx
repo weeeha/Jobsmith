@@ -10,6 +10,7 @@ import { LocalTime } from "@/components/local-time";
 import { CompanyLink } from "@/components/companies/company-link";
 import { CompanyLogo } from "@/components/companies/company-logo";
 import { ROW_CLASS } from "@/components/card-actions";
+import { ClickableRow } from "@/components/clickable-row";
 import { ActiveRowActions, ClosedRowActions } from "@/components/jobs/table-row-actions";
 import { BAND_TONE, ToneChip } from "@/components/fit/fit-chips";
 import { FIT_BAND_WORDS } from "@/lib/fit/bands";
@@ -40,6 +41,11 @@ import { cn } from "@/lib/utils";
 const BOX = "overflow-x-auto rounded-well bg-card shadow-lift dark:shadow-none";
 const CELL = "px-3 py-2.5 align-top";
 const STICKY = "sticky left-0 z-10 bg-card max-lg:border-r max-lg:border-border";
+// A body row opens its job from a click anywhere on it (design rule: every
+// row is one click target), so it shows a hand and a hover fill; the pinned
+// Role cell paints its own background, so it takes the fill too.
+const ROW = cn(ROW_CLASS, "cursor-pointer border-b border-border transition-colors duration-fast ease-standard last:border-b-0 hover:bg-surface-hover");
+const STICKY_ROW = "transition-colors duration-fast ease-standard group-hover/card:bg-surface-hover";
 const PLAIN_LINK = "rounded-sm outline-none hover:underline focus-visible:ring-2 focus-visible:ring-ring";
 const MUTED = "text-muted-foreground";
 
@@ -89,11 +95,11 @@ function SortableHead<R, K extends string>({
   );
 }
 
-function RoleCell({ slug, role }: { slug: string; role: string }) {
+function RoleCell({ slug, role, company }: { slug: string; role: string; company: string }) {
   return (
-    <th scope="row" className={cn(CELL, STICKY, "max-w-48 text-left font-medium md:max-w-64")}>
+    <th scope="row" className={cn(CELL, STICKY, STICKY_ROW, "max-w-48 text-left font-medium md:max-w-64")}>
       {/* At least 24px tall, so a one-line role is still a fair tap target. */}
-      <Link href={`/jobs/${slug}`} className={cn(PLAIN_LINK, "inline-flex min-h-6 items-center")}>
+      <Link href={`/jobs/${slug}`} aria-label={`${role} at ${company}`} className={cn(PLAIN_LINK, "inline-flex min-h-6 items-center")}>
         {role}
       </Link>
     </th>
@@ -150,8 +156,8 @@ export function ActiveJobsTable({ rows, vocabulary }: { rows: ActiveRow[]; vocab
           <SortableHead columns={ACTIVE_COLUMNS} sort={sort} onSort={onSort} />
           <tbody>
             {sorted.map((row) => (
-              <tr key={row.id} className={cn(ROW_CLASS, "border-b border-border last:border-b-0")}>
-                <RoleCell slug={row.slug} role={row.role} />
+              <ClickableRow key={row.id} href={`/jobs/${row.slug}`} className={ROW}>
+                <RoleCell slug={row.slug} role={row.role} company={row.company} />
                 <CompanyCell companyId={row.companyId} company={row.company} logoUrl={row.logoUrl} />
                 <td className={CELL}>
                   <Badge variant="secondary">{row.stageLabel}</Badge>
@@ -177,7 +183,7 @@ export function ActiveJobsTable({ rows, vocabulary }: { rows: ActiveRow[]; vocab
                 <td className={cn(CELL, MUTED)}>{row.location ?? "Not listed"}</td>
                 <td className={cn(CELL, MUTED, "whitespace-nowrap tabular-nums")}>{row.pay ?? "Not listed"}</td>
                 <ActiveRowActions row={row} vocabulary={vocabulary} />
-              </tr>
+              </ClickableRow>
             ))}
           </tbody>
         </table>
@@ -202,8 +208,8 @@ export function ClosedJobsTable({ rows }: { rows: ClosedRow[] }) {
           <SortableHead columns={CLOSED_COLUMNS} sort={sort} onSort={onSort} />
           <tbody>
             {sorted.map((row) => (
-              <tr key={row.id} className={cn(ROW_CLASS, "border-b border-border last:border-b-0")}>
-                <RoleCell slug={row.slug} role={row.role} />
+              <ClickableRow key={row.id} href={`/jobs/${row.slug}`} className={ROW}>
+                <RoleCell slug={row.slug} role={row.role} company={row.company} />
                 <CompanyCell companyId={row.companyId} company={row.company} logoUrl={row.logoUrl} />
                 <td className={cn(CELL, MUTED)}>{row.closedStage ?? "Not recorded"}</td>
                 <td className={CELL}>{CLOSED_REASON_LABELS[row.reason]}</td>
@@ -211,7 +217,7 @@ export function ClosedJobsTable({ rows }: { rows: ClosedRow[] }) {
                   <LocalTime value={row.closedAt} mode="date" />
                 </td>
                 <ClosedRowActions row={row} />
-              </tr>
+              </ClickableRow>
             ))}
           </tbody>
         </table>
