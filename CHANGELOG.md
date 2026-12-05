@@ -6,6 +6,7 @@ All notable changes to this project are recorded here. The format follows [Keep 
 
 ### Added
 
+- Companies: the Reviews tab shows a saved review summary for the company (what people who work there say, a rating out of 5, where it came from and when), and its empty state when there is none. Jobsmith never fetches reviews. Merging companies keeps the target's summary, or takes the source's when the target has none. The demo's Acme Robotics, Lumen Health and Northwind Labs have invented summaries.
 - Me: a page for your profile at `/me`, with tabs for Profile, Skills and Strengths and gaps. Edit the header, About, Experience, Skills and Education in place, or use Fill from resume to see proposed sections from your saved resume and accept, change or skip each one before anything is kept. The resume itself is never changed.
 - Me: strengths and gaps are worked out from what you already have, with no model call and nothing stored. Prep confidence by section with a drill link for the two weakest, how many saved postings name each of your skills, and the gaps from your five most recent fit scores.
 - Me: a Me item in the sidebar after Library (in the More sheet on a phone), the profile in `get_profile` for Claude, and in the account export (now version 7). The demo copy starts as a made-up designer with a filled profile, a few marked prep questions and postings that name her skills.
