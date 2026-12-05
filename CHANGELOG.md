@@ -23,6 +23,7 @@ All notable changes to this project are recorded here. The format follows [Keep 
 - A "What jobs are you after?" step on the welcome page when the resume is skipped, which saves titles, seniority, locations and work modes to Preferences.
 
 ### Changed
+- Buttons, tabs, view switches, toggles, menu items, sidebar rows and the phone tab bar shrink slightly while pressed (to 97%, icon-only controls to 92%), and spring back on release. Off when the system asks for reduced motion.
 - The Funnel page is now Reports. Its sections moved onto the report pages, the rail item is renamed, and the old `/funnel` address redirects to `/reports` with its window.
 - The demo copy and `pnpm seed` now start with 14 fictional jobs at eight companies, covering every stage, with company descriptions, people, cover letters, CVs, research, prep documents and Feed roles for two tracked companies.
 
