@@ -5,6 +5,7 @@ import { DEMO_COMPANY_COUNT, DEMO_JOB_COUNT, seedDemo } from "@/lib/demo/seed";
 import { DEMO_COMPANIES, DEMO_FEED, DEMO_JOBS, DEMO_JOB_EXTRAS, DEMO_RESEARCH } from "@/lib/demo/content";
 import { STAGE_KIND_LIST } from "@/lib/pipeline/kinds";
 import { loadCompanyOverviews } from "@/lib/companies/load";
+import { loadCompanyProfile } from "@/lib/companies/profile";
 import { dueSources } from "@/lib/db/system";
 import { groupThreads } from "@/lib/messages/threads";
 import { loadMePage } from "@/lib/me/load";
@@ -33,6 +34,30 @@ describe("the demo seed", () => {
       expect(new Set([...board, ...closed].map((job) => job.companyName)).size).toBe(DEMO_COMPANY_COUNT);
       expect([...new Set(board.map((job) => job.stage.kind))].sort()).toEqual([...STAGE_KIND_LIST].sort());
       expect(closed.map((job) => job.closedReason).sort()).toEqual(["ghosted", "rejected", "withdrawn"]);
+    } finally {
+      await close();
+    }
+  });
+
+  it("fills every section of the Acme Robotics, Lumen Health and Northwind Labs profiles", async () => {
+    const { s, close } = await seeded();
+    try {
+      const overviews = await loadCompanyOverviews(s, now);
+      for (const name of ["Acme Robotics", "Lumen Health", "Northwind Labs"]) {
+        const overview = overviews.find((company) => company.name === name)!;
+        const profile = (await loadCompanyProfile(s, overview))!;
+        expect([name, overview.logoUrl !== null], name).toEqual([name, true]);
+        expect(overview.summary, name).not.toBeNull();
+        expect(overview.facts, name).toHaveLength(2);
+        expect(overview.company.size, name).not.toBeNull();
+        expect(overview.tracking, name).not.toBeNull();
+        expect(profile.websiteUrl, name).not.toBeNull();
+        expect(profile.notesMd?.trim(), name).toBeTruthy();
+        expect(profile.openRoles.length, name).toBeGreaterThan(0);
+        expect(profile.jobs.length, name).toBeGreaterThan(0);
+        expect(profile.people.length, name).toBeGreaterThan(1);
+        expect(profile.research.length, name).toBeGreaterThan(0);
+      }
     } finally {
       await close();
     }
