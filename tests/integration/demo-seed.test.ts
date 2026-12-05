@@ -49,6 +49,14 @@ describe("the demo seed", () => {
         expect(overview.facts).toEqual([details.industry, details.hq].filter((fact) => fact !== null));
       }
       expect(overviews.filter((company) => company.summary === null).map((company) => company.name)).toEqual(["Quartzline Energy"]);
+      // Three companies show a sample logo; the rest show their initials.
+      expect(
+        overviews.filter((company) => company.logoUrl !== null).map((company) => [company.name, company.logoUrl]),
+      ).toEqual([
+        ["Acme Robotics", "/demo-logos/acme-robotics.svg"],
+        ["Lumen Health", "/demo-logos/lumen-health.svg"],
+        ["Northwind Labs", "/demo-logos/northwind-labs.svg"],
+      ]);
       expect(overviews.filter((company) => company.research.length > 0).map((company) => company.name).sort()).toEqual(
         DEMO_RESEARCH.map((doc) => doc.companyName).sort(),
       );
