@@ -6,7 +6,12 @@ export default defineConfig({
   testDir: "./tests/e2e",
   forbidOnly: !!process.env.CI,
   retries: process.env.CI ? 1 : 0,
-  reporter: "html",
+  // On CI the list reporter prints every test's duration in the job log, and the JSON report
+  // feeds the slowest-tests summary in .github/workflows/ci.yml. Both reports are uploaded on
+  // every run, green ones included, so timings can be compared across runs.
+  reporter: process.env.CI
+    ? [["list"], ["html", { open: "never" }], ["json", { outputFile: "e2e-results.json" }]]
+    : "html",
   globalSetup: "./tests/e2e/global-setup.ts",
   use: {
     baseURL,

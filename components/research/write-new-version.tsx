@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 
 import { writeNewVersionAction } from "@/app/(app)/research-actions";
 import { CostLine } from "@/components/credits/cost-line";
+import { noteRunStarted } from "@/components/generate/started-runs";
 import { RefusalNotice } from "@/components/credits/refusal-notice";
 import { useAnnounce } from "@/components/live-announcer";
 import { Button } from "@/components/ui/button";
@@ -36,6 +37,8 @@ export function WriteNewVersion(props: {
           setError(result.message);
           return;
         }
+        // Before the refresh: the run may be done by the time the page reads it again.
+        noteRunStarted(result.data.runId);
         announce(REFRESH_COPY.announceWriting);
         router.refresh();
         props.onStarted?.();
