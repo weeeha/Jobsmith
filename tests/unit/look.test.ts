@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { act, renderHook } from "@testing-library/react";
-import { DEFAULT_LOOK, LOOK_SCRIPT, LOOK_STORAGE_KEY, parseLook, setLook, useLook } from "@/lib/look";
+import { ACCENTS, DEFAULT_LOOK, DENSITIES, LOOK_SCRIPT, LOOK_STORAGE_KEY, parseLook, setLook, useLook } from "@/lib/look";
 
 function clearRoot() {
   delete document.documentElement.dataset.density;
@@ -35,6 +35,23 @@ describe("parseLook", () => {
 });
 
 describe("LOOK_SCRIPT", () => {
+  it("is written with the same key, values and default as the constants", () => {
+    expect(LOOK_SCRIPT).toContain(`localStorage.getItem(${JSON.stringify(LOOK_STORAGE_KEY)})`);
+    expect(LOOK_SCRIPT).toContain(JSON.stringify(DENSITIES));
+    expect(LOOK_SCRIPT).toContain(JSON.stringify(ACCENTS));
+    expect(LOOK_SCRIPT).toContain(`d={density:${JSON.stringify(DEFAULT_LOOK.density)},accent:${JSON.stringify(DEFAULT_LOOK.accent)}}`);
+  });
+
+  it("keeps every stored value it accepts", () => {
+    for (const density of DENSITIES) {
+      for (const accent of ACCENTS) {
+        localStorage.setItem(LOOK_STORAGE_KEY, JSON.stringify({ density, accent }));
+        new Function(LOOK_SCRIPT)();
+        expect([document.documentElement.dataset.density, document.documentElement.dataset.accent]).toEqual([density, accent]);
+      }
+    }
+  });
+
   it("writes the stored look to <html> before React runs", () => {
     localStorage.setItem(LOOK_STORAGE_KEY, '{"density":"spacious","accent":"blue"}');
     new Function(LOOK_SCRIPT)();

@@ -57,14 +57,14 @@ export function applyLook(look: Look, root: HTMLElement = document.documentEleme
 
 /**
  * The same parse as parseLook, as a self-contained string for an inline
- * <script>. It cannot import anything, so the allowed values are written in.
- * A storage failure (private mode, a blocked cookie jar) leaves the default.
+ * <script>. It cannot import anything, so the storage key, the allowed values
+ * and the default are written in as a fixed literal (no values are spliced
+ * into it). tests/unit/look.test.ts checks that they match the constants
+ * above. A storage failure (private mode, a blocked cookie jar) leaves the
+ * default.
  */
-export const LOOK_SCRIPT = `(function(){var d=${JSON.stringify(DEFAULT_LOOK)},l=d;try{var p=JSON.parse(localStorage.getItem(${JSON.stringify(
-  LOOK_STORAGE_KEY,
-)})||"null")||{};l={density:${JSON.stringify(DENSITIES)}.indexOf(p.density)>-1?p.density:d.density,accent:${JSON.stringify(
-  ACCENTS,
-)}.indexOf(p.accent)>-1?p.accent:d.accent}}catch(e){}var r=document.documentElement;r.setAttribute("data-density",l.density);r.setAttribute("data-accent",l.accent)})()`;
+export const LOOK_SCRIPT =
+  '(function(){var d={density:"compact",accent:"black"},l=d;try{var p=JSON.parse(localStorage.getItem("jobsmith-look")||"null")||{};l={density:["compact","spacious"].indexOf(p.density)>-1?p.density:d.density,accent:["black","orange","blue"].indexOf(p.accent)>-1?p.accent:d.accent}}catch(e){}var r=document.documentElement;r.setAttribute("data-density",l.density);r.setAttribute("data-accent",l.accent)})()';
 
 // One store for every useLook in the tab. The snapshot is cached by the raw
 // stored string, so useSyncExternalStore gets the same object until the
