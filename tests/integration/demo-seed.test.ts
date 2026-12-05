@@ -57,6 +57,16 @@ describe("the demo seed", () => {
         expect(profile.jobs.length, name).toBeGreaterThan(0);
         expect(profile.people.length, name).toBeGreaterThan(1);
         expect(profile.research.length, name).toBeGreaterThan(0);
+        expect(profile.review?.summaryMd, name).toBeTruthy();
+        expect(profile.review?.rating, name).toBeGreaterThanOrEqual(1);
+        expect(profile.review?.source, name).toBeTruthy();
+        expect(profile.review?.checkedAt?.getTime(), name).toBeLessThan(now.getTime());
+      }
+      // The other demo companies keep the Reviews empty state on show.
+      const others = overviews.filter((company) => !["Acme Robotics", "Lumen Health", "Northwind Labs"].includes(company.name));
+      expect(others.length).toBeGreaterThan(0);
+      for (const overview of others) {
+        expect((await loadCompanyProfile(s, overview))!.review, overview.name).toBeNull();
       }
     } finally {
       await close();
