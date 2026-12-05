@@ -3,6 +3,7 @@
 import { MoreVertical } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
+import { cn } from "@/lib/utils";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -15,10 +16,12 @@ import type { MoveTarget } from "@/lib/pipeline/rules";
 import type { BoardCard } from "@/lib/db/scoped";
 
 interface MoveMenuProps {
-  card: BoardCard;
+  card: Pick<BoardCard, "roleTitle" | "companyName"> & { stage: Pick<BoardCard["stage"], "kind"> };
   vocabulary: StageVocabulary;
   onMove: (target: MoveTarget) => void;
   onRequestClose: () => void;
+  /** The card's reveal classes (card-actions.ts); an open menu keeps its trigger shown. */
+  className?: string;
 }
 
 /**
@@ -29,7 +32,7 @@ interface MoveMenuProps {
  * also the control the phone sheet reuses, by calling the same callbacks
  * rather than importing this component.
  */
-export function MoveMenu({ card, vocabulary, onMove, onRequestClose }: MoveMenuProps) {
+export function MoveMenu({ card, vocabulary, onMove, onRequestClose, className }: MoveMenuProps) {
   return (
     <DropdownMenu>
       <DropdownMenuTrigger
@@ -38,6 +41,7 @@ export function MoveMenu({ card, vocabulary, onMove, onRequestClose }: MoveMenuP
             variant="ghost"
             size="icon-sm"
             aria-label={`Move ${card.roleTitle} at ${card.companyName}`}
+            className={cn("relative z-10", className, "aria-expanded:pointer-events-auto aria-expanded:opacity-100")}
           />
         }
       >

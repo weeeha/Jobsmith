@@ -9,6 +9,7 @@ export const NEW_ROLES_LIMIT = 5;
 export type NewRoleRow = {
   id: string;
   roleTitle: string;
+  companyId: string | null;
   companyName: string;
   location: string | null;
   workMode: WorkMode | null;
@@ -42,6 +43,7 @@ export async function loadNewRoles(s: Scoped, now: Date, preferences: Preference
     return {
       id: item.id,
       roleTitle: item.roleTitle,
+      companyId: item.companyId,
       companyName: item.companyName,
       location: item.location,
       workMode: item.workMode,

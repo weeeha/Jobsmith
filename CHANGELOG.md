@@ -23,6 +23,9 @@ All notable changes to this project are recorded here. The format follows [Keep 
 - A "What jobs are you after?" step on the welcome page when the resume is skipped, which saves titles, seniority, locations and work modes to Preferences.
 
 ### Changed
+- Every list row, card and table row shows its actions only on hover or keyboard focus, not at rest; on a touch screen a row with several actions has a More menu. The Table gains a last column with Move and Close (Reopen for a closed job).
+- A company name links to its profile and a role title to its job on every screen, including Home, the Board, the Table, the job header, Feed, Reports and the Library.
+- Every card and list row opens its item from a click anywhere on it, not only on its title: Home, the Board, the Table, the Feed, the Library, the Reports job lists and a job's document list.
 - The Funnel page is now Reports. Its sections moved onto the report pages, the rail item is renamed, and the old `/funnel` address redirects to `/reports` with its window.
 - The demo copy and `pnpm seed` now start with 14 fictional jobs at eight companies, covering every stage, with company descriptions, people, cover letters, CVs, research, prep documents and Feed roles for two tracked companies.
 

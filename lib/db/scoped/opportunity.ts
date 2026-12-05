@@ -15,6 +15,7 @@ export type BoardCard = {
   id: string;
   slug: string;
   roleTitle: string;
+  companyId: string;
   companyName: string;
   fitScore: number | null;
   fitStatus: OpportunityRow["fitStatus"];
@@ -33,6 +34,7 @@ export type ClosedCard = {
   id: string;
   slug: string;
   roleTitle: string;
+  companyId: string;
   companyName: string;
   closedReason: ClosedReason;
   closedAt: Date;
@@ -140,6 +142,7 @@ export function opportunityQueries(db: Db, userId: string) {
           id: schema.opportunity.id,
           slug: schema.opportunity.slug,
           roleTitle: schema.opportunity.roleTitle,
+          companyId: schema.opportunity.companyId,
           companyName: schema.company.name,
           fitScore: schema.opportunity.fitScore,
           fitStatus: schema.opportunity.fitStatus,
@@ -171,6 +174,7 @@ export function opportunityQueries(db: Db, userId: string) {
         id: r.id,
         slug: r.slug,
         roleTitle: r.roleTitle,
+        companyId: r.companyId,
         companyName: r.companyName,
         fitScore: r.fitScore,
         fitStatus: r.fitStatus,
@@ -267,6 +271,7 @@ export function opportunityQueries(db: Db, userId: string) {
           id: schema.opportunity.id,
           slug: schema.opportunity.slug,
           roleTitle: schema.opportunity.roleTitle,
+          companyId: schema.opportunity.companyId,
           companyName: schema.company.name,
           closedReason: schema.opportunity.closedReason,
           closedAt: schema.opportunity.closedAt,
@@ -288,6 +293,7 @@ export function opportunityQueries(db: Db, userId: string) {
         id: r.id,
         slug: r.slug,
         roleTitle: r.roleTitle,
+        companyId: r.companyId,
         companyName: r.companyName,
         // Safe: opportunity_closed_consistency guarantees these are
         // non-null whenever status = 'closed', which this query already filters on.

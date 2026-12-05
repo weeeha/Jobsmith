@@ -45,13 +45,13 @@ export default defineConfig({
     {
       name: "chromium",
       // links.spec.ts (the dead-link crawl) runs here only: a dead link is the same in every engine.
-      testMatch: /(shell|pipeline|job-page|documents|communications|bridge|mcp|nav|intake|home|preferences|settings-profile|axe-routes|keyboard-board|keyboard-dialogs|health|links)\.spec\.ts$/,
+      testMatch: /(shell|pipeline|job-page|documents|communications|bridge|mcp|nav|intake|home|preferences|settings-profile|axe-routes|keyboard-board|keyboard-dialogs|health|card-click|links)\.spec\.ts$/,
       dependencies: ["first-run"],
       use: { ...devices["Desktop Chrome"] },
     },
     {
       name: "webkit",
-      testMatch: /(shell|pipeline|job-page|documents|communications|bridge|mcp|nav|intake|home|preferences|settings-profile|axe-routes|keyboard-board|keyboard-dialogs|health)\.spec\.ts$/,
+      testMatch: /(shell|pipeline|job-page|documents|communications|bridge|mcp|nav|intake|home|preferences|settings-profile|axe-routes|keyboard-board|keyboard-dialogs|health|card-click)\.spec\.ts$/,
       dependencies: ["first-run"],
       // On a shared CI runner, WebKit's reloads and full-page shots around each axe scan put
       // multi-scan tests past 30 s on both attempts (nav and pipeline on 2026-12-04, at their last
@@ -69,7 +69,7 @@ export default defineConfig({
     },
     {
       name: "phone",
-      testMatch: /(shell|pipeline-phone|documents-phone|nav|intake-phone|home|preferences|settings-profile|axe-routes|keyboard-board|keyboard-dialogs|health)\.spec\.ts$/,
+      testMatch: /(shell|pipeline-phone|documents-phone|nav|intake-phone|home|preferences|settings-profile|axe-routes|keyboard-board|keyboard-dialogs|health|card-click)\.spec\.ts$/,
       dependencies: ["first-run"],
       use: {
         ...devices["iPhone 13"],

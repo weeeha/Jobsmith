@@ -6,6 +6,9 @@ import { useDraggable } from "@dnd-kit/core";
 
 import { Badge } from "@/components/ui/badge";
 import { LocalTime } from "@/components/local-time";
+import { ROW_CLASS } from "@/components/card-actions";
+import { RowActions } from "@/components/row-actions";
+import { CompanyLink } from "@/components/companies/company-link";
 import { MoveMenu } from "@/components/board/move-menu";
 import { CardFitChips, hasCardFitChips } from "@/components/fit/fit-chips";
 import { daysInStage } from "@/lib/board/days";
@@ -72,43 +75,49 @@ export function JobCard({ card, fit, now, vocabulary, onMove, onRequestClose, ov
         // Borderless, lifted off the lane by a soft shadow (dark: by the raised
         // surface step, no shadow). Hover deepens the lift without moving the
         // card; keyboard focus inside shows a 2px ring, and an open Move menu
-        // marks the card selected with a 2px primary ring.
+        // marks the card selected with a 2px primary ring. The Move menu shows
+        // on hover and keyboard focus (on touch it stays), so at rest the
+        // card is content only.
+        ROW_CLASS,
         "rounded-well bg-card px-3.5 py-3 shadow-lift transition duration-base ease-standard hover:shadow-lift-hover has-focus-visible:ring-2 has-focus-visible:ring-ring has-aria-expanded:ring-2 has-aria-expanded:ring-primary dark:shadow-none dark:hover:bg-surface-secondary",
         isDragging && "opacity-50",
       )}
     >
       <div className="flex items-start justify-between gap-2">
-        {/* One link, two visible lines: role on top, company below. The
-            company span's text starts with the literal word "at" so the
-            link's accessible name (the concatenation of both spans' text)
-            reads "<role> at <company>" rather than "<role> <company>" -
-            adjacent block-level spans already pick up an implicit space in
-            that concatenation, so "at" is the only piece missing without
-            this. draggable={false} is required: without it, starting a
-            drag on the link's own text triggers the browser's native
-            link-drag instead of dnd-kit's, which cancels the pointer
-            events dnd-kit needs to see the gesture at all.
+        {/* Two links, never nested: the role opens the job and stretches over
+            the whole card (design rule: the whole card is the click target),
+            the company opens its profile and sits above that stretch, like
+            the Move menu. The company line starts with the literal word "at"
+            so the card still reads "<role> at <company>".
+            draggable={false} on both is required: without it, starting a
+            drag on a link's own text triggers the browser's native link-drag
+            instead of dnd-kit's, which cancels the pointer events dnd-kit
+            needs to see the gesture at all.
 
             Each line truncates with an ellipsis rather than wrapping (see
             board-column.tsx's shrink-0: columns hold a steady width instead
-            of compressing, so truncation has a stable line to work from
-            rather than clipping arbitrarily). The link's accessible name
-            above already carries the untruncated text to assistive
-            technology; `title` here additionally surfaces it as the
+            of compressing). `title` surfaces the untruncated text as the
             browser's native tooltip on mouse hover, so a visually clipped
             title or company name is never only available by opening the
             job. */}
-        <Link
-          href={`/jobs/${card.slug}`}
-          draggable={false}
-          data-card-id={card.id}
-          title={`${card.roleTitle} at ${card.companyName}`}
-          className="min-w-0 flex-1 rounded-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-        >
-          <span className="block truncate font-medium">{card.roleTitle}</span>
-          <span className="block truncate text-muted-foreground">at {card.companyName}</span>
-        </Link>
-        <MoveMenu card={card} vocabulary={vocabulary} onMove={onMove} onRequestClose={onRequestClose} />
+        <div className="min-w-0 flex-1">
+          <Link
+            href={`/jobs/${card.slug}`}
+            draggable={false}
+            data-card-id={card.id}
+            aria-label={`${card.roleTitle} at ${card.companyName}`}
+            title={`${card.roleTitle} at ${card.companyName}`}
+            className="block truncate rounded-sm font-medium outline-none after:absolute after:inset-0 after:rounded-well focus-visible:ring-2 focus-visible:ring-ring"
+          >
+            {card.roleTitle}
+          </Link>
+          <p className="truncate text-muted-foreground" title={card.companyName}>
+            at <CompanyLink companyId={card.companyId} name={card.companyName} draggable={false} />
+          </p>
+        </div>
+        <RowActions label={`Actions for ${card.roleTitle} at ${card.companyName}`}>
+          <MoveMenu card={card} vocabulary={vocabulary} onMove={onMove} onRequestClose={onRequestClose} />
+        </RowActions>
       </div>
       {hasChips && (
         <div className="mt-2 flex flex-wrap items-center gap-1">

@@ -35,6 +35,8 @@ function column(page: Page, testInfo: TestInfo, title: string) {
 }
 
 async function moveCard(page: Page, testInfo: TestInfo, company: string, target: string) {
+  // On the desktop board the Move menu shows on hover (components/card-actions.ts); on a phone it stays.
+  if (!isPhone(testInfo)) await cardLink(page, company).hover();
   await page.getByRole("button", { name: `Move ${ROLE} at ${company}` }).click();
   if (isPhone(testInfo)) {
     const sheet = page.getByRole("dialog", { name: "Move to" });

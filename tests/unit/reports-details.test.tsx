@@ -51,7 +51,7 @@ describe("StagesDetail", () => {
     expect(current(container, "Stages").join("")).toContain("Applied");
     expect(container.textContent).toContain("10 of 12 from Saved");
     expect(texts(container, "h2")).toContain("10 jobs reached Applied");
-    const jobs = hrefs(container, '[data-slot="job-list"] a');
+    const jobs = hrefs(container, '[data-slot="job-list"] a[href^="/jobs/"]');
     expect(jobs).toHaveLength(10);
     expect(jobs).toContain("/jobs/product-designer-1");
     expect(jobs).not.toContain("/jobs/product-designer-9");
@@ -83,7 +83,7 @@ describe("StagesDetail", () => {
 
   it("a job with no title row is left out of the list", () => {
     const titles = fixtureTitles().filter((title) => title.id !== "j1");
-    const jobs = hrefs(show("stages", {}, undefined, titles), '[data-slot="job-list"] a');
+    const jobs = hrefs(show("stages", {}, undefined, titles), '[data-slot="job-list"] a[href^="/jobs/"]');
     expect(jobs).toHaveLength(9);
     expect(jobs).not.toContain("/jobs/product-designer-1");
   });
