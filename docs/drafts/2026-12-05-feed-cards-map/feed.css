@@ -1,0 +1,104 @@
+/* Draft only: the Feed card, job panel and Map view on top of draft.css.
+   Structure follows the job-board reference Nick shared (logo, title, company line,
+   fact chips, a skills box, company and role sections); colours, type and shapes are
+   Jobsmith's own tokens from draft.css. */
+
+:root { --ok: #15803d; --ok-bg: #f0fdf4; --ok-line: #bbf7d0; --mid: #b45309; --mid-bg: #fffbeb; --mid-line: #fde68a; --pin: #171717; }
+:root[data-theme="dark"] { --ok: #4ade80; --ok-bg: #052e16; --ok-line: #14532d; --mid: #fbbf24; --mid-bg: #2a1d05; --mid-line: #713f12; --pin: #fafafa; }
+
+.head { display: flex; align-items: flex-end; justify-content: space-between; gap: 16px; flex-wrap: wrap; }
+.head h1 + p { color: var(--muted); }
+
+/* Square tabs: the selected tab is a filled square-cornered box, not an underline */
+.tabs { display: inline-flex; flex-wrap: nowrap; max-width: 100%; overflow-x: auto; scrollbar-width: none; column-gap: 0; border: 1px solid var(--border-hover); background: var(--card); align-self: flex-start; }
+.tabs a { flex: none; display: inline-flex; align-items: center; gap: 8px; height: 32px; padding: 0 12px; color: var(--muted); font-weight: 500; border-right: 1px solid var(--border-hover); border-bottom: 0; margin-bottom: 0; cursor: pointer; }
+.tabs a:last-child { border-right: 0; }
+.tabs a:hover { color: var(--text); background: var(--fill); }
+.tabs a[aria-current="page"] { background: var(--primary); color: var(--on-primary); }
+.tabs .n { font-size: 12px; font-variant-numeric: tabular-nums; opacity: 0.8; }
+
+.toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.toolbar .search { flex: 1 1 16rem; display: flex; align-items: center; gap: 8px; height: 32px; padding: 0 10px; background: var(--card); border: 1px solid var(--border-hover); border-radius: 8px; color: var(--tertiary); }
+.toolbar .push { margin-left: auto; }
+
+/* Logo tile */
+.logo { width: 40px; height: 40px; flex: none; border-radius: 8px; display: grid; place-items: center; overflow: hidden; }
+.logo.sm { width: 28px; height: 28px; border-radius: 6px; }
+.logo svg { width: 100%; height: 100%; display: block; }
+
+/* Role card: the whole card is one click target (a stretched link on the title);
+   the company link and the actions sit above that overlay */
+.cards { display: flex; flex-direction: column; gap: 8px; }
+.card { position: relative; display: flex; gap: 16px; background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 16px; cursor: pointer; transition: border-color 100ms ease-out, box-shadow 100ms ease-out; }
+.card:hover { border-color: var(--border-hover); box-shadow: var(--lift); }
+.card .body { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 8px; }
+.card h2 { font-size: 16px; line-height: 24px; font-weight: 600; display: flex; align-items: center; gap: 8px; }
+.card .stretch:focus-visible { outline: none; text-decoration: underline; text-underline-offset: 3px; }
+.card .stretch:focus-visible::after { outline: 2px solid var(--ring); outline-offset: 2px; }
+.card .stretch::after { content: ""; position: absolute; inset: 0; border-radius: 12px; }
+.card .new { width: 8px; height: 8px; border-radius: 50%; background: var(--mark); flex: none; }
+.card .who { color: var(--muted); }
+.card .who a { position: relative; z-index: 1; color: var(--text); font-weight: 500; }
+.card .who a::before, .sheet .what a::before, .sec .more::before { content: ""; position: absolute; inset: -6px -4px; }
+.sheet .what a, .sec .more { position: relative; }
+.card .who a:hover { text-decoration: underline; text-underline-offset: 2px; }
+.chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.chip { display: inline-flex; align-items: center; gap: 6px; height: 24px; padding: 0 8px; border-radius: 6px; background: var(--fill); color: var(--muted); font-size: 12px; white-space: nowrap; }
+.chip .icon { width: 14px; height: 14px; }
+.chip.fit-ok { background: var(--ok-bg); color: var(--ok); box-shadow: inset 0 0 0 1px var(--ok-line); font-weight: 500; }
+.chip.fit-mid { background: var(--mid-bg); color: var(--mid); box-shadow: inset 0 0 0 1px var(--mid-line); font-weight: 500; }
+.card .foot { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; white-space: nowrap; min-height: 32px; color: var(--tertiary); font-size: 12px; }
+.card .acts { /* unslop-waive MOT-6 · hidden until hover or focus, the same reveal as components/card-actions.ts · Nick's rule: row actions on hover */ position: relative; z-index: 1; margin-left: auto; display: flex; gap: 8px; opacity: 0; transition: opacity 100ms ease-out; }
+.card:hover .acts, .card:focus-within .acts { opacity: 1; }
+@media (hover: none) { .card .acts { opacity: 1; } }
+
+/* Job panel page */
+.sheet { background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 24px; display: flex; flex-direction: column; gap: 24px; max-width: 52rem; }
+.sheet .top { display: flex; gap: 16px; align-items: flex-start; }
+.sheet .top .logo { width: 64px; height: 64px; border-radius: 12px; }
+.sheet .top .what { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 4px; }
+.sheet .top .what p { color: var(--muted); }
+.sheet .top .acts { display: flex; gap: 8px; flex: none; }
+.sheet .meta { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.sheet .meta .posted { margin-left: auto; color: var(--tertiary); font-size: 12px; }
+.skills { border: 1px solid var(--border-hover); border-radius: 8px; padding: 12px 16px; display: flex; flex-direction: column; gap: 8px; }
+.skills h2, .sec h2 { font-size: 14px; font-weight: 600; display: flex; align-items: center; gap: 8px; }
+.skills .chip.have { background: var(--ok-bg); color: var(--ok); }
+.skills .key { font-size: 12px; color: var(--tertiary); }
+.sec { display: flex; flex-direction: column; gap: 12px; border-top: 1px solid var(--border); padding-top: 20px; }
+.sec .lede { max-width: 70ch; color: var(--text); }
+.sec .more { align-self: flex-start; font-weight: 500; text-decoration: underline; text-underline-offset: 3px; }
+.sec ul.bul { display: flex; flex-direction: column; gap: 8px; max-width: 70ch; }
+.sec ul.bul li { padding-left: 16px; position: relative; }
+.sec ul.bul li::before { content: ""; position: absolute; left: 2px; top: 8px; width: 5px; height: 5px; border-radius: 50%; background: var(--muted); }
+.fitrow { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.fitrow div { background: var(--panel); border-radius: 8px; padding: 12px; display: flex; flex-direction: column; gap: 6px; }
+.fitrow b { font-weight: 500; }
+
+/* Map view */
+.mapwrap { display: grid; grid-template-columns: minmax(20rem, 26rem) 1fr; gap: 16px; align-items: start; }
+.mapwrap .cards .card { padding: 12px; gap: 12px; }
+.mapwrap .card.dim { opacity: 0.45; }
+.map { position: sticky; top: 16px; height: calc(100dvh - 140px); min-height: 28rem; border-radius: 12px; overflow: hidden; border: 1px solid var(--border); background: var(--card); }
+.map svg.base { width: 100%; height: 100%; display: block; }
+.map .land { fill: var(--fill-strong); }
+.map .grid { stroke: var(--border); stroke-width: 1; fill: none; }
+.map .city { font-size: 15px; fill: var(--muted); }
+.pin { cursor: pointer; }
+.pin circle { fill: var(--pin); }
+.pin circle.hit { fill: transparent; }
+.pin text { fill: var(--card); font-size: 15px; font-weight: 600; text-anchor: middle; dominant-baseline: central; }
+.pin[aria-pressed="true"] circle:not(.hit) { fill: var(--mark); }
+.pin:focus-visible circle:not(.hit) { stroke: var(--ring); stroke-width: 3; }
+.remote { position: absolute; top: 12px; left: 12px; display: flex; align-items: center; gap: 8px; background: var(--card); border: 1px solid var(--border-hover); border-radius: 8px; padding: 6px 10px; box-shadow: var(--lift); cursor: pointer; }
+.remote[aria-pressed="true"] { border-color: var(--mark); }
+.zoom { position: absolute; right: 12px; bottom: 12px; display: flex; flex-direction: column; gap: 4px; }
+
+@media (max-width: 860px) {
+  .mapwrap { grid-template-columns: minmax(0, 1fr); }
+  .map { position: relative; top: 0; height: 22rem; min-height: 0; order: -1; }
+  .fitrow { grid-template-columns: 1fr; }
+  .sheet .top { flex-wrap: wrap; }
+  .card { gap: 12px; padding: 12px; }
+  .card .logo { width: 32px; height: 32px; }
+}
