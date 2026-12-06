@@ -10,6 +10,12 @@
    token block further down drives the variables. */
 @custom-variant dark (&:where(.dark, .dark *, [data-theme="dark"], [data-theme="dark"] *));
 
+/* Spacious density (lib/look.ts writes data-density on <html>). The global
+   rule further down already scales type and spacing; this variant is for the
+   few places the Spacious look changes a shape outright, such as the company
+   card's cover band and logo and the job page title. */
+@custom-variant spacious (&:where([data-density="spacious"], [data-density="spacious"] *));
+
 /* These globs exist for CONSUMERS, not for us. Tailwind's automatic source
    detection starts at the project root and never enters node_modules, so a
    consuming app that only writes `@import "@weeeha/ui/globals.css"` would get
@@ -268,6 +274,17 @@
     border: 1px solid var(--border);
     border-radius: var(--radius-button);
     background-color: var(--surface-card);
+}
+/* A tint of the element's own --tone (set by data-tone, see the Tones block
+   below), mixed into the card surface so it reads in light and dark alike.
+   tone-band: the company card's cover. tone-tile: the square behind a section
+   icon, with the icon in a deeper shade of the same hue. */
+@utility tone-band {
+    background-color: color-mix(in srgb, var(--tone) 14%, var(--surface-card));
+}
+@utility tone-tile {
+    background-color: color-mix(in srgb, var(--tone) 16%, var(--surface-card));
+    color: color-mix(in srgb, var(--tone) 70%, var(--text-primary));
 }
 /* The floating side panel (FloatPanel): 12px off the top, right and bottom
    edges, at most 880px wide and never wider than the viewport less those
@@ -845,6 +862,14 @@
     --text-accent: var(--info-400);
     --icon-accent: var(--info-400);
 }
+/* Tones: one hue per company cover or section tile, from the status ramps
+   (lib/tone.ts names them). Decoration only: a tone never carries meaning, so
+   it is never the only way to tell two things apart. Ink is the neutral one. */
+[data-tone] { --tone: var(--ink-500); }
+[data-tone="blue"] { --tone: var(--info-500); }
+[data-tone="green"] { --tone: var(--positive-600); }
+[data-tone="amber"] { --tone: var(--warning-500); }
+[data-tone="orange"] { --tone: var(--alert-500); }
 /* Density: Spacious scales the root size (all type, which is rem) by 1/8 and
    the Tailwind spacing unit by a further 1/10, so controls grow about a
    quarter (a 32px button becomes 40px) and text about an eighth (14px body

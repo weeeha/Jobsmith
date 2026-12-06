@@ -6,6 +6,7 @@ All notable changes to this project are recorded here. The format follows [Keep 
 
 ### Added
 
+- Companies cards open with a tinted cover band, a big logo and icon lines for industry, location and size. A job's page has a bigger title, chips for location, work mode, pay and the current stage, and section heads with tinted icon tiles. Both grow with the Spacious style.
 - Style and Accent colour in the account menu, next to Theme: Compact (today's look) or Spacious (bigger type and more room), and a Black, Orange or Blue accent for filled buttons, the selected tab and the current stage. The choice is kept on this device and applied before the page paints.
 - Feed: a Map layout beside the list, with a pin per city and a row of places (each city, Remote, No mapped place) that narrows the list. Cities come from a built-in list, so nothing is geocoded; the map tiles are OpenFreeMap's, loaded by your browser.
 - Feed: role cards show the company logo, a line with the company and its summary, and chips for work mode, place, pay, size and industry; the whole card opens the job. The job panel gets a large logo header, the same chips and a "The company" section. The Feed's tabs are square boxes, with a List and Map switch.
