@@ -11,6 +11,7 @@ function job(id: string, overrides: Partial<AttentionJob> = {}): AttentionJob {
     id,
     slug: `job-${id}`,
     roleTitle: `Role ${id}`,
+    companyId: "c1",
     companyName: "Acme Robotics",
     nextAction: null,
     nextActionAt: null,

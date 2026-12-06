@@ -1,24 +1,39 @@
 // @vitest-environment jsdom
 import { describe, expect, it, vi } from "vitest";
-import { fireEvent, render, screen, within } from "@testing-library/react";
+import { fireEvent, render as rtlRender, screen, within } from "@testing-library/react";
 
 const push = vi.fn();
 vi.mock("next/navigation", () => ({ useRouter: () => ({ push, refresh: vi.fn() }) }));
+vi.mock("@/app/(app)/board/actions", () => ({ moveAction: vi.fn(), closeAction: vi.fn(), reopenAction: vi.fn() }));
 
 import { JobsHeader } from "@/components/jobs/jobs-header";
 import { ActiveJobsTable, ClosedJobsTable } from "@/components/jobs/jobs-table";
+import { LiveAnnouncerProvider } from "@/components/live-announcer";
+
+// The table's row actions announce what they did, as in the app's layout.
+const render = (ui: React.ReactElement) => rtlRender(<LiveAnnouncerProvider>{ui}</LiveAnnouncerProvider>);
 import { JobsCalendar } from "@/components/jobs/jobs-calendar";
 import { calendarEvents, type CalendarStage } from "@/lib/jobs/calendar";
 import type { ActiveRow, ClosedRow } from "@/lib/jobs/table";
+import { STAGE_KIND_LIST } from "@/lib/pipeline/kinds";
+import type { StageVocabulary } from "@/lib/packs/vocabulary";
+
+const VOCABULARY: StageVocabulary = {
+  packId: "test",
+  packVersion: 1,
+  stages: STAGE_KIND_LIST.map((kind) => ({ kind, label: kind, column: kind, hidden: false })),
+};
 
 function activeRow(overrides: Partial<ActiveRow>): ActiveRow {
   return {
     id: "id",
     slug: "slug",
     role: "Product Designer",
+    companyId: "c1",
     company: "Acme Robotics",
     logoUrl: null,
     stageLabel: "Saved",
+    stageKind: "saved",
     stageOrder: 0,
     fit: null,
     daysInStage: null,
@@ -69,14 +84,14 @@ describe("JobsHeader", () => {
 
 describe("ActiveJobsTable", () => {
   it("opens sorted by the soonest next action, jobs without one last", () => {
-    render(<ActiveJobsTable rows={ROWS} />);
+    render(<ActiveJobsTable rows={ROWS} vocabulary={VOCABULARY} />);
     expect(bodyRoles()).toEqual(["Staff Product Designer", "Design Lead", "UX Designer"]);
     expect(screen.getByRole("columnheader", { name: /Next action/ }).getAttribute("aria-sort")).toBe("ascending");
     expect(screen.getByText("3 active jobs. Sorted by next action.")).toBeTruthy();
   });
 
   it("sorts by a column on select and reverses on the second select", () => {
-    render(<ActiveJobsTable rows={ROWS} />);
+    render(<ActiveJobsTable rows={ROWS} vocabulary={VOCABULARY} />);
     fireEvent.click(screen.getByRole("button", { name: /^Role/ }));
     expect(bodyRoles()).toEqual(["Design Lead", "Staff Product Designer", "UX Designer"]);
     expect(screen.getByRole("columnheader", { name: /Role/ }).getAttribute("aria-sort")).toBe("ascending");
@@ -87,22 +102,42 @@ describe("ActiveJobsTable", () => {
   });
 
   it("links each role to its job and says plainly what a job does not state", () => {
-    render(<ActiveJobsTable rows={ROWS} />);
-    expect(screen.getByRole("link", { name: "Design Lead" }).getAttribute("href")).toBe("/jobs/design-lead");
-    const ux = screen.getByRole("rowheader", { name: "UX Designer" }).closest("tr")!;
+    render(<ActiveJobsTable rows={ROWS} vocabulary={VOCABULARY} />);
+    expect(screen.getByRole("link", { name: "Design Lead at Northwind Labs" }).getAttribute("href")).toBe("/jobs/design-lead");
+    const ux = screen.getByRole("rowheader", { name: "UX Designer at Brightwater Games" }).closest("tr")!;
     expect(within(ux).getByText("None set")).toBeTruthy();
     expect(within(ux).getByText("Not scored")).toBeTruthy();
     expect(within(ux).getByText("90,000 to 110,000 CAD")).toBeTruthy();
-    const lead = screen.getByRole("rowheader", { name: "Design Lead" }).closest("tr")!;
+    const lead = screen.getByRole("rowheader", { name: "Design Lead at Northwind Labs" }).closest("tr")!;
     expect(within(lead).getByText("82 Good fit")).toBeTruthy();
     expect(within(lead).getByText("7 days")).toBeTruthy();
     expect(within(lead).getAllByText("Not listed")).toHaveLength(2);
-    const staff = screen.getByRole("rowheader", { name: "Staff Product Designer" }).closest("tr")!;
+    const staff = screen.getByRole("rowheader", { name: "Staff Product Designer at Acme Robotics" }).closest("tr")!;
     expect(within(staff).getByText("Scoring")).toBeTruthy();
   });
 
+  it("opens a row's job from a click on a plain cell, but not from its links", () => {
+    push.mockClear();
+    render(<ActiveJobsTable rows={ROWS} vocabulary={VOCABULARY} />);
+    const lead = screen.getByRole("rowheader", { name: "Design Lead at Northwind Labs" }).closest("tr")!;
+    fireEvent.click(within(lead).getByText("Send the portfolio link"));
+    expect(push).toHaveBeenCalledWith("/jobs/design-lead");
+    push.mockClear();
+    fireEvent.click(within(lead).getByRole("link", { name: "Northwind Labs" }));
+    expect(push).not.toHaveBeenCalled();
+  });
+
+  it("ends each row with its actions in a last, unlabelled column", () => {
+    render(<ActiveJobsTable rows={ROWS} vocabulary={VOCABULARY} />);
+    expect(screen.getAllByRole("columnheader").at(-1)!.textContent).toBe("Actions");
+    const lead = screen.getByRole("rowheader", { name: "Design Lead at Northwind Labs" }).closest("tr")!;
+    const cells = lead.querySelectorAll("td");
+    const actions = within(cells[cells.length - 1] as HTMLElement).getByRole("group", { name: "Actions for Design Lead at Northwind Labs" });
+    expect(within(actions).getByRole("button", { name: /Move Design Lead at Northwind Labs/ })).toBeTruthy();
+  });
+
   it("shows an empty state with no jobs", () => {
-    render(<ActiveJobsTable rows={[]} />);
+    render(<ActiveJobsTable rows={[]} vocabulary={VOCABULARY} />);
     expect(screen.queryByRole("table")).toBeNull();
     expect(screen.getByText("No active jobs.")).toBeTruthy();
   });
@@ -111,12 +146,12 @@ describe("ActiveJobsTable", () => {
 describe("ClosedJobsTable", () => {
   it("lists the reason and the stage the job closed at, newest first", () => {
     const rows: ClosedRow[] = [
-      { id: "o", slug: "old", role: "Principal Designer", company: "Lumen Health", logoUrl: null, closedStage: "Panel", reason: "rejected", closedAt: "2026-10-01T00:00:00.000Z" },
-      { id: "n", slug: "new", role: "Design Lead", company: "Orbit Analytics", logoUrl: null, closedStage: null, reason: "withdrawn", closedAt: "2026-11-20T00:00:00.000Z" },
+      { id: "o", slug: "old", role: "Principal Designer", companyId: "c1", company: "Lumen Health", logoUrl: null, closedStage: "Panel", reason: "rejected", closedAt: "2026-10-01T00:00:00.000Z" },
+      { id: "n", slug: "new", role: "Design Lead", companyId: "c1", company: "Orbit Analytics", logoUrl: null, closedStage: null, reason: "withdrawn", closedAt: "2026-11-20T00:00:00.000Z" },
     ];
     render(<ClosedJobsTable rows={rows} />);
     expect(bodyRoles()).toEqual(["Design Lead", "Principal Designer"]);
-    const lead = screen.getByRole("rowheader", { name: "Design Lead" }).closest("tr")!;
+    const lead = screen.getByRole("rowheader", { name: "Design Lead at Orbit Analytics" }).closest("tr")!;
     expect(within(lead).getByText("Not recorded")).toBeTruthy();
     expect(screen.getByRole("columnheader", { name: /Closed on/ }).getAttribute("aria-sort")).toBe("descending");
   });

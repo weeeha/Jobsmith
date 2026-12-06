@@ -129,7 +129,7 @@ describe("FeedList", () => {
     show(page([group([row("a"), row("b")])]));
     fireEvent.click(screen.getAllByRole("button", { name: /^Add to board/ })[0]);
     await waitFor(() => expect(actions.addToBoardAction).toHaveBeenCalledWith("a"));
-    await waitFor(() => expect(screen.queryByRole("link", { name: "Role a" })).toBeNull());
+    await waitFor(() => expect(screen.queryByRole("link", { name: /^Role a at / })).toBeNull());
     const [message, options] = toast.mock.calls[0];
     expect(message).toBe("Added to your board.");
     expect(options.action.label).toBe("Open it");
@@ -154,10 +154,10 @@ describe("FeedList", () => {
     const [message, options] = toast.mock.calls[0];
     expect(message).toBe("Dismissed.");
     expect(options.action.label).toBe("Undo");
-    expect(screen.queryByRole("link", { name: "Role a" })).toBeNull();
+    expect(screen.queryByRole("link", { name: /^Role a at / })).toBeNull();
     await act(async () => options.action.onClick());
     await waitFor(() => expect(actions.restoreAction).toHaveBeenCalledWith("a"));
-    await waitFor(() => expect(screen.getByRole("link", { name: "Role a" })).toBeTruthy());
+    await waitFor(() => expect(screen.getByRole("link", { name: /^Role a at / })).toBeTruthy());
   });
 
   it("a failed action shows its message and keeps the row", async () => {
@@ -165,7 +165,7 @@ describe("FeedList", () => {
     show(page([group([row("a")])]));
     fireEvent.click(screen.getByRole("button", { name: /^Dismiss/ }));
     await waitFor(() => expect(toast.error).toHaveBeenCalledWith("Something went wrong. Nothing was changed."));
-    expect(screen.getByRole("link", { name: "Role a" })).toBeTruthy();
+    expect(screen.getByRole("link", { name: /^Role a at / })).toBeTruthy();
   });
 
   it("the Dismissed view shows Restore", async () => {
@@ -179,7 +179,7 @@ describe("FeedList", () => {
     actions.loadMoreAction.mockResolvedValue(page([group([row("c")])], { nextCursor: null }));
     show(page([group([row("a"), row("b")])], { nextCursor: 2 }));
     fireEvent.click(screen.getByRole("button", { name: "Show more" }));
-    await waitFor(() => expect(screen.getByRole("link", { name: "Role c" })).toBeTruthy());
+    await waitFor(() => expect(screen.getByRole("link", { name: /^Role c at / })).toBeTruthy());
     expect(actions.loadMoreAction).toHaveBeenCalledWith(expect.stringContaining("cursor=2"));
     expect(screen.getAllByRole("region")).toHaveLength(1);
     expect(screen.queryByRole("button", { name: "Show more" })).toBeNull();

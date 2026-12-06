@@ -12,6 +12,8 @@ import { FEED_COPY } from "@/lib/feed/messages";
 import { cardChips, payText, rowFacts } from "@/lib/feed/row-model";
 import type { FeedView } from "@/lib/feed/query";
 import { cn } from "@/lib/utils";
+import { ROW_CLASS, STRETCHED_LINK_CLASS } from "@/components/card-actions";
+import { CompanyLink } from "@/components/companies/company-link";
 import { CompanyLogo } from "@/components/companies/company-logo";
 
 // The card's actions fade in on hover and on keyboard focus inside the card and keep their space,
@@ -46,8 +48,9 @@ export function rowActions(
 }
 
 // One role as the draft's wide borderless card: a dot and "New" while unread, the title (a link
-// that opens the job panel), a meta line, the chips, and its actions on hover and keyboard focus
-// (a More menu on a touch screen). The title and the actions are siblings, never nested.
+// that opens the job panel and stretches over the card, so the whole card is the click target),
+// a meta line, the chips, and its actions on hover and keyboard focus (a More menu on a touch
+// screen). The company link and the actions sit above the stretch; nothing is nested.
 export function ItemRow({
   item,
   view,
@@ -90,7 +93,7 @@ export function ItemRow({
       <article
         aria-labelledby={titleId}
         data-selected={selected || undefined}
-        className="group/card flex gap-4 rounded-well bg-card px-4 py-3.5 shadow-lift transition duration-base ease-standard hover:shadow-lift-hover motion-safe:hover:-translate-y-px data-selected:ring-2 data-selected:ring-primary dark:shadow-none dark:hover:bg-surface-secondary"
+        className={cn(ROW_CLASS, "flex gap-4 rounded-well bg-card px-4 py-3.5 shadow-lift transition duration-base ease-standard hover:shadow-lift-hover motion-safe:hover:-translate-y-px data-selected:ring-2 data-selected:ring-primary dark:shadow-none dark:hover:bg-surface-secondary")}
       >
         <span
           aria-hidden="true"
@@ -102,7 +105,8 @@ export function ItemRow({
               <Link
                 href={openHref}
                 scroll={false}
-                className="rounded-sm text-foreground outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                aria-label={name}
+                className={cn(STRETCHED_LINK_CLASS, "rounded-sm text-foreground outline-none after:rounded-well focus-visible:ring-2 focus-visible:ring-ring")}
               >
                 {item.roleTitle}
               </Link>
@@ -115,7 +119,7 @@ export function ItemRow({
             <p className="flex min-w-0 items-center gap-1.5 text-xs leading-5 text-muted-foreground">
               {showCompany ? <CompanyLogo name={item.companyName} src={item.companyLogoUrl} size="xs" /> : null}
               <span className="min-w-0 break-words">
-                {showCompany ? <span className="font-medium text-foreground">{item.companyName}</span> : null}
+                {showCompany ? <CompanyLink companyId={item.companyId} name={item.companyName} className="font-medium text-foreground" /> : null}
                 {facts.map((fact, index) => (showCompany || index > 0 ? ` · ${fact}` : fact)).join("")}
                 {item.postedAt ? (
                   <>
@@ -139,7 +143,7 @@ export function ItemRow({
 
         {actions.length > 0 ? (
           <>
-            <div role="group" aria-label={`Actions for ${name}`} className={cn("flex flex-none items-start gap-1.5 self-start", CARD_ACTIONS)}>
+            <div role="group" aria-label={`Actions for ${name}`} className={cn("relative z-10 flex flex-none items-start gap-1.5 self-start", CARD_ACTIONS)}>
               {actions.map((action) =>
                 action.href ? (
                   <Link key={action.key} href={action.href} aria-label={action.ariaLabel} className={buttonVariants({ variant: "outline", size: "sm" })}>
@@ -168,7 +172,7 @@ export function ItemRow({
                     variant="ghost"
                     size="icon"
                     aria-label={`More actions for ${name}`}
-                    className="hidden flex-none self-start pointer-coarse:inline-flex"
+                    className="relative z-10 hidden flex-none self-start pointer-coarse:inline-flex"
                   />
                 }
               >
