@@ -121,11 +121,11 @@ export function DetailTabs({ items, activeId, onSelect, ariaLabel, controls, cla
             className={cn(
               boxed
                 ? cn(
-                    "focus-visible:ring-ring inline-flex h-8 flex-none items-center border-e px-3 text-sm font-medium whitespace-nowrap transition-colors duration-fast ease-standard last:border-e-0 focus-visible:ring-2 focus-visible:outline-none focus-visible:ring-inset",
+                    "focus-visible:ring-ring inline-flex h-8 flex-none items-center border-e px-3 text-sm font-medium whitespace-nowrap transition-[color,background-color,scale] duration-fast ease-standard motion-safe:active:scale-97 last:border-e-0 focus-visible:ring-2 focus-visible:outline-none focus-visible:ring-inset",
                     selected ? "bg-primary text-primary-foreground" : "text-muted-foreground hover:bg-muted hover:text-foreground",
                   )
                 : "",
-              !boxed && "focus-visible:ring-ring -mb-px inline-flex h-10 items-center border-b-2 text-sm font-medium whitespace-nowrap transition-colors duration-base ease-standard focus-visible:ring-2 focus-visible:outline-none",
+              !boxed && "focus-visible:ring-ring -mb-px inline-flex h-10 items-center border-b-2 text-sm font-medium whitespace-nowrap transition-[color,border-color,scale] duration-base ease-standard motion-safe:active:scale-97 focus-visible:ring-2 focus-visible:outline-none",
               !boxed &&
                 (selected
                   ? cn("text-foreground", bar ? "border-transparent" : "border-primary")

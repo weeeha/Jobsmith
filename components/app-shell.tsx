@@ -46,10 +46,10 @@ const RAIL_FOOT_IDS = ["admin", "settings"];
 // A phone bar slot: icon over label, 44px at least, the current page in the
 // foreground colour and medium weight (a weight step, not colour alone).
 const PHONE_TAB_CLASS =
-  "flex min-h-11 flex-col items-center justify-center gap-1 rounded-lg text-xs text-muted-foreground transition-colors hover:text-foreground aria-[current=page]:font-medium aria-[current=page]:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring";
+  "flex min-h-11 flex-col items-center justify-center gap-1 rounded-lg text-xs text-muted-foreground transition duration-fast ease-enter motion-safe:active:scale-92 hover:text-foreground aria-[current=page]:font-medium aria-[current=page]:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring";
 
 const MORE_ITEM_CLASS =
-  "flex min-h-11 items-center gap-3 rounded-lg px-3 text-sm font-medium text-text-primary hover:bg-surface-hover aria-[current=page]:bg-secondary";
+  "flex min-h-11 items-center gap-3 rounded-lg px-3 text-sm font-medium text-text-primary transition duration-fast ease-enter motion-safe:active:scale-97 hover:bg-surface-hover aria-[current=page]:bg-secondary";
 
 const WIDE_QUERY = "(min-width: 48rem)";
 

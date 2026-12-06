@@ -78,7 +78,7 @@ function ModeTabs({
         key={variant === "with-tooltip" ? undefined : mode.value}
         value={mode.value}
         data-slot="mode-tabs-item"
-        className="text-muted-foreground hover:text-foreground duration-base ease-standard transition-[color,background-color,box-shadow] aria-pressed:bg-card aria-pressed:text-foreground aria-pressed:shadow-lift dark:aria-pressed:bg-surface-tertiary dark:aria-pressed:shadow-none h-7 gap-1.5 rounded-md px-2.5 hover:bg-transparent"
+        className="text-muted-foreground hover:text-foreground duration-base ease-standard transition-[color,background-color,box-shadow,scale] motion-safe:active:scale-97 aria-pressed:bg-card aria-pressed:text-foreground aria-pressed:shadow-lift dark:aria-pressed:bg-surface-tertiary dark:aria-pressed:shadow-none h-7 gap-1.5 rounded-md px-2.5 hover:bg-transparent"
       >
         {showIcon ? (
           <span aria-hidden="true" className="flex size-4 items-center justify-center [&_svg]:size-full">
