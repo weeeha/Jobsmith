@@ -6,6 +6,7 @@ All notable changes to this project are recorded here. The format follows [Keep 
 
 ### Added
 
+- Style and Accent colour in the account menu, next to Theme: Compact (today's look) or Spacious (bigger type and more room), and a Black, Orange or Blue accent for filled buttons, the selected tab and the current stage. The choice is kept on this device and applied before the page paints.
 - Feed: a Map layout beside the list, with a pin per city and a row of places (each city, Remote, No mapped place) that narrows the list. Cities come from a built-in list, so nothing is geocoded; the map tiles are OpenFreeMap's, loaded by your browser.
 - Feed: role cards show the company logo, a line with the company and its summary, and chips for work mode, place, pay, size and industry; the whole card opens the job. The job panel gets a large logo header, the same chips and a "The company" section. The Feed's tabs are square boxes, with a List and Map switch.
 - Companies: the Reviews tab shows a saved review summary for the company (what people who work there say, a rating out of 5, where it came from and when), and its empty state when there is none. Jobsmith never fetches reviews. Merging companies keeps the target's summary, or takes the source's when the target has none. The demo's Acme Robotics, Lumen Health and Northwind Labs have invented summaries.
