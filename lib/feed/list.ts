@@ -4,6 +4,7 @@ import type { FeedListRow } from "@/lib/db/scoped/feed-item";
 import { fitBand, FIT_BAND_WORDS, type FitBand } from "@/lib/fit/bands";
 import type { HardFilter } from "@/lib/fit/hard-filters";
 import { loadFitProfile } from "@/lib/fit/profile";
+import { placeKey, rolePlace, type RolePlace } from "@/lib/geo/places";
 import type { WorkMode } from "@/lib/pipeline/values";
 import { itemFilter } from "./filter";
 import type { FeedQuery, FeedView } from "./query";
@@ -18,6 +19,10 @@ export type FeedRow = {
   companyName: string;
   /** The company's uploaded logo; null when it has none or the role has no company row. */
   companyLogoUrl: string | null;
+  /** The company row's own facts, as the user or the demo typed them; null when not set. */
+  companySize: string | null;
+  companyIndustry: string | null;
+  companySummary: string | null;
   roleTitle: string;
   location: string | null;
   workMode: WorkMode | null;
@@ -40,6 +45,8 @@ export type FeedRow = {
   opportunityId: string | null;
   opportunitySlug: string | null;
   url: string;
+  /** Where the role sits on the map: a city key, "remote" or "elsewhere". */
+  place: string;
 };
 
 export type FeedGroup = {
@@ -52,6 +59,17 @@ export type FeedGroup = {
   sourceId: string | null;
   snoozedUntil: Date | null;
   items: FeedRow[];
+};
+
+/** A pin on the Feed's map: one city and how many roles in the current view sit there. */
+export type FeedPin = { key: string; name: string; lat: number; lng: number; count: number };
+
+export type FeedMapModel = {
+  pins: FeedPin[];
+  /** Remote roles, which have no office to pin. */
+  remote: number;
+  /** Roles whose location names no city the map knows, or none at all. */
+  unmapped: number;
 };
 
 export type FeedSourceOption = { id: string; label: string; kind: string; companyId: string | null };
@@ -70,6 +88,8 @@ export type FeedPage = {
   nextCursor: number | null;
   threshold: number;
   hasSources: boolean;
+  /** The map's pins and trays for the current view and filters; null in the list layout. */
+  map: FeedMapModel | null;
 };
 
 const VIEW_STATES: Record<FeedView, readonly FeedListRow["state"][]> = {
@@ -107,6 +127,7 @@ export async function loadFeed(s: Scoped, query: FeedQuery, now: Date): Promise<
   const companyRows = await s.company.list();
   const companies = new Map(companyRows.map((c) => [c.id, c.name]));
   const logos = new Map(companyRows.map((c) => [c.id, companyLogoUrl(c)]));
+  const facts = new Map(companyRows.map((c) => [c.id, { size: c.size, industry: c.industry, summary: c.summary }]));
   const options: FeedSourceOption[] = sources.map((src) => ({
     id: src.id,
     kind: src.kind,
@@ -123,6 +144,7 @@ export async function loadFeed(s: Scoped, query: FeedQuery, now: Date): Promise<
   const counts: Record<FeedView, number> = { review: 0, saved: 0, dismissed: 0, expired: 0 };
   let newCount = 0;
   const rows: { row: FeedRow; source: FeedListRow }[] = [];
+  const places: RolePlace[] = [];
   for (const item of all) {
     if (item.duplicateOfId !== null) continue;
     const view = (Object.keys(VIEW_STATES) as FeedView[]).find((v) => VIEW_STATES[v].includes(item.state));
@@ -137,6 +159,12 @@ export async function loadFeed(s: Scoped, query: FeedQuery, now: Date): Promise<
     counts[view] += 1;
     if (item.state === "new") newCount += 1;
     if (view !== query.view) continue;
+    // The map counts every role in the view; a chosen pin then narrows the list to its roles.
+    const place = rolePlace(item);
+    const key = placeKey(place);
+    places.push(place);
+    if (query.place !== null && key !== query.place) continue;
+    const company = item.companyId ? facts.get(item.companyId) : undefined;
     const band = item.fitScore === null ? null : fitBand(item.fitScore, threshold);
     rows.push({
       source: item,
@@ -147,6 +175,9 @@ export async function loadFeed(s: Scoped, query: FeedQuery, now: Date): Promise<
         sourceKind: item.sourceKind,
         companyName: item.companyName,
         companyLogoUrl: item.companyId ? (logos.get(item.companyId) ?? null) : null,
+        companySize: company?.size ?? null,
+        companyIndustry: company?.industry ?? null,
+        companySummary: company?.summary ?? null,
         roleTitle: item.roleTitle,
         location: item.location,
         workMode: item.workMode,
@@ -168,6 +199,7 @@ export async function loadFeed(s: Scoped, query: FeedQuery, now: Date): Promise<
         opportunityId: item.opportunityId,
         opportunitySlug: item.opportunitySlug,
         url: item.url,
+        place: key,
       },
     });
   }
@@ -223,7 +255,26 @@ export async function loadFeed(s: Scoped, query: FeedQuery, now: Date): Promise<
     nextCursor: end < total ? end : null,
     threshold,
     hasSources: sources.length > 0,
+    map: query.layout === "map" ? mapModel(places) : null,
   };
+}
+
+// Pins by city, most roles first, then by name; remote and unmapped roles are counted apart.
+export function mapModel(places: readonly RolePlace[]): FeedMapModel {
+  const pins = new Map<string, FeedPin>();
+  let remote = 0;
+  let unmapped = 0;
+  for (const place of places) {
+    if (place.kind === "remote") remote += 1;
+    else if (place.kind === "unmapped") unmapped += 1;
+    else {
+      const { key, name, lat, lng } = place.city;
+      const pin = pins.get(key) ?? { key, name, lat, lng, count: 0 };
+      pin.count += 1;
+      pins.set(key, pin);
+    }
+  }
+  return { pins: [...pins.values()].sort((a, b) => b.count - a.count || a.name.localeCompare(b.name)), remote, unmapped };
 }
 
 // "Job 2 of 7": where the open role sits in the list as shown, or null when the filters hide it.

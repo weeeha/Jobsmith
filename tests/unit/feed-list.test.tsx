@@ -33,6 +33,9 @@ const row = (id: string, over: Partial<FeedRow> = {}): FeedRow => ({
   sourceKind: "company",
   companyName: "Northwind",
   companyLogoUrl: null,
+  companySize: null,
+  companyIndustry: null,
+  companySummary: null,
   roleTitle: `Role ${id}`,
   location: null,
   workMode: null,
@@ -54,6 +57,7 @@ const row = (id: string, over: Partial<FeedRow> = {}): FeedRow => ({
   opportunityId: null,
   opportunitySlug: null,
   url: "https://example.com/x",
+  place: "elsewhere",
   ...over,
 });
 const group = (items: FeedRow[], over: Partial<FeedGroup> = {}): FeedGroup => ({
@@ -78,6 +82,7 @@ const page = (groups: FeedGroup[], over: Partial<FeedPage> = {}): FeedPage => ({
   nextCursor: null,
   threshold: 70,
   hasSources: true,
+  map: null,
   ...over,
 });
 

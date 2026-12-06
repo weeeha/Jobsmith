@@ -9,6 +9,7 @@ import { Ellipsis, Search } from "lucide-react";
 
 import { AppTopbar } from "@/components/super-ai/app-topbar";
 import { AccountMenu } from "@/components/super-ai/account-menu";
+import { setLook, useLook, type Accent, type Density } from "@/lib/look";
 import { Bell } from "@/components/notify/bell";
 import { AppRail, RailSearchButton, type RailItem } from "@/components/shell/app-rail";
 import { filledIcon, outlineIcon } from "@/components/shell/rail-icons";
@@ -118,11 +119,16 @@ export function AppShell({
     await onSignOut();
   }, [userHash, onSignOut]);
 
+  const look = useLook();
   const accountMenu = (className: string, menuSide?: "bottom") => (
     <AccountMenu
       user={{ name: email, email }}
       theme={theme ?? "system"}
       onThemeChange={setTheme}
+      density={look.density}
+      onDensityChange={(value) => setLook({ density: value as Density })}
+      accent={look.accent}
+      onAccentChange={(value) => setLook({ accent: value as Accent })}
       onSignOut={signOut}
       balance={balance ?? undefined}
       menuSide={menuSide}

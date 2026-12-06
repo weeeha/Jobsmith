@@ -28,6 +28,8 @@ export type ItemDetail = {
   >;
   /** The logo of the role's company; null when it has none or the role has no company row. */
   companyLogoUrl: string | null;
+  /** The role's company row, as the user or the demo typed it; null when the role has no company row. */
+  company: { size: string | null; industry: string | null; hq: string | null; summary: string | null } | null;
   bodyMd: string | null;
   hardFilters: HardFilterResult;
   fit: FeedFitModel;
@@ -80,6 +82,9 @@ export async function loadItemDetail(s: Scoped, itemId: string, ctx: { now: Date
       filterPass: item.filterPass,
     },
     companyLogoUrl: itemCompany ? companyLogoUrl(itemCompany) : null,
+    company: itemCompany
+      ? { size: itemCompany.size, industry: itemCompany.industry, hq: itemCompany.hq, summary: itemCompany.summary }
+      : null,
     bodyMd: item.postingMd,
     hardFilters: hardFilters(item, profile.preferences),
     fit: feedFitView({
