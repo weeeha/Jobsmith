@@ -8,6 +8,7 @@ import { stubMedia } from "./stub-media";
 import { stubSpeech } from "./stub-speech";
 import { createToken } from "./token";
 import { hydrated } from "../helpers/hydrated";
+import { clickRowAction } from "./row-actions";
 
 // The Drill specs run on the shared account, after the fit specs and one
 // engine at a time (playwright.config.ts). Headless browsers cannot be heard,
@@ -299,7 +300,7 @@ test("Record my answer: keep one recording, see it under the question on the hub
   expect(served.headers()["content-type"]).toBe("audio/webm");
   expect((await served.body()).length).toBe(2048);
 
-  await row.getByRole("button", { name: /^Delete the recording/ }).click();
+  await clickRowAction(page, row.getByRole("button", { name: /^Delete the recording/ }));
   await expect(row.locator("audio")).toHaveCount(0);
   await page.reload();
   await expect(page.getByRole("listitem").filter({ hasText: "Tell me about yourself" }).locator("audio")).toHaveCount(0);

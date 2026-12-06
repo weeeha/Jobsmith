@@ -72,8 +72,8 @@ describe("ItemRow", () => {
 
   it("is a card named by its role, with the company, facts, pay and chips", () => {
     show();
-    expect(screen.getByRole("article", { name: "Product Designer" })).toBeTruthy();
-    expect(screen.getByRole("link", { name: "Product Designer" }).getAttribute("href")).toBe("/feed?item=i1");
+    expect(screen.getByRole("article", { name: "Product Designer at Northwind Traders" })).toBeTruthy();
+    expect(screen.getByRole("link", { name: "Product Designer at Northwind Traders" }).getAttribute("href")).toBe("/feed?item=i1");
     // unslop-waive CPY-8 · this asserts the card's meta line, whose middle dots are the owner's call of 2026-12-01 · a test of the shipped text, not new copy
     // The text sits in the span beside the logo tile; the tile's letter is hidden from assistive tech.
     expect(screen.getByText(/Northwind Traders/).parentElement?.textContent).toBe("Northwind Traders · Berlin · Hybrid · 85,000 to 100,000 EUR");
@@ -99,7 +99,7 @@ describe("ItemRow", () => {
 
   it("the role link and the action buttons are siblings, never nested", () => {
     show();
-    const link = screen.getByRole("link", { name: "Product Designer" });
+    const link = screen.getByRole("link", { name: "Product Designer at Northwind Traders" });
     expect(link.querySelector("button, a")).toBeNull();
     for (const button of within(screen.getByRole("group")).getAllByRole("button")) expect(button.closest("a")).toBeNull();
   });

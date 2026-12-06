@@ -188,6 +188,7 @@ export const PREP_COPY = {
       delete: "Delete",
       deleteLabel: (date: string) => `Delete the recording from ${date}`,
       playLabel: (date: string) => `Recording from ${date}`,
+      actionsLabel: (date: string) => `Actions for the recording from ${date}`,
       deleted: "Recording deleted.",
       deleteFailed: "Could not delete the recording.",
     },

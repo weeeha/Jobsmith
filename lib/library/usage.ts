@@ -16,7 +16,7 @@ export function usedInText(n: number): string {
 type MarkLine = { level: MarkLevel; markedAt: Date; drillCount: number; lastDrilledAt: Date | null };
 
 export type MarkHistory = {
-  jobs: (MarkLine & { opportunityId: string; slug: string; roleTitle: string; companyName: string })[];
+  jobs: (MarkLine & { opportunityId: string; slug: string; roleTitle: string; companyId: string; companyName: string })[];
   library: MarkLine | null;
 };
 
@@ -48,6 +48,7 @@ export async function markHistory(s: Scoped, questionKey: string): Promise<MarkH
       opportunityId: opportunity.id,
       slug: opportunity.slug,
       roleTitle: opportunity.roleTitle,
+      companyId: opportunity.companyId,
       companyName: companyNames.get(opportunity.companyId) ?? "",
     });
   }

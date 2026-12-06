@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+  <!-- Lumen Health, a fictional demo company: a care cross inside a ring of light. Original mark. -->
+  <rect width="64" height="64" fill="#0F766E"/>
+  <g stroke="#fff" stroke-width="3" stroke-linecap="round">
+    <path d="M32 7 V11 M32 53 V57 M7 32 H11 M53 32 H57 M14.3 14.3 L17.2 17.2 M46.8 46.8 L49.7 49.7 M49.7 14.3 L46.8 17.2 M17.2 46.8 L14.3 49.7"/>
+  </g>
+  <circle cx="32" cy="32" r="16" fill="#fff"/>
+  <rect x="29" y="23" width="6" height="18" rx="2" fill="#0F766E"/>
+  <rect x="23" y="29" width="18" height="6" rx="2" fill="#0F766E"/>
+</svg>

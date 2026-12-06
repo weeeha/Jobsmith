@@ -28,8 +28,11 @@ export function AttentionList({ items }: { items: AttentionItem[] }) {
     if (acted === null || !shrank) return;
     actedIndex.current = null;
     if (!focusWasLost()) return;
-    const primaries = listRef.current?.querySelectorAll<HTMLElement>("[data-attention-primary]");
-    const next = primaries?.[Math.min(acted, (primaries?.length ?? 1) - 1)];
+    // Each row marks its primary action and its touch More button; only one of the two is displayed.
+    const primaries = [...(listRef.current?.querySelectorAll<HTMLElement>("[data-attention-primary]") ?? [])].filter(
+      (el) => el.getClientRects().length > 0,
+    );
+    const next = primaries[Math.min(acted, primaries.length - 1)];
     // Empty list: land on the page heading (tabIndex -1 in page.tsx).
     (next ?? document.querySelector<HTMLElement>("h1"))?.focus();
   }, [items]);

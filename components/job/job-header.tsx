@@ -1,7 +1,6 @@
 "use client";
 
 import * as React from "react";
-import Link from "next/link";
 import { toast } from "sonner";
 
 import { Button } from "@/components/ui/button";
@@ -17,6 +16,7 @@ import { CompanyLogo } from "@/components/companies/company-logo";
 import { EditDetailsDialog } from "@/components/job/edit-details-dialog";
 import { JobMeta } from "@/components/job/job-meta";
 import { ReviewNotice } from "@/components/job/review-notice";
+import { CompanyLink } from "@/components/companies/company-link";
 import { LocalTime } from "@/components/local-time";
 import { useAnnounce } from "@/components/live-announcer";
 import { closeAction, reopenAction } from "@/app/(app)/board/actions";
@@ -49,9 +49,9 @@ interface JobHeaderProps {
     compNote: string | null;
     myAsk: string | null;
   };
+  /** Opens the company's profile from its name; null leaves the name as text. */
+  companyId?: string | null;
   companyName: string;
-  /** Opens the company's profile on the Companies page. */
-  companyId: string;
   companyLogoUrl?: string | null;
   /** The current stage, shown as the last meta chip. */
   stageLabel?: string | null;
@@ -60,7 +60,7 @@ interface JobHeaderProps {
   actions?: React.ReactNode;
 }
 
-export function JobHeader({ opportunity, companyName, companyId, companyLogoUrl, stageLabel, needsReview, actions }: JobHeaderProps) {
+export function JobHeader({ opportunity, companyId = null, companyName, companyLogoUrl, stageLabel, needsReview, actions }: JobHeaderProps) {
   const [editOpen, setEditOpen] = React.useState(false);
   const [closeOpen, setCloseOpen] = React.useState(false);
   const [isReopenPending, startReopenTransition] = React.useTransition();
@@ -160,12 +160,7 @@ export function JobHeader({ opportunity, companyName, companyId, companyLogoUrl,
               {opportunity.roleTitle}
             </h1>
             <p className="mt-0.5 text-muted-foreground">
-              <Link
-                href={`/companies?company=${companyId}`}
-                className="rounded-sm font-medium text-foreground outline-none hover:text-muted-foreground focus-visible:ring-2 focus-visible:ring-ring"
-              >
-                {companyName}
-              </Link>
+              <CompanyLink companyId={companyId} name={companyName} className="font-medium text-foreground" />
             </p>
           </div>
         </div>

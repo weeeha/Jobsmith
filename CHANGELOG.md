@@ -8,6 +8,7 @@ All notable changes to this project are recorded here. The format follows [Keep 
 
 - Companies cards open with a tinted cover band, a big logo and icon lines for industry, location and size. A job's page has a bigger title, chips for location, work mode, pay and the current stage, and section heads with tinted icon tiles. Both grow with the Spacious style.
 - Style and Accent colour in the account menu, next to Theme: Compact (today's look) or Spacious (bigger type and more room), and a Black, Orange or Blue accent for filled buttons, the selected tab and the current stage. The choice is kept on this device and applied before the page paints.
+- Companies: the Reviews tab shows a saved review summary for the company (what people who work there say, a rating out of 5, where it came from and when), and its empty state when there is none. Jobsmith never fetches reviews. Merging companies keeps the target's summary, or takes the source's when the target has none. The demo's Acme Robotics, Lumen Health and Northwind Labs have invented summaries.
 - Me: a page for your profile at `/me`, with tabs for Profile, Skills and Strengths and gaps. Edit the header, About, Experience, Skills and Education in place, or use Fill from resume to see proposed sections from your saved resume and accept, change or skip each one before anything is kept. The resume itself is never changed.
 - Me: strengths and gaps are worked out from what you already have, with no model call and nothing stored. Prep confidence by section with a drill link for the two weakest, how many saved postings name each of your skills, and the gaps from your five most recent fit scores.
 - Me: a Me item in the sidebar after Library (in the More sheet on a phone), the profile in `get_profile` for Claude, and in the account export (now version 7). The demo copy starts as a made-up designer with a filled profile, a few marked prep questions and postings that name her skills.
@@ -18,6 +19,7 @@ All notable changes to this project are recorded here. The format follows [Keep 
 - Search: a search button at the top of the rail and in the phone top bar, or Cmd/Ctrl+K, opens a popup that finds your jobs, companies and the app's pages. Arrow keys move through the results and Enter opens one.
 - Table and Calendar views of your jobs beside the Board, with a switch between them. The Table sorts by any column; the Calendar shows calls and next actions by month or week.
 - Companies show a logo and a short description, both set in Edit company (PNG, JPG or WebP up to 1 MB, stored with your other files). A company's name opens its profile: overview, open roles and your jobs there, people, and research.
+- The demo copy shows sample logos for Acme Robotics, Lumen Health and Northwind Labs, so the Companies page, a company's profile, the Feed and the jobs Table show what an uploaded logo looks like. The other demo companies keep their initials. An upload still replaces a sample logo. Those three companies also have notes, research, at least two people and tracked open roles, so their profiles show every tab filled in.
 - A floating side panel and a person avatar with an initials fallback, the shared pieces for the Feed's job panel and the company profile.
 - A "Source code" link on the sign-in page and in Settings, with the running version beside it in Settings. It points at the release tag or commit that runs, or at `SOURCE_URL` when an operator sets one.
 - Contributor guide, issue and pull request templates, a code of conduct, a security policy, a CLA and a changelog check.
@@ -25,6 +27,9 @@ All notable changes to this project are recorded here. The format follows [Keep 
 - A "What jobs are you after?" step on the welcome page when the resume is skipped, which saves titles, seniority, locations and work modes to Preferences.
 
 ### Changed
+- Every list row, card and table row shows its actions only on hover or keyboard focus, not at rest; on a touch screen a row with several actions has a More menu. The Table gains a last column with Move and Close (Reopen for a closed job).
+- A company name links to its profile and a role title to its job on every screen, including Home, the Board, the Table, the job header, Feed, Reports and the Library.
+- Every card and list row opens its item from a click anywhere on it, not only on its title: Home, the Board, the Table, the Feed, the Library, the Reports job lists and a job's document list.
 - The Funnel page is now Reports. Its sections moved onto the report pages, the rail item is renamed, and the old `/funnel` address redirects to `/reports` with its window.
 - The demo copy and `pnpm seed` now start with 14 fictional jobs at eight companies, covering every stage, with company descriptions, people, cover letters, CVs, research, prep documents and Feed roles for two tracked companies.
 
