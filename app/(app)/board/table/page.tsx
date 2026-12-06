@@ -5,7 +5,7 @@ import { AddJobButton } from "@/components/jobs/add-job-button";
 import { ActiveJobsTable, ClosedJobsTable } from "@/components/jobs/jobs-table";
 import { RefreshOnFocus } from "@/components/refresh-on-focus";
 import { ScoringRefresh } from "@/components/fit/use-scoring-refresh";
-import { logoUrl } from "@/lib/companies/logo-url";
+import { companyLogoUrl } from "@/lib/companies/logo-url";
 import { cardFit } from "@/lib/fit/board";
 import { activeRow, closedRow } from "@/lib/jobs/table";
 import { JOB_VIEWS, jobSetFrom } from "@/lib/jobs/views";
@@ -25,7 +25,7 @@ export default async function JobsTablePage(props: PageProps<"/board/table">) {
   const companies = await s.company.list();
   // Company names are unique per user (company_user_name_key_unique), and the
   // job queries carry the name, so the logo is found by it.
-  const logos = new Map(companies.map((c) => [c.name, logoUrl(c.logoAssetId)]));
+  const logos = new Map(companies.map((c) => [c.name, companyLogoUrl(c)]));
   const now = new Date();
 
   let table: React.ReactNode;

@@ -53,6 +53,10 @@ export default defineConfig({
       name: "webkit",
       testMatch: /(shell|pipeline|job-page|documents|communications|bridge|mcp|nav|intake|home|preferences|settings-profile|axe-routes|keyboard-board|keyboard-dialogs|health|card-click)\.spec\.ts$/,
       dependencies: ["first-run"],
+      // On a shared CI runner, WebKit's reloads and full-page shots around each axe scan put
+      // multi-scan tests past 30 s on both attempts (nav and pipeline on 2026-12-04, at their last
+      // step, not stuck). Every later project depends on this one, so one timeout here skips ~290 tests.
+      timeout: 60_000,
       use: { ...devices["Desktop Safari"] },
     },
     // Firefox is supported through a smoke run of the shell and pipeline

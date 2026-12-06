@@ -1,4 +1,4 @@
-import { logoUrl } from "@/lib/companies/logo-url";
+import { companyLogoUrl } from "@/lib/companies/logo-url";
 import type { Scoped } from "@/lib/db/scoped";
 import type { FeedListRow } from "@/lib/db/scoped/feed-item";
 import { fitBand, FIT_BAND_WORDS, type FitBand } from "@/lib/fit/bands";
@@ -126,7 +126,7 @@ export async function loadFeed(s: Scoped, query: FeedQuery, now: Date): Promise<
   const sources = await s.feedSource.list();
   const companyRows = await s.company.list();
   const companies = new Map(companyRows.map((c) => [c.id, c.name]));
-  const logos = new Map(companyRows.map((c) => [c.id, logoUrl(c.logoAssetId)]));
+  const logos = new Map(companyRows.map((c) => [c.id, companyLogoUrl(c)]));
   const facts = new Map(companyRows.map((c) => [c.id, { size: c.size, industry: c.industry, summary: c.summary }]));
   const options: FeedSourceOption[] = sources.map((src) => ({
     id: src.id,
