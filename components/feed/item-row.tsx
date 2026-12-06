@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { Ellipsis } from "lucide-react";
+import { CalendarDays, Ellipsis } from "lucide-react";
 
 import { ToneChip } from "@/components/fit/fit-chips";
 import { LocalTime } from "@/components/local-time";
@@ -9,7 +9,8 @@ import { Button, buttonVariants } from "@/components/ui/button";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import type { FeedRow } from "@/lib/feed/list";
 import { FEED_COPY } from "@/lib/feed/messages";
-import { cardChips, payText, rowFacts } from "@/lib/feed/row-model";
+import { cardChips, cardFacts } from "@/lib/feed/row-model";
+import { FactChips } from "@/components/feed/fact-chips";
 import type { FeedView } from "@/lib/feed/query";
 import { cn } from "@/lib/utils";
 import { ROW_CLASS, STRETCHED_LINK_CLASS } from "@/components/card-actions";
@@ -47,10 +48,11 @@ export function rowActions(
   return actions;
 }
 
-// One role as the draft's wide borderless card: a dot and "New" while unread, the title (a link
-// that opens the job panel and stretches over the card, so the whole card is the click target),
-// a meta line, the chips, and its actions on hover and keyboard focus (a More menu on a touch
-// screen). The company link and the actions sit above the stretch; nothing is nested.
+// One role as a card (the 2026-12-05 Feed draft): the company logo, the title as a stretched link
+// that makes the whole card open the job panel, the company (a link above that overlay) and its
+// one-line summary, the fact chips and the fit chips, and a footer with the date and the actions,
+// which show on hover and keyboard focus (a More menu on a touch screen). Links are siblings,
+// never nested.
 export function ItemRow({
   item,
   view,
@@ -78,7 +80,7 @@ export function ItemRow({
   onRestore: (item: FeedRow) => void;
 }) {
   const titleId = `feed-item-${item.id}`;
-  const facts = [...rowFacts(item), payText(item)].filter((f): f is string => Boolean(f));
+  const facts = cardFacts(item);
   const chips = cardChips(item);
   const actions = rowActions(
     item,
@@ -87,50 +89,44 @@ export function ItemRow({
     jobHref,
   );
   const name = `${item.roleTitle} at ${item.companyName}`;
+  const summary = showCompany ? item.companySummary : null;
 
   return (
     <li data-slot="feed-row">
       <article
         aria-labelledby={titleId}
         data-selected={selected || undefined}
-        className={cn(ROW_CLASS, "flex gap-4 rounded-well bg-card px-4 py-3.5 shadow-lift transition duration-base ease-standard hover:shadow-lift-hover motion-safe:hover:-translate-y-px data-selected:ring-2 data-selected:ring-primary dark:shadow-none dark:hover:bg-surface-secondary")}
+        className={cn(ROW_CLASS, "flex gap-3 rounded-well bg-card p-3 shadow-lift transition duration-base ease-standard hover:shadow-lift-hover motion-safe:hover:-translate-y-px data-selected:ring-2 data-selected:ring-primary sm:gap-4 sm:p-4 dark:shadow-none dark:hover:bg-surface-secondary")}
       >
-        <span
-          aria-hidden="true"
-          className={cn("mt-2 size-2 flex-none rounded-full", item.isNew ? "bg-accent-info" : "bg-transparent")}
-        />
-        <div className="flex min-w-0 flex-1 flex-col gap-1.5">
-          <div className="flex flex-wrap items-baseline gap-x-2 gap-y-0.5">
-            <h3 id={titleId} className={cn("min-w-0 text-base break-words", item.isNew ? "font-semibold" : "font-medium")}>
-              <Link
-                href={openHref}
-                scroll={false}
-                aria-label={name}
-                className={cn(STRETCHED_LINK_CLASS, "rounded-sm text-foreground outline-none after:rounded-well focus-visible:ring-2 focus-visible:ring-ring")}
-              >
-                {item.roleTitle}
-              </Link>
-            </h3>
-            {item.isNew ? <span className="font-mono text-xs text-accent-info">New</span> : null}
+        {showCompany ? <CompanyLogo name={item.companyName} src={item.companyLogoUrl} size="md" /> : null}
+        <div className="flex min-w-0 flex-1 flex-col gap-2">
+          <div className="flex min-w-0 flex-col gap-0.5">
+            <div className="flex flex-wrap items-baseline gap-x-2 gap-y-0.5">
+              <h3 id={titleId} className={cn("min-w-0 text-base break-words", item.isNew ? "font-semibold" : "font-medium")}>
+                <Link
+                  href={openHref}
+                  scroll={false}
+                  aria-label={name}
+                  className={cn(
+                    STRETCHED_LINK_CLASS,
+                    "rounded-sm text-foreground underline-offset-4 outline-none after:rounded-well hover:underline focus-visible:underline focus-visible:after:ring-2 focus-visible:after:ring-ring",
+                  )}
+                >
+                  {item.roleTitle}
+                </Link>
+              </h3>
+              {item.isNew ? <span className="font-mono text-xs text-accent-info">New</span> : null}
+            </div>
+            {showCompany ? (
+              <p className="line-clamp-2 min-w-0 text-sm break-words text-muted-foreground">
+                <CompanyLink companyId={item.companyId} name={item.companyName} className="font-medium text-foreground" />
+                {/* unslop-waive CPY-8 · the company line joins the name and its one-line summary ·
+                    owner decision of 2026-12-01: middle dots in meta lines stay */}
+                {summary ? ` · ${summary}` : null}
+              </p>
+            ) : null}
           </div>
-          {/* unslop-waive CPY-8 · the meta line joins short facts of one role · owner decision of
-              2026-12-01: middle dots in meta lines stay */}
-          {showCompany || facts.length > 0 || item.postedAt ? (
-            <p className="flex min-w-0 items-center gap-1.5 text-xs leading-5 text-muted-foreground">
-              {showCompany ? <CompanyLogo name={item.companyName} src={item.companyLogoUrl} size="xs" /> : null}
-              <span className="min-w-0 break-words">
-                {showCompany ? <CompanyLink companyId={item.companyId} name={item.companyName} className="font-medium text-foreground" /> : null}
-                {facts.map((fact, index) => (showCompany || index > 0 ? ` · ${fact}` : fact)).join("")}
-                {item.postedAt ? (
-                  <>
-                    {showCompany || facts.length > 0 ? " · Posted " : "Posted "}
-                    <LocalTime value={item.postedAt} mode="date" />
-                  </>
-                ) : null}
-              </span>
-            </p>
-          ) : null}
-          <ul className="mt-0.5 flex flex-wrap gap-1" aria-label="Notes">
+          <FactChips facts={facts}>
             {chips.map((chip) => (
               <li key={chip.key}>
                 <ToneChip tone={chip.tone} data-band={chip.band}>
@@ -138,62 +134,72 @@ export function ItemRow({
                 </ToneChip>
               </li>
             ))}
-          </ul>
-        </div>
-
-        {actions.length > 0 ? (
-          <>
-            <div role="group" aria-label={`Actions for ${name}`} className={cn("relative z-10 flex flex-none items-start gap-1.5 self-start", CARD_ACTIONS)}>
-              {actions.map((action) =>
-                action.href ? (
-                  <Link key={action.key} href={action.href} aria-label={action.ariaLabel} className={buttonVariants({ variant: "outline", size: "sm" })}>
-                    {action.label}
-                  </Link>
-                ) : (
-                  <Button
-                    key={action.key}
-                    type="button"
-                    size="sm"
-                    variant={action.primary ? "outline" : "ghost"}
-                    disabled={pending}
-                    aria-label={action.ariaLabel}
-                    onClick={action.run}
+          </FactChips>
+          <div className="flex min-h-8 flex-wrap items-center gap-x-3 gap-y-2 text-xs text-muted-foreground">
+            <span className="inline-flex items-center gap-1.5">
+              <CalendarDays aria-hidden="true" className="size-3.5" />
+              {item.postedAt ? "Posted " : "Found "}
+              <LocalTime value={item.postedAt ?? item.firstSeenAt} mode="date" />
+            </span>
+            {actions.length > 0 ? (
+              <>
+                <div
+                  role="group"
+                  aria-label={`Actions for ${name}`}
+                  className={cn("relative z-10 ml-auto flex flex-none items-center gap-1.5", CARD_ACTIONS)}
+                >
+                  {actions.map((action) =>
+                    action.href ? (
+                      <Link key={action.key} href={action.href} aria-label={action.ariaLabel} className={buttonVariants({ variant: "outline", size: "sm" })}>
+                        {action.label}
+                      </Link>
+                    ) : (
+                      <Button
+                        key={action.key}
+                        type="button"
+                        size="sm"
+                        variant={action.primary ? "outline" : "ghost"}
+                        disabled={pending}
+                        aria-label={action.ariaLabel}
+                        onClick={action.run}
+                      >
+                        {action.label}
+                      </Button>
+                    ),
+                  )}
+                </div>
+                <DropdownMenu>
+                  <DropdownMenuTrigger
+                    render={
+                      <Button
+                        type="button"
+                        variant="ghost"
+                        size="icon"
+                        aria-label={`More actions for ${name}`}
+                        className="relative z-10 ml-auto hidden size-11 flex-none pointer-coarse:inline-flex"
+                      />
+                    }
                   >
-                    {action.label}
-                  </Button>
-                ),
-              )}
-            </div>
-            <DropdownMenu>
-              <DropdownMenuTrigger
-                render={
-                  <Button
-                    type="button"
-                    variant="ghost"
-                    size="icon"
-                    aria-label={`More actions for ${name}`}
-                    className="relative z-10 hidden flex-none self-start pointer-coarse:inline-flex"
-                  />
-                }
-              >
-                <Ellipsis aria-hidden="true" />
-              </DropdownMenuTrigger>
-              <DropdownMenuContent align="end" sideOffset={4}>
-                {actions.map((action) =>
-                  action.href ? (
-                    <DropdownMenuItem key={action.key} render={<Link href={action.href} />}>
-                      {action.label}
-                    </DropdownMenuItem>
-                  ) : (
-                    <DropdownMenuItem key={action.key} disabled={pending} onClick={action.run}>
-                      {action.label}
-                    </DropdownMenuItem>
-                  ),
-                )}
-              </DropdownMenuContent>
-            </DropdownMenu>
-          </>
-        ) : null}
+                    <Ellipsis aria-hidden="true" />
+                  </DropdownMenuTrigger>
+                  <DropdownMenuContent align="end" sideOffset={4}>
+                    {actions.map((action) =>
+                      action.href ? (
+                        <DropdownMenuItem key={action.key} render={<Link href={action.href} />}>
+                          {action.label}
+                        </DropdownMenuItem>
+                      ) : (
+                        <DropdownMenuItem key={action.key} disabled={pending} onClick={action.run}>
+                          {action.label}
+                        </DropdownMenuItem>
+                      ),
+                    )}
+                  </DropdownMenuContent>
+                </DropdownMenu>
+              </>
+            ) : null}
+          </div>
+        </div>
       </article>
     </li>
   );
