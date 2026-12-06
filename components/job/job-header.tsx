@@ -14,6 +14,7 @@ import {
 import { CloseDialog } from "@/components/board/close-dialog";
 import { EditDetailsDialog } from "@/components/job/edit-details-dialog";
 import { ReviewNotice } from "@/components/job/review-notice";
+import { CompanyLink } from "@/components/companies/company-link";
 import { LocalTime } from "@/components/local-time";
 import { useAnnounce } from "@/components/live-announcer";
 import { closeAction, reopenAction } from "@/app/(app)/board/actions";
@@ -45,13 +46,15 @@ interface JobHeaderProps {
     compNote: string | null;
     myAsk: string | null;
   };
+  /** Opens the company's profile from its name; null leaves the name as text. */
+  companyId?: string | null;
   companyName: string;
   needsReview: boolean;
   /** Extra controls shown before the Job actions menu (the job page's Copy context for Claude). */
   actions?: React.ReactNode;
 }
 
-export function JobHeader({ opportunity, companyName, needsReview, actions }: JobHeaderProps) {
+export function JobHeader({ opportunity, companyId = null, companyName, needsReview, actions }: JobHeaderProps) {
   const [editOpen, setEditOpen] = React.useState(false);
   const [closeOpen, setCloseOpen] = React.useState(false);
   const [isReopenPending, startReopenTransition] = React.useTransition();
@@ -150,7 +153,7 @@ export function JobHeader({ opportunity, companyName, needsReview, actions }: Jo
           <p className="mt-1 flex flex-wrap gap-x-4 gap-y-1 text-muted-foreground">
             <span className="inline-flex items-center gap-1.5">
               <Building2 aria-hidden className="size-4 shrink-0" />
-              {companyName}
+              <CompanyLink companyId={companyId} name={companyName} />
             </span>
             {opportunity.location ? (
               <span className="inline-flex items-center gap-1.5">

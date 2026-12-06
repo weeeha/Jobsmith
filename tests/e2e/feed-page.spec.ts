@@ -3,6 +3,7 @@ import { scanForViolations } from "./axe";
 import { EMAIL } from "./account";
 import { makeSourceDue, runFeedScan } from "./feed";
 import { flattenLiftShadows } from "./flatten-lift-shadows";
+import { clickRowAction, expectEmptyAreaOpens } from "./row-actions";
 import { login, uniqueName } from "./session";
 
 // Written against the fixture board "northwind" (five roles, the server runs with FEED_FETCH=fixtures
@@ -75,7 +76,10 @@ test("a role reaches the board from Home in two taps with its score on the card"
   await page.goto("/");
   const card = page.getByRole("region", { name: "New roles" });
   await expect(card).toBeVisible();
-  await card.getByRole("button", { name: "Add to board" }).first().click();
+  // A row's actions show on hover (on a touch screen, in its More menu).
+  const add = card.getByRole("button", { name: "Add to board" }).first();
+  // On touch the inline button is not rendered, so the More button is found from the card.
+  await clickRowAction(page, add, { more: card.getByRole("button", { name: /^More actions for/ }).first(), item: "Add to board" });
   await page.getByRole("button", { name: "Open it" }).click();
   await expect(page).toHaveURL(/\/jobs\//);
   await expect(page.getByRole("heading", { name: "Fit" })).toBeVisible();
@@ -93,7 +97,11 @@ test("dismiss and undo on Feed, then restore from the Dismissed view", async ({ 
   const group = feedGroup(page, name);
   const title = (await group.getByRole("heading", { level: 3 }).first().textContent())?.trim() ?? "";
   expect(title).not.toBe("");
-  const role = group.locator('[data-slot="feed-row"]').filter({ has: page.getByRole("heading", { level: 3, name: title, exact: true }) });
+  // The heading's accessible name is its link's, "<role> at <company>", so match its visible text.
+  const escaped = title.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+  const role = group
+    .locator('[data-slot="feed-row"]')
+    .filter({ has: page.getByRole("heading", { level: 3 }).filter({ hasText: new RegExp(`^${escaped}$`) }) });
   await rowAction(page, role, "Dismiss");
   await expect(page.getByRole("button", { name: "Undo" })).toBeVisible();
   await expect(role).toHaveCount(0);
@@ -112,9 +120,15 @@ test("snooze a source for 7 days: the group says so and its roles leave the Home
   const name = uniqueName(testInfo, "Snooze Co");
   await trackAndScan(page, name);
   await page.goto("/feed");
-  await page.getByRole("button", { name: `Actions for ${name}` }).click();
-  await page.getByRole("menuitem", { name: "7 days" }).click();
-  await expect(feedGroup(page, name).getByText(/Snoozed until/)).toBeVisible();
+  // On CI's phone project the open menu's item is sometimes detached under the click (seen on main
+  // too, 2026-12-05), so open the menu again until the choice lands.
+  await expect(async () => {
+    if (!(await page.getByRole("menuitem", { name: "7 days" }).isVisible())) {
+      await page.getByRole("button", { name: `Actions for ${name}` }).click();
+    }
+    await page.getByRole("menuitem", { name: "7 days" }).click({ timeout: 3000 });
+    await expect(feedGroup(page, name).getByText(/Snoozed until/)).toBeVisible({ timeout: 3000 });
+  }).toPass({ timeout: 25_000 });
   await page.goto("/");
   await expect(page.getByRole("region", { name: "New roles" }).getByText(name)).toHaveCount(0);
 });
@@ -134,6 +148,17 @@ test("the job panel shows the posting, the filters and Open original, and marks 
   if (testInfo.project.name.endsWith("phone")) await expectNoHorizontalScroll(page);
   await sheet.getByRole("button", { name: "Close the job" }).click();
   await expect(page).not.toHaveURL(/item=/);
+});
+
+// Design rule (2026-12-04): the whole card is one click target, not only its title.
+test("a click on a role card's empty area opens its job panel", async ({ page }, testInfo) => {
+  await login(page);
+  const name = uniqueName(testInfo, "Whole Card Co");
+  await trackAndScan(page, name);
+  await page.goto("/feed");
+  const card = feedGroup(page, name).locator('[data-slot="feed-row"] article').first();
+  await expectEmptyAreaOpens(page, card, /[?&]item=/, "Feed card");
+  await expect(page.getByRole("dialog")).toBeVisible();
 });
 
 test("keyboard only: Add to board and Dismiss reach the live region", async ({ page }, testInfo) => {
@@ -177,7 +202,7 @@ test("axe on /feed and Home in this theme, and the phone path through the More s
   await page.goto("/");
   await scanForViolations(page, "home with the New roles card", testInfo);
   if (testInfo.project.name.endsWith("phone")) {
-    await page.getByRole("button", { name: "More" }).click();
+    await page.getByRole("button", { name: "More", exact: true }).click();
     await page.getByRole("link", { name: "Feed" }).click();
     await expect(page).toHaveURL(/\/feed/);
     await expectNoHorizontalScroll(page);

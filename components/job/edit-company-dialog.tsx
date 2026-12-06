@@ -15,6 +15,7 @@ import { submitViaTransition } from "@/lib/forms/submit";
 import type { FormState } from "@/lib/forms/state";
 import type { CompanyFacts } from "@/lib/companies/overview";
 import { logoUrl } from "@/lib/companies/logo-url";
+import { demoLogoFor } from "@/lib/demo/logos";
 
 const SUMMARY_MAX = 160;
 
@@ -112,7 +113,12 @@ function EditCompanyForm({
       ) : null}
 
       <div className="dialog-fields-tall flex flex-col gap-4 overflow-y-auto">
-        <LogoField companyId={initialCompany.id} name={initialCompany.name} assetId={company.logoAssetId ?? null} />
+        <LogoField
+          companyId={initialCompany.id}
+          name={initialCompany.name}
+          assetId={company.logoAssetId ?? null}
+          sampleSrc={demoLogoFor(initialCompany.domain)}
+        />
 
         <FieldRow label="Short description" error={fieldErrors?.summary} hint={`Shows under the name on Companies. ${summary.length} of ${SUMMARY_MAX} characters.`}>
           {(id, describedBy) => (
@@ -213,8 +219,19 @@ function EditCompanyForm({
 }
 
 // Upload, replace or remove the logo. It saves at once (the file goes to
-// /api/companies/[id]/logo), so the dialog's Save is not needed for it.
-function LogoField({ companyId, name, assetId }: { companyId: string; name: string; assetId: string | null }) {
+// /api/companies/[id]/logo), so the dialog's Save is not needed for it. A demo
+// company shows its sample logo (lib/demo/logos.ts) until one is uploaded.
+function LogoField({
+  companyId,
+  name,
+  assetId,
+  sampleSrc,
+}: {
+  companyId: string;
+  name: string;
+  assetId: string | null;
+  sampleSrc: string | null;
+}) {
   const router = useRouter();
   const inputId = React.useId();
   const helpId = `${inputId}-help`;
@@ -254,7 +271,7 @@ function LogoField({ companyId, name, assetId }: { companyId: string; name: stri
         return;
       }
       setCurrent(null);
-      setMessage({ error: false, text: "Logo removed. The initials show instead." });
+      setMessage({ error: false, text: sampleSrc ? "Logo removed. The sample logo shows instead." : "Logo removed. The initials show instead." });
       router.refresh();
     } catch {
       setMessage({ error: true, text: "The logo was not removed. Check your connection and try again." });
@@ -267,7 +284,7 @@ function LogoField({ companyId, name, assetId }: { companyId: string; name: stri
     <fieldset className="flex flex-col gap-1.5" aria-describedby={helpId}>
       <legend className="mb-1.5 text-sm font-medium text-foreground">Logo</legend>
       <div className="flex flex-wrap items-center gap-3">
-        <CompanyLogo name={name} src={logoUrl(current)} size="lg" />
+        <CompanyLogo name={name} src={logoUrl(current) ?? sampleSrc} size="lg" />
         <div className="flex flex-wrap gap-2">
           <input
             id={inputId}
@@ -290,7 +307,7 @@ function LogoField({ companyId, name, assetId }: { companyId: string; name: stri
             disabled={busy}
             className="peer-focus-visible:border-ring peer-focus-visible:ring-3 peer-focus-visible:ring-ring/50"
           >
-            {current ? "Replace image" : "Upload image"}
+            {current || sampleSrc ? "Replace image" : "Upload image"}
           </Button>
           {current ? (
             <Button type="button" variant="ghost" size="sm" onClick={remove} disabled={busy}>

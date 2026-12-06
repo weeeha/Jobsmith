@@ -8,6 +8,7 @@ import { login, uniqueName } from "./session";
 import { createToken } from "./token";
 import { DEMO_RESUME_MD } from "@/lib/demo/me-resume";
 import { demoProfileValues } from "@/lib/demo/profile-values";
+import { clickRowAction } from "./row-actions";
 
 // The Me page on the shared account. Each test starts from a profile it writes itself (behind
 // the app's back, tests/e2e/db.ts), and the account's own Me document and resume come back
@@ -117,7 +118,10 @@ test("adding a role and removing it survives a reload", async ({ page }, testInf
   await page.reload();
   await expect(region(page, "Experience").getByRole("heading", { level: 3, name: title })).toBeVisible();
 
-  await region(page, "Experience").getByRole("button", { name: `Remove ${title} at ${company}` }).click();
+  await clickRowAction(page, region(page, "Experience").getByRole("button", { name: `Remove ${title} at ${company}` }), {
+    more: region(page, "Experience").getByRole("button", { name: `More actions for ${title} at ${company}` }),
+    item: "Remove",
+  });
   await expect(region(page, "Experience").getByRole("heading", { level: 3, name: title })).toHaveCount(0);
   await expect(region(page, "Experience").getByRole("heading", { level: 3 })).toHaveCount(3);
 

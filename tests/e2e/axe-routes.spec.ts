@@ -7,6 +7,7 @@ import { ROUTES, missingRoutes, type Route } from "./routes";
 import { addJobAndOpen, createLibraryItem, login, uniqueName } from "./session";
 import { companyIdOfJob } from "./db";
 import { createToken } from "./token";
+import { expectRowActionsAtRest } from "./row-actions";
 
 // One sweep over every page in app/ (tests/e2e/routes.ts), in light and dark,
 // with axe at zero violations. The list is held complete by
@@ -85,6 +86,8 @@ test("axe zero violations on every signed-in route in light and dark", async ({ 
       const response = await page.goto(url);
       expect(response?.status(), `${url} status`).toBeLessThan(400);
       await scanForViolations(page, `route ${route.path}`, testInfo);
+      // Row actions show on hover, never on every row at rest (AGENTS.md, UI conventions).
+      await expectRowActionsAtRest(page, `route ${route.path}`);
     });
   }
 });

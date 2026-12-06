@@ -5,6 +5,10 @@ import * as React from "react";
 import { newKey, EditBar, Field, SectionCard, useSaveMe, useSectionForm } from "@/components/me/section-card";
 import { ProposalCard, useFill } from "@/components/me/fill-review";
 import { Button } from "@/components/ui/button";
+import { ROW_CLASS } from "@/components/card-actions";
+import { RowActions } from "@/components/row-actions";
+import { DropdownMenuItem } from "@/components/ui/dropdown-menu";
+import { cn } from "@/lib/utils";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { isMeEmpty, ME_LIMITS, type MeDoc, type MeRole } from "@/lib/me/doc";
@@ -32,7 +36,7 @@ export function ExperienceView({ roles, onEdit, onRemove, busy }: { roles: MeRol
   return (
     <ol className="flex flex-col">
       {newestFirst(roles).map((r) => (
-        <li key={r.id} className="flex flex-col gap-1 border-t py-3 first:border-t-0 first:pt-0 last:pb-0">
+        <li key={r.id} className={cn(ROW_CLASS, "flex flex-col gap-1 border-t py-3 first:border-t-0 first:pt-0 last:pb-0")}>
           <div className="flex flex-wrap items-baseline gap-x-3 gap-y-0.5">
             <h3 className="min-w-0 flex-1 basis-64 text-sm font-medium wrap-anywhere">{r.role}</h3>
             <time className="text-xs whitespace-nowrap text-muted-foreground">{formatRange(r.start, r.end)}</time>
@@ -45,23 +49,50 @@ export function ExperienceView({ roles, onEdit, onRemove, busy }: { roles: MeRol
               ))}
             </ul>
           ) : null}
-          {onEdit || onRemove ? (
-            <div className="flex gap-1 pt-1">
-              {onEdit ? (
-                <Button variant="ghost" size="sm" disabled={busy} aria-label={`Edit ${r.role} at ${r.company}`} onClick={() => onEdit(r.id)}>
-                  Edit
-                </Button>
-              ) : null}
-              {onRemove ? (
-                <Button variant="ghost" size="sm" disabled={busy} aria-label={`Remove ${r.role} at ${r.company}`} onClick={() => onRemove(r)}>
-                  Remove
-                </Button>
-              ) : null}
-            </div>
-          ) : null}
+          <MeItemActions
+            subject={`${r.role} at ${r.company}`}
+            onEdit={onEdit ? () => onEdit(r.id) : undefined}
+            onRemove={onRemove ? () => onRemove(r) : undefined}
+            busy={busy}
+          />
         </li>
       ))}
     </ol>
+  );
+}
+
+/**
+ * Edit and Remove for one item of a Me list (a role, a course): shown on row
+ * hover or focus, and in a More menu on touch. `subject` names the item
+ * ("Design Lead at Northwind").
+ */
+export function MeItemActions({ subject, onEdit, onRemove, busy }: { subject: string; onEdit?: () => void; onRemove?: () => void; busy?: boolean }) {
+  if (!onEdit && !onRemove) return null;
+  return (
+    <div className="flex pt-1">
+      <RowActions
+        label={`Actions for ${subject}`}
+        disabled={busy}
+        className="gap-1"
+        menu={
+          <>
+            {onEdit ? <DropdownMenuItem onClick={onEdit}>Edit</DropdownMenuItem> : null}
+            {onRemove ? <DropdownMenuItem onClick={onRemove}>Remove</DropdownMenuItem> : null}
+          </>
+        }
+      >
+        {onEdit ? (
+          <Button variant="ghost" size="sm" disabled={busy} aria-label={`Edit ${subject}`} onClick={onEdit}>
+            Edit
+          </Button>
+        ) : null}
+        {onRemove ? (
+          <Button variant="ghost" size="sm" disabled={busy} aria-label={`Remove ${subject}`} onClick={onRemove}>
+            Remove
+          </Button>
+        ) : null}
+      </RowActions>
+    </div>
   );
 }
 
