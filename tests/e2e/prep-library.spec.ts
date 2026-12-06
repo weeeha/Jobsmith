@@ -120,6 +120,11 @@ async function expectNoSideways(page: Page, label: string) {
   expect(overflow, `${label} is wider than the viewport`).toBeLessThanOrEqual(0);
 }
 
+// A job's line in the mark history: the company links to its profile, the role to the job's prep.
+function markLine(page: Page, company: string) {
+  return page.getByRole("listitem").filter({ has: page.getByRole("link", { name: company, exact: true }) });
+}
+
 test("an answer saved from one job drills from the Library", async ({ page }, testInfo) => {
   test.slow();
   const s = await setup(page, testInfo);
@@ -130,7 +135,10 @@ test("an answer saved from one job drills from the Library", async ({ page }, te
 
   const itemUrl = await saveFromHub(page, slug, question);
   await expect(page.getByText("Used in 1 job")).toBeVisible();
-  await expect(page.getByRole("link", { name: new RegExp(`^${company}, Design Lead$`) })).toBeVisible();
+  // The source job: the company links to its profile, the role to the job's prep.
+  const sourceLine = page.getByText("Source job:");
+  await expect(sourceLine.getByRole("link", { name: company, exact: true })).toHaveAttribute("href", /^\/companies\?company=/);
+  await expect(sourceLine.getByRole("link", { name: "Design Lead", exact: true })).toHaveAttribute("href", `/jobs/${slug}?tab=prep`);
 
   // The Library lists it.
   await page.goto(`/library?q=${encodeURIComponent(token)}`);
@@ -359,7 +367,7 @@ test("the Library list, an item page, Quick-fire and Drill pass axe in light and
   const itemUrl = await saveFromHub(page, slug, question);
   await markOnHub(page, slug, question, "Okay");
   await page.goto(itemUrl);
-  await expect(page.getByRole("link", { name: new RegExp(`^${company}, Design Lead$`) }).first()).toBeVisible();
+  await expect(markLine(page, company).first().getByRole("link", { name: "Design Lead", exact: true })).toBeVisible();
   await scanForViolations(page, "library item", testInfo);
   if (phone) await expectNoSideways(page, "library item");
 

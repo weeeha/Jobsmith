@@ -64,6 +64,7 @@ export default async function JobPage(props: PageProps<"/jobs/[slug]">) {
     <div className="page-column flex flex-col gap-4 px-4 pt-5 pb-6 md:px-6">
       <JobHeader
         opportunity={view.opportunity}
+        companyId={view.company.id}
         companyName={view.company.name}
         needsReview={view.opportunity.needsReview}
         actions={<CopyForClaude slug={view.opportunity.slug} tab={tab} />}

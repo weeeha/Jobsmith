@@ -176,6 +176,14 @@ export async function seedDemoExtras(s: Scoped, now = new Date()) {
       size: details.size,
       summary: details.summary,
       notesMd: details.notesMd ?? null,
+      ...(details.review
+        ? {
+            reviewSummaryMd: details.review.summaryMd,
+            reviewRating: details.review.rating,
+            reviewSource: details.review.source,
+            reviewCheckedAt: daysAgo(details.review.checkedDaysAgo),
+          }
+        : {}),
     });
   }
 
