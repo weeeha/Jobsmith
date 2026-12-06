@@ -37,9 +37,10 @@ const TEXT_LINK_CLASS =
  * notes and the research, as tabs under the company's name. Opened by `?company=<id>` on
  * the Companies page; closing goes back to `closeHref`.
  *
- * It shows only what the app stores. Reviews have no saved form yet, so that
- * section is an empty state; product images and headcount facts from the
- * draft are left out until there is somewhere to keep them.
+ * It shows only what the app stores. Reviews shows the review summary saved
+ * on the company (Jobsmith never fetches reviews), or an empty state without
+ * one; product images and headcount facts from the draft are left out until
+ * there is somewhere to keep them.
  */
 export function CompanyProfilePanel({ profile, closeHref }: { profile: CompanyProfile; closeHref: string }) {
   const router = useRouter();
@@ -150,7 +151,7 @@ export function CompanyProfilePanel({ profile, closeHref }: { profile: CompanyPr
         <div hidden={current.id !== "notes"}>
           <NotesSection companyId={overview.id} notes={profile.notesMd} />
         </div>
-        {current.id === "reviews" ? <ReviewsSection /> : null}
+        {current.id === "reviews" ? <ReviewsSection profile={profile} /> : null}
         {current.id === "research" ? <ResearchSection profile={profile} /> : null}
       </FloatPanelBody>
 
@@ -478,11 +479,34 @@ function PeopleSection({ profile }: { profile: CompanyProfile }) {
   );
 }
 
-function ReviewsSection() {
+function ReviewsSection({ profile }: { profile: CompanyProfile }) {
+  const { review } = profile;
+  if (!review) {
+    return (
+      <EmptyNote title="No review summary yet.">
+        Jobsmith never fetches reviews itself. Until saved summaries are added, keep what you learn about working here in this company&apos;s research.
+      </EmptyNote>
+    );
+  }
+  const rows: { label: string; value: React.ReactNode }[] = [];
+  if (review.rating !== null) rows.push({ label: "Rating", value: `${review.rating.toFixed(1)} out of 5` });
+  if (review.source) rows.push({ label: "From", value: review.source });
+  if (review.checkedAt) rows.push({ label: "Checked", value: <LocalTime value={review.checkedAt} mode="date" /> });
   return (
-    <EmptyNote title="No review summary yet.">
-      Jobsmith never fetches reviews itself. Until saved summaries are added, keep what you learn about working here in this company&apos;s research.
-    </EmptyNote>
+    <div className="flex max-w-2xl flex-col gap-6">
+      {rows.length > 0 ? (
+        <dl className="flex flex-col">
+          {rows.map((row) => (
+            <div key={row.label} className="flex gap-4 border-b border-border py-2.5 first:pt-0">
+              <dt className="w-32 flex-none text-muted-foreground">{row.label}</dt>
+              <dd className="min-w-0 flex-1 break-words text-foreground">{row.value}</dd>
+            </div>
+          ))}
+        </dl>
+      ) : null}
+      <Markdown source={review.summaryMd} headingBase={4} />
+      <p className="text-xs text-muted-foreground">Saved with this company. Jobsmith never fetches reviews itself.</p>
+    </div>
   );
 }
 

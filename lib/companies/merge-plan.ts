@@ -27,7 +27,7 @@ export type PersonCombine = {
 };
 
 export type MergeFields = Partial<
-  Pick<CompanyRow, "domain" | "careersUrl" | "size" | "industry" | "hq" | "summary" | "logoAssetId" | "atsKind" | "atsOrg" | "atsRegion" | "notesMd">
+  Pick<CompanyRow, "domain" | "careersUrl" | "size" | "industry" | "hq" | "summary" | "logoAssetId" | "atsKind" | "atsOrg" | "atsRegion" | "notesMd" | "reviewSummaryMd" | "reviewRating" | "reviewSource" | "reviewCheckedAt">
 >;
 
 export type MergePlan = {
@@ -159,6 +159,14 @@ function planFields(source: CompanyRow, target: CompanyRow, feed: MergePlan["fee
     fields.atsKind = source.atsKind;
     fields.atsOrg = source.atsOrg;
     fields.atsRegion = source.atsRegion;
+  }
+  // A review summary moves as one unit (text, rating, source, date) onto a
+  // company without one; otherwise the target keeps its own.
+  if (blank(target.reviewSummaryMd) && !blank(source.reviewSummaryMd)) {
+    fields.reviewSummaryMd = source.reviewSummaryMd;
+    fields.reviewRating = source.reviewRating;
+    fields.reviewSource = source.reviewSource;
+    fields.reviewCheckedAt = source.reviewCheckedAt;
   }
   if (!blank(source.notesMd)) {
     const block = `From ${source.name}:\n\n${source.notesMd!.trim()}`;

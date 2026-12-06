@@ -45,6 +45,15 @@ export type ProfileDoc = {
   jobSlug: string;
 };
 
+/** The review summary the user saved for a company; see the company table's review columns. */
+export type ProfileReview = {
+  summaryMd: string;
+  /** Out of 5, one decimal; null when the user saved no rating. */
+  rating: number | null;
+  source: string | null;
+  checkedAt: Date | null;
+};
+
 /** Everything the company profile panel shows, for one company. */
 export type CompanyProfile = {
   /** Name, logo, description, editable fields and tracking, as on the company's card. */
@@ -52,6 +61,8 @@ export type CompanyProfile = {
   /** The company's own site as a link target; null when unknown or not a web address. */
   websiteUrl: string | null;
   notesMd: string | null;
+  /** Null when there is no summary text: the Reviews tab then shows its empty state. */
+  review: ProfileReview | null;
   openRoles: ProfileOpenRole[];
   jobs: ProfileJob[];
   people: ProfilePerson[];
@@ -64,6 +75,22 @@ export type CompanyProfile = {
  * order, which puts the people who decide ahead of the people who help.
  */
 export const COMPANY_ROLE_ORDER: readonly PersonRole[] = ["hiring_manager", "recruiter", "referrer", "interviewer", "other"];
+
+export function profileReview(company: {
+  reviewSummaryMd: string | null;
+  reviewRating: number | null;
+  reviewSource: string | null;
+  reviewCheckedAt: Date | null;
+}): ProfileReview | null {
+  const summaryMd = company.reviewSummaryMd?.trim();
+  if (!summaryMd) return null;
+  return {
+    summaryMd,
+    rating: company.reviewRating,
+    source: company.reviewSource?.trim() || null,
+    checkedAt: company.reviewCheckedAt,
+  };
+}
 
 export function companyRole(roles: readonly PersonRole[]): PersonRole | null {
   return COMPANY_ROLE_ORDER.find((role) => roles.includes(role)) ?? null;
@@ -123,6 +150,7 @@ export function buildCompanyProfile(
     overview,
     websiteUrl: websiteHref(page.company.domain),
     notesMd: page.company.notesMd?.trim() || null,
+    review: profileReview(page.company),
     openRoles,
     jobs: page.jobs.map((job) => ({
       slug: job.slug,
