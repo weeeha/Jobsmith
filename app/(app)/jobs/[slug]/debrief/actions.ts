@@ -138,6 +138,8 @@ export async function editSuggestionAction(
   if (!found) return notFound();
   if (!(await suggestionBelongs(s, debriefId, suggestionId))) return failWith("suggestion_gone");
   const result = await editSuggestion(s, suggestionId, payload);
+  // A payload that fails its schema says which field, so its message goes back as is.
+  if (!result.ok && result.code === "invalid") return fail("invalid", result.message);
   if (!result.ok) return failWith(result.code === "not_found" ? "suggestion_gone" : result.code);
   refresh(found.slug, debriefId);
   return ok(null);

@@ -69,7 +69,7 @@ describe("review library", () => {
       expect(view.groups.outcome).toHaveLength(0);
       expect(view.pendingCount).toBe(2);
       expect(view.stage).toMatchObject({ id: c.stage.id, kind: "recruiter_screen" });
-      expect(view.source).toBe("From your debrief");
+      expect(view.source).toBe("Your debrief");
     } finally {
       await c.close();
     }
@@ -79,7 +79,7 @@ describe("review library", () => {
     const c = await setup("src@example.com");
     try {
       const d = await addDebrief(c, "form");
-      expect(expectOk(await loadReview(c.s, c.oppId, d.id)).source).toBe("From your quick form");
+      expect(expectOk(await loadReview(c.s, c.oppId, d.id)).source).toBe("Your quick form");
     } finally {
       await c.close();
     }

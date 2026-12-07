@@ -26,6 +26,7 @@ export type SuggestionView = {
   quote: string | null;
   warnings: SuggestionWarning[];
   applyError: ApplyError | null;
+  applied: boolean;
   position: number;
   live: LiveTarget;
 };
@@ -41,8 +42,8 @@ export type ReviewView = {
   source: string;
 };
 
-export const SOURCE_FORM = "From your quick form";
-export const SOURCE_DOCUMENT = "From your debrief";
+export const SOURCE_FORM = "Your quick form";
+export const SOURCE_DOCUMENT = "Your debrief";
 
 // The key whose mark an ask would change: the edit wins over what was proposed.
 function markKeyOf(row: DebriefSuggestionRow): string | null {
@@ -84,6 +85,7 @@ export async function loadReview(
       quote: r.quote,
       warnings: r.warnings as SuggestionWarning[],
       applyError: r.applyError ?? null,
+      applied: r.appliedAt !== null,
       position: r.position,
       live: {
         mark: key ? (marks.get(key) ?? null) : null,
