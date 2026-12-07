@@ -41,6 +41,7 @@ function card(kind: BoardCard["stage"]["kind"], label: string, id = "a"): BoardC
     id,
     slug: `slug-${id}`,
     roleTitle: "Product Designer",
+    companyId: "c1",
     companyName: "Acme Robotics",
     fitScore: null,
     fitStatus: "none",

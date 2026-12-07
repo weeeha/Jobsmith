@@ -52,6 +52,7 @@ export async function loadHome(s: Scoped, now: Date): Promise<HomeData> {
       id: card.id,
       slug: card.slug,
       roleTitle: card.roleTitle,
+      companyId: card.companyId,
       companyName: card.companyName,
       nextAction: card.nextAction,
       nextActionAt: card.nextActionAt,

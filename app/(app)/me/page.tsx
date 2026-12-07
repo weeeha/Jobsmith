@@ -8,7 +8,7 @@ import { SkillsSummaryCard, SkillsTab } from "@/components/me/skills-editor";
 import { StrengthsSummaryCard, StrengthsTab } from "@/components/me/strengths";
 import { requireUser } from "@/lib/auth/session";
 import { scopedFor } from "@/lib/db/scoped";
-import { isMeEmpty } from "@/lib/me/doc";
+import { isMeEmpty, meDisplayName } from "@/lib/me/doc";
 import { loadMePage } from "@/lib/me/load";
 import { resolveMeTab } from "@/lib/me/tabs";
 
@@ -21,7 +21,7 @@ export default async function MePage(props: PageProps<"/me">) {
   const tab = resolveMeTab((await props.searchParams).tab);
   const data = await loadMePage(scopedFor(user.id));
   const { me, strengths } = data;
-  const name = me.name || user.name;
+  const name = meDisplayName(me.name, user);
   const firstRun = (["about", "experience", "skills", "education"] as const).every((s) => isMeEmpty(me, s));
   const skillCount = me.skills.reduce((n, g) => n + g.skills.length, 0);
 

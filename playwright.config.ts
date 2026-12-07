@@ -6,7 +6,12 @@ export default defineConfig({
   testDir: "./tests/e2e",
   forbidOnly: !!process.env.CI,
   retries: process.env.CI ? 1 : 0,
-  reporter: "html",
+  // On CI the list reporter prints every test's duration in the job log, and the JSON report
+  // feeds the slowest-tests summary in .github/workflows/ci.yml. Both reports are uploaded on
+  // every run, green ones included, so timings can be compared across runs.
+  reporter: process.env.CI
+    ? [["list"], ["html", { open: "never" }], ["json", { outputFile: "e2e-results.json" }]]
+    : "html",
   globalSetup: "./tests/e2e/global-setup.ts",
   use: {
     baseURL,
@@ -40,14 +45,18 @@ export default defineConfig({
     {
       name: "chromium",
       // links.spec.ts (the dead-link crawl) runs here only: a dead link is the same in every engine.
-      testMatch: /(shell|pipeline|job-page|documents|communications|bridge|mcp|nav|intake|home|preferences|settings-profile|axe-routes|keyboard-board|keyboard-dialogs|health|links)\.spec\.ts$/,
+      testMatch: /(shell|pipeline|job-page|documents|communications|bridge|mcp|nav|intake|home|preferences|settings-profile|axe-routes|keyboard-board|keyboard-dialogs|health|card-click|links)\.spec\.ts$/,
       dependencies: ["first-run"],
       use: { ...devices["Desktop Chrome"] },
     },
     {
       name: "webkit",
-      testMatch: /(shell|pipeline|job-page|documents|communications|bridge|mcp|nav|intake|home|preferences|settings-profile|axe-routes|keyboard-board|keyboard-dialogs|health)\.spec\.ts$/,
+      testMatch: /(shell|pipeline|job-page|documents|communications|bridge|mcp|nav|intake|home|preferences|settings-profile|axe-routes|keyboard-board|keyboard-dialogs|health|card-click)\.spec\.ts$/,
       dependencies: ["first-run"],
+      // On a shared CI runner, WebKit's reloads and full-page shots around each axe scan put
+      // multi-scan tests past 30 s on both attempts (nav and pipeline on 2026-12-04, at their last
+      // step, not stuck). Every later project depends on this one, so one timeout here skips ~290 tests.
+      timeout: 60_000,
       use: { ...devices["Desktop Safari"] },
     },
     // Firefox is supported through a smoke run of the shell and pipeline
@@ -60,7 +69,7 @@ export default defineConfig({
     },
     {
       name: "phone",
-      testMatch: /(shell|pipeline-phone|documents-phone|nav|intake-phone|home|preferences|settings-profile|axe-routes|keyboard-board|keyboard-dialogs|health)\.spec\.ts$/,
+      testMatch: /(shell|pipeline-phone|documents-phone|nav|intake-phone|home|preferences|settings-profile|axe-routes|keyboard-board|keyboard-dialogs|health|card-click)\.spec\.ts$/,
       dependencies: ["first-run"],
       use: {
         ...devices["iPhone 13"],
@@ -93,23 +102,50 @@ export default defineConfig({
       },
     },
     // The prep specs push documents and write marks on the shared account, so
-    // they run after the fit specs, one engine at a time.
+    // they run after the fit specs, one engine at a time. prep-voice has its
+    // own projects below.
     {
       name: "prep-chromium",
-      testMatch: /prep-.*\.spec\.ts$/,
+      testMatch: /prep-(?!voice).*\.spec\.ts$/,
       dependencies: ["fit-phone"],
       use: { ...devices["Desktop Chrome"] },
     },
     {
       name: "prep-webkit",
-      testMatch: /prep-.*\.spec\.ts$/,
+      testMatch: /prep-(?!voice).*\.spec\.ts$/,
       dependencies: ["prep-chromium"],
       use: { ...devices["Desktop Safari"] },
     },
     {
       name: "prep-phone",
-      testMatch: /prep-.*\.spec\.ts$/,
+      testMatch: /prep-(?!voice).*\.spec\.ts$/,
       dependencies: ["prep-webkit"],
+      use: {
+        ...devices["iPhone 13"],
+        viewport: { width: 390, height: 844 },
+      },
+    },
+    // The voice specs delete every clip on the shared account and count the
+    // account's total in Settings, while prep-phone needs its prepared clips
+    // to stay. Run beside it they broke each other (Settings showed 36 clips
+    // for a 34-clip bank; the delete left prep-phone without its audio), so
+    // they run after every other prep spec, one engine at a time.
+    {
+      name: "prep-voice-chromium",
+      testMatch: /prep-voice\.spec\.ts$/,
+      dependencies: ["prep-phone"],
+      use: { ...devices["Desktop Chrome"] },
+    },
+    {
+      name: "prep-voice-webkit",
+      testMatch: /prep-voice\.spec\.ts$/,
+      dependencies: ["prep-voice-chromium"],
+      use: { ...devices["Desktop Safari"] },
+    },
+    {
+      name: "prep-voice-phone",
+      testMatch: /prep-voice\.spec\.ts$/,
+      dependencies: ["prep-voice-webkit"],
       use: {
         ...devices["iPhone 13"],
         viewport: { width: 390, height: 844 },
@@ -121,7 +157,7 @@ export default defineConfig({
     {
       name: "debrief-chromium",
       testMatch: /reports\.spec\.ts$/,
-      dependencies: ["prep-phone"],
+      dependencies: ["prep-voice-phone"],
       use: { ...devices["Desktop Chrome"] },
     },
     {

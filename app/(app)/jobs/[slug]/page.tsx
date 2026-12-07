@@ -6,6 +6,7 @@ import { getJobView } from "@/lib/pipeline/read";
 import { toOpportunityState, stageControlsFor } from "@/lib/pipeline/stage-controls";
 import { parseDocRef } from "@/lib/artifacts/tabs";
 import { JobHeader } from "@/components/job/job-header";
+import { companyLogoUrl } from "@/lib/companies/logo-url";
 import { CopyForClaude } from "@/components/job/copy-for-claude";
 import { StageStepper } from "@/components/job/stage-stepper";
 import { NextActionBar } from "@/components/job/next-action-bar";
@@ -64,7 +65,10 @@ export default async function JobPage(props: PageProps<"/jobs/[slug]">) {
     <div className="page-column flex flex-col gap-4 px-4 pt-5 pb-6 md:px-6">
       <JobHeader
         opportunity={view.opportunity}
+        companyId={view.company.id}
         companyName={view.company.name}
+        companyLogoUrl={companyLogoUrl(view.company)}
+        stageLabel={view.currentStage.label}
         needsReview={view.opportunity.needsReview}
         actions={<CopyForClaude slug={view.opportunity.slug} tab={tab} />}
       />

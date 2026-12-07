@@ -51,6 +51,22 @@ describe("deleteUnverifiedAccounts", () => {
     }
   });
 
+  // A copy that is not hosted never verifies an address, so every account there is "unverified".
+  it("on a copy that is not hosted, keeps unverified accounts however old they are", async () => {
+    const { db, close } = await makeTestDb();
+    try {
+      const owner = await addUser(db, "owner@example.com", 30);
+      const second = await addUser(db, "second@example.com", 30);
+      const selfHosted = { deletion: { ...deletion, hosted: false } };
+      expect(await deleteUnverifiedAccounts(db, selfHosted, now)).toBe(0);
+      const remaining = (await db.select({ id: schema.user.id }).from(schema.user)).map((r) => r.id).sort();
+      expect(remaining).toEqual([owner, second].sort());
+      expect(await db.select().from(schema.deletionJob)).toHaveLength(0);
+    } finally {
+      await close();
+    }
+  });
+
   it("handles at most 50 items a run", async () => {
     const { db, close } = await makeTestDb();
     try {

@@ -6,6 +6,8 @@ export const OTHER_SECTION = "Other questions";
 export const DRILL_SLOTS = 2;
 
 export type PrepSectionRow = {
+  /** The group's id: the lowercased section, or "" for the questions with no section. */
+  key: string;
   section: string;
   total: number;
   solid: number;
@@ -27,6 +29,7 @@ type Group = {
   unmarked: number;
   // Per job: its slug, its own spelling of the section and its shaky count.
   jobs: Map<string, { slug: string; spelling: string; shaky: number }>;
+  id: string;
 };
 
 const compare = (a: string, b: string) => (a < b ? -1 : a > b ? 1 : 0);
@@ -40,7 +43,7 @@ export function prepBySection(questions: PrepQuestionInput[], levels: Map<string
     const id = isOther ? "" : trimmed.toLowerCase();
     let group = groups.get(id);
     if (group === undefined) {
-      group = { label: isOther ? OTHER_SECTION : trimmed, isOther, total: 0, solid: 0, okay: 0, shaky: 0, unmarked: 0, jobs: new Map() };
+      group = { id, label: isOther ? OTHER_SECTION : trimmed, isOther, total: 0, solid: 0, okay: 0, shaky: 0, unmarked: 0, jobs: new Map() };
       groups.set(id, group);
     }
     const level = levels.get(q.opportunityId)?.get(q.questionKey);
@@ -66,7 +69,7 @@ export function prepBySection(questions: PrepQuestionInput[], levels: Map<string
       const best = [...g.jobs.values()].sort((a, b) => b.shaky - a.shaky || compare(a.slug, b.slug))[0];
       drillHref = `/jobs/${best.slug}/drill?section=${encodeURIComponent(best.spelling)}`;
     }
-    return { section: g.label, total: g.total, solid: g.solid, okay: g.okay, shaky: g.shaky, unmarked: g.unmarked, drillHref };
+    return { key: g.id, section: g.label, total: g.total, solid: g.solid, okay: g.okay, shaky: g.shaky, unmarked: g.unmarked, drillHref };
   });
 }
 

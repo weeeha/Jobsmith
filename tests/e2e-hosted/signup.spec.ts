@@ -24,7 +24,8 @@ test("a stranger signs up, verifies from the email, resets the password and dele
   await signUpStranger(page, email);
   await expect(page.getByText("Check your email.").first()).toBeVisible();
   await page.goto(latestLink(OUTBOX, email, "verify_email"));
-  await expect(page).toHaveURL(/\/(board|welcome)$/);
+  // A new hosted account has not onboarded, so it always ends on /welcome.
+  await expect(page).toHaveURL(/\/welcome$/);
 
   // Reset the password from a signed-out browser.
   await signOut(page);
@@ -40,10 +41,14 @@ test("a stranger signs up, verifies from the email, resets the password and dele
   await signIn(page, email, STRANGER_PASSWORD);
   await expect(page.getByText("Wrong email or password.")).toBeVisible();
   await signIn(page, email, NEW_PASSWORD);
-  await expect(page).toHaveURL(/\/(board|welcome)$/);
+  // Sign-in lands on /board and WelcomeRedirect then replaces it with
+  // /welcome after hydration. Accepting /board here let that late redirect
+  // overtake the /settings visit below on WebKit, so wait for where it ends.
+  await expect(page).toHaveURL(/\/welcome$/);
 
   // Delete the account: password, then the emailed link, then one click.
   await gotoSettled(page, "/settings");
+  await expect(page).toHaveURL(/\/settings$/);
   await page.getByRole("button", { name: "Delete account" }).click();
   await page.getByRole("dialog").getByLabel("Current password").fill(NEW_PASSWORD);
   await page.getByRole("button", { name: "Continue" }).click();

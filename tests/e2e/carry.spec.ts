@@ -61,7 +61,9 @@ test("push, edit a bullet, push a change to another bullet, carry edits forward 
   const panel = page.getByRole("region", { name: "Carry your edits forward" });
   await expect(panel.getByText("1 of your edits applies cleanly. Nothing needs a choice.")).toBeVisible();
   await panel.getByRole("button", { name: "Save to version 2" }).click();
-  await expect(page.getByText("Saved your edits to version 2.")).toBeAttached();
+  // The panel both toasts this and says it in the live announcer 50 ms later, so once both are
+  // on the page the text matches two elements; either one proves the save landed.
+  await expect(page.getByText("Saved your edits to version 2.").first()).toBeAttached();
 
   await page.waitForURL(/tab=documents/);
   await expect(page.getByText("from research to launch.")).toBeVisible();

@@ -3,6 +3,7 @@
 import { redirect } from "next/navigation";
 import { env } from "@/lib/env";
 import { createDemoAccount } from "@/lib/demo/create";
+import { TOUR_PATH } from "@/lib/onboarding/tour";
 
 export type DemoState = { error: string } | undefined;
 
@@ -23,5 +24,5 @@ export async function demoAction(): Promise<DemoState> {
     };
   }
 
-  redirect("/board");
+  redirect(TOUR_PATH);
 }

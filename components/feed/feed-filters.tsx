@@ -162,7 +162,7 @@ export function FeedFilters({ query, sources, threshold }: { query: FeedQuery; s
           variant="ghost"
           size="sm"
           className="ms-auto"
-          onClick={() => router.push(feedHref({ ...DEFAULT_FEED_QUERY, view: query.view }), { scroll: false })}
+          onClick={() => router.push(feedHref({ ...DEFAULT_FEED_QUERY, view: query.view, layout: query.layout }), { scroll: false })}
         >
           Clear all
         </Button>

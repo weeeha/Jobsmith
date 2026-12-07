@@ -91,5 +91,7 @@ describe("jobPosition", () => {
     const groups = [{ items: [{ id: "a" }, { id: "b" }] }, { items: [{ id: "c" }] }] as unknown as FeedPage["groups"];
     expect(jobPosition({ groups, total: 9 }, "c")).toBe("Job 3 of 9");
     expect(jobPosition({ groups, total: 9 }, "zzz")).toBeNull();
+    // A later page counts from its offset, not from the top of the slice.
+    expect(jobPosition({ groups, total: 40, start: 20 }, "c")).toBe("Job 23 of 40");
   });
 });

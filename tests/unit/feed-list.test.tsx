@@ -33,6 +33,9 @@ const row = (id: string, over: Partial<FeedRow> = {}): FeedRow => ({
   sourceKind: "company",
   companyName: "Northwind",
   companyLogoUrl: null,
+  companySize: null,
+  companyIndustry: null,
+  companySummary: null,
   roleTitle: `Role ${id}`,
   location: null,
   workMode: null,
@@ -54,6 +57,7 @@ const row = (id: string, over: Partial<FeedRow> = {}): FeedRow => ({
   opportunityId: null,
   opportunitySlug: null,
   url: "https://example.com/x",
+  place: "elsewhere",
   ...over,
 });
 const group = (items: FeedRow[], over: Partial<FeedGroup> = {}): FeedGroup => ({
@@ -73,10 +77,12 @@ const page = (groups: FeedGroup[], over: Partial<FeedPage> = {}): FeedPage => ({
   counts: { review: 0, saved: 0, dismissed: 0, expired: 0 },
   newCount: 0,
   total: groups.reduce((n, g) => n + g.items.length, 0),
+  start: 0,
   shown: 0,
   nextCursor: null,
   threshold: 70,
   hasSources: true,
+  map: null,
   ...over,
 });
 
@@ -128,7 +134,7 @@ describe("FeedList", () => {
     show(page([group([row("a"), row("b")])]));
     fireEvent.click(screen.getAllByRole("button", { name: /^Add to board/ })[0]);
     await waitFor(() => expect(actions.addToBoardAction).toHaveBeenCalledWith("a"));
-    await waitFor(() => expect(screen.queryByRole("link", { name: "Role a" })).toBeNull());
+    await waitFor(() => expect(screen.queryByRole("link", { name: /^Role a at / })).toBeNull());
     const [message, options] = toast.mock.calls[0];
     expect(message).toBe("Added to your board.");
     expect(options.action.label).toBe("Open it");
@@ -153,10 +159,10 @@ describe("FeedList", () => {
     const [message, options] = toast.mock.calls[0];
     expect(message).toBe("Dismissed.");
     expect(options.action.label).toBe("Undo");
-    expect(screen.queryByRole("link", { name: "Role a" })).toBeNull();
+    expect(screen.queryByRole("link", { name: /^Role a at / })).toBeNull();
     await act(async () => options.action.onClick());
     await waitFor(() => expect(actions.restoreAction).toHaveBeenCalledWith("a"));
-    await waitFor(() => expect(screen.getByRole("link", { name: "Role a" })).toBeTruthy());
+    await waitFor(() => expect(screen.getByRole("link", { name: /^Role a at / })).toBeTruthy());
   });
 
   it("a failed action shows its message and keeps the row", async () => {
@@ -164,7 +170,7 @@ describe("FeedList", () => {
     show(page([group([row("a")])]));
     fireEvent.click(screen.getByRole("button", { name: /^Dismiss/ }));
     await waitFor(() => expect(toast.error).toHaveBeenCalledWith("Something went wrong. Nothing was changed."));
-    expect(screen.getByRole("link", { name: "Role a" })).toBeTruthy();
+    expect(screen.getByRole("link", { name: /^Role a at / })).toBeTruthy();
   });
 
   it("the Dismissed view shows Restore", async () => {
@@ -178,7 +184,7 @@ describe("FeedList", () => {
     actions.loadMoreAction.mockResolvedValue(page([group([row("c")])], { nextCursor: null }));
     show(page([group([row("a"), row("b")])], { nextCursor: 2 }));
     fireEvent.click(screen.getByRole("button", { name: "Show more" }));
-    await waitFor(() => expect(screen.getByRole("link", { name: "Role c" })).toBeTruthy());
+    await waitFor(() => expect(screen.getByRole("link", { name: /^Role c at / })).toBeTruthy());
     expect(actions.loadMoreAction).toHaveBeenCalledWith(expect.stringContaining("cursor=2"));
     expect(screen.getAllByRole("region")).toHaveLength(1);
     expect(screen.queryByRole("button", { name: "Show more" })).toBeNull();

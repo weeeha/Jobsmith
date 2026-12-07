@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { makeTestDb, createTestUser } from "../helpers/db";
 import { seedFeedSource, seedFeedItem } from "../helpers/feed";
 import { seedProfile } from "../helpers/profile";
@@ -126,7 +126,14 @@ describe("the daily cap", () => {
     }
   });
 
-  it("a capped item is offered again the next local day while under 7 days old, not after", async () => {
+  // The result must depend only on the injected `now`, never on the wall clock the test runs on.
+  afterEach(() => vi.useRealTimers());
+  it.each([
+    ["the real clock", null],
+    ["a system clock days after NOW", "2026-12-05T09:00:00Z"],
+    ["a system clock days before NOW", "2026-11-20T09:00:00Z"],
+  ])("a capped item is offered again the next local day while under 7 days old, not after (%s)", async (_label, systemTime) => {
+    if (systemTime) vi.useFakeTimers({ toFake: ["Date"], now: new Date(systemTime) });
     const { s, source, db, close } = await setup({ cap: 1 });
     try {
       const a = await item(s, source.id, { firstSeenAt: NOW });
@@ -146,6 +153,43 @@ describe("the daily cap", () => {
       const c = await item(s, source.id, { firstSeenAt: new Date(NOW.getTime() - 8 * 86_400_000), fitStatus: "capped" });
       await scoreEligibleItems(s, deps(ai), { now: new Date(NOW.getTime() + 48 * 3_600_000), limit: 10, db });
       expect((await get(s, c.id)).fitStatus).toBe("capped");
+    } finally {
+      await close();
+    }
+  });
+
+  // These two run on a clock far from the real one, so only the stamps the code writes can decide.
+  it("a capped item a scan saw again is still offered the next local day", async () => {
+    const day1 = new Date("2031-03-10T15:00:00Z");
+    const day2 = new Date(day1.getTime() + 24 * 3_600_000);
+    const { s, source, db, close } = await setup({ cap: 1 });
+    try {
+      const a = await item(s, source.id, { firstSeenAt: day1 });
+      const b = await item(s, source.id, { firstSeenAt: new Date(day1.getTime() - 1000) });
+      const ai = createFakeDriver();
+      await scoreEligibleItems(s, deps(ai), { now: day1, limit: 10, db });
+      expect((await get(s, a.id)).fitStatus).toBe("done");
+      expect((await get(s, b.id)).fitStatus).toBe("capped");
+      // The next day's pass scans first (an unchanged listing marks every item seen), then scores.
+      await s.feedItem.touchSeen(source.id, day2);
+      await scoreEligibleItems(s, deps(ai), { now: day2, limit: 10, db });
+      expect((await get(s, b.id)).fitStatus).toBe("done");
+    } finally {
+      await close();
+    }
+  });
+
+  it("a capped item with no recorded day is offered, and one capped today is not", async () => {
+    const today = new Date("2031-03-10T15:00:00Z");
+    const { s, source, db, close } = await setup({ cap: 5 });
+    try {
+      const unmarked = await item(s, source.id, { firstSeenAt: today, fitStatus: "capped" });
+      const cappedToday = await item(s, source.id, { firstSeenAt: today, fitStatus: "capped", fit: { cappedOn: "2031-03-10" } });
+      const ai = createFakeDriver();
+      await scoreEligibleItems(s, deps(ai), { now: today, limit: 10, db });
+      expect((await get(s, unmarked.id)).fitStatus).toBe("done");
+      expect((await get(s, cappedToday.id)).fitStatus).toBe("capped");
+      expect(scoreCalls(ai)).toBe(1);
     } finally {
       await close();
     }

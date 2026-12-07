@@ -22,20 +22,28 @@
   }
 
   document.addEventListener("DOMContentLoaded", function () {
-    var here = location.pathname.split("/").pop() || "index.html";
+    // Links and frames only ever point at this draft's own pages, taken from
+    // this list, so no text read from the page is written into a URL.
+    var OWN = ["index.html", "index.html?sheet=more", "fill.html", "first-run.html", "gaps.html",
+      "gaps-empty.html", "skills.html", "skills-empty.html", "phone.html"];
+    function own(value) { var i = OWN.indexOf(value); return i < 0 ? null : OWN[i]; }
+    var here = own(location.pathname.split("/").pop()) || "index.html";
 
     document.querySelectorAll("[data-theme-link]").forEach(function (a) {
-      var t = a.getAttribute("data-theme-link");
+      var t = a.getAttribute("data-theme-link") === "dark" ? "dark" : "light";
       if (t === theme) a.setAttribute("aria-current", "page");
       a.href = here + "?theme=" + t;
     });
     document.querySelectorAll("[data-page-link]").forEach(function (a) {
-      var file = a.getAttribute("data-page-link");
+      var file = own(a.getAttribute("data-page-link"));
+      if (!file) return;
       a.href = pageUrl(file);
       if (a.hasAttribute("data-mark") && file === here) a.setAttribute("aria-current", "page");
     });
     document.querySelectorAll("iframe[data-src]").forEach(function (f) {
-      var u = new URL(f.getAttribute("data-src"), location.href);
+      var src = own(f.getAttribute("data-src"));
+      if (!src) return;
+      var u = new URL(src, location.href);
       u.searchParams.set("theme", theme);
       u.searchParams.set("frame", "1");
       f.src = u.pathname.split("/").pop() + u.search;

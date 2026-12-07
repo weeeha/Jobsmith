@@ -7,6 +7,9 @@ test("desktop: the sidebar lists eight sections, Companies shows a job under its
   page,
 }, testInfo) => {
   test.skip(testInfo.project.name === "phone", "desktop nav only; the phone project has its own test below");
+  // Login, adding a job and three axe scans (six reloads and six full-page shots) ran past the
+  // default 30s on WebKit in CI, on both attempts; the retry ran out inside the last scan.
+  test.slow();
 
   await login(page);
 

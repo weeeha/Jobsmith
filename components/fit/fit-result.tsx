@@ -16,6 +16,8 @@ import {
 } from "@/lib/fit/messages";
 import type { StoredFit } from "@/lib/fit/stored";
 import { cn } from "@/lib/utils";
+import { Target } from "lucide-react";
+import { SectionTile } from "@/components/section-head";
 
 type HeadingLevel = 2 | 3;
 
@@ -38,7 +40,9 @@ export const FitFrame = React.forwardRef<
       className={cn("flex flex-col gap-3 well p-4 text-sm outline-none", className)}
     >
       <div className="flex flex-wrap items-center gap-2">
-        <Heading id={id} className="text-base font-semibold text-foreground">
+        {/* On the job page (level 2) the heading gets the section tile the page's other sections have. */}
+        {level === 2 ? <SectionTile icon={Target} tone="green" className="mr-0.5" /> : null}
+        <Heading id={id} className={cn("text-base font-semibold text-foreground", level === 2 && "spacious:text-xl")}>
           {FIT_MESSAGES.heading}
         </Heading>
         {headerExtra}

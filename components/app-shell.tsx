@@ -9,6 +9,7 @@ import { Ellipsis, Search } from "lucide-react";
 
 import { AppTopbar } from "@/components/super-ai/app-topbar";
 import { AccountMenu } from "@/components/super-ai/account-menu";
+import { setLook, useLook, type Accent, type Density } from "@/lib/look";
 import { Bell } from "@/components/notify/bell";
 import { AppRail, RailSearchButton, type RailItem } from "@/components/shell/app-rail";
 import { filledIcon, outlineIcon } from "@/components/shell/rail-icons";
@@ -45,10 +46,10 @@ const RAIL_FOOT_IDS = ["admin", "settings"];
 // A phone bar slot: icon over label, 44px at least, the current page in the
 // foreground colour and medium weight (a weight step, not colour alone).
 const PHONE_TAB_CLASS =
-  "flex min-h-11 flex-col items-center justify-center gap-1 rounded-lg text-xs text-muted-foreground transition-colors hover:text-foreground aria-[current=page]:font-medium aria-[current=page]:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring";
+  "flex min-h-11 flex-col items-center justify-center gap-1 rounded-lg text-xs text-muted-foreground transition duration-fast ease-enter motion-safe:active:scale-92 hover:text-foreground aria-[current=page]:font-medium aria-[current=page]:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring";
 
 const MORE_ITEM_CLASS =
-  "flex min-h-11 items-center gap-3 rounded-lg px-3 text-sm font-medium text-text-primary hover:bg-surface-hover aria-[current=page]:bg-secondary";
+  "flex min-h-11 items-center gap-3 rounded-lg px-3 text-sm font-medium text-text-primary transition duration-fast ease-enter motion-safe:active:scale-97 hover:bg-surface-hover aria-[current=page]:bg-secondary";
 
 const WIDE_QUERY = "(min-width: 48rem)";
 
@@ -118,6 +119,23 @@ export function AppShell({
     await onSignOut();
   }, [userHash, onSignOut]);
 
+  const look = useLook();
+  const accountMenu = (className: string, menuSide?: "bottom") => (
+    <AccountMenu
+      user={{ name: email, email }}
+      theme={theme ?? "system"}
+      onThemeChange={setTheme}
+      density={look.density}
+      onDensityChange={(value) => setLook({ density: value as Density })}
+      accent={look.accent}
+      onAccentChange={(value) => setLook({ accent: value as Accent })}
+      onSignOut={signOut}
+      balance={balance ?? undefined}
+      menuSide={menuSide}
+      className={className}
+    />
+  );
+
   const railItems: RailItem[] = navItems.map((item) => ({ ...item, icon: outlineIcon(item.id), currentIcon: filledIcon(item.id) }));
 
   return (
@@ -130,18 +148,16 @@ export function AppShell({
           activeId={activeId}
           search={<RailSearchButton open={searchOpen} onOpen={() => setSearchOpen(true)} />}
           bell={wide === true ? <Bell placement="rail" /> : null}
+          // The avatar and its focus ring take the rail's own pair, which stays
+          // dark in both themes; the menu itself is portalled out of this
+          // wrapper and keeps the popover colours. A phone has no rail, so its
+          // menu lives in the top bar instead (one of the two at a time).
           account={
-            <AccountMenu
-              user={{ name: email, email }}
-              theme={theme ?? "system"}
-              onThemeChange={setTheme}
-              onSignOut={signOut}
-              balance={balance ?? undefined}
-              // The avatar and its focus ring take the rail's own pair, which
-              // stays dark in both themes; the menu itself is portalled out
-              // of this wrapper and keeps the popover colours.
-              className="[&_[data-slot=account-menu-avatar]]:bg-surface-rail-active [&_[data-slot=account-menu-avatar]]:text-text-on-rail [&_[data-slot=account-menu-trigger]]:focus-visible:ring-text-on-rail"
-            />
+            wide === false
+              ? null
+              : accountMenu(
+                  "[&_[data-slot=account-menu-avatar]]:bg-surface-rail-active [&_[data-slot=account-menu-avatar]]:text-text-on-rail [&_[data-slot=account-menu-trigger]]:focus-visible:ring-text-on-rail",
+                )
           }
         />
 
@@ -160,6 +176,8 @@ export function AppShell({
                     <Search aria-hidden="true" />
                   </Button>
                   <Bell />
+                  {/* p-1.5 around the 32px avatar makes the 44px touch target. */}
+                  {accountMenu("[&_[data-slot=account-menu-trigger]]:p-1.5", "bottom")}
                 </>
               ) : null
             }

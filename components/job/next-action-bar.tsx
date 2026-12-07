@@ -179,7 +179,7 @@ function NextActionForm({
         </p>
       ) : null}
 
-      <FieldRow label="What is next" hint={fieldErrors?.text}>
+      <FieldRow label="What is next" error={fieldErrors?.text}>
         {(id, describedBy) => (
           <Input
             ref={textInputRef}
@@ -192,7 +192,7 @@ function NextActionForm({
         )}
       </FieldRow>
 
-      <FieldRow label="When" hint={fieldErrors?.at}>
+      <FieldRow label="When" error={fieldErrors?.at}>
         {(id, describedBy) => (
           <LocalDateTimeInput
             id={id}

@@ -5,7 +5,7 @@
 //   image-smoke size <image> <budget>    the image must not exceed <budget> bytes
 // Plain Node, no dependencies, so it can run inside the image too.
 import { execFileSync } from "node:child_process";
-import { readdirSync, readFileSync, statSync } from "node:fs";
+import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 
@@ -44,6 +44,19 @@ export function findPlaceholders(root, needles = placeholderNeedles()) {
   };
   walk(root);
   return hits;
+}
+
+/** The repo root this script lives in: the route table's `existsAny` paths are relative to it. */
+const repoRoot = path.join(here, "..");
+
+/**
+ * Rows whose route is in the repo, by the same rule as routeProblems in
+ * tests/helpers/no-session-routes.ts: a row for a feature that has not shipped
+ * yet (Debrief's signed upload URL, say) has no route to answer it, so the
+ * proxy sends it to /login like any unknown path.
+ */
+export function shippedRows(rows, exists = (file) => existsSync(path.join(repoRoot, file))) {
+  return rows.filter((row) => (row.existsAny ?? []).some(exists));
 }
 
 /** Rows of the route table whose answer is a 3xx to a /login location. */
@@ -90,11 +103,20 @@ async function main(argv) {
   }
   if (cmd === "routes" && a) {
     const table = path.join(here, "..", "tests", "fixtures", "no-session-routes.json");
-    const rows = JSON.parse(readFileSync(table, "utf8"));
+    const all = JSON.parse(readFileSync(table, "utf8"));
+    const rows = shippedRows(all);
+    // Run away from the checkout, every row would be skipped and the check
+    // would pass on nothing.
+    if (rows.length === 0) {
+      console.error(`no row of the route table has its route under ${repoRoot}`);
+      return 1;
+    }
     const bad = await findLoginRedirects(a, rows);
     for (const r of bad) console.error(`row ${r.id}: ${r.method} ${r.path} -> ${r.status} ${r.location}`);
     if (bad.length) return 1;
+    const skipped = all.filter((row) => !rows.includes(row)).map((row) => row.id);
     console.log(`${rows.length} routes answered without a redirect to /login`);
+    if (skipped.length) console.log(`not shipped yet, skipped: ${skipped.join(", ")}`);
     return 0;
   }
   if (cmd === "size" && a && b) {

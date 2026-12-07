@@ -2,7 +2,9 @@
 
 import * as React from "react";
 
-import { DateFields, formatRange, newestFirst } from "@/components/me/experience-editor";
+import { DateFields, formatRange, MeItemActions, newestFirst } from "@/components/me/experience-editor";
+import { ROW_CLASS } from "@/components/card-actions";
+import { cn } from "@/lib/utils";
 import { ProposalCard, useFill } from "@/components/me/fill-review";
 import { newKey, EditBar, Field, SectionCard, useSaveMe, useSectionForm } from "@/components/me/section-card";
 import { Button } from "@/components/ui/button";
@@ -15,26 +17,18 @@ export function EducationView({ education, onEdit, onRemove, busy }: { education
   return (
     <ol className="flex flex-col">
       {newestFirst(education).map((e) => (
-        <li key={e.id} className="flex flex-col gap-1 border-t py-3 first:border-t-0 first:pt-0 last:pb-0">
+        <li key={e.id} className={cn(ROW_CLASS, "flex flex-col gap-1 border-t py-3 first:border-t-0 first:pt-0 last:pb-0")}>
           <div className="flex flex-wrap items-baseline gap-x-3 gap-y-0.5">
             <h3 className="min-w-0 flex-1 basis-64 text-sm font-medium wrap-anywhere">{e.detail || e.school}</h3>
             <time className="text-xs whitespace-nowrap text-muted-foreground">{formatRange(e.start, e.end)}</time>
           </div>
           {e.detail ? <p className="text-muted-foreground wrap-anywhere">{e.school}</p> : null}
-          {onEdit || onRemove ? (
-            <div className="flex gap-1 pt-1">
-              {onEdit ? (
-                <Button variant="ghost" size="sm" disabled={busy} aria-label={`Edit ${nameOf(e)}`} onClick={() => onEdit(e.id)}>
-                  Edit
-                </Button>
-              ) : null}
-              {onRemove ? (
-                <Button variant="ghost" size="sm" disabled={busy} aria-label={`Remove ${nameOf(e)}`} onClick={() => onRemove(e)}>
-                  Remove
-                </Button>
-              ) : null}
-            </div>
-          ) : null}
+          <MeItemActions
+            subject={nameOf(e)}
+            onEdit={onEdit ? () => onEdit(e.id) : undefined}
+            onRemove={onRemove ? () => onRemove(e) : undefined}
+            busy={busy}
+          />
         </li>
       ))}
     </ol>
@@ -112,7 +106,7 @@ export function EducationEditor({ me, only, adding, onClose }: { me: MeDoc; only
   );
 }
 
-function EducationItems({ me, open }: { me: MeDoc; open: (id: string) => void }) {
+function EducationItems({ me, open, focusTitle }: { me: MeDoc; open: (id: string) => void; focusTitle: () => void }) {
   const saveMe = useSaveMe();
   const [busy, setBusy] = React.useState(false);
   return (
@@ -121,6 +115,8 @@ function EducationItems({ me, open }: { me: MeDoc; open: (id: string) => void })
       busy={busy}
       onEdit={open}
       onRemove={async (entry) => {
+        // The item and its button go away: focus moves to the card heading, not the page.
+        focusTitle();
         setBusy(true);
         await saveMe("education", { education: me.education.filter((e) => e.id !== entry.id) }, "Education removed");
         setBusy(false);
@@ -149,7 +145,7 @@ export function EducationCard({ me }: { me: MeDoc }) {
       addLabel="Add education"
       headerAddLabel="Add education"
       noSectionEdit
-      view={(open) => <EducationItems me={me} open={open} />}
+      view={(open, focusTitle) => <EducationItems me={me} open={open} focusTitle={focusTitle} />}
       editor={({ close, adding, target }) => <EducationEditor me={me} only={adding ? "new" : target} adding={adding} onClose={close} />}
     />
   );

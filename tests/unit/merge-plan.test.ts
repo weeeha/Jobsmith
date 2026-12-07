@@ -18,6 +18,10 @@ function company(over: Partial<CompanyRow> & Pick<CompanyRow, "id" | "name" | "n
     notesMd: null,
     summary: null,
     logoAssetId: null,
+    reviewSummaryMd: null,
+    reviewRating: null,
+    reviewSource: null,
+    reviewCheckedAt: null,
     tracked: false,
     createdAt: T,
     updatedAt: T,
@@ -150,6 +154,22 @@ describe("planMerge: fields, ATS, aliases", () => {
     expect(keep.fields).toEqual({});
     const take = planMerge(input({ source: { ...SOURCE, atsKind: "lever", atsOrg: "labs", atsRegion: "eu" } }));
     expect(take.fields).toEqual({ atsKind: "lever", atsOrg: "labs", atsRegion: "eu" });
+  });
+
+  it("review summary: text, rating, source and date move as one unit onto a target without a summary; a target with one keeps all four of its own", () => {
+    const review = { reviewSummaryMd: "Kind managers, slow promotions.", reviewRating: 3.8, reviewSource: "Two former designers", reviewCheckedAt: T };
+    const take = planMerge(input({ source: { ...SOURCE, ...review } }));
+    expect(take.fields).toEqual(review);
+    const keep = planMerge(
+      input({
+        source: { ...SOURCE, ...review },
+        target: { ...TARGET, reviewSummaryMd: "Long hours before launches.", reviewRating: null, reviewSource: null, reviewCheckedAt: null },
+      }),
+    );
+    expect(keep.fields).toEqual({});
+    // A rating without a summary text is not a summary to move.
+    const ratingOnly = planMerge(input({ source: { ...SOURCE, reviewRating: 4.2 } }));
+    expect(ratingOnly.fields).toEqual({});
   });
 
   it("move_source: the careers link and ATS fields come from the source as one unit, even when the target's kind is set, because the scanner reads the board from the company row", () => {

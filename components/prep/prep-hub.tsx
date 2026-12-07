@@ -89,10 +89,6 @@ export async function PrepHub(props: {
 
   return (
     <div className="flex flex-col gap-4">
-      <div className="grid gap-3 empty:hidden md:grid-cols-2">
-        <OfflinePanel slug={props.slug} userHash={props.userHash} />
-        <InstallHint />
-      </div>
       {view.groups.map((group) => (
         <section key={group.stageId ?? "general"} aria-label={group.heading} className="flex flex-col gap-2">
           <h3 className="text-sm font-medium text-muted-foreground">{group.heading}</h3>
@@ -142,6 +138,12 @@ export async function PrepHub(props: {
         </section>
       ) : null}
       {speakRow}
+      {/* Last on the page: both cards appear or change size only after hydration (they need
+          browser APIs), so anything above them would move under a tap that lands meanwhile. */}
+      <div className="grid gap-3 empty:hidden md:grid-cols-2">
+        <OfflinePanel slug={props.slug} userHash={props.userHash} />
+        <InstallHint />
+      </div>
     </div>
   );
 }

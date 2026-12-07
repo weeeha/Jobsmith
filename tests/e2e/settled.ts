@@ -1,11 +1,11 @@
-import { test as base, expect, type Request } from "@playwright/test";
+import { test as base, expect } from "@playwright/test";
+import { trackRouterRequests } from "./router-requests";
 
 export * from "@playwright/test";
 
 /**
  * `test` whose `page.goto` first waits for the page's in-flight router
- * requests to finish: React Server Components fetches (header `RSC: 1`) and
- * server actions (header `Next-Action`).
+ * requests to finish (see router-requests.ts for which ones count).
  *
  * Why: many Prep actions end with `router.refresh()`. When a spec calls
  * `page.goto` while that refresh or action is still loading, the browser
@@ -17,20 +17,11 @@ export * from "@playwright/test";
  */
 export const test = base.extend({
   page: async ({ page }, provide) => {
-    const pending = new Set<Request>();
-    const isRouterFetch = (request: Request) => {
-      const headers = request.headers();
-      return headers["rsc"] === "1" || "next-action" in headers;
-    };
-    page.on("request", (request) => {
-      if (isRouterFetch(request)) pending.add(request);
-    });
-    page.on("requestfinished", (request) => pending.delete(request));
-    page.on("requestfailed", (request) => pending.delete(request));
-
+    const open = trackRouterRequests(page);
     const goto = page.goto.bind(page);
     page.goto = async (url, options) => {
-      await expect.poll(() => pending.size, { timeout: 15_000, message: "router requests still loading" }).toBe(0);
+      // Polls the list rather than its size, so a timeout names the requests still open.
+      await expect.poll(open, { timeout: 15_000, intervals: [100], message: "router requests still loading" }).toEqual([]);
       return goto(url, options);
     };
     await provide(page);

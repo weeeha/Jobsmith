@@ -52,9 +52,16 @@ export function useSaveMe(): (section: MeSection, value: unknown, done?: string)
   );
 }
 
+/**
+ * Told when a form inside it starts and ends a save. The fill review wraps its Change editors
+ * in one, so Accept all and the other proposal buttons wait while such a save runs.
+ */
+export const SavingContext = React.createContext<((saving: boolean) => void) | null>(null);
+
 /** The form state every editor shares: one pending flag, the last failure, its field messages. */
 export function useSectionForm(section: MeSection, onClose: (saved: boolean) => void) {
   const saveMe = useSaveMe();
+  const onSaving = React.useContext(SavingContext);
   const [pending, setPending] = React.useState(false);
   const [message, setMessage] = React.useState<string | null>(null);
   const [fields, setFields] = React.useState<Record<string, string>>({});
@@ -63,7 +70,9 @@ export function useSectionForm(section: MeSection, onClose: (saved: boolean) => 
       setPending(true);
       setMessage(null);
       setFields({});
+      onSaving?.(true);
       const outcome = await saveMe(section, value);
+      onSaving?.(false);
       setPending(false);
       if (outcome.ok) {
         onClose(true);
@@ -72,7 +81,7 @@ export function useSectionForm(section: MeSection, onClose: (saved: boolean) => 
         setFields(outcome.fields);
       }
     },
-    [onClose, saveMe, section],
+    [onClose, onSaving, saveMe, section],
   );
   return { pending, message, fields, submit };
 }
@@ -174,8 +183,11 @@ export function SectionCard({
   headerAddLabel?: string;
   /** A section whose items each have their own Edit: the header has no Edit for the whole. */
   noSectionEdit?: boolean;
-  /** The content, or a function of `open` (opens the form on one item by id). */
-  view: React.ReactNode | ((open: (id: string) => void) => React.ReactNode);
+  /**
+   * The content, or a function of `open` (opens the form on one item by id) and `focusTitle`
+   * (moves focus to the card's heading, for an item whose own button is about to go away).
+   */
+  view: React.ReactNode | ((open: (id: string) => void, focusTitle: () => void) => React.ReactNode);
   editor: (ctx: EditorContext) => React.ReactNode;
 }) {
   const headingId = React.useId();
@@ -194,12 +206,13 @@ export function SectionCard({
   }, [editing]);
 
   const close = React.useCallback(() => setEditing(false), []);
+  const focusTitle = React.useCallback(() => document.getElementById(headingId)?.focus(), [headingId]);
 
   return (
     <Card ref={rootRef} role="region" aria-labelledby={headingId} data-slot="me-section">
       <CardHeader className="items-center">
         <CardTitle>
-          <h2 id={headingId} className="text-sm font-semibold">
+          <h2 id={headingId} tabIndex={-1} className="rounded-sm text-sm font-semibold outline-none focus-visible:ring-2 focus-visible:ring-ring">
             {title}
           </h2>
         </CardTitle>
@@ -234,7 +247,10 @@ export function SectionCard({
             )}
           </EmptyLine>
         ) : typeof view === "function" ? (
-          view((id) => setEditing({ adding: false, target: id }))
+          view(
+            (id) => setEditing({ adding: false, target: id }),
+            focusTitle,
+          )
         ) : (
           view
         )}
@@ -250,7 +266,7 @@ export function LinkCard({ title, href, note, children }: { title: string; href:
       <CardHeader className="items-center">
         <CardTitle>
           <h2 className="text-sm font-semibold">
-            <Link href={href} className="inline-flex min-h-8 items-center outline-none after:absolute after:inset-0 after:rounded-xl">
+            <Link href={href} className="inline-flex min-h-8 items-center underline-offset-4 outline-none after:absolute after:inset-0 after:rounded-xl focus-visible:underline focus-visible:after:ring-2 focus-visible:after:ring-inset focus-visible:after:ring-ring">
               {title}
             </Link>
           </h2>

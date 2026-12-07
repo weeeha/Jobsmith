@@ -5,7 +5,8 @@ export const MAX_WEEKLY_BARS = 26;
 export const PHONE_WEEKS = 12;
 
 export type Bar = { key: string; label: string; count: number; share: number };
-export type WeeklyBars = { unit: "week" | "month"; bars: Bar[] };
+/** `cropped` is true when buckets older than the last 26 were left out, so the bars do not sum to every application. */
+export type WeeklyBars = { unit: "week" | "month"; bars: Bar[]; cropped?: boolean };
 
 const DAY_MS = 86_400_000;
 const formatters = new Map<string, Intl.DateTimeFormat>();
@@ -88,7 +89,7 @@ export function weeklyBars(facts: JobFacts[], timeZone: string, unit?: "week" | 
       const key = `${year}-W${pad(week)}`;
       buckets.push({ key, label: `${d.getUTCDate()} ${MONTH_NAMES[d.getUTCMonth()]}`, count: byKey.get(key) ?? 0 });
     }
-    return { unit: "week", bars: toBars(buckets.slice(-MAX_WEEKLY_BARS)) };
+    return { unit: "week", bars: toBars(buckets.slice(-MAX_WEEKLY_BARS)), cropped: buckets.length > MAX_WEEKLY_BARS };
   }
 
   const byMonth = new Map<string, number>();
@@ -110,7 +111,7 @@ export function weeklyBars(facts: JobFacts[], timeZone: string, unit?: "week" | 
       year += 1;
     }
   }
-  return { unit: "month", bars: toBars(buckets.slice(-MAX_WEEKLY_BARS)) };
+  return { unit: "month", bars: toBars(buckets.slice(-MAX_WEEKLY_BARS)), cropped: buckets.length > MAX_WEEKLY_BARS };
 }
 
 /**

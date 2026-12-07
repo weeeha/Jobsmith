@@ -10,7 +10,9 @@ import { HeaderEditor } from "@/components/me/header-editor";
 import { Chips, SkillsTab } from "@/components/me/skills-editor";
 import { resolveMeTab } from "@/lib/me/tabs";
 import { ExperienceCard } from "@/components/me/experience-editor";
-import { EMPTY_ME, type MeDoc } from "@/lib/me/doc";
+import { EducationCard } from "@/components/me/education-editor";
+import { EMPTY_ME, meDisplayName, type MeDoc } from "@/lib/me/doc";
+import { MeHeader } from "@/components/me/me-header";
 
 vi.mock("@/app/(app)/me/actions", () => ({ saveMeSectionAction: vi.fn(), proposeMeAction: vi.fn() }));
 vi.mock("sonner", () => ({ toast: { success: vi.fn(), error: vi.fn() } }));
@@ -172,16 +174,35 @@ describe("the experience card", () => {
 });
 
 describe("the header editor", () => {
-  it("starts the name empty and shows the account name only as a placeholder", async () => {
+  it("starts the name empty and shows the saved name only as a placeholder", async () => {
     save.mockResolvedValue({ ok: true, data: EMPTY_ME });
-    wrap(<HeaderEditor me={EMPTY_ME} placeholder="lena@fernhill.test" headline="" onClose={vi.fn()} />);
+    wrap(<HeaderEditor me={EMPTY_ME} placeholder="Lena Hartmann" headline="" onClose={vi.fn()} />);
     const name = screen.getByRole("textbox", { name: "Name" }) as HTMLInputElement;
     expect(name.value).toBe("");
-    expect(name.placeholder).toBe("lena@fernhill.test");
+    expect(name.placeholder).toBe("Lena Hartmann");
     await act(async () => {
       fireEvent.click(screen.getByRole("button", { name: "Save" }));
     });
     expect(save).toHaveBeenCalledWith("header", expect.objectContaining({ name: "" }));
+  });
+});
+
+describe("the page header name", () => {
+  const owner = { name: "lena@fernhill.test", email: "lena@fernhill.test" };
+
+  it("never uses an account name that is only the email", () => {
+    expect(meDisplayName("", owner)).toBe("");
+    expect(meDisplayName("", { name: "Lena Hartmann", email: "lena@fernhill.test" })).toBe("Lena Hartmann");
+    expect(meDisplayName("Lena H.", owner)).toBe("Lena H.");
+  });
+
+  it("with no name shows Your name, no initial, and Your name as the form placeholder", () => {
+    wrap(<MeHeader me={EMPTY_ME} name={meDisplayName("", owner)} headline={null} showFill={false} />);
+    expect(screen.getByRole("heading", { level: 1 }).textContent).toBe("Your name");
+    expect(screen.queryByText("lena@fernhill.test")).toBeNull();
+    expect(screen.queryByText("L")).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Add location and links" }));
+    expect((screen.getByRole("textbox", { name: "Name" }) as HTMLInputElement).placeholder).toBe("Your name");
   });
 });
 
@@ -240,13 +261,11 @@ describe("per-item experience", () => {
     expect(sent.experience[3].role).toBe("Designer");
   });
 
-  it("the skill remove button has a hit area of at least 24px beyond its 20px box", () => {
+  it("the skill remove button is itself a 24px box, with no pseudo hit area", () => {
     render(<Chips skills={["Figma"]} group="Craft" onRemove={vi.fn()} />);
     const cls = screen.getByRole("button", { name: "Remove Figma from Craft" }).className;
-    expect(cls).toContain("size-5");
-    expect(cls).toContain("relative");
-    expect(cls).toContain("after:absolute");
-    expect(cls).toContain("after:-inset-1");
+    expect(cls).toContain("size-6");
+    expect(cls).not.toContain("after:");
   });
 
   it("Remove sends the list without that role and announces it", async () => {
@@ -260,6 +279,17 @@ describe("per-item experience", () => {
     expect(toast.success).toHaveBeenCalledWith("Role removed");
   });
 
+  it("moves focus to the card heading after Remove, not the page", async () => {
+    save.mockResolvedValue({ ok: true, data: two });
+    wrap(<ExperienceCard me={two} />);
+    const remove = screen.getByRole("button", { name: "Remove Junior Designer at Atelier Norte" });
+    remove.focus();
+    await act(async () => {
+      fireEvent.click(remove);
+    });
+    expect(document.activeElement).toBe(screen.getByRole("heading", { level: 2, name: "Experience" }));
+  });
+
   it("keeps the role and toasts when Remove fails", async () => {
     save.mockResolvedValue({ ok: false, code: "invalid", message: "Could not save.", fields: {} });
     wrap(<ExperienceCard me={two} />);
@@ -268,6 +298,24 @@ describe("per-item experience", () => {
     });
     expect(toast.error).toHaveBeenCalledWith("Could not save.");
     expect(screen.getByText("Junior Designer")).toBeTruthy();
+  });
+});
+
+describe("per-item education", () => {
+  const schooled: MeDoc = {
+    ...EMPTY_ME,
+    education: [{ id: "e1", school: "Coastline Institute of Design", detail: "BA Communication Design", start: "2012", end: "2016" }],
+  };
+
+  it("moves focus to the card heading after Remove, not the page", async () => {
+    save.mockResolvedValue({ ok: true, data: EMPTY_ME });
+    wrap(<EducationCard me={schooled} />);
+    const remove = screen.getByRole("button", { name: "Remove BA Communication Design at Coastline Institute of Design" });
+    remove.focus();
+    await act(async () => {
+      fireEvent.click(remove);
+    });
+    expect(document.activeElement).toBe(screen.getByRole("heading", { level: 2, name: "Education" }));
   });
 });
 

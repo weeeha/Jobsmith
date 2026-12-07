@@ -1,3 +1,4 @@
+import { installUint8ArrayBase64 } from "@/lib/polyfills/uint8array-base64";
 import { fail, ok, type Result } from "@/lib/result";
 import {
   MAX_PDF_PAGES,
@@ -22,6 +23,9 @@ export type ResumeParsers = {
 
 export const defaultParsers: ResumeParsers = {
   async openPdf(bytes, options) {
+    // Before pdf.js loads: otherwise it installs base64 methods that break
+    // every JWT signed afterwards (lib/polyfills/uint8array-base64.ts).
+    installUint8ArrayBase64();
     const { getDocumentProxy } = await import("unpdf");
     // pdf.js takes ownership of the buffer it is given, so hand it a copy. The
     // bundled pdf.js has no eval path and its typings omit isEvalSupported, but
@@ -29,6 +33,7 @@ export const defaultParsers: ResumeParsers = {
     return getDocumentProxy(bytes.slice(), options as Parameters<typeof getDocumentProxy>[1]);
   },
   async pdfText(doc) {
+    installUint8ArrayBase64();
     const { extractText } = await import("unpdf");
     const result = await extractText(doc as Parameters<typeof extractText>[0], { mergePages: true });
     return result.text;

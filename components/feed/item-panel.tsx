@@ -3,7 +3,7 @@
 import * as React from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { ExternalLink } from "lucide-react";
+import { CalendarDays, ExternalLink } from "lucide-react";
 import { toast } from "sonner";
 
 import { addToBoardAction, dismissAction, openItemAction, scoreThisJobAction } from "@/app/(app)/feed/actions";
@@ -17,11 +17,13 @@ import { Markdown } from "@/components/markdown";
 import { Button, buttonVariants } from "@/components/ui/button";
 import type { ItemDetail } from "@/lib/feed/detail";
 import { FEED_COPY } from "@/lib/feed/messages";
-import { payText, workModeWord } from "@/lib/feed/row-model";
+import { cardFacts } from "@/lib/feed/row-model";
 import { FILTER_OUTCOME_WORDS, FILTER_ROW_LABELS, filterDetail } from "@/lib/fit/messages";
 import { useIsMobile } from "@/hooks/use-mobile";
 import { cn } from "@/lib/utils";
 import { CompanyLogo } from "@/components/companies/company-logo";
+import { companyHref } from "@/components/companies/company-link";
+import { FactChips } from "@/components/feed/fact-chips";
 
 // A posting longer than this starts folded, with Show more.
 const FOLD_CHARS = 900;
@@ -95,8 +97,8 @@ export function ItemPanel({ detail, closeHref, position }: { detail: ItemDetail;
     });
   }
 
-  const pay = payText(item);
-  const mode = workModeWord(item.workMode);
+  const company = detail.company;
+  const facts = cardFacts({ ...item, companySize: company?.size ?? null, companyIndustry: company?.industry ?? null });
   const fit = detail.fit;
   const folds = (detail.bodyMd?.length ?? 0) > FOLD_CHARS;
   const canAct = item.state === "new" || item.state === "seen";
@@ -151,42 +153,42 @@ export function ItemPanel({ detail, closeHref, position }: { detail: ItemDetail;
       <FloatPanelBody id={`${titleId}-body`} label="Job details">
         <div className="flex flex-col gap-x-8 gap-y-6 md:flex-row md:items-start">
           <div className="flex min-w-0 flex-1 flex-col gap-5">
-            <div className="flex flex-col gap-1">
-              <h2 id={titleId} className="text-xl font-semibold break-words">
-                {item.roleTitle}
-              </h2>
-              <p className="flex flex-wrap items-center gap-x-1.5 gap-y-1 text-muted-foreground">
-                <CompanyLogo name={item.companyName} src={detail.companyLogoUrl} size="xs" />
-                {item.companyId ? (
-                  <Link
-                    href={`/companies?company=${item.companyId}`}
-                    className="inline-flex min-h-6 items-center rounded-sm font-medium text-foreground underline-offset-4 outline-none hover:underline focus-visible:underline focus-visible:ring-2 focus-visible:ring-ring"
-                  >
-                    {item.companyName}
-                  </Link>
+            <div className="flex items-start gap-4">
+              <CompanyLogo name={item.companyName} src={detail.companyLogoUrl} size="lg" />
+              <div className="flex min-w-0 flex-1 flex-col gap-1">
+                <h2 id={titleId} className="text-xl font-semibold break-words">
+                  {item.roleTitle}
+                </h2>
+                <p className="text-muted-foreground">
+                  {item.companyId ? (
+                    <Link
+                      href={companyHref(item.companyId)}
+                      className="inline-flex min-h-6 items-center rounded-sm font-medium text-foreground underline-offset-4 outline-none hover:underline focus-visible:underline focus-visible:ring-2 focus-visible:ring-ring"
+                    >
+                      {item.companyName}
+                    </Link>
+                  ) : (
+                    <span className="font-medium text-foreground">{item.companyName}</span>
+                  )}
+                </p>
+              </div>
+            </div>
+
+            <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
+              <FactChips facts={facts} />
+              <p className="ms-auto inline-flex items-center gap-1.5 text-xs text-muted-foreground">
+                <CalendarDays aria-hidden="true" className="size-3.5" />
+                {item.postedAt ? (
+                  <>
+                    Posted <LocalTime value={item.postedAt} mode="date" />
+                  </>
                 ) : (
-                  <span className="font-medium text-foreground">{item.companyName}</span>
+                  "Posting date not listed"
                 )}
-                {item.location ? <span className="basis-full break-words">{item.location}</span> : null}
               </p>
             </div>
 
             {isPhone ? actionBlock : null}
-
-            <dl className="flex flex-wrap gap-2">
-              <div className="well min-w-32 flex-1 p-3">
-                <dt className="text-xs text-muted-foreground">Pay</dt>
-                <dd className="mt-0.5 font-medium break-words">{pay ?? "Not listed"}</dd>
-              </div>
-              <div className="well min-w-32 flex-1 p-3">
-                <dt className="text-xs text-muted-foreground">Work mode</dt>
-                <dd className="mt-0.5 font-medium">{mode ?? "Not listed"}</dd>
-              </div>
-              <div className="well min-w-32 flex-1 p-3">
-                <dt className="text-xs text-muted-foreground">Posted</dt>
-                <dd className="mt-0.5 font-medium">{item.postedAt ? <LocalTime value={item.postedAt} mode="date" /> : "Not listed"}</dd>
-              </div>
-            </dl>
 
             {fit.view === "scored" && fit.fit && fit.band ? (
               // FitResult brings its own "Fit" heading and frame.
@@ -226,6 +228,39 @@ export function ItemPanel({ detail, closeHref, position }: { detail: ItemDetail;
                 ))}
               </ul>
             </section>
+
+            {company && (company.summary || company.hq || company.size || company.industry) ? (
+              <section aria-labelledby={`${titleId}-company`} className="flex flex-col gap-2">
+                <h3 id={`${titleId}-company`} className="text-base font-semibold">
+                  The company
+                </h3>
+                {company.summary ? <p className="max-w-prose break-words">{company.summary}</p> : null}
+                <dl className="flex flex-col gap-1 text-sm">
+                  {(
+                    [
+                      ["Headquarters", company.hq],
+                      ["Size", company.size],
+                      ["Industry", company.industry],
+                    ] as const
+                  ).map(([label, value]) =>
+                    value ? (
+                      <div key={label} className="flex gap-4">
+                        <dt className="w-28 flex-none text-muted-foreground">{label}</dt>
+                        <dd className="min-w-0 break-words">{value}</dd>
+                      </div>
+                    ) : null,
+                  )}
+                </dl>
+                {item.companyId ? (
+                  <Link
+                    href={companyHref(item.companyId)}
+                    className="self-start rounded-sm text-sm font-medium underline underline-offset-4 outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                  >
+                    Open the company profile
+                  </Link>
+                ) : null}
+              </section>
+            ) : null}
 
             <section aria-labelledby={`${titleId}-posting`} className="flex flex-col gap-2">
               <h3 id={`${titleId}-posting`} className="text-base font-semibold">

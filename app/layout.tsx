@@ -2,6 +2,7 @@ import type { Metadata, Viewport } from "next";
 import { Geist, Geist_Mono } from "next/font/google";
 import "./globals.css";
 import { ThemeProvider } from "@/components/theme-provider";
+import { LOOK_SCRIPT } from "@/lib/look";
 import { THEME_COLOR_DARK, THEME_COLOR_LIGHT } from "@/lib/pwa/theme";
 
 const geistSans = Geist({
@@ -37,6 +38,9 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       className={`${geistSans.variable} ${geistMono.variable} h-full antialiased`}
     >
       <body className="min-h-full flex flex-col">
+        {/* Sets data-density and data-accent on <html> before the first paint,
+            so a saved look never flashes the default. See lib/look.ts. */}
+        <script dangerouslySetInnerHTML={{ __html: LOOK_SCRIPT }} />
         <ThemeProvider attribute="class" defaultTheme="system" enableSystem>
           {children}
         </ThemeProvider>

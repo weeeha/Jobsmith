@@ -204,7 +204,6 @@ export function feedItemQueries(db: Db, userId: string) {
         fitStatus: FeedItemRow["fitStatus"];
         fit: unknown;
         firstSeenAt: Date;
-        updatedAt: Date;
         sourceKind: string;
       }[]
     > {
@@ -214,7 +213,6 @@ export function feedItemQueries(db: Db, userId: string) {
           fitStatus: table.fitStatus,
           fit: table.fit,
           firstSeenAt: table.firstSeenAt,
-          updatedAt: table.updatedAt,
           sourceKind: schema.feedSource.kind,
         })
         .from(table)
@@ -457,13 +455,13 @@ export function feedItemQueries(db: Db, userId: string) {
         .returning();
       return row;
     },
-    async update(id: string, values: Partial<FeedItemFields>): Promise<FeedItemRow | null> {
+    async update(id: string, values: Partial<FeedItemFields>, now: Date = new Date()): Promise<FeedItemRow | null> {
       const fields = stripScopedKeys(values) as Record<string, unknown>;
       delete fields.id;
       if (Object.keys(fields).length === 0) return this.getById(id);
       const [row] = await db
         .update(table)
-        .set({ ...fields, updatedAt: new Date() })
+        .set({ ...fields, updatedAt: now })
         .where(mine(id))
         .returning();
       return row ?? null;

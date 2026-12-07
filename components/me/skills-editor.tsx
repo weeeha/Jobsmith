@@ -21,7 +21,7 @@ export function Chips({ skills, group, onRemove, disabled }: { skills: string[];
   return (
     <ul className="flex flex-wrap gap-1.5">
       {skills.map((s) => (
-        <li key={s} className={cn("inline-flex min-h-7 max-w-full items-center rounded-md bg-muted text-sm wrap-anywhere", onRemove ? "ps-2.5 pe-1" : "px-2.5")}>
+        <li key={s} className={cn("inline-flex min-h-7 max-w-full items-center rounded-md bg-muted text-sm wrap-anywhere", onRemove ? "ps-2.5 pe-0.5" : "px-2.5")}>
           {s}
           {onRemove ? (
             <button
@@ -29,7 +29,7 @@ export function Chips({ skills, group, onRemove, disabled }: { skills: string[];
               disabled={disabled}
               aria-label={`Remove ${s} from ${group}`}
               onClick={() => onRemove(s)}
-              className="relative ms-1 grid size-5 place-items-center rounded-sm after:absolute after:-inset-1 text-muted-foreground outline-none hover:bg-surface-tertiary hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-50"
+              className="ms-0.5 grid size-6 place-items-center rounded-sm text-muted-foreground outline-none hover:bg-surface-tertiary hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-50"
             >
               <X className="size-3" aria-hidden="true" />
             </button>
@@ -122,27 +122,59 @@ export function SkillsEditor({ me, only, adding, onClose }: { me: MeDoc; only?: 
   );
 }
 
-/** One input under a group: adds a skill and saves the whole section. */
-function AddSkill({ me, group }: { me: MeDoc; group: MeSkillGroup }) {
+/**
+ * One input under a group: adds the skills typed (split on commas and new lines, as the group
+ * editor splits them) and saves the whole section. `busy` is shared with chip removal, so only
+ * one save of the section runs at a time.
+ */
+function AddSkill({ me, group, busy, onBusy }: { me: MeDoc; group: MeSkillGroup; busy: boolean; onBusy: (busy: boolean) => void }) {
   const [value, setValue] = React.useState("");
+  const [already, setAlready] = React.useState<string | null>(null);
   const form = useSectionForm("skills", (saved) => {
     if (saved) setValue("");
   });
   const index = me.skills.findIndex((g) => g.id === group.id);
-  const error = Object.entries(form.fields).find(([path]) => path.startsWith(`skills.${index}.`))?.[1] ?? form.message ?? undefined;
+  const error = already ?? Object.entries(form.fields).find(([path]) => path.startsWith(`skills.${index}.`))?.[1] ?? form.message ?? undefined;
   return (
     <form
       className="flex flex-col gap-1.5"
-      onSubmit={(event) => {
+      onSubmit={async (event) => {
         event.preventDefault();
-        const skill = value.trim();
-        if (skill === "") return;
-        void form.submit({ skills: me.skills.map((g) => (g.id === group.id ? { ...g, skills: [...g.skills, skill] } : g)) });
+        if (busy) return;
+        const seen = new Set(group.skills.map((s) => s.toLowerCase()));
+        const added = splitSkills(value).filter((s) => {
+          const key = s.toLowerCase();
+          if (seen.has(key)) return false;
+          seen.add(key);
+          return true;
+        });
+        setAlready(null);
+        if (added.length === 0) {
+          if (value.trim() !== "") setAlready(`Already in ${group.name}.`);
+          return;
+        }
+        onBusy(true);
+        await form.submit({ skills: me.skills.map((g) => (g.id === group.id ? { ...g, skills: [...g.skills, ...added] } : g)) });
+        onBusy(false);
       }}
     >
       <div className="flex gap-1.5">
-        <Input aria-label={`Add a skill to ${group.name}`} placeholder="Add a skill" disabled={form.pending} className="h-8 max-w-44 max-md:h-10 max-md:max-w-none max-md:flex-1" value={value} maxLength={ME_LIMITS.skill} aria-invalid={error ? true : undefined} onChange={(e) => setValue(e.target.value)} />
-        <Button type="submit" variant="outline" className="max-md:h-10" aria-label={`Add skill to ${group.name}`} disabled={form.pending}>
+        <Input
+          id={addSkillId(group.id)}
+          aria-label={`Add a skill to ${group.name}`}
+          placeholder="Add a skill"
+          readOnly={busy}
+          aria-busy={form.pending || undefined}
+          className="h-8 max-w-44 max-md:h-10 max-md:max-w-none max-md:flex-1"
+          value={value}
+          maxLength={ME_LIMITS.skill}
+          aria-invalid={error ? true : undefined}
+          onChange={(e) => {
+            setAlready(null);
+            setValue(e.target.value);
+          }}
+        />
+        <Button type="submit" variant="outline" className="max-md:h-10" aria-label={`Add skill to ${group.name}`} disabled={busy}>
           Add
         </Button>
       </div>
@@ -151,17 +183,23 @@ function AddSkill({ me, group }: { me: MeDoc; group: MeSkillGroup }) {
   );
 }
 
+const addSkillId = (groupId: string) => `me-add-skill-${groupId}`;
+
 /** The Skills tab: every group with its chips, an Edit for each and one input to add a skill. */
 export function SkillsTab({ me }: { me: MeDoc }) {
   const [editing, setEditing] = React.useState<null | { only?: string; adding: boolean }>(null);
   const close = React.useCallback(() => setEditing(null), []);
   const empty = isMeEmpty(me, "skills");
   const saveMe = useSaveMe();
-  const [removing, setRemoving] = React.useState(false);
+  // One save of the section at a time: an add and a chip removal each write the whole list.
+  const [busy, setBusy] = React.useState(false);
   const removeSkill = async (group: MeSkillGroup, skill: string) => {
-    setRemoving(true);
+    if (busy) return;
+    // The chip goes away: focus moves to the group's own add input instead of the page.
+    document.getElementById(addSkillId(group.id))?.focus();
+    setBusy(true);
     await saveMe("skills", { skills: me.skills.map((g) => (g.id === group.id ? { ...g, skills: g.skills.filter((s) => s !== skill) } : g)) }, `${skill} removed`);
-    setRemoving(false);
+    setBusy(false);
   };
 
   return (
@@ -199,7 +237,7 @@ export function SkillsTab({ me }: { me: MeDoc }) {
             </p>
             <GroupList
               groups={me.skills}
-              chips={(g) => <Chips skills={g.skills} group={g.name} disabled={removing} onRemove={(s) => void removeSkill(g, s)} />}
+              chips={(g) => <Chips skills={g.skills} group={g.name} disabled={busy || editing !== null} onRemove={(s) => void removeSkill(g, s)} />}
               actions={(g) =>
                 editing?.only === g.id ? null : (
                   <Button variant="ghost" aria-label={`Edit ${g.name}`} className="max-md:h-10" onClick={() => setEditing({ only: g.id, adding: false })}>
@@ -208,7 +246,12 @@ export function SkillsTab({ me }: { me: MeDoc }) {
                 )
               }
               footer={(g) =>
-                editing?.only === g.id ? <SkillsEditor me={me} only={g.id} adding={false} onClose={close} /> : <AddSkill me={me} group={g} />
+                // While a group editor is open it saves every group, so nothing else may change them.
+                editing?.only === g.id ? (
+                  <SkillsEditor me={me} only={g.id} adding={false} onClose={close} />
+                ) : editing === null ? (
+                  <AddSkill me={me} group={g} busy={busy} onBusy={setBusy} />
+                ) : null
               }
             />
           </>

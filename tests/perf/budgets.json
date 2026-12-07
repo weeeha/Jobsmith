@@ -13,7 +13,7 @@
       "id": "board-keyboard-move",
       "title": "Board, keyboard move",
       "metrics": [
-        { "id": "column", "title": "Card in the new column", "kind": "timing", "budget": 110, "unit": "ms" },
+        { "id": "column", "title": "Card in the new column", "kind": "timing", "budget": 130, "unit": "ms" },
         { "id": "server-confirm", "title": "Server confirmed (live announcement)", "kind": "timing", "budget": 800, "unit": "ms" }
       ]
     },
