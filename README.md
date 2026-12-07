@@ -257,6 +257,39 @@ pnpm prep:backfill
 ```
 
 It is safe to run twice: it rebuilds the rows from the stored documents and never touches marks.
+## Debrief
+
+Write down how an interview went, review what that changes, and apply it when you agree. Nothing
+applies itself.
+
+There are three ways in. On the job page, open a stage that has happened and press "Debrief this
+interview". On the Prep tab, the Debriefs list has one row per interview held, with Debrief, Review or
+Open. Or push a file named `<prefix>-debrief-<interview>.md` (for example nwl-debrief-recruiter-screen.md)
+through the command line; a `stage:` line in its front matter names the interview, and a debrief whose
+stage the job does not have asks "Which interview was this?" before it can apply.
+
+The quick form takes a rating from 1 (Rough) to 5 (Great), the questions they asked (picked from your
+bank or typed) with Held, Wobbled or Missed, up to six follow-ups with optional due dates, the next
+step you heard, and any notes or a transcript (pasted, or a `.txt`, `.md`, `.vtt` or `.srt` file up to
+1 MiB). A file is read with these headings:
+
+| Heading | What it becomes |
+| --- | --- |
+| `## Asked` or `## Questions asked` | One suggestion per quoted question, with `**Went:** held`, `wobbled` or `missed` under it: a mark change for a bank question, or a new question for one not in the bank |
+| `## What worked` | A story for your library |
+| `## What did not work` | Stage notes, under "Did not land" |
+| `## Follow-ups` | The next action, with `(due 2026-12-14)` as its date |
+| `## Next steps` | `**Next:** next round`, `waiting`, `rejected` or `withdrawn`: a move or a close |
+| `**Rating:** 4/5` and any other text | Stage notes on the interview |
+| `## Transcript` | Kept with the debrief; read for nothing |
+
+The review page groups the suggestions by kind. Accept, Reject and Edit work on each row, and on a
+focused row the keys `a`, `r` and `e` do the same; pressing Accept or Reject again takes the decision
+back. Apply writes every accepted suggestion in one go: marks, the new questions (added to the bank as
+unfilled rows under "Asked on" and the interview's date), the next action, the stage notes and the
+move, and leaves one line on the job's timeline. Suggestions you already decided are not proposed
+again when the same debrief is pushed later.
+
 ## Refresh research
 
 A research document, a fit brief or a people note can be refreshed from its Research tab: the

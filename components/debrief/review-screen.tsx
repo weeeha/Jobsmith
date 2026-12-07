@@ -146,7 +146,14 @@ export function DeleteDebriefButton(props: { debriefId: string }): React.ReactEl
           </DialogHeader>
           <p className="text-sm text-muted-foreground">{R.deleteBody}</p>
           <DialogFooter>
-            <Button variant="destructive" disabled={pending} onClick={confirm}>
+            {/* The lighter dark tint keeps the red label at AA contrast, as the
+                revoke-token dialog does. */}
+            <Button
+              variant="destructive"
+              disabled={pending}
+              onClick={confirm}
+              className="dark:bg-destructive/10 dark:hover:bg-destructive/15"
+            >
               {R.deleteButton}
             </Button>
             <Button variant="outline" onClick={() => setOpen(false)}>
@@ -184,18 +191,80 @@ export function ApplyBar(props: {
   );
 }
 
+// An optimistic status. It holds while the row has requests in flight and
+// until the server sends a new view of the row after the last one finished;
+// from then on the server's status wins.
+type Override = { status: SuggestionStatus; settledOn: SuggestionView | null };
+
 export function ReviewScreen(props: ReviewScreenProps): React.ReactElement {
   const router = useRouter();
   const announce = useAnnounce();
-  const [overrides, setOverrides] = React.useState<Record<string, SuggestionStatus>>({});
-  const [busy, setBusy] = React.useState<string | null>(null);
+  const [overrides, setOverrides] = React.useState<Record<string, Override>>({});
+  // Apply and Done reviewing lock the rows; a row's own decisions do not, so
+  // r then a in quick succession both count (the server runs them in order).
+  const [busyKeys, setBusyKeys] = React.useState<ReadonlySet<string>>(() => new Set());
   const [editing, setEditing] = React.useState<SuggestionView | null>(null);
   const [banner, setBanner] = React.useState<Banner | null>(null);
   const [, startTransition] = React.useTransition();
   const bannerRef = React.useRef<HTMLDivElement>(null);
+  const inFlight = React.useRef(new Map<string, number>());
+  const latestViews = React.useRef(new Map<string, SuggestionView>());
 
   const all = props.groups.flatMap((g) => g.rows);
-  const statusOf = (row: ReviewRow) => overrides[row.view.id] ?? row.view.status;
+  React.useEffect(() => {
+    latestViews.current = new Map(all.map((r) => [r.view.id, r.view]));
+  });
+  const statusOf = (row: ReviewRow): SuggestionStatus => {
+    const o = overrides[row.view.id];
+    return o && (o.settledOn === null || o.settledOn === row.view) ? o.status : row.view.status;
+  };
+  const anyBusy = busyKeys.size > 0;
+  const rowsLocked = busyKeys.has("apply") || busyKeys.has("done");
+  const setBusy = (key: string, on: boolean) =>
+    setBusyKeys((keys) => {
+      const next = new Set(keys);
+      if (on) next.add(key);
+      else next.delete(key);
+      return next;
+    });
+
+  // Sets optimistic statuses for rows about to be saved and returns the undo,
+  // which only reverts rows whose override is still the one set here.
+  function optimistic(rows: ReviewRow[], status: SuggestionStatus): { undo(): void; settle(): void } {
+    const set: Record<string, Override> = Object.fromEntries(rows.map((r) => [r.view.id, { status, settledOn: null }]));
+    const before = Object.fromEntries(rows.map((r) => [r.view.id, overrides[r.view.id]]));
+    for (const r of rows) inFlight.current.set(r.view.id, (inFlight.current.get(r.view.id) ?? 0) + 1);
+    setOverrides((o) => ({ ...o, ...set }));
+    return {
+      undo: () =>
+        setOverrides((o) => {
+          const next = { ...o };
+          for (const r of rows) {
+            if (next[r.view.id] !== set[r.view.id]) continue;
+            const prev = before[r.view.id];
+            if (prev) next[r.view.id] = prev;
+            else delete next[r.view.id];
+          }
+          return next;
+        }),
+      settle: () => {
+        const done: string[] = [];
+        for (const r of rows) {
+          const left = (inFlight.current.get(r.view.id) ?? 1) - 1;
+          if (left > 0) inFlight.current.set(r.view.id, left);
+          else {
+            inFlight.current.delete(r.view.id);
+            done.push(r.view.id);
+          }
+        }
+        setOverrides((o) => {
+          const next = { ...o };
+          for (const id of done) if (next[id]) next[id] = { ...next[id], settledOn: latestViews.current.get(id) ?? null };
+          return next;
+        });
+      },
+    };
+  }
   const unapplied = all.filter((r) => !r.view.applied);
   const accepted = unapplied.filter((r) => statusOf(r) === "accepted").length;
   const open = unapplied.filter((r) => statusOf(r) === "pending").length;
@@ -207,19 +276,24 @@ export function ReviewScreen(props: ReviewScreenProps): React.ReactElement {
     if (banner) bannerRef.current?.focus();
   }, [banner]);
 
-  function run(key: string, work: () => Promise<{ ok: boolean; message?: string }>, undo: () => void) {
-    setBusy(key);
+  function run(
+    work: () => Promise<{ ok: boolean; message?: string }>,
+    handle: { undo(): void; settle(): void },
+    key?: string,
+  ) {
+    if (key) setBusy(key, true);
     startTransition(async () => {
       try {
         const result = await work();
         if (!result.ok) {
-          undo();
+          handle.undo();
           toast.error(result.message ?? "");
           return;
         }
         router.refresh();
       } finally {
-        setBusy(null);
+        handle.settle();
+        if (key) setBusy(key, false);
       }
     });
   }
@@ -230,35 +304,26 @@ export function ReviewScreen(props: ReviewScreenProps): React.ReactElement {
     // Pressing the pressed button again takes the decision back.
     const action = current === target ? "reset" : decision;
     const next: SuggestionStatus = action === "reset" ? "pending" : target;
-    setOverrides((o) => ({ ...o, [row.view.id]: next }));
-    run(
-      row.view.id,
-      async () => {
-        const r = await decideSuggestionAction(props.debriefId, row.view.id, action);
-        return r.ok ? { ok: true } : { ok: false, message: r.message };
-      },
-      () => setOverrides((o) => ({ ...o, [row.view.id]: current })),
-    );
+    run(async () => {
+      const r = await decideSuggestionAction(props.debriefId, row.view.id, action);
+      return r.ok ? { ok: true } : { ok: false, message: r.message };
+    }, optimistic([row], next));
   }
 
   function acceptAll(group: ReviewGroup) {
-    const before = Object.fromEntries(group.rows.map((r) => [r.view.id, statusOf(r)]));
-    setOverrides((o) => ({
-      ...o,
-      ...Object.fromEntries(group.rows.filter((r) => statusOf(r) === "pending").map((r) => [r.view.id, "accepted" as const])),
-    }));
+    const rows = group.rows.filter((r) => !r.view.applied && statusOf(r) === "pending");
     run(
-      `group:${group.kind}`,
       async () => {
         const r = await acceptGroupAction(props.debriefId, group.kind);
         return r.ok ? { ok: true } : { ok: false, message: r.message };
       },
-      () => setOverrides((o) => ({ ...o, ...before })),
+      optimistic(rows, "accepted"),
+      `group:${group.kind}`,
     );
   }
 
   function apply() {
-    setBusy("apply");
+    setBusy("apply", true);
     startTransition(async () => {
       try {
         const result = await applyDebriefAction(props.debriefId);
@@ -277,7 +342,7 @@ export function ReviewScreen(props: ReviewScreenProps): React.ReactElement {
         if (skipped.length > 0) toast(R.skippedToast(total, skipped.length, skipped[0].reason));
         router.refresh();
       } finally {
-        setBusy(null);
+        setBusy("apply", false);
       }
     });
   }
@@ -289,7 +354,7 @@ export function ReviewScreen(props: ReviewScreenProps): React.ReactElement {
   }
 
   function done() {
-    setBusy("done");
+    setBusy("done", true);
     startTransition(async () => {
       try {
         const result = await markReviewedAction(props.debriefId);
@@ -299,7 +364,7 @@ export function ReviewScreen(props: ReviewScreenProps): React.ReactElement {
         }
         router.push(`/jobs/${props.slug}?tab=prep`);
       } finally {
-        setBusy(null);
+        setBusy("done", false);
       }
     });
   }
@@ -307,8 +372,8 @@ export function ReviewScreen(props: ReviewScreenProps): React.ReactElement {
   const empty = all.length === 0;
 
   return (
-    <div className="flex flex-col gap-6 lg:grid lg:grid-cols-[minmax(0,1fr)_15rem] lg:items-start lg:gap-10">
-      <div className="flex min-w-0 flex-col gap-6">
+    <div className="flex flex-col gap-6 lg:flex-row lg:items-start lg:gap-10">
+      <div className="flex min-w-0 flex-col gap-6 lg:flex-1">
         {props.stage === null ? (
           <StagePicker debriefId={props.debriefId} options={props.stageOptions} onSaved={() => router.refresh()} />
         ) : null}
@@ -322,7 +387,7 @@ export function ReviewScreen(props: ReviewScreenProps): React.ReactElement {
             <div className="flex flex-1 items-start gap-2">
               <CircleCheck aria-hidden="true" className="mt-0.5 size-5 shrink-0 text-status-approved" />
               <div className="flex flex-col gap-0.5">
-                <p className="text-base font-medium text-foreground">{shownBanner.title}</p>
+                <h2 className="text-base font-medium text-foreground">{shownBanner.title}</h2>
                 {shownBanner.summary ? <p className="text-sm text-muted-foreground">{shownBanner.summary}</p> : null}
               </div>
             </div>
@@ -367,7 +432,7 @@ export function ReviewScreen(props: ReviewScreenProps): React.ReactElement {
                       <p className="text-sm text-muted-foreground">{group.help}</p>
                     </div>
                     {pendingInGroup && props.stage ? (
-                      <Button type="button" variant="ghost" size="sm" disabled={busy !== null} onClick={() => acceptAll(group)}>
+                      <Button type="button" variant="ghost" size="sm" disabled={anyBusy} onClick={() => acceptAll(group)}>
                         {R.acceptAll}
                       </Button>
                     ) : null}
@@ -379,7 +444,7 @@ export function ReviewScreen(props: ReviewScreenProps): React.ReactElement {
                         model={row.model}
                         status={statusOf(row)}
                         applied={row.view.applied}
-                        busy={busy === row.view.id || busy === "apply"}
+                        busy={rowsLocked}
                         onDecide={(d) => decide(row, d)}
                         onEdit={() => setEditing(row.view)}
                       />
@@ -389,13 +454,13 @@ export function ReviewScreen(props: ReviewScreenProps): React.ReactElement {
               );
             })}
             {unapplied.length > 0 ? (
-              <ApplyBar accepted={accepted} open={open} canApply={props.stage !== null} busy={busy !== null} onApply={apply} onDone={done} />
+              <ApplyBar accepted={accepted} open={open} canApply={props.stage !== null} busy={anyBusy} onApply={apply} onDone={done} />
             ) : null}
           </>
         )}
       </div>
 
-      <aside className="order-first lg:order-none">
+      <aside className="order-first lg:order-none lg:w-60 lg:shrink-0">
         <dl className="flex flex-col gap-4 rounded-lg border border-border p-4 lg:border-0 lg:p-0">
           <AsideItem label={DEBRIEF_COPY.entry.interview}>
             {props.stage ? <span className="block">{props.stage.label}</span> : null}
@@ -413,7 +478,8 @@ export function ReviewScreen(props: ReviewScreenProps): React.ReactElement {
         ctx={props.editCtx}
         onClose={() => setEditing(null)}
         onSaved={() => {
-          if (editing) setOverrides((o) => ({ ...o, [editing.id]: "accepted" }));
+          // The edit is saved and accepted; the refresh brings the server's view.
+          if (editing) setOverrides((o) => ({ ...o, [editing.id]: { status: "accepted", settledOn: latestViews.current.get(editing.id) ?? null } }));
           setEditing(null);
           router.refresh();
         }}

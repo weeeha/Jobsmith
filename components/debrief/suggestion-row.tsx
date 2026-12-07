@@ -35,6 +35,12 @@ export function SuggestionRow(props: {
   const accepted = props.status === "accepted";
   const rejected = props.status === "rejected";
   const locked = props.applied || props.busy;
+  // While a decision saves the buttons stay focusable (aria-disabled, not
+  // disabled), so keyboard focus does not drop to the page.
+  const guard = (fn: () => void) => () => {
+    if (!locked) fn();
+  };
+  const busyProps = { "aria-disabled": props.busy || undefined, className: props.busy ? "opacity-50" : undefined };
 
   function onKeyDown(event: React.KeyboardEvent<HTMLLIElement>) {
     if (event.target !== event.currentTarget || event.metaKey || event.ctrlKey || event.altKey || locked) return;
@@ -122,10 +128,11 @@ export function SuggestionRow(props: {
               type="button"
               variant="outline"
               aria-pressed={accepted}
-              disabled={locked}
-              onClick={() => props.onDecide("accept")}
+              aria-disabled={busyProps["aria-disabled"]}
+              onClick={guard(() => props.onDecide("accept"))}
               className={cn(
                 "flex-1 sm:rounded-r-none",
+                busyProps.className,
                 accepted && "border-status-approved-border bg-status-approved-soft text-status-approved hover:bg-status-approved-soft",
               )}
             >
@@ -136,9 +143,9 @@ export function SuggestionRow(props: {
               type="button"
               variant="outline"
               aria-pressed={rejected}
-              disabled={locked}
-              onClick={() => props.onDecide("reject")}
-              className={cn("flex-1 sm:-ml-px sm:rounded-l-none", rejected && "border-foreground")}
+              aria-disabled={busyProps["aria-disabled"]}
+              onClick={guard(() => props.onDecide("reject"))}
+              className={cn("flex-1 sm:-ml-px sm:rounded-l-none", rejected && "border-foreground", busyProps.className)}
             >
               <Circle aria-hidden="true" />
               {R.reject}
@@ -146,7 +153,14 @@ export function SuggestionRow(props: {
           </div>
         )}
         {props.applied ? null : (
-          <Button type="button" variant="ghost" size="sm" disabled={locked} onClick={props.onEdit} className="sm:self-end">
+          <Button
+            type="button"
+            variant="ghost"
+            size="sm"
+            aria-disabled={busyProps["aria-disabled"]}
+            onClick={guard(props.onEdit)}
+            className={cn("sm:self-end", busyProps.className)}
+          >
             <Pencil aria-hidden="true" />
             {R.edit}
           </Button>

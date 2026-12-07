@@ -265,10 +265,16 @@ export function EditSuggestionDialog(props: {
 }): React.ReactElement {
   const id = React.useId();
   const [draft, setDraft] = React.useState<SuggestionPayload | null>(null);
-  const [error, setError] = React.useState<string | null>(null);
+  // Each failed save bumps the count, so the same message is focused again.
+  const [error, setError] = React.useState<{ message: string; count: number } | null>(null);
   const [pending, startTransition] = React.useTransition();
   const errorRef = React.useRef<HTMLParagraphElement>(null);
   const row = props.row;
+
+  // The message mounts with the error, so focus it after it renders.
+  React.useEffect(() => {
+    if (error) errorRef.current?.focus();
+  }, [error]);
 
   // A new row opens with its own current payload; the edit wins over the proposal.
   const [openedFor, setOpenedFor] = React.useState<string | null>(null);
@@ -285,8 +291,7 @@ export function EditSuggestionDialog(props: {
     startTransition(async () => {
       const result = await editSuggestionAction(props.debriefId, row.id, draft);
       if (!result.ok) {
-        setError(result.message);
-        errorRef.current?.focus();
+        setError((e) => ({ message: result.message, count: (e?.count ?? 0) + 1 }));
         return;
       }
       props.onSaved();
@@ -310,7 +315,7 @@ export function EditSuggestionDialog(props: {
             {row.kind === "pipeline" ? <PipelineFields draft={draft as PipelinePayload} set={set} ctx={props.ctx} id={id} /> : null}
             {error ? (
               <p ref={errorRef} tabIndex={-1} role="alert" className="text-sm text-destructive">
-                {error}
+                {error.message}
               </p>
             ) : null}
             <DialogFooter>

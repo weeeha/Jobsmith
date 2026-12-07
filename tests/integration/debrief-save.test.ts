@@ -121,6 +121,19 @@ describe("saveDebriefDocument", () => {
     }
   });
 
+  it("a form save over pasted notes keeps them below the form as a new version", async () => {
+    const c = await setup("keep@example.com");
+    try {
+      const first = expectOk(await saveDebriefDocument(c.s, c.oppId, { stageId: c.recruiter.id, form: null, text: "Notes from the call." }, NOW));
+      const second = expectOk(await saveDebriefDocument(c.s, c.oppId, { stageId: c.recruiter.id, form: FORM, text: null }, NOW));
+      expect(second.version).toBe(first.version + 1);
+      const v2 = (await latest(c.s, c.oppId, first.key))!;
+      expect(v2.bodyMd.indexOf("## Asked")).toBeLessThan(v2.bodyMd.indexOf("Notes from the call."));
+    } finally {
+      await c.close();
+    }
+  });
+
   it("empty input returns empty; text over 1 MiB returns too_large; a Saved stage returns stage_not_allowed; another job's stage returns stage_not_found", async () => {
     const c = await setup("refuse@example.com");
     try {
@@ -203,6 +216,21 @@ describe("setDebriefStage", () => {
       expectFail(await setDebriefStage(c.s, c.oppId, first.debriefId, c.saved.id, NOW), "stage_not_allowed");
       expectFail(await setDebriefStage(c.s, c.oppId, first.debriefId, "00000000-0000-0000-0000-000000000000", NOW), "stage_not_found");
       expectFail(await setDebriefStage(c.s, c.oppId, "00000000-0000-0000-0000-000000000000", c.manager.id, NOW), "not_found");
+    } finally {
+      await c.close();
+    }
+  });
+
+  it("moves every debrief of a document with two versions", async () => {
+    const c = await setup("twoversions@example.com");
+    try {
+      expectOk(await saveDebriefDocument(c.s, c.oppId, { stageId: c.recruiter.id, form: null, text: "Notes from the call." }, NOW));
+      const second = expectOk(await saveDebriefDocument(c.s, c.oppId, { stageId: c.recruiter.id, form: FORM, text: null }, NOW));
+      const rows = await c.s.debrief.listForDocument(c.oppId, second.key);
+      expect(rows).toHaveLength(2);
+      expectOk(await setDebriefStage(c.s, c.oppId, second.debriefId, c.manager.id, NOW));
+      const after = await c.s.debrief.listForDocument(c.oppId, second.key);
+      expect(after.every((d) => d.stageId === c.manager.id)).toBe(true);
     } finally {
       await c.close();
     }

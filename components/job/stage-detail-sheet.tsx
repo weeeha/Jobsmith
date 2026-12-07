@@ -22,6 +22,7 @@ import type { FormState } from "@/lib/forms/state";
 import type { StageKind } from "@/lib/pipeline/kinds";
 import type { OpportunityStatus } from "@/lib/pipeline/values";
 import { MIDDLE_KINDS } from "@/lib/pipeline/kinds";
+import { DEBRIEF_COPY } from "@/lib/debrief/copy";
 
 // Base UI's <Select.Value> resolves its label purely from the Root's own
 // `items` prop (node_modules/@base-ui/react/select/value/SelectValue.js:
@@ -254,7 +255,7 @@ function StageDetailSheetBody({
             </Button>
           )}
         </form>
-        <DebriefLink slug={opportunity.slug} stage={stage} />
+        <DebriefStageLink slug={opportunity.slug} stage={stage} />
       </div>
     </>
   );
@@ -264,7 +265,7 @@ const INTERVIEWS: readonly StageKind[] = MIDDLE_KINDS;
 
 // Only an interview that is not still ahead has anything to debrief. Saved,
 // Applied and Offer never offer it.
-function DebriefLink({ slug, stage }: { slug: string | undefined; stage: StageDetailStage }) {
+export function DebriefStageLink({ slug, stage }: { slug: string | undefined; stage: StageDetailStage }) {
   // The sheet opens on a click, so the time it opened is a fine "now".
   const [openedAt] = React.useState(() => Date.now());
   if (!slug || !INTERVIEWS.includes(stage.kind)) return null;
@@ -274,7 +275,7 @@ function DebriefLink({ slug, stage }: { slug: string | undefined; stage: StageDe
       href={`/jobs/${slug}/debrief/new?stage=${stage.id}`}
       className={`${buttonVariants({ variant: "outline" })} mt-4 w-fit`}
     >
-      Debrief this interview
+      {DEBRIEF_COPY.entry.debriefThis}
     </Link>
   );
 }

@@ -111,7 +111,9 @@ export async function saveDebriefDocument(
     }
 
     const formMd = renderDebrief(form!, { stageLabel: stage.label });
-    const above = input.formAbove === true && existing !== null;
+    // Only a version the form itself wrote is edited in place. Pasted or
+    // pushed text is kept: the form goes above it as a new version.
+    const above = existing !== null && (input.formAbove === true || existing.origin !== "manual");
     const textPart = above
       ? [existing!.bodyMd.replace(OWN_TITLE, "").trim(), text].filter((p) => p !== "").join("\n\n")
       : text;
@@ -210,7 +212,9 @@ export async function setDebriefStage(
         fingerprint: fingerprintOf({ kind: row.kind, stageId, target: newTarget }),
       });
     }
-    await tx.debrief.update(debriefId, { stageId });
+    // Every debrief of the document moves, or the old stage would still list
+    // an earlier version as its debrief.
+    for (const id of documentIds) await tx.debrief.update(id, { stageId });
 
     await applyUpserts(
       tx,

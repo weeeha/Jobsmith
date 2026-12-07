@@ -99,7 +99,7 @@ async function markOkay(c: Ctx, key: string) {
 }
 
 describe("applyDebrief", () => {
-  it("the Milestone 25 scenario: one held, one missed, one new question, a follow-up and next round", async () => {
+  it("the reference scenario: one held, one missed, one new question, a follow-up and next round", async () => {
     const c = await setup("scenario@example.com");
     try {
       await markOkay(c, c.keyOf(2));

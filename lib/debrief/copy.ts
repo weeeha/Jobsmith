@@ -40,6 +40,7 @@ export const DEBRIEF_COPY = {
     fileTooLarge: "That file is over 1 MiB. Paste the part you need instead.",
     cancel: "Cancel",
     saving: "Saving",
+    debriefThis: "Debrief this interview",
   },
   block: {
     title: "Debriefs",
