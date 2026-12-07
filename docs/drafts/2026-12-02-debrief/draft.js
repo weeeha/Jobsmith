@@ -49,7 +49,12 @@
     // an open menu follows you too, except where it lies over the page: there a link closes it
     if (side && !plain && !sideOver.matches) u.searchParams.set("side", "open");
     if (params.get("frame")) u.searchParams.set("frame", "1");
-    return u.pathname.split("/").pop() + u.search + u.hash;
+    return localPage(u.pathname) + u.search + u.hash;
+  }
+  // Links and frames only ever open a page of this folder, never a typed-in address
+  function localPage(path) {
+    var name = path.split("/").pop();
+    return /^[a-z0-9-]+\.html$/.test(name) ? "./" + name : "./index.html";
   }
 
   document.addEventListener("DOMContentLoaded", function () {
@@ -78,7 +83,7 @@
         carry(u.searchParams);
         u.searchParams.set("theme", theme);
         u.searchParams.set("frame", "1");
-        var src = u.pathname.split("/").pop() + u.search;
+        var src = localPage(u.pathname) + u.search;
         if (f.getAttribute("src") !== src) f.src = src;
       });
       document.querySelectorAll("[data-look]").forEach(function (b) {
