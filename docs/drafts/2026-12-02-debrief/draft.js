@@ -52,9 +52,11 @@
     return localPage(u.pathname) + u.search + u.hash;
   }
   // Links and frames only ever open a page of this folder, never a typed-in address
+  var PAGES = ["ai.html", "applied.html", "icons.html", "index.html", "new.html", "phone.html", "prep-after.html",
+    "review-empty.html", "review-pasted.html", "review.html", "settings.html"];
   function localPage(path) {
-    var name = path.split("/").pop();
-    return /^[a-z0-9-]+\.html$/.test(name) ? "./" + name : "./index.html";
+    var i = PAGES.indexOf(path.split("/").pop());
+    return "./" + PAGES[i < 0 ? PAGES.indexOf("index.html") : i];
   }
 
   document.addEventListener("DOMContentLoaded", function () {
