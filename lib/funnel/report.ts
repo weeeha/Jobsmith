@@ -2,7 +2,7 @@ import { closeRows, type CloseRow } from "./closes";
 import { companyRows, type CompanyRow } from "./companies";
 import { selectCohort } from "./cohort";
 import { stageDays, type StageDaysRow } from "./durations";
-import { reachRows, type ReachRow } from "./reach";
+import { reachBySource, reachRows, type ReachRow, type SourceReach } from "./reach";
 import { responseSummary, type ResponseSummary } from "./response";
 import { responseByCv, responseBySource, type RateRow } from "./splits";
 import { type Conversion, type FunnelInput, type FunnelWindow } from "./types";
@@ -15,6 +15,7 @@ export type FunnelReport = {
   searchStartedOn: string | null;
   tiles: FunnelTiles;
   reached: ReachRow[];
+  reachedBySource: SourceReach[];
   stageDays: StageDaysRow[];
   response: ResponseSummary;
   weekly: WeeklyBars;
@@ -41,6 +42,7 @@ export function buildFunnelReport(input: FunnelInput): FunnelReport {
       responseRate: response.rate,
     },
     reached: reachRows(facts),
+    reachedBySource: reachBySource(facts),
     stageDays: stageDays(facts),
     response,
     weekly: weeklyBars(facts, input.timeZone),

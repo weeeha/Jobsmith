@@ -6,6 +6,7 @@ All notable changes to this project are recorded here. The format follows [Keep 
 
 ### Added
 
+- Reports: each stage shows the share of jobs that moved on from it, and the weakest step is named once it has three jobs. The stage report can be split by source (Link, Pasted text, Added by hand, Feed). Set a weekly goal for applications to see a goal line on the chart and which weeks met it, and pick a week to see the jobs applied to in it. The demo copy's jobs now come from all four sources.
 - AI from your own model server: `AI_PROVIDER=openai-compatible` with `AI_BASE_URL` (and `AI_MODEL`) sends intake, fit scoring, resume reading and the generated documents to any server with an OpenAI-style API, such as llama-server on a machine on your network, instead of a cloud provider. A server that is off fails within two seconds and intake asks for the company and role by hand. The privacy page names "the operator's model server" as the processor.
 - Companies cards open with a tinted cover band, a big logo and icon lines for industry, location and size. A job's page has a bigger title, chips for location, work mode, pay and the current stage, and section heads with tinted icon tiles. Both grow with the Spacious style.
 - Style and Accent colour in the account menu, next to Theme: Compact (today's look) or Spacious (bigger type and more room), and a Black, Orange or Blue accent for filled buttons, the selected tab and the current stage. The choice is kept on this device and applied before the page paints.

@@ -3,7 +3,7 @@
 // person and posting here is invented, and every address ends in `.example`,
 // a reserved name that can never resolve.
 import type { ArtifactKind } from "@/lib/artifacts/kinds";
-import type { ClosedReason, PersonRole, StageFormat, WorkMode } from "@/lib/pipeline/values";
+import type { ClosedReason, OpportunitySource, PersonRole, StageFormat, WorkMode } from "@/lib/pipeline/values";
 import type { StageKind } from "@/lib/pipeline/kinds";
 import type { MessageChannel, MessageDirection } from "@/lib/db/schema/message";
 
@@ -272,6 +272,8 @@ export type DemoJob = {
   workMode: WorkMode;
   comp?: { min: number; max: number; currency: string };
   createdDaysAgo: number;
+  /** How the job got into the list; left out means added by hand. Reports splits its stages by this. */
+  source?: OpportunitySource;
   /** Where it stands; `saved` jobs were never applied to. */
   stage: StageKind;
   appliedDaysAgo?: number;
@@ -450,6 +452,7 @@ export const DEMO_JOBS: DemoJob[] = [
   {
     companyName: "Brightwater Games",
     roleTitle: "Senior UX Designer",
+    source: "feed",
     postingMd: "Design menus, onboarding and settings for our live games. You will prototype in Figma, run usability testing with players every sprint and hand off to engineers with clear notes. Experience with design systems and accessibility on a controller is a plus. Fictional posting.",
     location: "Montreal, Canada",
     workMode: "hybrid",
@@ -480,6 +483,7 @@ export const DEMO_JOBS: DemoJob[] = [
   {
     companyName: "Brightwater Games",
     roleTitle: "UI Designer, Live Ops",
+    source: "feed",
     location: "Montreal, Canada",
     workMode: "hybrid",
     createdDaysAgo: 2,
@@ -488,6 +492,7 @@ export const DEMO_JOBS: DemoJob[] = [
   {
     companyName: "Kestrel Freight",
     roleTitle: "Lead Product Designer",
+    source: "url",
     postingMd: "Lead a team of four designers on tools for dispatchers. You will run workshop facilitation sessions with operations, keep the design system healthy and report progress in short stakeholder updates. Fictional posting.",
     location: "Chicago, United States",
     workMode: "remote",
@@ -544,6 +549,7 @@ export const DEMO_JOBS: DemoJob[] = [
   {
     companyName: "Kestrel Freight",
     roleTitle: "Product Designer, Carrier App",
+    source: "url",
     location: "Chicago, United States",
     workMode: "onsite",
     createdDaysAgo: 35,
@@ -555,6 +561,7 @@ export const DEMO_JOBS: DemoJob[] = [
   {
     companyName: "Tidepool Bank",
     roleTitle: "Senior Product Designer, Onboarding",
+    source: "text",
     postingMd: "Own the first ten minutes of a new customer's experience. Interaction design, prototyping and usability testing are the daily work, with accessibility checks before every release. Fictional posting.",
     location: "Toronto, Canada",
     workMode: "hybrid",
@@ -588,6 +595,7 @@ export const DEMO_JOBS: DemoJob[] = [
   {
     companyName: "Fernhill Learning",
     roleTitle: "Product Designer",
+    source: "text",
     postingMd: "Design lessons and progress screens for learners aged 8 to 14. You will prototype in Figma, run user interviews with families and work from the design system. Fictional posting.",
     location: "London, United Kingdom",
     workMode: "remote",
@@ -600,6 +608,7 @@ export const DEMO_JOBS: DemoJob[] = [
   {
     companyName: "Quartzline Energy",
     roleTitle: "Staff Designer, Grid Tools",
+    source: "feed",
     location: "Denver, United States",
     workMode: "remote",
     createdDaysAgo: 1,

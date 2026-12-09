@@ -39,6 +39,20 @@ describe("the demo seed", () => {
     }
   });
 
+  it("brings jobs in by all four routes, with applied jobs from at least three, so Reports can split by source", async () => {
+    const { s, close } = await seeded();
+    try {
+      const jobs = await s.opportunity.listAll();
+      const count = (source: string) => jobs.filter((job) => job.source === source).length;
+      expect({ url: count("url"), text: count("text"), manual: count("manual"), feed: count("feed") }).toEqual({ url: 3, text: 3, manual: 4, feed: 4 });
+      const { loadFunnelFacts } = await import("@/lib/funnel/load");
+      const { report } = await loadFunnelFacts(s, "all", now);
+      expect(report.reachedBySource.filter((source) => source.reached[1] > 0).length).toBeGreaterThanOrEqual(3);
+    } finally {
+      await close();
+    }
+  });
+
   it("fills every section of the Acme Robotics, Lumen Health and Northwind Labs profiles", async () => {
     const { s, close } = await seeded();
     try {

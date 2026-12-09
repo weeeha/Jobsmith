@@ -23,7 +23,9 @@ describe("ReportCards", () => {
   it("leads each card with a finding from the fixture's numbers", () => {
     const text = cards().textContent ?? "";
     expect(text).toContain("10 of 12");
-    expect(text).toContain("saved jobs were applied to, and 1 reached an offer");
+    expect(text).toContain("moved from hiring manager to portfolio review, the weakest step so far");
+    expect(text).toContain("2 of 5, the weakest step");
+    expect(text).toContain("No weekly goal set");
     expect(text).toContain("6 of 12");
     expect(text).toContain("jobs are closed");
     expect(text).toContain("6 jobs are still open");
