@@ -44,7 +44,7 @@ const item: FeedRow = {
 function show(
   over: Partial<FeedRow> = {},
   view: "review" | "saved" | "dismissed" | "expired" = "review",
-  extra: { jobHref?: string | null; selected?: boolean; showCompany?: boolean } = {},
+  extra: { jobHref?: string | null; selected?: boolean } = {},
 ) {
   const handlers = { onAdd: vi.fn(), onDismiss: vi.fn(), onRestore: vi.fn() };
   render(
@@ -56,7 +56,6 @@ function show(
         jobHref={extra.jobHref ?? null}
         selected={extra.selected ?? false}
         pending={false}
-        showCompany={extra.showCompany}
         {...handlers}
       />
     </ul>,
@@ -65,17 +64,14 @@ function show(
 }
 
 describe("ItemRow", () => {
-  it("leads with the company's 40px logo tile: one letter, or the image when there is one; none under a company header", () => {
+  it("leads with the company's 56px logo tile: the monogram, or the image when there is one", () => {
     show();
     const tile = document.querySelector('[data-slot="company-logo"]') as HTMLElement;
-    expect(tile.getAttribute("data-size")).toBe("md");
+    expect(tile.getAttribute("data-size")).toBe("lg");
     expect(tile.textContent).toBe("NT");
     cleanup();
     show({ companyLogoUrl: "/api/assets/a1" });
     expect(document.querySelector('[data-slot="company-logo"] img')).not.toBeNull();
-    cleanup();
-    show({}, "review", { showCompany: false });
-    expect(document.querySelector('[data-slot="company-logo"]')).toBeNull();
   });
 
   it("is a card named by its role, with the company, facts, pay and chips", () => {
@@ -90,8 +86,9 @@ describe("ItemRow", () => {
 
   it("adds the company's summary, size and industry when the company row has them, and says when pay is not listed", () => {
     show({ companySummary: "Shipping software for small ports.", companySize: "50 to 200 people", companyIndustry: "Logistics", compMin: null, compMax: null });
-    // unslop-waive CPY-8 · this asserts the company line, whose middle dot is the owner's call of 2026-12-01 · a test of the shipped text, not new copy
-    expect(screen.getByRole("link", { name: "Northwind Traders" }).parentElement?.textContent).toBe("Northwind Traders · Shipping software for small ports.");
+    // The company on its own line under the title, the summary on its own line under the head.
+    expect(screen.getByRole("link", { name: "Northwind Traders" }).parentElement?.textContent).toBe("Northwind Traders");
+    expect(document.querySelector('[data-slot="company-summary"]')?.textContent).toBe("Shipping software for small ports.");
     const facts = within(screen.getByRole("list", { name: "About this role" }));
     expect(facts.getByText("Pay not listed")).toBeTruthy();
     expect(facts.getByText("50 to 200 people")).toBeTruthy();
