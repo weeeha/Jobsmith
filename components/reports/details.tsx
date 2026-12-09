@@ -1,5 +1,6 @@
 import { BarList } from "@/components/funnel/bar-list";
-import { SplitBar } from "@/components/reports/charts";
+import { WeeklyGoal, type WeeklyGoalAction } from "@/components/funnel/weekly-goal";
+import { SplitBar, TONE_CLASS, type Tone } from "@/components/reports/charts";
 import { CompanyTable, PickTable, type CompanyLine } from "@/components/reports/detail-tables";
 import { DetailBox, DetailShell } from "@/components/reports/detail-shell";
 import { JobList } from "@/components/reports/job-list";
@@ -12,22 +13,30 @@ import { conversionText, formatIsoDate } from "@/lib/funnel/format";
 import type { FunnelFacts } from "@/lib/funnel/load";
 import type { Conversion } from "@/lib/funnel/types";
 import { daysText } from "@/lib/funnel/median";
-import { REACH_KINDS, REACH_LABELS } from "@/lib/funnel/reach";
+import { REACH_KINDS, REACH_LABELS, SOURCE_LABELS } from "@/lib/funnel/reach";
 import { NO_RESPONSE_DAYS } from "@/lib/funnel/response";
-import { weeklyBars } from "@/lib/funnel/weekly";
+import { appliedInWeek, weeklyBars } from "@/lib/funnel/weekly";
 import { STAGE_KIND_LIST, type StageKind } from "@/lib/pipeline/kinds";
 import { CLOSED_REASONS } from "@/lib/pipeline/values";
 import { REPORT_TITLES, type ReportId, reportHref } from "@/lib/reports/ids";
 import { closedAtLabel, closedFacts, jobLines, lastActivity, reachedAtLeast, slowestInStage } from "@/lib/reports/jobs";
 import { pickParam } from "@/lib/reports/params";
+import { cn } from "@/lib/utils";
 
 export type DetailProps = {
   data: FunnelFacts;
   titles: ReportJobRow[];
   params: Record<string, string | string[] | undefined>;
+  /** Saves the weekly goal; the weekly report offers the control when the page passes it. */
+  goalAction?: WeeklyGoalAction;
 };
 
 const VIEWS = ["chart", "table"] as const;
+const SPLITS = ["none", "source"] as const;
+// One fill per source, in the order the sources are listed.
+const SOURCE_TONES: Tone[] = ["strong", "quiet", "open", "second"];
+const APPLIED_RANK = REACH_KINDS.indexOf("applied");
+const SCREEN_RANK = REACH_KINDS.indexOf("recruiter_screen");
 const SLOWEST_SHOWN = 10;
 const count = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
 
@@ -59,7 +68,10 @@ export function StagesDetail({ data, titles, params }: DetailProps) {
   const { report, facts } = data;
   const stage = pickParam(params.stage, REACH_KINDS, "applied");
   const view = pickParam(params.view, VIEWS, "chart");
-  const keep = nonDefault({ stage, view }, { stage: "applied", view: "chart" });
+  const split = pickParam(params.split, SPLITS, "none");
+  const defaults = { stage: "applied", view: "chart", split: "none" };
+  const keep = nonDefault({ stage, view, split }, defaults);
+  const sources = split === "source" ? report.reachedBySource : [];
   const rows: PickRow[] = report.reached.map((row, index) => ({
     key: row.kind,
     label: row.label,
@@ -67,9 +79,11 @@ export function StagesDetail({ data, titles, params }: DetailProps) {
     note: row.conversion && row.conversion.den > 0 ? `${row.conversion.num} of ${row.conversion.den} from ${report.reached[index - 1].label}` : undefined,
     value: String(row.reached),
     share: row.share,
-    href: reportHref("stages", report.window, nonDefault({ stage: row.kind, view }, { stage: "applied", view: "chart" })),
+    href: reportHref("stages", report.window, nonDefault({ stage: row.kind, view, split }, defaults)),
+    parts: split === "source" ? sources.map((source, at) => ({ key: source.key, count: source.reached[index], tone: SOURCE_TONES[at] })) : undefined,
   }));
   const reached = reachedAtLeast(facts, REACH_KINDS.indexOf(stage));
+  const sourceNotes = split === "source" ? new Map(reached.map((f) => [f.job.id, SOURCE_LABELS[f.job.source]])) : undefined;
   const label = REACH_LABELS[stage];
   return (
     <DetailShell
@@ -79,7 +93,21 @@ export function StagesDetail({ data, titles, params }: DetailProps) {
       title={REPORT_TITLES.stages}
       lede="Each bar counts the jobs that reached that stage, whether or not they moved on. Pick a stage to see the jobs behind its number."
       query={keep}
-      switches={report.tiles.jobs === 0 ? undefined : viewSwitch("stages", data, view, nonDefault({ stage }, { stage: "applied" }))}
+      switches={
+        report.tiles.jobs === 0 ? undefined : (
+          <div className="flex flex-wrap items-center gap-2">
+            <LinkSwitch
+              label="Split by"
+              current={split}
+              options={[
+                { value: "none", label: "No split", href: reportHref("stages", report.window, nonDefault({ stage, view }, defaults)) },
+                { value: "source", label: "By source", href: reportHref("stages", report.window, nonDefault({ stage, view, split: "source" }, defaults)) },
+              ]}
+            />
+            {viewSwitch("stages", data, view, nonDefault({ stage, split }, defaults))}
+          </div>
+        )
+      }
     >
       {report.tiles.jobs === 0 ? (
         <Empty />
@@ -91,13 +119,31 @@ export function StagesDetail({ data, titles, params }: DetailProps) {
             ) : (
               <PickBars label="Stages" rows={rows} current={stage} />
             )}
+            {split === "source" ? (
+              <ul data-slot="source-legend" aria-label="Sources" className="flex flex-col gap-1 border-t border-border pt-3 text-xs">
+                {sources.map((source, at) => {
+                  const applied = source.reached[APPLIED_RANK];
+                  return (
+                    <li key={source.key} className="flex items-center gap-2">
+                      <span aria-hidden className={cn("size-2.5 shrink-0 rounded-xs", TONE_CLASS[SOURCE_TONES[at]])} />
+                      <span className="min-w-0 flex-1 text-foreground">{source.label}</span>
+                      <span className="text-right tabular-nums text-muted-foreground">
+                        {applied === 0
+                          ? `${count(source.reached[0], "job", "jobs")}, none applied to yet`
+                          : `${source.reached[SCREEN_RANK]} of ${applied} applied reached a recruiter screen`}
+                      </span>
+                    </li>
+                  );
+                })}
+              </ul>
+            ) : null}
           </DetailBox>
           <DetailBox
             live
             heading={reached.length === 0 ? `No job has reached ${label} yet` : `${count(reached.length, "job", "jobs")} reached ${label}`}
             className="lg:col-span-5"
           >
-            {reached.length === 0 ? null : <JobList lines={jobLines(reached, titles)} empty="These jobs are no longer in your list." />}
+            {reached.length === 0 ? null : <JobList lines={jobLines(reached, titles)} notes={sourceNotes} empty="These jobs are no longer in your list." />}
           </DetailBox>
         </div>
       )}
@@ -155,13 +201,28 @@ export function TimeDetail({ data, titles, params }: DetailProps) {
   );
 }
 
-export function AddedDetail({ data, params }: DetailProps) {
-  const { report, facts, timeZone } = data;
+export function AddedDetail({ data, titles, params, goalAction }: DetailProps) {
+  const { report, facts, timeZone, weeklyGoal } = data;
   const by = pickParam(params.by, ["week", "month"] as const, report.weekly.unit);
   const view = pickParam(params.view, VIEWS, "chart");
-  const defaults = { by: report.weekly.unit, view: "chart" };
   const weekly = weeklyBars(facts, timeZone, by);
   const total = weekly.bars.reduce((sum, bar) => sum + bar.count, 0);
+  // By week, each bar picks its week and the jobs sent in it are listed; the latest week is picked to start.
+  const lastWeek = by === "week" && weekly.bars.length > 0 ? weekly.bars[weekly.bars.length - 1].key : "";
+  const week = by === "week" ? pickParam(params.week, weekly.bars.map((bar) => bar.key), lastWeek) : "";
+  const defaults = { by: report.weekly.unit, view: "chart", week: lastWeek };
+  const goalNote = (sent: number) => (weeklyGoal === null ? "No goal set" : sent >= weeklyGoal ? "Met the goal" : `${weeklyGoal - sent} short of the goal`);
+  const weekRows: PickRow[] = weekly.bars.map((bar) => ({
+    key: bar.key,
+    label: bar.label,
+    note: weeklyGoal === null ? undefined : goalNote(bar.count),
+    value: String(bar.count),
+    share: bar.share,
+    href: reportHref("added", report.window, nonDefault({ by, view, week: bar.key }, defaults)),
+  }));
+  const picked = weekly.bars.find((bar) => bar.key === week);
+  const sent = picked ? appliedInWeek(facts, timeZone, picked.key) : [];
+  const heading = weekly.bars.length === 0 ? "No applications in this window" : `${count(total, "application", "applications")}, ${by} by ${by}${weekly.cropped ? `, last ${weekly.bars.length} ${by}s` : ""}`;
   const title = by === "month" ? "Applications per month" : REPORT_TITLES.added;
   return (
     <DetailShell
@@ -169,8 +230,8 @@ export function AddedDetail({ data, params }: DetailProps) {
       window={report.window}
       searchEnabled={report.searchStartedOn !== null}
       title={title}
-      lede={`Each bar counts the applications sent in that ${by}, by the day the job entered Applied. A ${by} with none stays in as an empty bar.`}
-      query={nonDefault({ by, view }, defaults)}
+      lede={`Each bar counts the applications sent in that ${by}, by the day the job entered Applied. A ${by} with none stays in as an empty bar.${by === "week" ? " Pick a week to see the jobs sent in it." : ""}`}
+      query={nonDefault({ by, view, week }, defaults)}
       switches={
         report.tiles.jobs === 0 ? undefined : (
           <div className="flex flex-wrap items-center gap-2">
@@ -180,10 +241,11 @@ export function AddedDetail({ data, params }: DetailProps) {
               options={(["week", "month"] as const).map((unit) => ({
                 value: unit,
                 label: unit === "week" ? "By week" : "By month",
-                href: reportHref("added", report.window, nonDefault({ by: unit, view }, defaults)),
+                href: reportHref("added", report.window, nonDefault({ by: unit, view }, { by: defaults.by, view: defaults.view })),
               }))}
             />
-            {viewSwitch("added", data, view, nonDefault({ by }, defaults))}
+            {viewSwitch("added", data, view, nonDefault({ by, week }, defaults))}
+            {by === "week" && goalAction ? <WeeklyGoal value={weeklyGoal} action={goalAction} /> : null}
           </div>
         )
       }
@@ -191,7 +253,25 @@ export function AddedDetail({ data, params }: DetailProps) {
       {report.tiles.jobs === 0 ? (
         <Empty />
       ) : (
-        <DetailBox heading={weekly.bars.length === 0 ? "No applications in this window" : `${count(total, "application", "applications")}, ${by} by ${by}${weekly.cropped ? `, last ${weekly.bars.length} ${by}s` : ""}`}>
+        by === "week" && picked ? (
+          <div className="grid items-start gap-3 lg:grid-cols-12">
+            <DetailBox heading={heading} className="lg:col-span-7">
+              {view === "table" ? (
+                <PickTable label={title} rows={weekRows.map((row) => ({ ...row, note: goalNote(Number(row.value)) }))} current={week} headers={["Week of", "Applications", "Against the goal"]} />
+              ) : (
+                <PickBars label="Weeks" rows={weekRows} current={week} />
+              )}
+            </DetailBox>
+            <DetailBox
+              live
+              heading={sent.length === 0 ? `No applications went out in the week of ${picked.label}` : `${count(sent.length, "application", "applications")} sent in the week of ${picked.label}`}
+              className="lg:col-span-5"
+            >
+              {sent.length === 0 ? null : <JobList lines={jobLines(sent, titles)} empty="These jobs are no longer in your list." />}
+            </DetailBox>
+          </div>
+        ) : (
+        <DetailBox heading={heading}>
           {weekly.bars.length === 0 ? null : view === "table" ? (
             <ReportTable
               label={title}
@@ -205,6 +285,7 @@ export function AddedDetail({ data, params }: DetailProps) {
             <BarList rows={weekly.bars.map((bar) => ({ key: bar.key, label: bar.label, value: String(bar.count), share: bar.share }))} />
           )}
         </DetailBox>
+        )
       )}
     </DetailShell>
   );

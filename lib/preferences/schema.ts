@@ -36,6 +36,7 @@ export const LIST_ENTRY_MAX = 80;
 export const PAY_MAX = 10_000_000;
 export const COMPANY_SIZE_MAX = 1_000_000;
 export const ATTENTION_DAYS_MAX = 60;
+export const WEEKLY_GOAL_MAX = 50;
 
 export type Preferences = {
   version: typeof PREFERENCES_VERSION;
@@ -54,6 +55,8 @@ export type Preferences = {
   companySize: { min: number | null; max: number | null };
   scoreThreshold: number;
   attention: { followUpDays: number; savedDays: number };
+  // Applications to send each week, set on Reports; null until a goal is set.
+  weeklyGoal: number | null;
 };
 
 export const DEFAULT_PREFERENCES: Preferences = {
@@ -72,6 +75,7 @@ export const DEFAULT_PREFERENCES: Preferences = {
   companySize: { min: null, max: null },
   scoreThreshold: 70,
   attention: { followUpDays: 7, savedDays: 3 },
+  weeklyGoal: null,
 };
 
 /** Trimmed, blanks dropped, duplicates removed without regard to case (the first spelling wins). */
@@ -139,6 +143,7 @@ const storedDocumentSchema = z.object({
       savedDays: storedInt(1, ATTENTION_DAYS_MAX).catch(DEFAULT_PREFERENCES.attention.savedDays),
     })
     .catch({ ...DEFAULT_PREFERENCES.attention }),
+  weeklyGoal: storedInt(1, WEEKLY_GOAL_MAX).nullable().catch(null),
 });
 
 export function parsePreferences(raw: unknown): Preferences {
@@ -208,7 +213,8 @@ export const preferencesInputSchema = z
 
 export type PreferencesInput = z.infer<typeof preferencesInputSchema>;
 
-export function toPreferencesDocument(input: PreferencesInput): Preferences {
+/** The form does not carry the weekly goal (Reports sets it), so the stored one is passed through. */
+export function toPreferencesDocument(input: PreferencesInput, weeklyGoal: number | null = null): Preferences {
   return {
     version: PREFERENCES_VERSION,
     titles: input.titles,
@@ -225,5 +231,6 @@ export function toPreferencesDocument(input: PreferencesInput): Preferences {
     companySize: { min: input.sizeMin, max: input.sizeMax },
     scoreThreshold: input.scoreThreshold,
     attention: { followUpDays: input.followUpDays, savedDays: input.savedDays },
+    weeklyGoal,
   };
 }

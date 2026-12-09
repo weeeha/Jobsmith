@@ -21,6 +21,7 @@ export type AttentionJob = {
   id: string;
   slug: string;
   roleTitle: string;
+  companyId: string;
   companyName: string;
   nextAction: string | null;
   nextActionAt: Date | null;
@@ -51,7 +52,7 @@ export type AttentionInput = {
   scheduled: AttentionStage[];
 };
 
-export type AttentionJobRef = Pick<AttentionJob, "id" | "slug" | "roleTitle" | "companyName" | "nextAction">;
+export type AttentionJobRef = Pick<AttentionJob, "id" | "slug" | "roleTitle" | "companyId" | "companyName" | "nextAction">;
 type StageRef = { id: string; label: string; scheduledAt: Date; format: StageFormat | null };
 
 export type AttentionItem =
@@ -62,7 +63,7 @@ export type AttentionItem =
   | { kind: "passed"; job: AttentionJobRef; stage: StageRef };
 
 function ref(job: AttentionJob): AttentionJobRef {
-  return { id: job.id, slug: job.slug, roleTitle: job.roleTitle, companyName: job.companyName, nextAction: job.nextAction };
+  return { id: job.id, slug: job.slug, roleTitle: job.roleTitle, companyId: job.companyId, companyName: job.companyName, nextAction: job.nextAction };
 }
 
 function wholeDays(from: Date, to: Date): number {

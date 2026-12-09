@@ -6,7 +6,8 @@ import { deriveTitle, normalizeBody, hashBody, utf8Bytes } from "@/lib/artifacts
 import { planUpsert } from "@/lib/artifacts/plan";
 import { warningMessage, type ArtifactScope, type ArtifactWarning, type UpsertStatus } from "@/lib/artifacts/values";
 import { KEY_PATTERN, MAX_ARTIFACT_BYTES } from "@/lib/bridge/wire";
-import { rebuildForArtifact } from "@/lib/prep/rebuild";
+import type { DebriefVia } from "@/lib/debrief/values";
+import { runVersionHooks } from "@/lib/artifacts/hooks";
 
 export type StageInput = { ref: string } | { id: string } | null;
 export type IncomingArtifact = { key: string; kind: string; title: string | null; scope: ArtifactScope; stage: StageInput; bodyMd: string };
@@ -26,13 +27,13 @@ export async function applyUpserts(
   tx: Scoped,
   context: UpsertContext,
   inputs: IncomingArtifact[],
-  options: { origin: "pushed" | "pasted" | "generated"; dryRun: boolean; now: Date },
+  options: { origin: "pushed" | "pasted" | "generated"; dryRun: boolean; now: Date; via?: DebriefVia },
 ): Promise<UpsertOutcome> {
   const results: UpsertResult[] = [];
   const warnings: ArtifactWarning[] = [];
   const changed: UpsertResult[] = [];
   // Rows written by this call whose question rows need a rebuild.
-  const written: ArtifactRow[] = [];
+  const written: { row: ArtifactRow; status: UpsertStatus }[] = [];
   let companyLocked = false;
 
   async function lockCompanyOnce(scope: ArtifactScope) {
@@ -147,7 +148,7 @@ export async function applyUpserts(
             origin: plan.insert.origin,
             editedAt: plan.insert.editedAt,
           });
-          written.push(inserted);
+          written.push({ row: inserted, status: plan.status });
         }
         version = plan.insert.version;
         break;
@@ -156,7 +157,7 @@ export async function applyUpserts(
         if (!options.dryRun) {
           const updated = await tx.artifact.update(versions[versions.length - 1].id, plan.patch);
           // A new kind or stage changes which rows exist and which stage they carry.
-          if (updated && ("kind" in plan.patch || "stageId" in plan.patch)) written.push(updated);
+          if (updated && ("kind" in plan.patch || "stageId" in plan.patch)) written.push({ row: updated, status: "updated" });
         }
         version = versions[versions.length - 1].version;
         break;
@@ -164,7 +165,7 @@ export async function applyUpserts(
       case "edited": {
         if (!options.dryRun) {
           const edited = await tx.artifact.update(plan.id, plan.patch);
-          if (edited) written.push(edited);
+          if (edited) written.push({ row: edited, status: "edited" });
         }
         version = versions[versions.length - 1].version;
         break;
@@ -185,8 +186,8 @@ export async function applyUpserts(
   // After every write of this call, so an include finds a document pushed in
   // the same call. Still the caller's transaction: rows and artifacts commit
   // or roll back together.
-  for (const row of written) {
-    await rebuildForArtifact(tx, row);
+  for (const entry of written) {
+    await runVersionHooks(tx, { ...entry, origin: options.origin, via: options.via }, options.now);
   }
 
   // A generated document gets its own event from the generation run, which says

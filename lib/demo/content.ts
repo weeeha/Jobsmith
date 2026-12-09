@@ -3,7 +3,7 @@
 // person and posting here is invented, and every address ends in `.example`,
 // a reserved name that can never resolve.
 import type { ArtifactKind } from "@/lib/artifacts/kinds";
-import type { ClosedReason, PersonRole, StageFormat, WorkMode } from "@/lib/pipeline/values";
+import type { ClosedReason, OpportunitySource, PersonRole, StageFormat, WorkMode } from "@/lib/pipeline/values";
 import type { StageKind } from "@/lib/pipeline/kinds";
 import type { MessageChannel, MessageDirection } from "@/lib/db/schema/message";
 
@@ -16,6 +16,8 @@ export type DemoCompany = {
   /** One company is left without a description, so the "add one" state is on show. */
   summary: string | null;
   notesMd?: string;
+  /** A saved review summary, shown on the company's Reviews tab. Invented, like everything here. */
+  review?: { summaryMd: string; rating: number; source: string; checkedDaysAgo: number };
 };
 
 export const DEMO_COMPANIES: DemoCompany[] = [
@@ -27,6 +29,13 @@ export const DEMO_COMPANIES: DemoCompany[] = [
     size: "200 to 500 people",
     summary: "Builds picking robots and the fleet software warehouses use to run them.",
     notesMd: "Met their design lead at a meetup in October. The fleet dashboard team is the one to aim for.",
+    review: {
+      summaryMd:
+        "**What people like:** designers sit with the warehouse teams for a week when they join, and research trips to customer sites are normal.\n\n**What they warn about:** the fleet software ships on the robots' release train, so design changes can wait a quarter. Two people said the Rotterdam office gets less say in roadmap calls.\n\n**Pay and growth:** pay is fair for Boston, and there is a staff track for designers who do not want to manage.",
+      rating: 4.1,
+      source: "Three former designers and a product manager, in coffee chats",
+      checkedDaysAgo: 12,
+    },
   },
   {
     name: "Northwind Labs",
@@ -35,6 +44,14 @@ export const DEMO_COMPANIES: DemoCompany[] = [
     hq: "Berlin, Germany",
     size: "50 to 200 people",
     summary: "Makes a data notebook that analysts and engineers work in together.",
+    notesMd: "Mara said the team ships every two weeks and reviews designs in the notebook itself. Ask how the lead role splits time between hiring and hands-on work.",
+    review: {
+      summaryMd:
+        "**What people like:** a small team that ships every two weeks, and engineers who care about the details of the editor.\n\n**What they warn about:** the lead role has been open twice in two years, and the last two leads spent most of their time hiring. Research has no budget of its own.\n\n**Pay and growth:** equity is a large part of the offer; base pay is below the Berlin median.",
+      rating: 3.6,
+      source: "Two former designers and a current engineer",
+      checkedDaysAgo: 5,
+    },
   },
   {
     name: "Lumen Health",
@@ -43,6 +60,14 @@ export const DEMO_COMPANIES: DemoCompany[] = [
     hq: "Remote, United States",
     size: "500 to 1,000 people",
     summary: "Runs virtual primary care clinics and the patient app behind them.",
+    notesMd: "Priya's panel feedback: they liked the onboarding case, wanted more on accessibility. Worth a second try when a manager role opens on the patient app.",
+    review: {
+      summaryMd:
+        "**What people like:** the patient app team runs research with patients every sprint, and accessibility reviews are part of every release.\n\n**What they warn about:** clinical and legal review slow big changes down, and the clinician tools team has had three managers in a year.\n\n**Pay and growth:** pay bands are published inside the company, and remote work is the default.",
+      rating: 4.3,
+      source: "A former design manager and two people on the patient app team",
+      checkedDaysAgo: 20,
+    },
   },
   {
     name: "Brightwater Games",
@@ -247,6 +272,8 @@ export type DemoJob = {
   workMode: WorkMode;
   comp?: { min: number; max: number; currency: string };
   createdDaysAgo: number;
+  /** How the job got into the list; left out means added by hand. Reports splits its stages by this. */
+  source?: OpportunitySource;
   /** Where it stands; `saved` jobs were never applied to. */
   stage: StageKind;
   appliedDaysAgo?: number;
@@ -405,6 +432,7 @@ export const DEMO_JOB_EXTRAS: DemoJobExtras[] = [
     companyName: "Lumen Health",
     roleTitle: "Product Design Manager",
     call: { stage: "portfolio_case", inDays: 6, format: "video" },
+    people: [{ name: "Dana Okafor", role: "hiring_manager", title: "Director of Product Design", notesMd: "Runs the portfolio review. Cares about research with patients." }],
     documents: [
       {
         kind: "cover_letter",
@@ -424,6 +452,7 @@ export const DEMO_JOBS: DemoJob[] = [
   {
     companyName: "Brightwater Games",
     roleTitle: "Senior UX Designer",
+    source: "feed",
     postingMd: "Design menus, onboarding and settings for our live games. You will prototype in Figma, run usability testing with players every sprint and hand off to engineers with clear notes. Experience with design systems and accessibility on a controller is a plus. Fictional posting.",
     location: "Montreal, Canada",
     workMode: "hybrid",
@@ -454,6 +483,7 @@ export const DEMO_JOBS: DemoJob[] = [
   {
     companyName: "Brightwater Games",
     roleTitle: "UI Designer, Live Ops",
+    source: "feed",
     location: "Montreal, Canada",
     workMode: "hybrid",
     createdDaysAgo: 2,
@@ -462,6 +492,7 @@ export const DEMO_JOBS: DemoJob[] = [
   {
     companyName: "Kestrel Freight",
     roleTitle: "Lead Product Designer",
+    source: "url",
     postingMd: "Lead a team of four designers on tools for dispatchers. You will run workshop facilitation sessions with operations, keep the design system healthy and report progress in short stakeholder updates. Fictional posting.",
     location: "Chicago, United States",
     workMode: "remote",
@@ -518,6 +549,7 @@ export const DEMO_JOBS: DemoJob[] = [
   {
     companyName: "Kestrel Freight",
     roleTitle: "Product Designer, Carrier App",
+    source: "url",
     location: "Chicago, United States",
     workMode: "onsite",
     createdDaysAgo: 35,
@@ -529,6 +561,7 @@ export const DEMO_JOBS: DemoJob[] = [
   {
     companyName: "Tidepool Bank",
     roleTitle: "Senior Product Designer, Onboarding",
+    source: "text",
     postingMd: "Own the first ten minutes of a new customer's experience. Interaction design, prototyping and usability testing are the daily work, with accessibility checks before every release. Fictional posting.",
     location: "Toronto, Canada",
     workMode: "hybrid",
@@ -562,6 +595,7 @@ export const DEMO_JOBS: DemoJob[] = [
   {
     companyName: "Fernhill Learning",
     roleTitle: "Product Designer",
+    source: "text",
     postingMd: "Design lessons and progress screens for learners aged 8 to 14. You will prototype in Figma, run user interviews with families and work from the design system. Fictional posting.",
     location: "London, United Kingdom",
     workMode: "remote",
@@ -574,6 +608,7 @@ export const DEMO_JOBS: DemoJob[] = [
   {
     companyName: "Quartzline Energy",
     roleTitle: "Staff Designer, Grid Tools",
+    source: "feed",
     location: "Denver, United States",
     workMode: "remote",
     createdDaysAgo: 1,
@@ -629,6 +664,16 @@ export const DEMO_RESEARCH: DemoResearch[] = [
     ),
   },
   {
+    companyName: "Lumen Health",
+    title: "Company research",
+    bodyMd: research(
+      "Lumen Health",
+      "Virtual primary care: video visits, prescriptions and a patient app for booking and messages. Paid by employers, so the buyer is HR and the user is a patient.",
+      "About fifteen designers across the patient app, clinician tools and the design system, with two researchers who run sessions with patients every month.",
+      "Accessibility and plain language for people who are unwell. Lead with the onboarding numbers, 61% to 78% completion.",
+    ),
+  },
+  {
     companyName: "Brightwater Games",
     title: "Company research",
     bodyMd: research(
@@ -650,7 +695,7 @@ export type DemoFeedRole = {
   postingMd: string;
 };
 
-/** The two companies a demo copy tracks, with the open roles their Feed shows. */
+/** The companies a demo copy tracks, with the open roles their Feed shows. */
 export const DEMO_FEED: { companyName: string; roles: DemoFeedRole[] }[] = [
   {
     companyName: "Acme Robotics",
@@ -724,6 +769,39 @@ export const DEMO_FEED: { companyName: string; roles: DemoFeedRole[] }[] = [
           cons: ["Marketing pages are half the role"],
         },
         postingMd: "Own sign-up, the first notebook and the upgrade path. Fictional posting.",
+      },
+    ],
+  },
+  {
+    companyName: "Lumen Health",
+    roles: [
+      {
+        roleTitle: "Senior Product Designer, Patient App",
+        location: "Remote, United States",
+        workMode: "remote",
+        state: "new",
+        seenHoursAgo: 14,
+        fit: {
+          score: 81,
+          summary: "Strong match: onboarding and booking flows are the heart of the role.",
+          pros: ["Sign-up and booking flows", "Works with researchers each month"],
+          cons: ["No health care background"],
+        },
+        postingMd: "Design how patients book, join and follow up on a video visit in the Lumen app. Fictional posting.",
+      },
+      {
+        roleTitle: "Product Designer, Clinician Tools",
+        location: "Remote, United States",
+        workMode: "remote",
+        state: "seen",
+        seenHoursAgo: 70,
+        fit: {
+          score: 58,
+          summary: "Partial match: dense tools fit, the clinical workflow is new.",
+          pros: ["Dense screens used all day"],
+          cons: ["Mid-level role", "Clinical charting is new ground"],
+        },
+        postingMd: "Design the charting and visit tools clinicians use between calls. Fictional posting.",
       },
     ],
   },

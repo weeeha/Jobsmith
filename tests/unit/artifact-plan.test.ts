@@ -218,6 +218,43 @@ describe("planUpsert", () => {
   });
 });
 
+describe("planUpsert fork", () => {
+  const forkIntent = (hash: string) =>
+    intent({ origin: "manual", kind: "question_bank", title: "T", bodyMd: "new", hash, fork: true });
+
+  it("on an unsent latest makes a new manual version instead of editing in place", () => {
+    const plan = planUpsert([version({ version: 1, contentHash: "h1", kind: "question_bank", origin: "pushed" })], forkIntent("h2"), NOW);
+    expect(plan).toMatchObject({
+      status: "versioned",
+      insert: { version: 2, origin: "manual", sourceHash: null, editedAt: NOW, kind: "question_bank", title: "T" },
+    });
+  });
+
+  it("with an unchanged body is unchanged", () => {
+    const plan = planUpsert([version({ version: 1, contentHash: "h2" })], forkIntent("h2"), NOW);
+    expect(plan).toEqual({ status: "unchanged", warning: null });
+  });
+
+  it("on a sent latest versions", () => {
+    const plan = planUpsert([version({ version: 1, contentHash: "h1", sentAt: NOW })], forkIntent("h2"), NOW);
+    expect(plan).toMatchObject({ status: "versioned", insert: { version: 2, origin: "manual" } });
+  });
+
+  it("with no versions creates", () => {
+    const plan = planUpsert([], forkIntent("h2"), NOW);
+    expect(plan).toMatchObject({ status: "created", insert: { version: 1, origin: "manual", sourceHash: null, editedAt: NOW } });
+  });
+
+  it("is not needed for a plain manual save, which still edits an unsent latest in place", () => {
+    const plan = planUpsert(
+      [version({ version: 1, contentHash: "h1" })],
+      intent({ origin: "manual", bodyMd: "new", hash: "h2" }),
+      NOW,
+    );
+    expect(plan).toMatchObject({ status: "edited", id: "v1" });
+  });
+});
+
 describe("versionNotice", () => {
   it("is null for a version with no previous version", () => {
     const v1 = version({ version: 1, contentHash: "H1", origin: "pushed" });

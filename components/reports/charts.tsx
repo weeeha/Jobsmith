@@ -8,12 +8,16 @@ import { cn } from "@/lib/utils";
  * first and last labels sit under the base line. `phoneLimit` keeps only the
  * last N columns below the md breakpoint.
  */
-export function ColumnChart({ bars, label, phoneLimit }: { bars: Bar[]; label: string; phoneLimit?: number }) {
+export function ColumnChart({ bars, label, phoneLimit, goal }: { bars: Bar[]; label: string; phoneLimit?: number; goal?: number | null }) {
   if (bars.length === 0) return null;
+  const hasGoal = goal !== undefined && goal !== null;
+  // With a goal the scale has to hold the goal line too, so heights come from the counts.
+  const top = Math.max(hasGoal ? goal : 0, ...bars.map((bar) => bar.count));
+  const height = (bar: Bar) => (hasGoal ? (top === 0 ? 0 : (bar.count / top) * 100) : Math.max(0, Math.min(100, bar.share)));
   const firstOnPhone = phoneLimit !== undefined && bars.length > phoneLimit ? bars[bars.length - phoneLimit] : bars[0];
   return (
     <div data-slot="column-chart" className="flex min-h-36 flex-1 flex-col gap-1.5">
-      <ol aria-label={label} className="flex min-h-28 flex-1 items-end gap-1.5 border-b border-border">
+      <ol aria-label={hasGoal ? `${label}, against a goal of ${goal} a week` : label} className="relative flex min-h-28 flex-1 items-end gap-1.5 border-b border-border">
         {bars.map((bar, index) => {
           const hiddenOnPhone = phoneLimit !== undefined && index < bars.length - phoneLimit;
           return (
@@ -29,12 +33,22 @@ export function ColumnChart({ bars, label, phoneLimit }: { bars: Bar[]; label: s
               <span
                 aria-hidden
                 data-slot="column"
-                className="block h-[var(--share)] w-full max-w-6 rounded-t-sm bg-chart-1"
-                style={{ "--share": `${Math.max(0, Math.min(100, bar.share)) * 0.8}%` } as CSSProperties}
+                className={cn("block h-[var(--share)] w-full max-w-6 rounded-t-sm", hasGoal && bar.count < goal ? "bg-muted-foreground" : "bg-chart-1")}
+                style={{ "--share": `${height(bar) * 0.8}%` } as CSSProperties}
               />
             </li>
           );
         })}
+        {hasGoal ? (
+          <li
+            aria-hidden
+            data-slot="goal-line"
+            className="pointer-events-none absolute inset-x-0 bottom-[var(--at)] border-t-2 border-dashed border-foreground"
+            style={{ "--at": `${(goal / top) * 80}%` } as CSSProperties}
+          >
+            <span className="absolute end-0 bottom-0.5 rounded-xs bg-card px-1 text-xs font-medium text-foreground">{`Goal ${goal}`}</span>
+          </li>
+        ) : null}
       </ol>
       <p aria-hidden className="flex justify-between text-xs text-muted-foreground">
         <span className="max-md:hidden">{bars[0].label}</span>
@@ -45,13 +59,16 @@ export function ColumnChart({ bars, label, phoneLimit }: { bars: Bar[]; label: s
   );
 }
 
-export type SplitPart = { key: string; label: string; count: number; tone: "strong" | "quiet" | "open" };
+export type Tone = "strong" | "quiet" | "open" | "second";
+export type SplitPart = { key: string; label: string; count: number; tone: Tone };
 
-// Three fills that differ by more than hue: solid colour, solid grey, and an outline with no fill.
-const TONE_CLASS: Record<SplitPart["tone"], string> = {
+// Fills that differ by more than hue: solid colour, solid grey, and an outline with no fill.
+// "second" is a second colour for a fourth part; its place in the order and the legend tell it apart.
+export const TONE_CLASS: Record<Tone, string> = {
   strong: "bg-chart-1",
   quiet: "bg-muted-foreground",
   open: "border border-muted-foreground",
+  second: "bg-chart-4",
 };
 
 /** One bar cut into parts by count, with a legend that names each part and prints its number. */

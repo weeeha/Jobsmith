@@ -148,6 +148,24 @@ export function stageQueries(db: Db, userId: string) {
         .returning();
       return row ?? null;
     },
+    // One statement, so two appends racing on the same stage both survive.
+    async appendOutcome(opportunityId: string, stageId: string, block: string): Promise<StageRow | null> {
+      const [row] = await db
+        .update(schema.stage)
+        .set({
+          outcomeMd: sql`coalesce(nullif(${schema.stage.outcomeMd}, '') || E'\n\n', '') || ${block}`,
+          updatedAt: new Date(),
+        })
+        .where(
+          and(
+            eq(schema.stage.id, stageId),
+            eq(schema.stage.userId, userId),
+            eq(schema.stage.opportunityId, opportunityId),
+          ),
+        )
+        .returning();
+      return row ?? null;
+    },
     async remove(id: string): Promise<StageRow | null> {
       const [row] = await db
         .delete(schema.stage)

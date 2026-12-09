@@ -162,6 +162,20 @@
       "when": 1796178308084,
       "tag": "0022_me",
       "breakpoints": true
+    },
+    {
+      "idx": 23,
+      "version": "7",
+      "when": 1796439881176,
+      "tag": "0023_company_review_summary",
+      "breakpoints": true
+    },
+    {
+      "idx": 24,
+      "version": "7",
+      "when": 1796671631099,
+      "tag": "0024_debrief",
+      "breakpoints": true
     }
   ]
 }

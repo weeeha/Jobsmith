@@ -69,3 +69,23 @@ export function cardChips(
   if (item.attribution) chips.push({ key: "via", text: `via ${item.attribution}`, tone: "neutral" });
   return chips;
 }
+
+export type CardFactKind = "mode" | "place" | "pay" | "size" | "industry";
+export type CardFact = { kind: CardFactKind; text: string };
+
+// The fact chips on a Feed card and in the job panel, in order: work mode, place, pay (or "Pay not
+// listed", so a missing figure reads as missing rather than hidden), company size and industry.
+// A location that only repeats the work mode ("Remote" on a remote role) is not its own chip.
+export function cardFacts(
+  item: Pick<FeedRow, "location" | "workMode" | "compMin" | "compMax" | "compCurrency" | "companySize" | "companyIndustry">,
+): CardFact[] {
+  const facts: CardFact[] = [];
+  const mode = workModeWord(item.workMode);
+  const letters = (text: string) => text.toLowerCase().replace(/[^a-z]/g, "");
+  if (mode) facts.push({ kind: "mode", text: mode });
+  if (item.location && (!mode || letters(item.location) !== letters(mode))) facts.push({ kind: "place", text: item.location });
+  facts.push({ kind: "pay", text: payText(item) ?? "Pay not listed" });
+  if (item.companySize) facts.push({ kind: "size", text: item.companySize });
+  if (item.companyIndustry) facts.push({ kind: "industry", text: item.companyIndustry });
+  return facts;
+}

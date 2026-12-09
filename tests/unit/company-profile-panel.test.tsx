@@ -71,6 +71,7 @@ function full(partial: Partial<CompanyProfile> = {}): CompanyProfile {
     overview: overview(),
     websiteUrl: "https://acme-robotics.example/",
     notesMd: "Met their design lead at a meetup.",
+    review: null,
     openRoles: [
       { id: "f1", roleTitle: "Lead Product Designer, Fleet", location: "Remote", firstSeenAt: day(28), isNew: true, fit: { score: 84, band: "good" } },
       { id: "f2", roleTitle: "Design Systems Designer", location: null, firstSeenAt: day(30), isNew: false, fit: null },
@@ -93,6 +94,7 @@ function sparse(): CompanyProfile {
     overview: overview({ id: "c2", name: "Brightwater Games", summary: null, company: { id: "c2", name: "Brightwater Games", industry: "Games" }, tracking: null }),
     websiteUrl: null,
     notesMd: null,
+    review: null,
     openRoles: [],
     jobs: [],
     people: [],
@@ -197,6 +199,38 @@ describe("CompanyProfilePanel", () => {
     const reviews = screen.getByRole("region", { name: "Reviews" });
     expect(within(reviews).getByText("No review summary yet.")).toBeTruthy();
     expect(within(reviews).getByText(/never fetches reviews/)).toBeTruthy();
+  });
+
+  it("Reviews shows a saved summary with its rating, source and date, and still says nothing is fetched", () => {
+    render(
+      <CompanyProfilePanel
+        profile={full({
+          review: {
+            summaryMd: "**Good:** kind managers.\n\n**Watch for:** slow promotions.",
+            rating: 4,
+            source: "Two former designers",
+            checkedAt: day(20),
+          },
+        })}
+        closeHref="/companies"
+      />,
+    );
+    pick(/^Reviews/);
+    const reviews = screen.getByRole("region", { name: "Reviews" });
+    expect(within(reviews).queryByText("No review summary yet.")).toBeNull();
+    expect(within(reviews).getByText("4.0 out of 5")).toBeTruthy();
+    expect(within(reviews).getByText("Two former designers")).toBeTruthy();
+    expect(within(reviews).getByText(/slow promotions/)).toBeTruthy();
+    expect(within(reviews).getByText(/never fetches reviews/)).toBeTruthy();
+  });
+
+  it("a review summary with no rating, source or date shows the text alone", () => {
+    render(<CompanyProfilePanel profile={full({ review: { summaryMd: "Long hours near launches.", rating: null, source: null, checkedAt: null } })} closeHref="/companies" />);
+    pick(/^Reviews/);
+    const reviews = screen.getByRole("region", { name: "Reviews" });
+    expect(within(reviews).queryByText(/out of 5/)).toBeNull();
+    expect(within(reviews).queryByRole("term")).toBeNull();
+    expect(within(reviews).getByText("Long hours near launches.")).toBeTruthy();
   });
 
   it("a sparse company gets a Track button, an Add one link and an empty state in every section", () => {

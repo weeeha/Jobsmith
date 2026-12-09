@@ -4,6 +4,7 @@ import { notFound } from "next/navigation";
 import {
   AddedDetail, CompaniesDetail, OutcomesDetail, ResponseDetail, StagesDetail, TimeDetail, type DetailProps,
 } from "@/components/reports/details";
+import { saveWeeklyGoalAction } from "../actions";
 import { requireUser } from "@/lib/auth/session";
 import { scopedFor } from "@/lib/db/scoped";
 import { loadFunnelFacts } from "@/lib/funnel/load";
@@ -18,8 +19,8 @@ const DETAILS: Record<ReportId, (props: DetailProps) => React.ReactNode> = {
   companies: CompaniesDetail,
 };
 
-// Only these three list jobs by name, so only they read the titles.
-const LISTS_JOBS: ReportId[] = ["stages", "time", "outcomes"];
+// Only these list jobs by name, so only they read the titles.
+const LISTS_JOBS: ReportId[] = ["stages", "added", "time", "outcomes"];
 
 export async function generateMetadata({ params }: PageProps<"/reports/[report]">): Promise<Metadata> {
   const { report } = await params;
@@ -37,5 +38,5 @@ export default async function ReportPage({ params, searchParams }: PageProps<"/r
     LISTS_JOBS.includes(report) ? s.opportunity.listForReports() : Promise.resolve([]),
   ]);
   const Detail = DETAILS[report];
-  return <Detail data={data} titles={titles} params={query} />;
+  return <Detail data={data} titles={titles} params={query} goalAction={saveWeeklyGoalAction} />;
 }

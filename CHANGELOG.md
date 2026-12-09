@@ -6,6 +6,14 @@ All notable changes to this project are recorded here. The format follows [Keep 
 
 ### Added
 
+- Debrief: after an interview, fill a short quick form, paste notes, or push a `-debrief-` file through the command line. Jobsmith turns it into suggestions (the questions asked and their bank marks, follow-ups, stage notes, a move to the next stage); accept, reject or edit each one, then Apply writes them in one go. A past interview's stage sheet links to its debrief, and the Prep tab lists one row per interview held. Decided suggestions are not proposed again.
+- Reports: each stage shows the share of jobs that moved on from it, and the weakest step is named once it has three jobs. The stage report can be split by source (Link, Pasted text, Added by hand, Feed). Set a weekly goal for applications to see a goal line on the chart and which weeks met it, and pick a week to see the jobs applied to in it. The demo copy's jobs now come from all four sources.
+- AI from your own model server: `AI_PROVIDER=openai-compatible` with `AI_BASE_URL` (and `AI_MODEL`) sends intake, fit scoring, resume reading and the generated documents to any server with an OpenAI-style API, such as llama-server on a machine on your network, instead of a cloud provider. A server that is off fails within two seconds and intake asks for the company and role by hand. The privacy page names "the operator's model server" as the processor.
+- Companies cards open with a tinted cover band, a big logo and icon lines for industry, location and size. A job's page has a bigger title, chips for location, work mode, pay and the current stage, and section heads with tinted icon tiles. Both grow with the Spacious style.
+- Style and Accent colour in the account menu, next to Theme: Compact (today's look) or Spacious (bigger type and more room), and a Black, Orange or Blue accent for filled buttons, the selected tab and the current stage. The choice is kept on this device and applied before the page paints.
+- Feed: a Map layout beside the list, with a pin per city and a row of places (each city, Remote, No mapped place) that narrows the list. Cities come from a built-in list, so nothing is geocoded; the map tiles are OpenFreeMap's, loaded by your browser.
+- Feed: role cards show the company logo, a line with the company and its summary, and chips for work mode, place, pay, size and industry; the whole card opens the job. The job panel gets a large logo header, the same chips and a "The company" section. The Feed's tabs are square boxes, with a List and Map switch.
+- Companies: the Reviews tab shows a saved review summary for the company (what people who work there say, a rating out of 5, where it came from and when), and its empty state when there is none. Jobsmith never fetches reviews. Merging companies keeps the target's summary, or takes the source's when the target has none. The demo's Acme Robotics, Lumen Health and Northwind Labs have invented summaries.
 - Me: a page for your profile at `/me`, with tabs for Profile, Skills and Strengths and gaps. Edit the header, About, Experience, Skills and Education in place, or use Fill from resume to see proposed sections from your saved resume and accept, change or skip each one before anything is kept. The resume itself is never changed.
 - Me: strengths and gaps are worked out from what you already have, with no model call and nothing stored. Prep confidence by section with a drill link for the two weakest, how many saved postings name each of your skills, and the gaps from your five most recent fit scores.
 - Me: a Me item in the sidebar after Library (in the More sheet on a phone), the profile in `get_profile` for Claude, and in the account export (now version 7). The demo copy starts as a made-up designer with a filled profile, a few marked prep questions and postings that name her skills.
@@ -16,6 +24,7 @@ All notable changes to this project are recorded here. The format follows [Keep 
 - Search: a search button at the top of the rail and in the phone top bar, or Cmd/Ctrl+K, opens a popup that finds your jobs, companies and the app's pages. Arrow keys move through the results and Enter opens one.
 - Table and Calendar views of your jobs beside the Board, with a switch between them. The Table sorts by any column; the Calendar shows calls and next actions by month or week.
 - Companies show a logo and a short description, both set in Edit company (PNG, JPG or WebP up to 1 MB, stored with your other files). A company's name opens its profile: overview, open roles and your jobs there, people, and research.
+- The demo copy shows sample logos for Acme Robotics, Lumen Health and Northwind Labs, so the Companies page, a company's profile, the Feed and the jobs Table show what an uploaded logo looks like. The other demo companies keep their initials. An upload still replaces a sample logo. Those three companies also have notes, research, at least two people and tracked open roles, so their profiles show every tab filled in.
 - A floating side panel and a person avatar with an initials fallback, the shared pieces for the Feed's job panel and the company profile.
 - A "Source code" link on the sign-in page and in Settings, with the running version beside it in Settings. It points at the release tag or commit that runs, or at `SOURCE_URL` when an operator sets one.
 - Contributor guide, issue and pull request templates, a code of conduct, a security policy, a CLA and a changelog check.
@@ -23,6 +32,10 @@ All notable changes to this project are recorded here. The format follows [Keep 
 - A "What jobs are you after?" step on the welcome page when the resume is skipped, which saves titles, seniority, locations and work modes to Preferences.
 
 ### Changed
+- Buttons, tabs, view switches, toggles, menu items, sidebar rows and the phone tab bar shrink slightly while pressed (to 97%, icon-only controls to 92%), and spring back on release. Off when the system asks for reduced motion.
+- Every list row, card and table row shows its actions only on hover or keyboard focus, not at rest; on a touch screen a row with several actions has a More menu. The Table gains a last column with Move and Close (Reopen for a closed job).
+- A company name links to its profile and a role title to its job on every screen, including Home, the Board, the Table, the job header, Feed, Reports and the Library.
+- Every card and list row opens its item from a click anywhere on it, not only on its title: Home, the Board, the Table, the Feed, the Library, the Reports job lists and a job's document list.
 - The Funnel page is now Reports. Its sections moved onto the report pages, the rail item is renamed, and the old `/funnel` address redirects to `/reports` with its window.
 - The demo copy and `pnpm seed` now start with 14 fictional jobs at eight companies, covering every stage, with company descriptions, people, cover letters, CVs, research, prep documents and Feed roles for two tracked companies.
 
@@ -38,6 +51,10 @@ All notable changes to this project are recorded here. The format follows [Keep 
 
 ### Fixed
 
+- On a job's Prep tab, the offline and install cards now sit at the end of the page. They appear only once the page has loaded, and above the question banks they pushed everything down by about 130 pixels, so a quick tap on Quick-fire, Prepare audio or Mark could land on the wrong spot.
+- In Settings, the line above the voice fields stays once the voice list loads and says how many voices there are. It used to vanish, which pulled the fields and Delete all audio up by a line just as you might tap them.
+- In Drill, a key pressed the moment a step appears (Space, the right arrow or a mark key) is no longer lost: the keyboard shortcuts are listening before the step is drawn.
+- Write a new version of a fit brief now shows the new version when it is ready. A run that finished before the page reloaded was already marked done, so the page never refreshed and kept showing the old version until you reloaded it yourself.
 - The Feed's job panel counts from the whole list on later pages: the 21st role reads "Job 21 of 40", not "Job 1 of 40".
 - The Applications per week report says "last 26 weeks" (or months) in its heading when older bars are left out, so the total matches the bars.
 - A message's other party is kept on one line in the brief for Claude, so a name with line breaks cannot add lines outside the message's fenced text.

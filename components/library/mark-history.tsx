@@ -1,5 +1,6 @@
 import Link from "next/link";
 
+import { CompanyLink } from "@/components/companies/company-link";
 import { LocalTime } from "@/components/local-time";
 import { MarkChip } from "@/components/prep/mark-chip";
 import { LIBRARY_COPY } from "@/lib/library/copy";
@@ -23,12 +24,15 @@ export function MarkHistory({ history }: { history: History }): React.ReactEleme
         <ul className="flex flex-col divide-y divide-border border-y border-border">
           {history.jobs.map((job) => (
             <li key={job.opportunityId} className="flex flex-wrap items-center gap-x-3 gap-y-1 px-3 py-2">
-              <Link
-                href={`/jobs/${job.slug}?tab=prep`}
-                className="min-w-0 flex-1 break-words rounded-md text-sm text-foreground underline underline-offset-4 outline-none focus-visible:ring-2 focus-visible:ring-ring"
-              >
-                {job.companyName}, {job.roleTitle}
-              </Link>
+              <span className="min-w-0 flex-1 break-words text-sm text-foreground">
+                <CompanyLink companyId={job.companyId} name={job.companyName} className="underline" />,{" "}
+                <Link
+                  href={`/jobs/${job.slug}?tab=prep`}
+                  className="rounded-md underline underline-offset-4 outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                >
+                  {job.roleTitle}
+                </Link>
+              </span>
               <MarkChip level={job.level} />
               <span className="text-xs text-muted-foreground">
                 <LocalTime value={job.markedAt} />

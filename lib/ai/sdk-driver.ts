@@ -4,7 +4,7 @@ import type { AiDriver, AiErrorCode, AiRequest, WriteRequest } from "./driver";
 export type SdkProviderOptions = Record<string, Record<string, JSONValue>>;
 
 export function createSdkDriver(options: {
-  name: "gateway" | "anthropic";
+  name: "gateway" | "anthropic" | "openai-compatible";
   model: LanguageModel;
   modelId: string;
   providerOptions?: SdkProviderOptions;
@@ -13,7 +13,14 @@ export function createSdkDriver(options: {
   modelFor?: (id: string) => LanguageModel;
   // The model writeMarkdown uses when its request names none.
   writeModelId?: string;
+  // A quick check run before every call. When it says no, the call fails at
+  // once with ai_error instead of waiting out its whole timeout, so a server
+  // that is switched off reads as AI being off.
+  isReachable?: () => Promise<boolean>;
 }): AiDriver {
+  async function unreachable() {
+    return options.isReachable !== undefined && !(await options.isReachable());
+  }
   function pick(requested: string | undefined, fallbackId: string | undefined) {
     const id = requested ?? fallbackId;
     if (id !== undefined && options.modelFor && id !== options.modelId) {
@@ -33,6 +40,7 @@ export function createSdkDriver(options: {
     modelId: options.modelId,
     async writeMarkdown(request: WriteRequest) {
       try {
+        if (await unreachable()) return { ok: false as const, code: "ai_error" as const, message: "ai_error" };
         const picked = pick(request.model, options.writeModelId);
         const result = await generateText({
           model: picked.model,
@@ -66,6 +74,7 @@ export function createSdkDriver(options: {
     },
     async generate<T>(request: AiRequest<T>) {
       try {
+        if (await unreachable()) return { ok: false as const, code: "ai_error" as const, message: "ai_error" };
         const picked = pick(request.model, undefined);
         const result = await generateText({
           model: picked.model,

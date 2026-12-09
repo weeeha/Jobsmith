@@ -13,6 +13,9 @@ import { EmptyState } from "@/components/super-ai/empty-state";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
+import { ROW_CLASS } from "@/components/card-actions";
+import { RowActions } from "@/components/row-actions";
+import { cn } from "@/lib/utils";
 import { messageFor } from "@/lib/pipeline/messages";
 import { correctFocusOnceLost } from "@/lib/dom/focus";
 import { submitViaTransition } from "@/lib/forms/submit";
@@ -52,7 +55,7 @@ function TokenRow({ token }: { token: ApiTokenListItem }) {
   const [revokeOpen, setRevokeOpen] = React.useState(false);
 
   return (
-    <li className="flex flex-wrap items-center justify-between gap-3 border-b border-border py-3">
+    <li className={cn(ROW_CLASS, "flex flex-wrap items-center justify-between gap-3 border-b border-border py-3")}>
       <div className="flex min-w-0 flex-col gap-0.5">
         <span className="break-words font-medium text-foreground">{token.name}</span>
         <code className="break-all text-xs text-muted-foreground">{token.prefix}…</code>
@@ -70,12 +73,14 @@ function TokenRow({ token }: { token: ApiTokenListItem }) {
         </p>
       </div>
 
-      <div className="flex shrink-0 items-center gap-1.5">
-        {token.revokedAt ? (
-          <p className="text-sm text-muted-foreground">
-            Revoked <LocalTime value={token.revokedAt} mode="date" />
-          </p>
-        ) : (
+      {/* A revoked token's date is status, so it stays; a live token's
+          Revoke shows on row hover or focus (and always on touch). */}
+      {token.revokedAt ? (
+        <p className="shrink-0 text-sm text-muted-foreground">
+          Revoked <LocalTime value={token.revokedAt} mode="date" />
+        </p>
+      ) : (
+        <RowActions label={`Actions for token ${token.name}`}>
           <Button
             variant="outline"
             size="sm"
@@ -84,8 +89,8 @@ function TokenRow({ token }: { token: ApiTokenListItem }) {
           >
             Revoke
           </Button>
-        )}
-      </div>
+        </RowActions>
+      )}
 
       <RevokeTokenDialog
         open={revokeOpen}

@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { GROUP_TITLES, homeSubline, itemCopy, primaryAction, snoozedMessage } from "@/lib/attention/copy";
 import type { AttentionItem } from "@/lib/attention/items";
 
-const job = { id: "j1", slug: "lead-at-northwind", roleTitle: "Design Lead", companyName: "Northwind Labs", nextAction: null };
+const job = { id: "j1", slug: "lead-at-northwind", roleTitle: "Design Lead", companyId: "c1", companyName: "Northwind Labs", nextAction: null };
 const at = new Date("2026-10-16T10:30:00Z");
 
 describe("homeSubline", () => {

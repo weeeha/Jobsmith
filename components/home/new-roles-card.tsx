@@ -5,14 +5,20 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
 
+
 import { addToBoardAction, dismissAction, restoreAction } from "@/app/(app)/feed/actions";
+import { ROW_CLASS, ROW_HOVER_CLASS, STRETCHED_LINK_CLASS } from "@/components/card-actions";
+import { RowActions } from "@/components/row-actions";
+import { CompanyLink } from "@/components/companies/company-link";
 import { useAnnounce } from "@/components/live-announcer";
 import { LocalTime } from "@/components/local-time";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { DropdownMenuItem } from "@/components/ui/dropdown-menu";
 import type { NewRoleRow, NewRolesCard } from "@/lib/attention/new-roles";
 import { FEED_COPY } from "@/lib/feed/messages";
 import { rowFacts } from "@/lib/feed/row-model";
+import { cn } from "@/lib/utils";
 
 export function NewRolesCardView({ card }: { card: NewRolesCard }) {
   const router = useRouter();
@@ -90,25 +96,43 @@ export function NewRolesCardView({ card }: { card: NewRolesCard }) {
         <>
           <ul className="mt-3 flex flex-col divide-y divide-border">
             {items.map((item) => (
-              <li key={item.id} className="flex flex-col gap-2 py-3 first:pt-0 sm:flex-row sm:items-center sm:justify-between">
+              // The role opens it on Feed and stretches over the row; the company opens its
+              // profile. Add and Dismiss show on hover and keyboard focus; on touch, a More menu.
+              <li
+                key={item.id}
+                className={cn(ROW_CLASS, ROW_HOVER_CLASS, "flex flex-col gap-2 py-3 sm:flex-row sm:items-center sm:justify-between")}
+              >
                 <div className="flex min-w-0 flex-col gap-1">
                   <Link
                     href={`/feed?item=${item.id}`}
-                    className="break-words rounded-sm font-medium text-foreground underline-offset-2 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                    aria-label={`${item.roleTitle} at ${item.companyName}`}
+                    className={cn(STRETCHED_LINK_CLASS, "break-words rounded-sm font-medium text-foreground underline-offset-2 outline-none after:rounded-md hover:underline focus-visible:ring-2 focus-visible:ring-ring")}
                   >
                     {item.roleTitle}
                   </Link>
-                  <p className="break-words text-muted-foreground">{[item.companyName, ...rowFacts(item)].join(" · ")}</p>
+                  <p className="break-words text-muted-foreground">
+                    <CompanyLink companyId={item.companyId} name={item.companyName} />
+                    {rowFacts(item).map((fact) => ` · ${fact}`).join("")}
+                  </p>
                   {item.bandWords && item.fitScore !== null ? <Badge variant="outline">{`${item.bandWords}, ${item.fitScore}`}</Badge> : null}
                 </div>
-                <div className="flex shrink-0 items-center gap-2">
+                <RowActions
+                  label={`Actions for ${item.roleTitle} at ${item.companyName}`}
+                  disabled={pending}
+                  menu={
+                    <>
+                      <DropdownMenuItem onClick={() => add(item)}>{FEED_COPY.addToBoard}</DropdownMenuItem>
+                      <DropdownMenuItem onClick={() => dismiss(item)}>{FEED_COPY.dismiss}</DropdownMenuItem>
+                    </>
+                  }
+                >
                   <Button type="button" size="sm" disabled={pending} onClick={() => add(item)}>
                     {FEED_COPY.addToBoard}
                   </Button>
                   <Button type="button" variant="outline" size="sm" disabled={pending} onClick={() => dismiss(item)}>
                     {FEED_COPY.dismiss}
                   </Button>
-                </div>
+                </RowActions>
               </li>
             ))}
           </ul>
