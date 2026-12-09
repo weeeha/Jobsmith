@@ -18,6 +18,18 @@ describe("processorRows", () => {
     expect(rows).toHaveLength(5);
   });
 
+  it("names the operator's model server for openai-compatible, never an outside company", () => {
+    const rows = processorRows({
+      email: null,
+      ai: { provider: "openai-compatible", model: "m", modelWrite: "m", baseUrl: "http://localhost:8080/v1", apiKey: undefined },
+      tts: null,
+      billing: null,
+      hosting: null,
+    });
+    expect(rows).toHaveLength(1);
+    expect(rows[0].thirdParties).toBe("the operator's model server");
+  });
+
   it("lists only the hosting line when email, billing, AI and voice are off", () => {
     const rows = processorRows({ email: null, ai: null, tts: null, billing: null, hosting: "Vercel and Neon" });
     expect(rows).toHaveLength(1);

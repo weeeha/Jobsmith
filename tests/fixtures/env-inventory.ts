@@ -118,5 +118,6 @@ export const NOT_OPERATOR = [
 
 // Names the code reads that the spec's table of 60 lacks. DEMO_MODE is the
 // demo sign-in, added after the spec (README "Spec ambiguities"); the owner
-// confirms or removes it.
-export const EXTRA_SINCE_SPEC = ["DEMO_MODE"] as const;
+// confirms or removes it. AI_BASE_URL and AI_API_KEY belong to the
+// openai-compatible AI provider (a local model server), also added later.
+export const EXTRA_SINCE_SPEC = ["DEMO_MODE", "AI_BASE_URL", "AI_API_KEY"] as const;
