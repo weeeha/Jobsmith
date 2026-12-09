@@ -38,6 +38,7 @@ All notable changes to this project are recorded here. The format follows [Keep 
 - A "What jobs are you after?" step on the welcome page when the resume is skipped, which saves titles, seniority, locations and work modes to Preferences.
 
 ### Changed
+- Feed: every role card carries its company: a large logo tile beside a bigger role title, the company name on the line under it, and the company's summary on its own line, in every grouping and in the Map layout. A company group's header is now a smaller label with the count and the group menu, without the logo.
 - Buttons, tabs, view switches, toggles, menu items, sidebar rows and the phone tab bar shrink slightly while pressed (to 97%, icon-only controls to 92%), and spring back on release. Off when the system asks for reduced motion.
 - Every list row, card and table row shows its actions only on hover or keyboard focus, not at rest; on a touch screen a row with several actions has a More menu. The Table gains a last column with Move and Close (Reopen for a closed job).
 - A company name links to its profile and a role title to its job on every screen, including Home, the Board, the Table, the job header, Feed, Reports and the Library.

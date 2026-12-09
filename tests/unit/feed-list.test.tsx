@@ -95,14 +95,11 @@ function show(p: FeedPage, query = DEFAULT_FEED_QUERY) {
 }
 
 describe("FeedList", () => {
-  it("a company group's header carries the company's 24px logo tile: the monogram, or the image when there is one", () => {
-    const { unmount } = show(page([group([row("a")])]));
-    const tile = screen.getByRole("region", { name: "Northwind, 1 role." }).querySelector('header [data-slot="company-logo"]') as HTMLElement;
-    expect(tile.getAttribute("data-size")).toBe("sm");
-    expect(tile.textContent).toBe("N");
-    unmount();
-    show(page([group([row("a")], { logoUrl: "/api/assets/a1" })]));
-    expect(document.querySelector('header [data-slot="company-logo"] img')).not.toBeNull();
+  it("puts the logo on every card, not on the company group's header, so each card reads on its own", () => {
+    show(page([group([row("a"), row("b")])]));
+    const region = screen.getByRole("region", { name: "Northwind, 2 roles." });
+    expect(region.querySelector('header [data-slot="company-logo"]')).toBeNull();
+    expect(region.querySelectorAll('[data-slot="feed-row"] [data-slot="company-logo"]')).toHaveLength(2);
   });
 
   it("a source group's header has no logo tile", () => {
