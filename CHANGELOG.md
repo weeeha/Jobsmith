@@ -4,6 +4,10 @@ All notable changes to this project are recorded here. The format follows [Keep 
 
 ## [Unreleased]
 
+### Changed
+
+- Controls: pressing a button, toggle, tab, menu item or filter chip moves it down 1px and no longer shrinks it. Cards on the Feed and Companies no longer lift on hover; they deepen their shadow only. The Feed's List and Map tabs are a rounded strip with rounded tabs.
+
 ### Added
 
 - Debrief: after an interview, fill a short quick form, paste notes, or push a `-debrief-` file through the command line. Jobsmith turns it into suggestions (the questions asked and their bank marks, follow-ups, stage notes, a move to the next stage); accept, reject or edit each one, then Apply writes them in one go. A past interview's stage sheet links to its debrief, and the Prep tab lists one row per interview held. Decided suggestions are not proposed again.
