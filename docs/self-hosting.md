@@ -193,7 +193,7 @@ The root `.env.example` is the full reference. The table lists every variable th
 | `APP_URL` | always off Vercel; emailed, Telegram and MCP origin links | Vercel's system URL on Vercel | no | Core |
 | `SETUP_TOKEN` | the first account on a production build, 16 or more | unset locks `/setup` | no | Core |
 | `ALLOW_SIGNUP`, `AUTH_SIGNIN_MAX_PER_MINUTE` | later accounts when self-hosted; sign-in tuning | `false` (ignored when hosted); 5 | no | Core |
-| `AI_PROVIDER`; `AI_GATEWAY_API_KEY` or `ANTHROPIC_API_KEY`; `AI_MODEL`, `AI_MODEL_WRITE` | extraction, scoring, onboarding, generation, debrief suggestions | off; gateway uses OIDC on Vercel; Haiku 4.5, Sonnet 5 | no | Core, Hosted |
+| `AI_PROVIDER`; `AI_GATEWAY_API_KEY` or `ANTHROPIC_API_KEY`; `AI_BASE_URL`, `AI_API_KEY`; `AI_MODEL`, `AI_MODEL_WRITE` | extraction, scoring, onboarding, generation, debrief suggestions; `openai-compatible` base URL and optional key | off; gateway uses OIDC on Vercel; Haiku 4.5, Sonnet 5; `openai-compatible` needs `AI_MODEL` and writes with it too | no | Core, Hosted |
 | `TTS_PROVIDER`; `TTS_BASE_URL`, `TTS_API_KEY`, `TTS_MODEL`; `GEMINI_API_KEY`, `ELEVENLABS_API_KEY` | generated voices; `openai_compatible` base URL and optional key; the other drivers' keys | off (browser voices); model per driver | no | Prep |
 | `TRANSCRIBE_PROVIDER`; `TRANSCRIBE_BASE_URL`, `TRANSCRIBE_API_KEY`, `TRANSCRIBE_MODEL`, `TRANSCRIBE_MAX_MB`, `TRANSCRIBE_TIMEOUT_S` | recorded interviews | off; `whisper-1`, 25 (at most 200), 240 | no | Debrief |
 | `STORAGE_PROVIDER`, `STORAGE_LOCAL_DIR` | audio, recordings, exports | `local` (refused when VERCEL is set); `.jobsmith/storage` from source, `/data/storage` in the image | no | Prep; Widen names the directory |

@@ -55,7 +55,7 @@ describe("environment inventory", () => {
     expect(undocumentedNames(await parserNames(), KNOWN)).toEqual([]);
   });
 
-  it("the self-hosting table lists exactly the 60 names plus DEMO_MODE, and a second block lists the compose and build names", () => {
+  it("the self-hosting table lists exactly the 60 names plus EXTRA_SINCE_SPEC, and a second block lists the compose and build names", () => {
     const doc = readRepoFile("docs/self-hosting.md");
     expect([...tableNames(doc)].sort()).toEqual([...APP_VARIABLES, ...EXTRA_SINCE_SPEC].sort());
     expect([...tableNames(doc, "env-table-extra")].sort()).toEqual(
