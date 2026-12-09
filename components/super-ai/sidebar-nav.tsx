@@ -64,7 +64,7 @@ function SidebarNavRow({
   // of them could not reach the others, and could not reach whatever a
   // consumer composes into the row next. Same shape as thread-list's row.
   const rowClassName = cn(
-    "flex w-full min-w-0 items-center gap-2 rounded-md px-2 py-1.5 text-sm transition-[color,background-color,scale] duration-fast ease-enter motion-safe:active:scale-97",
+    "flex w-full min-w-0 items-center gap-2 rounded-md px-2 py-1.5 text-sm transition-[color,background-color,translate] duration-fast ease-enter motion-safe:active:translate-y-px",
     "focus-visible:ring-ring focus-visible:ring-2 focus-visible:outline-none",
     active
       ? "bg-accent text-accent-foreground [--muted-foreground:var(--accent-foreground)] font-medium"

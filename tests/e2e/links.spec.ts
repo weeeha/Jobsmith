@@ -118,10 +118,12 @@ test("no link in the app leads to a missing or broken page", async ({ page }, te
     for (const link of await linksIn(page, "body")) frontier.add(link, address);
   }
 
-  // Pages that only exist with pushed documents, a flag or no session are checked when a link reaches them, but not required.
+  // Pages that only exist with pushed documents, a feed item (the crawl account tracks no source, and the Feed job's
+  // full screen page is opened by the view-mode switch, a button), a flag or no session are checked when a link
+  // reaches them, but not required.
   const required = ROUTES.filter(
     (route) =>
-      !route.public && !route.requiresFlag && !route.needsBank && !route.needsJobDocVersions && !route.needsCompanyDocVersions && !route.needsAccount &&
+      !route.public && !route.requiresFlag && !route.needsBank && !route.needsJobDocVersions && !route.needsCompanyDocVersions && !route.needsAccount && !route.needsFeedItem &&
       !UNLINKED_ON_PURPOSE.includes(route.path) && existsSync(route.file),
   ).map((route) => route.path);
 

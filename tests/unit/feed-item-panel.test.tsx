@@ -1,7 +1,8 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
-import { ItemPanel } from "@/components/feed/item-panel";
+import { ItemPanel, detailHref } from "@/components/feed/item-panel";
+import { DETAIL_MODE_KEY } from "@/lib/feed/detail-mode";
 import { LiveAnnouncerProvider } from "@/components/live-announcer";
 import type { ItemDetail } from "@/lib/feed/detail";
 import { hardFilters } from "@/lib/fit/hard-filters";
@@ -9,7 +10,7 @@ import { toStoredFit } from "@/lib/fit/stored";
 import { DEFAULT_PREFERENCES } from "@/lib/preferences/schema";
 
 const actions = vi.hoisted(() => ({ openItemAction: vi.fn(), scoreThisJobAction: vi.fn(), addToBoardAction: vi.fn(), dismissAction: vi.fn() }));
-const router = vi.hoisted(() => ({ push: vi.fn(), refresh: vi.fn() }));
+const router = vi.hoisted(() => ({ push: vi.fn(), replace: vi.fn(), refresh: vi.fn() }));
 vi.mock("@/app/(app)/feed/actions", () => actions);
 vi.mock("next/navigation", () => ({ useRouter: () => router }));
 vi.mock("next/link", () => ({ default: ({ href, children, ...rest }: { href: string; children: React.ReactNode }) => <a href={href} {...rest}>{children}</a> }));
@@ -33,6 +34,8 @@ beforeEach(() => {
   vi.clearAllMocks();
   stubMatchMedia();
   window.innerWidth = 1280;
+  window.localStorage.clear();
+  window.sessionStorage.clear();
   actions.openItemAction.mockResolvedValue({ ok: true, message: "", data: { queued: false } });
 });
 afterEach(cleanup);
@@ -168,13 +171,13 @@ describe("ItemPanel", () => {
     window.innerWidth = 390;
     renderPanel(detail());
     const add = await screen.findByRole("button", { name: "Add to board" });
-    const posting = screen.getByRole("heading", { name: "Posting" });
+    const posting = screen.getByRole("heading", { name: "About" });
     expect(add.compareDocumentPosition(posting) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     cleanup();
     window.innerWidth = 1280;
     renderPanel(detail());
     const wide = await screen.findByRole("button", { name: "Add to board" });
-    expect(wide.compareDocumentPosition(screen.getByRole("heading", { name: "Posting" })) & Node.DOCUMENT_POSITION_PRECEDING).toBeTruthy();
+    expect(wide.compareDocumentPosition(screen.getByRole("heading", { name: "About" })) & Node.DOCUMENT_POSITION_PRECEDING).toBeTruthy();
   });
 
   it("shows the preset attribution", async () => {
@@ -186,5 +189,146 @@ describe("ItemPanel", () => {
     renderPanel(detail(), "/feed?group=source");
     fireEvent.click(await screen.findByRole("button", { name: "Close the job" }));
     await waitFor(() => expect(router.push).toHaveBeenCalledWith("/feed?group=source", { scroll: false }));
+  });
+  it("shows a posting as the sections it names, each its own region, in the posting's order", async () => {
+    const bodyMd = "We build robots.\n\n## What you'll do\n\n- Lead design\n- Run research\n\n**About you:**\n\n- 6+ years\n\n## Benefits\n\n- Health cover";
+    renderPanel(detail({ bodyMd }));
+    const names = ["Posting", "What you'll do", "About you", "Benefits"];
+    for (const name of names) expect(await screen.findByRole("region", { name })).toBeTruthy();
+    const headings = names.map((name) => screen.getByRole("heading", { level: 3, name }));
+    for (let i = 1; i < headings.length; i += 1) {
+      expect(headings[i - 1]!.compareDocumentPosition(headings[i]!) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    }
+    expect(screen.getByRole("region", { name: "What you'll do" }).querySelectorAll("li")).toHaveLength(2);
+  });
+
+  it("a one-line posting sits under one Posting heading", async () => {
+    renderPanel(detail({ bodyMd: "Design the handheld tools. Fictional posting." }));
+    expect(await screen.findByRole("region", { name: "Posting" })).toBeTruthy();
+    expect(screen.getByText("Design the handheld tools. Fictional posting.")).toBeTruthy();
+  });
+
+  it("no posting text says so under Posting", async () => {
+    renderPanel(detail({ bodyMd: null }));
+    expect(await screen.findByRole("region", { name: "Posting" })).toBeTruthy();
+  });
+
+  it("the workplace shows the location and headquarters and links to the company profile", async () => {
+    const company = { size: "200 to 500 people", industry: "Robotics", hq: "Boston and Rotterdam", summary: "Builds robots." };
+    renderPanel(detail({ company, item: { ...detail().item, companyId: "22222222-2222-4222-8222-222222222222" } }));
+    const workplace = await screen.findByRole("region", { name: "The workplace" });
+    expect(workplace.textContent).toContain("Berlin");
+    expect(workplace.textContent).toContain("Boston and Rotterdam");
+    expect(screen.getByRole("link", { name: "Open the company profile" })).toBeTruthy();
+  });
+
+  it("a long company summary is clamped with Show more", async () => {
+    const summary = "Acme builds picking robots. ".repeat(12).trim();
+    renderPanel(detail({ company: { size: null, industry: null, hq: null, summary } }));
+    const more = await screen.findByRole("button", { name: "Show more" });
+    expect(more.getAttribute("aria-expanded")).toBe("false");
+    fireEvent.click(more);
+    expect(screen.getByRole("button", { name: "Show less" }).getAttribute("aria-expanded")).toBe("true");
+  });
+});
+
+describe("ItemPanel view modes", () => {
+  const frame = () => document.querySelector<HTMLElement>("[data-slot=detail-frame]");
+  const scrim = () => document.querySelector("[data-slot=detail-frame-scrim]");
+
+  it("opens as a side overlay by default: no backdrop, not modal, Side overlay checked", async () => {
+    renderPanel(detail());
+    await screen.findByRole("heading", { name: "Product Designer" });
+    expect(frame()?.dataset.mode).toBe("overlay");
+    expect(frame()?.getAttribute("aria-modal")).toBeNull();
+    expect(scrim()).toBeNull();
+    expect(screen.getByRole("radio", { name: "Side overlay" }).getAttribute("aria-checked")).toBe("true");
+  });
+
+  it("switches to a modal pop-up in place, keeps the same job and remembers the choice", async () => {
+    renderPanel(detail());
+    fireEvent.click(await screen.findByRole("radio", { name: "Pop-up" }));
+    await waitFor(() => expect(frame()?.dataset.mode).toBe("popup"));
+    expect(frame()?.getAttribute("aria-modal")).toBe("true");
+    expect(scrim()).not.toBeNull();
+    expect(screen.getByRole("heading", { name: "Product Designer" })).toBeTruthy();
+    expect(window.localStorage.getItem(DETAIL_MODE_KEY)).toBe("popup");
+    expect(router.replace).not.toHaveBeenCalled();
+  });
+
+  it("uses the remembered mode for the next job opened", async () => {
+    window.localStorage.setItem(DETAIL_MODE_KEY, "popup");
+    renderPanel(detail());
+    await waitFor(() => expect(frame()?.dataset.mode).toBe("popup"));
+    expect(screen.getByRole("radio", { name: "Pop-up" }).getAttribute("aria-checked")).toBe("true");
+  });
+
+  it("moves to the job's own page for full screen, keeping the list's filters", async () => {
+    renderPanel(detail(), "/feed?view=all&q=design");
+    fireEvent.click(await screen.findByRole("radio", { name: "Full screen" }));
+    await waitFor(() =>
+      expect(router.replace).toHaveBeenCalledWith("/feed/11111111-1111-4111-8111-111111111111?view=all&q=design", { scroll: false }),
+    );
+    expect(window.localStorage.getItem(DETAIL_MODE_KEY)).toBe("fullscreen");
+  });
+
+  it("goes straight to full screen when that is the remembered mode on a wide screen", async () => {
+    window.localStorage.setItem(DETAIL_MODE_KEY, "fullscreen");
+    renderPanel(detail());
+    await waitFor(() => expect(router.replace).toHaveBeenCalledWith("/feed/11111111-1111-4111-8111-111111111111", { scroll: false }));
+    expect(frame()).toBeNull();
+  });
+
+  it("keeps the phone sheet and hides the switcher on a phone, whatever is remembered", async () => {
+    window.innerWidth = 390;
+    window.localStorage.setItem(DETAIL_MODE_KEY, "fullscreen");
+    renderPanel(detail());
+    await waitFor(() => expect(frame()).not.toBeNull());
+    expect(frame()?.getAttribute("aria-modal")).toBe("true");
+    expect(screen.queryByRole("radiogroup", { name: "Detail view mode" })).toBeNull();
+    expect(screen.getByRole("button", { name: "Close the job" })).toBeTruthy();
+    expect(router.replace).not.toHaveBeenCalled();
+  });
+
+  it("on the full-screen page, shows Full screen checked and goes back to the panel URL for another mode", async () => {
+    render(
+      <LiveAnnouncerProvider>
+        <ItemPanel detail={detail()} closeHref="/feed?view=all" position="Job 2 of 7" presentation="page" />
+      </LiveAnnouncerProvider>,
+    );
+    expect((await screen.findByRole("radio", { name: "Full screen" })).getAttribute("aria-checked")).toBe("true");
+    expect(document.querySelector("[data-slot=detail-page]")).not.toBeNull();
+    fireEvent.click(screen.getByRole("radio", { name: "Side overlay" }));
+    expect(router.replace).toHaveBeenCalledWith("/feed?view=all&item=11111111-1111-4111-8111-111111111111", { scroll: false });
+    expect(window.localStorage.getItem(DETAIL_MODE_KEY)).toBe("overlay");
+  });
+
+  it.each(["popup", "overlay"])("closes with Escape and with the close button in %s", async (mode) => {
+    window.localStorage.setItem(DETAIL_MODE_KEY, mode);
+    renderPanel(detail(), "/feed?view=all");
+    await waitFor(() => expect(frame()?.dataset.mode).toBe(mode));
+    fireEvent.keyDown(screen.getByRole("heading", { name: "Product Designer" }), { key: "Escape" });
+    await waitFor(() => expect(router.push).toHaveBeenCalledWith("/feed?view=all", { scroll: false }));
+    router.push.mockClear();
+    fireEvent.click(screen.getByRole("button", { name: "Close the job" }));
+    expect(router.push).toHaveBeenCalledWith("/feed?view=all", { scroll: false });
+  });
+
+  it("closes the full-screen page back to the Feed list", async () => {
+    render(
+      <LiveAnnouncerProvider>
+        <ItemPanel detail={detail()} closeHref="/feed?view=all" position={null} presentation="page" />
+      </LiveAnnouncerProvider>,
+    );
+    fireEvent.click(await screen.findByRole("button", { name: "Close the job" }));
+    expect(router.push).toHaveBeenCalledWith("/feed?view=all", { scroll: false });
+  });
+});
+
+describe("detailHref", () => {
+  it("swaps the path and the open item but keeps the list's filters", () => {
+    expect(detailHref("/feed?view=all&item=abc", "/feed/abc")).toBe("/feed/abc?view=all");
+    expect(detailHref("/feed", "/feed", "abc")).toBe("/feed?item=abc");
+    expect(detailHref("/feed", "/feed/abc")).toBe("/feed/abc");
   });
 });

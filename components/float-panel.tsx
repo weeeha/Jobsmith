@@ -189,7 +189,7 @@ export function FloatPanelNav({
             aria-controls={controls}
             onClick={() => onSelect(item.id)}
             className={cn(
-              "flex min-h-9 flex-none items-center gap-2 rounded-lg px-2.5 text-start text-sm font-medium whitespace-nowrap transition duration-fast ease-standard outline-none active:scale-97 motion-reduce:active:scale-100 focus-visible:ring-2 focus-visible:ring-ring max-sm:min-h-11",
+              "flex min-h-9 flex-none items-center gap-2 rounded-lg px-2.5 text-start text-sm font-medium whitespace-nowrap transition duration-fast ease-standard outline-none active:translate-y-px motion-reduce:active:translate-y-0 focus-visible:ring-2 focus-visible:ring-ring max-sm:min-h-11",
               selected
                 ? "bg-surface-secondary text-foreground"
                 : "text-muted-foreground hover:bg-surface-hover hover:text-foreground",

@@ -52,7 +52,7 @@ export function CompanyCard({ company }: { company: CompanyOverview }) {
       role="article"
       aria-labelledby={headingId}
       data-tone={toneFor(company.id)}
-      className="h-full gap-0 py-0 transition duration-base ease-standard hover:shadow-lift-hover motion-safe:hover:-translate-y-px dark:hover:bg-surface-secondary"
+      className="h-full gap-0 py-0 transition duration-base ease-standard hover:shadow-lift-hover dark:hover:bg-surface-secondary"
     >
       {/* The cover: a band in the company's own tone, with the logo standing on its lower edge. */}
       <div aria-hidden className="h-14 flex-none tone-band spacious:h-21" />

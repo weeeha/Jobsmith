@@ -4,8 +4,15 @@ All notable changes to this project are recorded here. The format follows [Keep 
 
 ## [Unreleased]
 
+### Changed
+
+- Feed: the status tabs and the List / Map switch use the same look as every other switch in the app, a tinted track with the chosen item raised on it. Map pins deepen their shadow on hover and no longer grow.
+- Controls: pressing a button, toggle, tab, menu item or filter chip moves it down 1px and no longer shrinks it. Cards on the Feed and Companies no longer lift on hover; they deepen their shadow only. The Feed's List and Map tabs are a rounded strip with rounded tabs.
+
 ### Added
 
+- Feed: a job opens as a side overlay (the default), a pop-up or full screen, picked with the three-icon "Detail view mode" switcher in the panel's header or "View as" in its More menu. The side overlay docks right without dimming the page, so the list behind stays usable and another card switches the job. The pop-up is centred and modal. Full screen has its own address, `/feed/<id>`, so reload and Back work, and Close returns to the list. The choice is kept on this device for the next job. Phones keep the full-height sheet.
+- Feed: the job panel shows the posting in the sections it names itself, such as what you will do, what they look for, nice to have and benefits, each under its own heading with an icon tile. Headings come from the posting's markdown headings, bold lines or a "Title:" line; nothing is rewritten. A posting with no headings stays one Posting section. A long company summary is clamped to three lines with Show more, and a new "The workplace" section holds the location, the headquarters and the link to the company profile. The demo's Fleet and Patient App roles carry a full invented posting.
 - Debrief: after an interview, fill a short quick form, paste notes, or push a `-debrief-` file through the command line. Jobsmith turns it into suggestions (the questions asked and their bank marks, follow-ups, stage notes, a move to the next stage); accept, reject or edit each one, then Apply writes them in one go. A past interview's stage sheet links to its debrief, and the Prep tab lists one row per interview held. Decided suggestions are not proposed again.
 - Reports: each stage shows the share of jobs that moved on from it, and the weakest step is named once it has three jobs. The stage report can be split by source (Link, Pasted text, Added by hand, Feed). Set a weekly goal for applications to see a goal line on the chart and which weeks met it, and pick a week to see the jobs applied to in it. The demo copy's jobs now come from all four sources.
 - AI from your own model server: `AI_PROVIDER=openai-compatible` with `AI_BASE_URL` (and `AI_MODEL`) sends intake, fit scoring, resume reading and the generated documents to any server with an OpenAI-style API, such as llama-server on a machine on your network, instead of a cloud provider. A server that is off fails within two seconds and intake asks for the company and role by hand. The privacy page names "the operator's model server" as the processor.
@@ -32,6 +39,7 @@ All notable changes to this project are recorded here. The format follows [Keep 
 - A "What jobs are you after?" step on the welcome page when the resume is skipped, which saves titles, seniority, locations and work modes to Preferences.
 
 ### Changed
+- Feed: every role card carries its company: a large logo tile beside a bigger role title, the company name on the line under it, and the company's summary on its own line, in every grouping and in the Map layout. A company group's header is now a smaller label with the count and the group menu, without the logo.
 - Buttons, tabs, view switches, toggles, menu items, sidebar rows and the phone tab bar shrink slightly while pressed (to 97%, icon-only controls to 92%), and spring back on release. Off when the system asks for reduced motion.
 - Every list row, card and table row shows its actions only on hover or keyboard focus, not at rest; on a touch screen a row with several actions has a More menu. The Table gains a last column with Move and Close (Reopen for a closed job).
 - A company name links to its profile and a role title to its job on every screen, including Home, the Board, the Table, the job header, Feed, Reports and the Library.

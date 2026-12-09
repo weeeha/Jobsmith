@@ -6,32 +6,32 @@ import { Toggle } from "@/components/ui/toggle";
 
 afterEach(cleanup);
 
-// The press: a quick shrink while the pointer is down, 97% for text controls
-// and 92% for icon-only ones, as in the look-and-feel draft. jsdom cannot hold
-// a pointer down, so these read the classes; the motion itself is checked in
-// a real browser.
+// The press: the control moves down 1px while the pointer is down and never
+// changes size. jsdom cannot hold a pointer down, so these read the classes;
+// the motion itself is checked in a real browser.
 describe("press motion", () => {
-  it("shrinks a text button to 97% and animates scale", () => {
+  it("moves a text button down 1px and animates translate, not scale", () => {
     render(<Button>Save</Button>);
     const cls = screen.getByRole("button", { name: "Save" }).className;
-    expect(cls).toContain("active:not-aria-[haspopup]:scale-97");
-    expect(cls).toMatch(/transition-\[[^\]]*scale/);
+    expect(cls).toContain("active:not-aria-[haspopup]:translate-y-px");
+    expect(cls).toMatch(/transition-\[[^\]]*translate/);
+    expect(cls).not.toMatch(/scale-\d/);
   });
 
-  it("shrinks an icon button to 92% only, not 97%", () => {
+  it("moves an icon button the same 1px, with no resize", () => {
     for (const size of ["icon", "icon-xs", "icon-sm", "icon-lg"] as const) {
       cleanup();
       render(<Button size={size} aria-label="Close" />);
       const cls = screen.getByRole("button", { name: "Close" }).className;
-      expect(cls).toContain("active:not-aria-[haspopup]:scale-92");
-      expect(cls).not.toContain("scale-97");
+      expect(cls).toContain("active:not-aria-[haspopup]:translate-y-px");
+      expect(cls).not.toMatch(/scale-\d/);
     }
   });
 
   it("presses a toggle, and only when motion is allowed", () => {
     render(<Toggle aria-label="Bold" />);
     const cls = screen.getByRole("button", { name: "Bold" }).className;
-    expect(cls).toContain("motion-safe:active:scale-97");
-    expect(cls).toMatch(/transition-\[[^\]]*scale/);
+    expect(cls).toContain("motion-safe:active:translate-y-px");
+    expect(cls).not.toMatch(/scale-\d/);
   });
 });
