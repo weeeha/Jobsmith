@@ -126,14 +126,26 @@ Jobsmith works with no AI configured; intake then asks for the company and role 
 get no fit score (the hard filters from Preferences still run, in code). With AI on, each job added
 with a posting is scored after it is saved: the posting, your resume and headline from Settings,
 and your Preferences go to the model, cut to fixed lengths, and none of that text is ever logged.
-Four environment variables turn it on, read in `.env.example`:
+These environment variables turn it on, read in `.env.example`:
 
-- `AI_PROVIDER`: `gateway` (Vercel AI Gateway), `anthropic` (the Anthropic API directly), or `fake`
-  (the test suite's own stand-in, which never sends text anywhere). Unset means AI stays off.
+- `AI_PROVIDER`: `gateway` (Vercel AI Gateway), `anthropic` (the Anthropic API directly),
+  `openai-compatible` (your own model server, such as llama-server), or `fake` (the test suite's own
+  stand-in, which never sends text anywhere). Unset means AI stays off.
 - `AI_GATEWAY_API_KEY`: needed for `gateway`, except on Vercel, where the project's own OIDC token is
   used instead.
 - `ANTHROPIC_API_KEY`: needed for `anthropic`.
-- `AI_MODEL`: optional, overrides the provider's default model.
+- `AI_BASE_URL`: needed for `openai-compatible`, the server's `/v1` address, such as
+  `http://192.168.1.20:8080/v1`. `AI_API_KEY` is sent as a bearer token if the server wants one.
+- `AI_MODEL`: optional, overrides the provider's default model. Needed for `openai-compatible`, where
+  it names the model the server runs (it is stored next to each result).
+- `AI_MODEL_WRITE`: optional, the model that writes the four generated documents. For
+  `openai-compatible` it defaults to `AI_MODEL`.
+
+With `openai-compatible`, every call first asks the server for its model list and gives up after two
+seconds, so a server that is switched off or asleep reads as AI being off (intake asks for the
+company and role) instead of making you wait. Qwen's thinking is turned off for every call, and
+structured answers are sent as a JSON schema that llama-server enforces while it writes. A server with
+one slot answers one call at a time; a call that waits past its own time limit fails like any other.
 
 `AI_PROVIDER` has to be set on purpose: a developer's own shell `ANTHROPIC_API_KEY`, left over from
 another project, must never send a posting anywhere by accident. Every call to the Vercel AI Gateway
