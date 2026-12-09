@@ -18,7 +18,7 @@ export function buildFunnelFacts(window: FunnelWindow, only?: number[]): FunnelF
     input.stages = input.stages.filter((stage) => keep.has(stage.opportunityId));
     input.sentKinds = input.sentKinds.filter((sent) => keep.has(sent.opportunityId));
   }
-  return { report: buildFunnelReport(input), facts: selectCohort(input), lastEventAt: input.lastEventAt, timeZone: FUNNEL_TZ, now: FUNNEL_NOW };
+  return { report: buildFunnelReport(input), facts: selectCohort(input), lastEventAt: input.lastEventAt, timeZone: FUNNEL_TZ, now: FUNNEL_NOW, weeklyGoal: null };
 }
 
 /** One title row per fixture job, as `opportunity.listForReports()` returns them. */

@@ -50,7 +50,8 @@ export function monthKey(at: Date, timeZone: string): string {
   return `${year}-${pad(month)}`;
 }
 
-function appliedAt(f: JobFacts): Date | null {
+/** The day the job entered Applied, or null when it never did. */
+export function appliedAt(f: JobFacts): Date | null {
   return f.stages.find((st) => st.kind === "applied")?.enteredAt ?? null;
 }
 
@@ -136,4 +137,19 @@ export function recentWeekBars(facts: JobFacts[], timeZone: string, now: Date, w
     buckets.push({ key: `${year}-W${pad(week)}`, label: `${d.getUTCDate()} ${MONTH_NAMES[d.getUTCMonth()]}`, count: counts.get(monday) ?? 0 });
   }
   return toBars(buckets);
+}
+
+/** The applied jobs whose application went out in the ISO week `key` ("2026-W49"), oldest first. */
+export function appliedInWeek(facts: JobFacts[], timeZone: string, key: string): JobFacts[] {
+  return facts
+    .filter((f) => {
+      const at = appliedAt(f);
+      return at !== null && isoWeekKey(at, timeZone) === key;
+    })
+    .sort((a, b) => (appliedAt(a)?.getTime() ?? 0) - (appliedAt(b)?.getTime() ?? 0));
+}
+
+/** How many of the bars reached the goal. */
+export function weeksAtGoal(bars: Bar[], goal: number): number {
+  return bars.filter((bar) => bar.count >= goal).length;
 }

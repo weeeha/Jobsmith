@@ -6,7 +6,7 @@ import type { FunnelReport } from "@/lib/funnel/report";
 import { makeConversion } from "@/lib/funnel/types";
 import type { Bar } from "@/lib/funnel/weekly";
 import {
-  addedFinding, closeLines, companiesFinding, outcomesFinding, responseFinding, stagesFinding, timeFinding, topCompanies,
+  addedFinding, closeLines, goalFoot, companiesFinding, outcomesFinding, responseFinding, stagesFinding, timeFinding, topCompanies,
 } from "@/lib/reports/findings";
 
 type Parts = {
@@ -24,6 +24,7 @@ function report(parts: Parts = {}): FunnelReport {
     searchStartedOn: null,
     tiles: { jobs: parts.jobs ?? 14, applied: parts.applied ?? 11, interviews: 8, offers: parts.offers ?? 1, responseRate: rate },
     reached: [],
+    reachedBySource: [],
     stageDays: parts.stageDays ?? [],
     response: { responded, noResponse, waiting: parts.waiting ?? 2, rate, medianDays: 2, medianText: "2 days", medianCount: 8 },
     weekly: { unit: "week", bars: [] },
@@ -55,6 +56,15 @@ describe("card findings", () => {
   it("added: this week and the total of the weeks shown", () => {
     expect(addedFinding(bars([1, 1, 1, 0, 1, 1, 1, 5]))).toEqual({ figure: "5", text: "this week, 11 in the last 8 weeks" });
     expect(addedFinding(bars([0, 0, 0, 0, 0, 0, 0, 0]))).toEqual({ figure: "0", text: "this week, 0 in the last 8 weeks" });
+  });
+  it("added with a goal: says how this week stands against it", () => {
+    expect(addedFinding(bars([1, 5]), 3)).toEqual({ figure: "5", text: "this week, 2 over the goal of 3" });
+    expect(addedFinding(bars([1, 2]), 3)).toEqual({ figure: "2", text: "this week, 1 short of the goal of 3" });
+    expect(addedFinding(bars([1, 3]), 3)).toEqual({ figure: "3", text: "this week, right on the goal of 3" });
+  });
+  it("goal foot: no goal, or how many of the shown weeks met it", () => {
+    expect(goalFoot(bars([1, 3, 4]), null)).toBe("No weekly goal set");
+    expect(goalFoot(bars([1, 3, 4]), 3)).toBe("Met the goal of 3 in 2 of the last 3 weeks");
   });
   it("response: replies over the applications that have an answer either way", () => {
     expect(responseFinding(report())).toEqual({ figure: "8 of 9", text: "applications got a reply" });
