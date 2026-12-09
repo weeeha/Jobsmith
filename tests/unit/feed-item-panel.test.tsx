@@ -1,7 +1,8 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
-import { ItemPanel } from "@/components/feed/item-panel";
+import { ItemPanel, detailHref } from "@/components/feed/item-panel";
+import { DETAIL_MODE_KEY } from "@/lib/feed/detail-mode";
 import { LiveAnnouncerProvider } from "@/components/live-announcer";
 import type { ItemDetail } from "@/lib/feed/detail";
 import { hardFilters } from "@/lib/fit/hard-filters";
@@ -9,7 +10,7 @@ import { toStoredFit } from "@/lib/fit/stored";
 import { DEFAULT_PREFERENCES } from "@/lib/preferences/schema";
 
 const actions = vi.hoisted(() => ({ openItemAction: vi.fn(), scoreThisJobAction: vi.fn(), addToBoardAction: vi.fn(), dismissAction: vi.fn() }));
-const router = vi.hoisted(() => ({ push: vi.fn(), refresh: vi.fn() }));
+const router = vi.hoisted(() => ({ push: vi.fn(), replace: vi.fn(), refresh: vi.fn() }));
 vi.mock("@/app/(app)/feed/actions", () => actions);
 vi.mock("next/navigation", () => ({ useRouter: () => router }));
 vi.mock("next/link", () => ({ default: ({ href, children, ...rest }: { href: string; children: React.ReactNode }) => <a href={href} {...rest}>{children}</a> }));
@@ -33,6 +34,8 @@ beforeEach(() => {
   vi.clearAllMocks();
   stubMatchMedia();
   window.innerWidth = 1280;
+  window.localStorage.clear();
+  window.sessionStorage.clear();
   actions.openItemAction.mockResolvedValue({ ok: true, message: "", data: { queued: false } });
 });
 afterEach(cleanup);
@@ -226,5 +229,106 @@ describe("ItemPanel", () => {
     expect(more.getAttribute("aria-expanded")).toBe("false");
     fireEvent.click(more);
     expect(screen.getByRole("button", { name: "Show less" }).getAttribute("aria-expanded")).toBe("true");
+  });
+});
+
+describe("ItemPanel view modes", () => {
+  const frame = () => document.querySelector<HTMLElement>("[data-slot=detail-frame]");
+  const scrim = () => document.querySelector("[data-slot=detail-frame-scrim]");
+
+  it("opens as a side overlay by default: no backdrop, not modal, Side overlay checked", async () => {
+    renderPanel(detail());
+    await screen.findByRole("heading", { name: "Product Designer" });
+    expect(frame()?.dataset.mode).toBe("overlay");
+    expect(frame()?.getAttribute("aria-modal")).toBeNull();
+    expect(scrim()).toBeNull();
+    expect(screen.getByRole("radio", { name: "Side overlay" }).getAttribute("aria-checked")).toBe("true");
+  });
+
+  it("switches to a modal pop-up in place, keeps the same job and remembers the choice", async () => {
+    renderPanel(detail());
+    fireEvent.click(await screen.findByRole("radio", { name: "Pop-up" }));
+    await waitFor(() => expect(frame()?.dataset.mode).toBe("popup"));
+    expect(frame()?.getAttribute("aria-modal")).toBe("true");
+    expect(scrim()).not.toBeNull();
+    expect(screen.getByRole("heading", { name: "Product Designer" })).toBeTruthy();
+    expect(window.localStorage.getItem(DETAIL_MODE_KEY)).toBe("popup");
+    expect(router.replace).not.toHaveBeenCalled();
+  });
+
+  it("uses the remembered mode for the next job opened", async () => {
+    window.localStorage.setItem(DETAIL_MODE_KEY, "popup");
+    renderPanel(detail());
+    await waitFor(() => expect(frame()?.dataset.mode).toBe("popup"));
+    expect(screen.getByRole("radio", { name: "Pop-up" }).getAttribute("aria-checked")).toBe("true");
+  });
+
+  it("moves to the job's own page for full screen, keeping the list's filters", async () => {
+    renderPanel(detail(), "/feed?view=all&q=design");
+    fireEvent.click(await screen.findByRole("radio", { name: "Full screen" }));
+    await waitFor(() =>
+      expect(router.replace).toHaveBeenCalledWith("/feed/11111111-1111-4111-8111-111111111111?view=all&q=design", { scroll: false }),
+    );
+    expect(window.localStorage.getItem(DETAIL_MODE_KEY)).toBe("fullscreen");
+  });
+
+  it("goes straight to full screen when that is the remembered mode on a wide screen", async () => {
+    window.localStorage.setItem(DETAIL_MODE_KEY, "fullscreen");
+    renderPanel(detail());
+    await waitFor(() => expect(router.replace).toHaveBeenCalledWith("/feed/11111111-1111-4111-8111-111111111111", { scroll: false }));
+    expect(frame()).toBeNull();
+  });
+
+  it("keeps the phone sheet and hides the switcher on a phone, whatever is remembered", async () => {
+    window.innerWidth = 390;
+    window.localStorage.setItem(DETAIL_MODE_KEY, "fullscreen");
+    renderPanel(detail());
+    await waitFor(() => expect(frame()).not.toBeNull());
+    expect(frame()?.getAttribute("aria-modal")).toBe("true");
+    expect(screen.queryByRole("radiogroup", { name: "Detail view mode" })).toBeNull();
+    expect(screen.getByRole("button", { name: "Close the job" })).toBeTruthy();
+    expect(router.replace).not.toHaveBeenCalled();
+  });
+
+  it("on the full-screen page, shows Full screen checked and goes back to the panel URL for another mode", async () => {
+    render(
+      <LiveAnnouncerProvider>
+        <ItemPanel detail={detail()} closeHref="/feed?view=all" position="Job 2 of 7" presentation="page" />
+      </LiveAnnouncerProvider>,
+    );
+    expect((await screen.findByRole("radio", { name: "Full screen" })).getAttribute("aria-checked")).toBe("true");
+    expect(document.querySelector("[data-slot=detail-page]")).not.toBeNull();
+    fireEvent.click(screen.getByRole("radio", { name: "Side overlay" }));
+    expect(router.replace).toHaveBeenCalledWith("/feed?view=all&item=11111111-1111-4111-8111-111111111111", { scroll: false });
+    expect(window.localStorage.getItem(DETAIL_MODE_KEY)).toBe("overlay");
+  });
+
+  it.each(["popup", "overlay"])("closes with Escape and with the close button in %s", async (mode) => {
+    window.localStorage.setItem(DETAIL_MODE_KEY, mode);
+    renderPanel(detail(), "/feed?view=all");
+    await waitFor(() => expect(frame()?.dataset.mode).toBe(mode));
+    fireEvent.keyDown(screen.getByRole("heading", { name: "Product Designer" }), { key: "Escape" });
+    await waitFor(() => expect(router.push).toHaveBeenCalledWith("/feed?view=all", { scroll: false }));
+    router.push.mockClear();
+    fireEvent.click(screen.getByRole("button", { name: "Close the job" }));
+    expect(router.push).toHaveBeenCalledWith("/feed?view=all", { scroll: false });
+  });
+
+  it("closes the full-screen page back to the Feed list", async () => {
+    render(
+      <LiveAnnouncerProvider>
+        <ItemPanel detail={detail()} closeHref="/feed?view=all" position={null} presentation="page" />
+      </LiveAnnouncerProvider>,
+    );
+    fireEvent.click(await screen.findByRole("button", { name: "Close the job" }));
+    expect(router.push).toHaveBeenCalledWith("/feed?view=all", { scroll: false });
+  });
+});
+
+describe("detailHref", () => {
+  it("swaps the path and the open item but keeps the list's filters", () => {
+    expect(detailHref("/feed?view=all&item=abc", "/feed/abc")).toBe("/feed/abc?view=all");
+    expect(detailHref("/feed", "/feed", "abc")).toBe("/feed?item=abc");
+    expect(detailHref("/feed", "/feed/abc")).toBe("/feed/abc");
   });
 });

@@ -3,18 +3,41 @@
 import * as React from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { Building2, CalendarDays, ExternalLink, FileText, MapPin } from "lucide-react";
+import { ArrowLeft, Building2, CalendarDays, Ellipsis, ExternalLink, FileText, MapPin, X } from "lucide-react";
 import { toast } from "sonner";
 
 import { addToBoardAction, dismissAction, openItemAction, scoreThisJobAction } from "@/app/(app)/feed/actions";
 import { CopyButton } from "@/components/copy-button";
 import { FitResult } from "@/components/fit/fit-result";
 import { useScoringRefresh } from "@/components/fit/use-scoring-refresh";
-import { FloatPanel, FloatPanelBody, FloatPanelHeader } from "@/components/float-panel";
+import { DetailFrame, DetailPage } from "@/components/detail-frame";
+import { DetailModeSwitcher } from "@/components/detail-mode-switcher";
+import { FloatPanelBody } from "@/components/float-panel";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuGroup,
+  DropdownMenuItem,
+  DropdownMenuLabel,
+  DropdownMenuRadioGroup,
+  DropdownMenuRadioItem,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
 import { useAnnounce } from "@/components/live-announcer";
 import { LocalTime } from "@/components/local-time";
 import { Button, buttonVariants } from "@/components/ui/button";
 import type { ItemDetail } from "@/lib/feed/detail";
+import {
+  DETAIL_MODES,
+  DETAIL_MODE_LABELS,
+  isDetailMode,
+  clearDetailScroll,
+  readDetailScroll,
+  saveDetailScroll,
+  useDetailMode,
+  type DetailMode,
+} from "@/lib/feed/detail-mode";
 import { FEED_COPY } from "@/lib/feed/messages";
 import { cardFacts } from "@/lib/feed/row-model";
 import { FILTER_OUTCOME_WORDS, FILTER_ROW_LABELS, filterDetail } from "@/lib/fit/messages";
@@ -37,11 +60,51 @@ const STATE_WORDS: Record<ItemDetail["item"]["state"], string> = {
   expired: "Expired",
 };
 
+/** The same list URL with another path and, optionally, the open item: `/feed?view=all` to `/feed/<id>?view=all`. */
+export function detailHref(listHref: string, path: string, item: string | null = null): string {
+  const url = new URL(listHref, "http://feed.local");
+  url.searchParams.delete("item");
+  if (item) url.searchParams.set("item", item);
+  return `${path}${url.search}`;
+}
+
+// Below this content width the side column (actions, source, status) no longer fits beside the posting.
+const TWO_COLUMN_MIN = 680;
+
+/** True while the element is narrower than `min`; false until measured (and where ResizeObserver is missing). */
+function useNarrowerThan(element: HTMLElement | null, min: number): boolean {
+  const [narrow, setNarrow] = React.useState(false);
+  React.useEffect(() => {
+    if (!element || typeof ResizeObserver === "undefined") return;
+    const observer = new ResizeObserver(([entry]) => setNarrow((entry?.contentRect.width ?? min) < min));
+    observer.observe(element);
+    return () => observer.disconnect();
+  }, [element, min]);
+  return narrow;
+}
+
+// Only wide screens get a choice; below md every mode is the full-height sheet.
+function wideScreen(): boolean {
+  return typeof window !== "undefined" && window.innerWidth >= 768;
+}
+
 /**
- * The draft's "Feed, job open": the role in the floating panel over the feed. Opening it marks the
+ * The draft's "Feed, job open": the role over the feed as a pop-up or a side overlay (`dialog`,
+ * the `?item=` URL), or on its own page in full screen (`page`, `/feed/<id>`). The header's
+ * switcher moves between the three and remembers the choice for the next job. Opening it marks the
  * role seen and queues scoring when it is eligible; closing goes back to the list the URL held.
  */
-export function ItemPanel({ detail, closeHref, position }: { detail: ItemDetail; closeHref: string; position: string | null }) {
+export function ItemPanel({
+  detail,
+  closeHref,
+  position,
+  presentation = "dialog",
+}: {
+  detail: ItemDetail;
+  closeHref: string;
+  position: string | null;
+  presentation?: "dialog" | "page";
+}) {
   const router = useRouter();
   const announce = useAnnounce();
   const [pending, startTransition] = React.useTransition();
@@ -63,6 +126,54 @@ export function ItemPanel({ detail, closeHref, position }: { detail: ItemDetail;
   useScoringRefresh(detail.fit.view === "scoring");
 
   const close = () => router.push(closeHref, { scroll: false });
+
+  const [storedMode, setStoredMode] = useDetailMode();
+  // On the full-screen page the page itself is the mode, whatever was stored.
+  const mode: DetailMode = presentation === "page" ? "fullscreen" : storedMode === "fullscreen" ? "overlay" : storedMode;
+  const fullHref = detailHref(closeHref, `/feed/${itemId}`);
+  const panelHref = detailHref(closeHref, "/feed", itemId);
+  const bodyId = `feed-job-${itemId}-body`;
+
+  // A job opened as a panel while full screen is the remembered mode moves to its page.
+  React.useEffect(() => {
+    if (presentation === "dialog" && storedMode === "fullscreen" && wideScreen()) router.replace(fullHref, { scroll: false });
+  }, [presentation, storedMode, fullHref, router]);
+
+  // The panel's body scrolls inside it; the full-screen page scrolls the document.
+  const scrollTop = () => (presentation === "page" ? window.scrollY : (document.getElementById(bodyId)?.scrollTop ?? 0));
+
+  // Picks up the reading position carried over from the other URL.
+  React.useEffect(() => {
+    const top = readDetailScroll(itemId);
+    if (top === null) return;
+    if (presentation === "page") {
+      window.scrollTo({ top });
+      clearDetailScroll();
+      return;
+    }
+    // The panel's portal mounts a frame or two after this effect, so wait for the body.
+    let frame = 0;
+    let tries = 0;
+    const apply = () => {
+      const body = document.getElementById(bodyId);
+      if (body) {
+        body.scrollTop = top;
+        clearDetailScroll();
+      } else if (tries++ < 20) frame = requestAnimationFrame(apply);
+    };
+    apply();
+    return () => cancelAnimationFrame(frame);
+  }, [itemId, bodyId, presentation]);
+
+  function switchMode(next: DetailMode) {
+    if (next === mode) return;
+    setStoredMode(next);
+    const leavesPage = presentation === "page" ? next !== "fullscreen" : next === "fullscreen";
+    if (!leavesPage) return;
+    saveDetailScroll(itemId, scrollTop());
+    // Replace, so Back does not land on the other URL and bounce straight back here.
+    router.replace(presentation === "page" ? panelHref : fullHref, { scroll: false });
+  }
 
   function scoreIt() {
     startTransition(async () => {
@@ -104,8 +215,13 @@ export function ItemPanel({ detail, closeHref, position }: { detail: ItemDetail;
   const summaryFolds = (company?.summary?.length ?? 0) > SUMMARY_FOLD_CHARS;
   const canAct = item.state === "new" || item.state === "seen";
   const titleId = `feed-job-${itemId}`;
-  // On a phone the side column falls below the posting, so the actions move up under the title.
+  // When the side column falls below the posting (a phone, a narrow panel), the actions move up under the title.
   const isPhone = useIsMobile();
+  // The side overlay can be narrower than a phone's landscape width, so the layout follows the
+  // panel's own width as well as the screen's.
+  const [columns, setColumns] = React.useState<HTMLDivElement | null>(null);
+  const narrowPanel = useNarrowerThan(columns, TWO_COLUMN_MIN);
+  const stacked = isPhone || narrowPanel;
   const actionBlock = (
     <div className="flex flex-col gap-2">
       {detail.onBoard ? (
@@ -133,26 +249,61 @@ export function ItemPanel({ detail, closeHref, position }: { detail: ItemDetail;
     </div>
   );
 
-  return (
-    <FloatPanel open onOpenChange={(open) => (open ? undefined : close())} labelledBy={titleId}>
-      <FloatPanelHeader
-        backLabel="Back to the feed"
-        label={position ?? "Job"}
-        closeLabel="Close the job"
-        actions={
-          <a
-            href={detail.originalUrl}
-            target="_blank"
-            rel="noopener noreferrer nofollow"
-            className={buttonVariants({ variant: "ghost", size: "sm" })}
-          >
-            {FEED_COPY.openOriginal}
-            <ExternalLink aria-hidden="true" />
-          </a>
-        }
-      />
-      <FloatPanelBody id={`${titleId}-body`} label="Job details">
-        <div className="flex flex-col gap-x-8 gap-y-6 md:flex-row md:items-start">
+  const header = (
+    <div
+      data-slot="detail-header"
+      className={cn(
+        "flex flex-none items-center gap-1 border-b px-4 py-3",
+        mode === "fullscreen" && "sticky top-0 z-10 bg-surface-panel md:rounded-t-xl",
+      )}
+    >
+      <Button variant="ghost" size="icon" aria-label="Back to the feed" onClick={close}>
+        <ArrowLeft aria-hidden="true" />
+      </Button>
+      <span className="min-w-0 flex-1 truncate text-xs text-muted-foreground">{position ?? "Job"}</span>
+      {/* Mode switcher, actions, close: kept at full size however narrow the title gets. */}
+      <div className="flex flex-none items-center gap-1">
+        {isPhone ? null : <DetailModeSwitcher value={mode} onChange={switchMode} className="me-1" />}
+        <a
+          href={detail.originalUrl}
+          target="_blank"
+          rel="noopener noreferrer nofollow"
+          className={buttonVariants({ variant: "ghost", size: "sm" })}
+        >
+          {FEED_COPY.openOriginal}
+          <ExternalLink aria-hidden="true" />
+        </a>
+        {isPhone ? null : (
+          <DropdownMenu>
+            <DropdownMenuTrigger render={<Button variant="ghost" size="icon" aria-label="More for this job" />}>
+              <Ellipsis aria-hidden="true" />
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align="end" className="w-44">
+              <DropdownMenuGroup>
+                <DropdownMenuLabel>View as</DropdownMenuLabel>
+                <DropdownMenuRadioGroup value={mode} onValueChange={(value) => (isDetailMode(value) ? switchMode(value) : undefined)}>
+                  {DETAIL_MODES.map((option) => (
+                    <DropdownMenuRadioItem key={option} value={option}>
+                      {DETAIL_MODE_LABELS[option]}
+                    </DropdownMenuRadioItem>
+                  ))}
+                </DropdownMenuRadioGroup>
+              </DropdownMenuGroup>
+              <DropdownMenuSeparator />
+              <DropdownMenuItem onClick={close}>Close</DropdownMenuItem>
+            </DropdownMenuContent>
+          </DropdownMenu>
+        )}
+        <Button variant="ghost" size="icon" aria-label="Close the job" onClick={close}>
+          <X aria-hidden="true" />
+        </Button>
+      </div>
+    </div>
+  );
+
+  const body = (
+      <FloatPanelBody id={bodyId} label="Job details" className={mode === "fullscreen" ? "md:px-8" : undefined}>
+        <div ref={setColumns} className={cn("flex gap-x-8 gap-y-6", stacked ? "flex-col" : "flex-row items-start")}>
           <div className="flex min-w-0 flex-1 flex-col gap-5">
             <div className="flex items-start gap-4">
               <CompanyLogo name={item.companyName} src={detail.companyLogoUrl} size="lg" />
@@ -189,7 +340,7 @@ export function ItemPanel({ detail, closeHref, position }: { detail: ItemDetail;
               </p>
             </div>
 
-            {isPhone ? actionBlock : null}
+            {stacked ? actionBlock : null}
 
             {fit.view === "scored" && fit.fit && fit.band ? (
               // FitResult brings its own "Fit" heading and frame.
@@ -318,8 +469,8 @@ export function ItemPanel({ detail, closeHref, position }: { detail: ItemDetail;
             ) : null}
           </div>
 
-          <div className="flex min-w-0 flex-col gap-4 md:w-56 md:flex-none">
-            {isPhone ? null : actionBlock}
+          <div className={cn("flex min-w-0 flex-col gap-4", !stacked && "w-56 flex-none")}>
+            {stacked ? null : actionBlock}
             <dl className="text-sm">
               <div className="border-t py-2">
                 <dt className="text-xs text-muted-foreground">Source</dt>
@@ -356,6 +507,22 @@ export function ItemPanel({ detail, closeHref, position }: { detail: ItemDetail;
           </div>
         </div>
       </FloatPanelBody>
-    </FloatPanel>
+  );
+
+  if (mode === "fullscreen") {
+    return (
+      <DetailPage labelledBy={titleId} pageTitle={FEED_COPY.heading}>
+        {header}
+        {body}
+      </DetailPage>
+    );
+  }
+  // Full screen is remembered: show nothing here while the router moves to the job's page.
+  if (storedMode === "fullscreen" && !isPhone) return null;
+  return (
+    <DetailFrame mode={mode} phone={isPhone} onClose={close} labelledBy={titleId}>
+      {header}
+      {body}
+    </DetailFrame>
   );
 }

@@ -130,3 +130,18 @@ export async function latestDebriefIdOfJob(slug: string): Promise<string> {
     await pool.end();
   }
 }
+
+/** The newest Feed role of the shared account, or null before any scan has filled the Feed. */
+export async function latestFeedItemId(email: string): Promise<string | null> {
+  const pool = localPool();
+  try {
+    const result = await pool.query(
+      'select f.id from feed_item f join "user" u on u.id = f.user_id where u.email = $1 order by f.first_seen_at desc limit 1',
+      [email],
+    );
+    const id = result.rows[0]?.id;
+    return typeof id === "string" ? id : null;
+  } finally {
+    await pool.end();
+  }
+}

@@ -5,7 +5,8 @@ import { scanForViolations } from "./axe";
 import { runCli } from "./cli";
 import { ROUTES, missingRoutes, type Route } from "./routes";
 import { addJobAndOpen, createLibraryItem, login, uniqueName } from "./session";
-import { companyIdOfJob, latestDebriefIdOfJob } from "./db";
+import { companyIdOfJob, latestDebriefIdOfJob, latestFeedItemId } from "./db";
+import { EMAIL } from "./account";
 import { createToken } from "./token";
 import { expectRowActionsAtRest } from "./row-actions";
 
@@ -14,11 +15,11 @@ import { expectRowActionsAtRest } from "./row-actions";
 // tests/unit/a11y-routes.test.ts. Pages that need data get it seeded once:
 // a job, the prep fixture and one debrief pushed to it, and one library item.
 
-type Ids = { slug?: string; libraryId?: string; companyId?: string; debriefId?: string };
+type Ids = { slug?: string; libraryId?: string; companyId?: string; debriefId?: string; feedItemId?: string | null };
 
 function href(route: Route, ids: Ids): string {
   const id = route.needsDebrief ? ids.debriefId : route.needsCompanyDocVersions ? ids.companyId : ids.libraryId;
-  const resolved = route.path.replace("[slug]", ids.slug ?? "").replace("[id]", id ?? "");
+  const resolved = route.path.replace("[slug]", ids.slug ?? "").replace("[id]", id ?? "").replace("[itemId]", ids.feedItemId ?? "");
   return route.query ? `${resolved}?${route.query}` : resolved;
 }
 
@@ -87,11 +88,17 @@ test("axe zero violations on every signed-in route in light and dark", async ({ 
   const libraryId = await createLibraryItem(page, uniqueName(testInfo, "Story"));
   const companyId = await pushTwoVersions(page, slug, testInfo);
   const debriefId = await latestDebriefIdOfJob(slug);
+  // The Feed specs run after this one, so the Feed may still be empty; feed-page.spec.ts scans the
+  // full-screen job page itself.
+  const feedItemId = await latestFeedItemId(EMAIL);
+  if (!feedItemId) test.info().annotations.push({ type: "skipped route", description: "/feed/[itemId]: no Feed role yet" });
 
-  for (const route of ROUTES.filter((r) => !r.public && !r.requiresFlag && !skipped.includes(r.path))) {
+  for (const route of ROUTES.filter(
+    (r) => !r.public && !r.requiresFlag && !skipped.includes(r.path) && (!r.needsFeedItem || feedItemId),
+  )) {
     const url = href(
       route.needsJobDocVersions ? { ...route, query: "doc=job:cover-letter" } : route.needsCompanyDocVersions ? { ...route, query: "doc=recon" } : route,
-      { slug, libraryId, companyId, debriefId },
+      { slug, libraryId, companyId, debriefId, feedItemId },
     );
     await test.step(`${route.path} (${url})`, async () => {
       const response = await page.goto(url);
