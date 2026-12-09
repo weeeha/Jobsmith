@@ -4,7 +4,7 @@ import type { DocRef } from "./tabs";
 import { normalizeBody, hashBody, utf8Bytes } from "./normalize";
 import { planUpsert } from "./plan";
 import { MAX_ARTIFACT_BYTES } from "@/lib/bridge/wire";
-import { rebuildForArtifact } from "@/lib/prep/rebuild";
+import { runVersionHooks } from "./hooks";
 
 export type EditOutcome = { status: "edited" | "versioned" | "unchanged"; version: number; title: string };
 export type EditError = "artifact_not_found" | "invalid";
@@ -51,7 +51,7 @@ export async function saveEditInScope(
       ...plan.patch,
       ...(loaded.sourceBodyMd === null ? { sourceBodyMd: loaded.bodyMd } : {}),
     });
-    if (edited) await rebuildForArtifact(tx, edited);
+    if (edited) await runVersionHooks(tx, { row: edited, status: "edited", origin: "manual" }, now);
     return ok({ status: "edited", version: latest.version, title: latest.title });
   }
   if (plan.status === "versioned") {
@@ -70,7 +70,7 @@ export async function saveEditInScope(
       origin: plan.insert.origin,
       editedAt: plan.insert.editedAt,
     });
-    await rebuildForArtifact(tx, inserted);
+    await runVersionHooks(tx, { row: inserted, status: "versioned", origin: "manual" }, now);
     return ok({ status: "versioned", version: plan.insert.version, title: plan.insert.title });
   }
   // "unchanged": manual origin never reaches "created" (versions is

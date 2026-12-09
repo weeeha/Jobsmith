@@ -1,8 +1,9 @@
 import type { CloseRow } from "@/lib/funnel/closes";
 import type { CompanyRow } from "@/lib/funnel/companies";
 import { daysText } from "@/lib/funnel/median";
+import { weakestStep } from "@/lib/funnel/reach";
 import type { FunnelReport } from "@/lib/funnel/report";
-import type { Bar } from "@/lib/funnel/weekly";
+import { weeksAtGoal, type Bar } from "@/lib/funnel/weekly";
 import type { StageKind } from "@/lib/pipeline/kinds";
 import { CLOSED_REASONS, type ClosedReason } from "@/lib/pipeline/values";
 
@@ -11,17 +12,32 @@ export type Finding = { figure: string; text: string };
 
 const plural = (n: number, one: string, many: string) => (n === 1 ? one : many);
 
+/** Leads with the weakest step once a step has enough jobs to judge; before that, with how many saved jobs were applied to. */
 export function stagesFinding(report: FunnelReport): Finding {
+  const weakest = weakestStep(report.reached);
+  if (weakest?.row.conversion) {
+    const { num, den } = weakest.row.conversion;
+    return { figure: `${num} of ${den}`, text: `moved from ${weakest.from.label.toLowerCase()} to ${weakest.row.label.toLowerCase()}, the weakest step so far` };
+  }
   const { jobs, applied, offers } = report.tiles;
   const offer = offers === 0 ? "none reached an offer yet" : `${offers} reached an offer`;
   return { figure: `${applied} of ${jobs}`, text: `saved ${plural(jobs, "job was", "jobs were")} applied to, and ${offer}` };
 }
 
 /** `bars` are the recent weeks, oldest first; the last one is this week. */
-export function addedFinding(bars: Bar[]): Finding {
+export function addedFinding(bars: Bar[], goal: number | null = null): Finding {
   const total = bars.reduce((sum, bar) => sum + bar.count, 0);
   const thisWeek = bars.length === 0 ? 0 : bars[bars.length - 1].count;
-  return { figure: String(thisWeek), text: `this week, ${total} in the last ${bars.length} weeks` };
+  if (goal === null) return { figure: String(thisWeek), text: `this week, ${total} in the last ${bars.length} weeks` };
+  const gap = thisWeek - goal;
+  const against = gap === 0 ? "right on" : gap > 0 ? `${gap} over` : `${-gap} short of`;
+  return { figure: String(thisWeek), text: `this week, ${against} the goal of ${goal}` };
+}
+
+/** The line under the weekly chart: how often the goal was met, or that none is set. */
+export function goalFoot(bars: Bar[], goal: number | null): string {
+  if (goal === null) return "No weekly goal set";
+  return `Met the goal of ${goal} in ${weeksAtGoal(bars, goal)} of the last ${bars.length} weeks`;
 }
 
 export function responseFinding(report: FunnelReport): Finding {

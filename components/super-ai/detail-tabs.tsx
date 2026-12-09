@@ -21,6 +21,11 @@ export interface DetailTabsProps {
   /** Id of the panel the tabs switch (aria-controls on each tab). */
   controls?: string;
   className?: string;
+  /**
+   * "underline" (default) slides a bar under the selected tab. "boxed" draws the tabs as one
+   * bordered strip with square corners and fills the selected one (the Feed's view tabs).
+   */
+  variant?: "underline" | "boxed";
 }
 
 /* ─────────────────────────────────────────────────────────────────────────────
@@ -33,7 +38,8 @@ export interface DetailTabsProps {
    Roving tabindex, matching ViewSwitcher and ModeSwitcher, so the shell has one
    keyboard idiom rather than a third.
    ─────────────────────────────────────────────────────────────────────────── */
-export function DetailTabs({ items, activeId, onSelect, ariaLabel, controls, className }: DetailTabsProps) {
+export function DetailTabs({ items, activeId, onSelect, ariaLabel, controls, className, variant = "underline" }: DetailTabsProps) {
+  const boxed = variant === "boxed";
   const listRef = useRef<HTMLDivElement>(null);
   // The underline is one bar that slides to the selected tab (transform
   // only). Until it has been measured, the selected tab draws its own
@@ -42,7 +48,7 @@ export function DetailTabs({ items, activeId, onSelect, ariaLabel, controls, cla
 
   useLayoutEffect(() => {
     const list = listRef.current;
-    if (!list) return;
+    if (!list || boxed) return;
     const measure = () => {
       const tab = list.querySelector<HTMLElement>(`[data-tab="${activeId}"]`);
       if (!tab) return;
@@ -55,7 +61,7 @@ export function DetailTabs({ items, activeId, onSelect, ariaLabel, controls, cla
     const observer = new ResizeObserver(measure);
     observer.observe(list);
     return () => observer.disconnect();
-  }, [activeId, items]);
+  }, [activeId, items, boxed]);
 
   function onKeyDown(event: React.KeyboardEvent) {
     const delta =
@@ -80,10 +86,16 @@ export function DetailTabs({ items, activeId, onSelect, ariaLabel, controls, cla
       role="tablist"
       aria-label={ariaLabel}
       data-slot="detail-tabs"
+      data-variant={variant}
       onKeyDown={onKeyDown}
-      className={cn("relative flex shrink-0 items-center gap-x-6 border-b", className)}
+      className={cn(
+        boxed
+          ? "relative inline-flex max-w-full shrink-0 items-stretch self-start border bg-card [scrollbar-width:none]"
+          : "relative flex shrink-0 items-center gap-x-6 border-b",
+        className,
+      )}
     >
-      {bar ? (
+      {bar && !boxed ? (
         <span
           aria-hidden="true"
           data-slot="detail-tabs-indicator"
@@ -107,16 +119,28 @@ export function DetailTabs({ items, activeId, onSelect, ariaLabel, controls, cla
             tabIndex={selected ? 0 : -1}
             onClick={() => onSelect(item.id)}
             className={cn(
-              "focus-visible:ring-ring -mb-px inline-flex h-10 items-center border-b-2 text-sm font-medium whitespace-nowrap transition-colors duration-base ease-standard focus-visible:ring-2 focus-visible:outline-none",
-              selected
-                ? cn("text-foreground", bar ? "border-transparent" : "border-primary")
-                : "text-muted-foreground hover:text-foreground border-transparent",
+              boxed
+                ? cn(
+                    "focus-visible:ring-ring inline-flex h-8 flex-none items-center border-e px-3 text-sm font-medium whitespace-nowrap transition-[color,background-color,scale] duration-fast ease-standard motion-safe:active:scale-97 last:border-e-0 focus-visible:ring-2 focus-visible:outline-none focus-visible:ring-inset",
+                    selected ? "bg-primary text-primary-foreground" : "text-muted-foreground hover:bg-muted hover:text-foreground",
+                  )
+                : "",
+              !boxed && "focus-visible:ring-ring -mb-px inline-flex h-10 items-center border-b-2 text-sm font-medium whitespace-nowrap transition-[color,border-color,scale] duration-base ease-standard motion-safe:active:scale-97 focus-visible:ring-2 focus-visible:outline-none",
+              !boxed &&
+                (selected
+                  ? cn("text-foreground", bar ? "border-transparent" : "border-primary")
+                  : "text-muted-foreground hover:text-foreground border-transparent"),
             )}
           >
             {item.attention ? <span aria-hidden="true" data-slot="detail-tabs-attention" className="me-1.5 size-1.5 flex-none rounded-full bg-status-action" /> : null}
             <span>{item.label}</span>
             {item.count === undefined ? null : (
-              <span className={cn("ms-1.5 text-xs font-normal tabular-nums", selected ? "text-muted-foreground" : "text-text-tertiary")}>
+              <span
+                className={cn(
+                  "ms-1.5 text-xs font-normal tabular-nums",
+                  boxed && selected ? "text-primary-foreground/80" : selected ? "text-muted-foreground" : "text-text-tertiary",
+                )}
+              >
                 {item.count}
               </span>
             )}

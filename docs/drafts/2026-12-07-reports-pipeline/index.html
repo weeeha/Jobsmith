@@ -1,0 +1,221 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Draft: Reports with pass-through, goal and jobs sheet</title>
+<link rel="stylesheet" href="draft.css">
+</head>
+<body>
+<div class="shell">
+  <div class="phonebar"><span>J</span><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg></div>
+  <nav class="rail" aria-label="Main">
+    <span class="mark">J</span>
+    <a href="#" aria-label="Search"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg></a>
+    <a href="#" aria-label="Home"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 10.5 12 4l8 6.5V19a1 1 0 0 1-1 1h-4.5v-5.5h-5V20H5a1 1 0 0 1-1-1z"/></svg></a>
+    <a href="#" aria-label="Board"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 5v11M12 5v6M18 5v14"/></svg></a>
+    <a href="#" aria-label="Reports" aria-current="page"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4v15a1 1 0 0 0 1 1h15M8 16v-3M12.5 16V8M17 16v-6"/></svg></a>
+    <a href="#" aria-label="Companies"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="3.5" width="14" height="17" rx="1.5"/><path d="M9 8h1.5M13.5 8H15M9 12h1.5M13.5 12H15M10.5 20.5V17h3v3.5"/></svg></a>
+  </nav>
+
+  <main class="panel">
+    <div class="col">
+      <p class="draftnote">Draft, made-up demo numbers. New against today's Reports: the "Moved on" column, Split by, the weekly goal line, and a jobs sheet behind every number. Wired here: the four totals, every stage row, every week column, and Split by. Drawn only: the window buttons, Change goal, the links inside the sheet. The other four cards (Who replied, Days in each stage, Where jobs closed, By company) stay as they are and are left out of this draft.</p>
+
+      <div class="head">
+        <h1>Reports</h1>
+        <div class="controls">
+          <div class="seg" role="group" aria-label="Time window">
+            <button type="button" aria-pressed="false">This search</button>
+            <button type="button" aria-pressed="false">Last 90 days</button>
+            <button type="button" aria-pressed="true">All time</button>
+          </div>
+        </div>
+      </div>
+
+      <dl class="totals" id="totals"></dl>
+
+      <div class="cards">
+        <section class="card wide" aria-labelledby="c-stages">
+          <header><h2 id="c-stages">How far jobs got</h2></header>
+          <p class="finding" id="stage-finding"></p>
+          <div class="cardtools">
+            <span id="split-label">Split by</span>
+            <div class="seg" role="group" aria-labelledby="split-label" id="split">
+              <button type="button" aria-pressed="true" data-split="none">Nothing</button>
+              <button type="button" aria-pressed="false" data-split="source">Source</button>
+            </div>
+          </div>
+          <div class="funnel" id="funnel"></div>
+          <ul class="legend inline" id="split-legend" hidden></ul>
+          <p class="foot">"Moved on" counts jobs that reached the next stage. A job still waiting in a stage counts as not moved yet, so open jobs pull the rate down until they move.</p>
+        </section>
+
+        <section class="card" aria-labelledby="c-added">
+          <header><h2 id="c-added">Applications per week</h2><button type="button" class="btn">Change goal</button></header>
+          <p class="finding" id="week-finding"></p>
+          <div class="weeks" id="weeks"></div>
+          <p class="axis"><span>Week of 12 Oct</span><span>30 Nov</span></p>
+          <p class="foot" id="week-foot"></p>
+        </section>
+      </div>
+    </div>
+  </main>
+  <div class="phonetabs" aria-hidden="true"><span>Home</span><span>Board</span><span>Companies</span><span aria-current="page">More</span></div>
+</div>
+
+<dialog class="sheet" id="sheet" aria-labelledby="sheet-title">
+  <div class="in">
+    <header>
+      <h2 id="sheet-title"></h2>
+      <button type="button" class="x" id="sheet-close" aria-label="Close"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
+    </header>
+    <ul class="jobs" id="sheet-jobs"></ul>
+    <p class="foot"><a href="#">Open these on the Board</a></p>
+  </div>
+</dialog>
+
+<script>
+// Demo data. Every number on the page is counted from this list, so the totals,
+// the stage rows, the split and the sheet always agree.
+const STAGES = ["Saved", "Applied", "Recruiter screen", "Hiring manager", "Portfolio review", "Panel", "Offer", "Accepted"];
+const SOURCES = [
+  { key: "site", label: "Company site", sw: "sw-a" },
+  { key: "referral", label: "Referral", sw: "sw-b" },
+  { key: "recruiter", label: "Recruiter reached out", sw: "sw-c" },
+];
+const WEEK_LABELS = ["12 Oct", "19 Oct", "26 Oct", "2 Nov", "9 Nov", "16 Nov", "23 Nov", "30 Nov"];
+const GOAL = 3;
+// far = index of the furthest stage reached; week = index of the week the application went out.
+const JOBS = [
+  { company: "Tidepool Bank", role: "Senior Product Designer", far: 1, source: "site", week: 0 },
+  { company: "Tidepool Bank", role: "Staff Product Designer", far: 0, source: "site" },
+  { company: "Larkspur Health", role: "Product Designer", far: 1, source: "site", week: 7 },
+  { company: "Ostrava Robotics", role: "Senior UX Designer", far: 1, source: "site", week: 7 },
+  { company: "Maple & Pine", role: "Design Lead", far: 0, source: "site" },
+  { company: "Fernhill Learning", role: "Senior Product Designer", far: 2, source: "site", week: 7 },
+  { company: "Larkspur Health", role: "Staff Designer, Growth", far: 3, source: "site", week: 4 },
+  { company: "Brightwater Games", role: "Senior Product Designer", far: 5, source: "site", week: 2 },
+  { company: "Kestrel Freight", role: "Staff Product Designer", far: 6, source: "referral", week: 1 },
+  { company: "Ostrava Robotics", role: "Principal Designer", far: 4, source: "referral", week: 5 },
+  { company: "Maple & Pine", role: "Senior Product Designer", far: 2, source: "referral", week: 7 },
+  { company: "Brightwater Games", role: "Lead Designer, Tools", far: 5, source: "recruiter", week: 6 },
+  { company: "Kestrel Freight", role: "Design Manager", far: 2, source: "recruiter", week: 7 },
+  { company: "Quillon Maps", role: "Senior Product Designer", far: 0, source: "recruiter" },
+];
+
+const $ = (id) => document.getElementById(id);
+const reached = (i, list = JOBS) => list.filter((job) => job.far >= i);
+const plural = (n, one, many) => `${n} ${n === 1 ? one : many}`;
+const sourceLabel = (key) => SOURCES.find((s) => s.key === key).label;
+let split = "none";
+
+function openSheet(title, sub, jobs) {
+  $("sheet-title").innerHTML = `${title}<small>${sub}</small>`;
+  $("sheet-jobs").innerHTML = jobs
+    .map((job) => `<li><span class="what"><a class="role" href="#">${job.role}</a><span class="muted small">${job.company} · ${sourceLabel(job.source)}</span></span><span class="badge">${STAGES[job.far]}</span></li>`)
+    .join("") || `<li class="muted small">No jobs here yet.</li>`;
+  $("sheet").showModal();
+}
+
+function drawTotals() {
+  const tiles = [
+    { label: "Jobs", jobs: JOBS, sub: "Every job in this window" },
+    { label: "Applied", jobs: reached(1), sub: "Jobs you applied to" },
+    { label: "Interviews", jobs: reached(2), sub: "Jobs that reached a recruiter screen or later" },
+    { label: "Offers", jobs: reached(6), sub: "Jobs that reached an offer" },
+  ];
+  $("totals").innerHTML = tiles.map((t, i) => `<button type="button" data-tile="${i}" aria-label="${t.label}: ${t.jobs.length}. Show the jobs."><div><dt>${t.label}</dt><dd>${t.jobs.length}</dd></div></button>`).join("");
+  $("totals").onclick = (event) => {
+    const button = event.target.closest("button");
+    if (!button) return;
+    const tile = tiles[Number(button.dataset.tile)];
+    openSheet(`${tile.label}: ${plural(tile.jobs.length, "job", "jobs")}`, tile.sub, tile.jobs);
+  };
+}
+
+function drawFunnel() {
+  const total = JOBS.length;
+  const rows = STAGES.map((label, i) => {
+    const here = reached(i);
+    const before = i === 0 ? null : reached(i - 1).length;
+    return { label, i, count: here.length, before, rate: before ? Math.round((here.length / before) * 100) : null };
+  });
+  // The weakest step among steps with at least 3 jobs entering; smaller steps say too little.
+  const judged = rows.filter((row) => row.before !== null && row.before >= 3);
+  const weakest = judged.reduce((low, row) => (row.rate < low.rate ? row : low), judged[0]);
+
+  $("funnel").innerHTML =
+    `<div class="cols" aria-hidden="true"><span>Stage</span><span>Jobs that got here</span><span>Moved on</span></div>` +
+    rows.map((row) => {
+      const parts = split === "source"
+        ? SOURCES.map((s) => ({ ...s, n: reached(row.i, JOBS.filter((job) => job.source === s.key)).length })).filter((p) => p.n > 0)
+        : [{ sw: "sw-a", n: row.count }];
+      const fill = parts.map((p) => `<i class="${p.sw}" style="--n:${p.n}"></i>`).join("");
+      // Under 3 jobs entering, a percentage says too little: show the count alone.
+      const step = row.before === null ? "" : row.before < 3 ? `<small>${row.count} of ${row.before}</small>` : `<b>${row.rate}%</b><small>${row.count} of ${row.before}</small>`;
+      const said = row.before === null ? "" : ` ${row.count} of ${row.before} moved on from ${STAGES[row.i - 1]}.`;
+      return `<button type="button" data-stage="${row.i}" aria-label="${row.label}: ${plural(row.count, "job", "jobs")}.${said} Show the jobs.">
+        <span>${row.label}</span>
+        <span class="track"><span class="fill" style="--share:${Math.round((row.count / total) * 100)}%">${fill}</span><span class="value">${row.count}</span></span>
+        <span class="step${row === weakest ? " low" : ""}">${step}</span>
+      </button>`;
+    }).join("");
+
+  if (split === "source") {
+    const lines = SOURCES.map((s) => {
+      const mine = JOBS.filter((job) => job.source === s.key);
+      return { ...s, applied: reached(1, mine).length, screen: reached(2, mine).length };
+    });
+    const best = lines.reduce((top, line) => (line.screen / line.applied > top.screen / top.applied ? line : top));
+    $("stage-finding").innerHTML = `<b>${best.screen} of ${best.applied}</b><span>${best.label.toLowerCase()} applications reached a recruiter screen, the best of the three sources</span>`;
+    $("split-legend").innerHTML = lines.map((l) => `<li><i class="${l.sw}"></i>${l.label}<b>${l.screen} of ${l.applied} to a screen</b></li>`).join("");
+  } else {
+    $("stage-finding").innerHTML = `<b>${weakest.count} of ${weakest.before}</b><span>moved from ${STAGES[weakest.i - 1].toLowerCase()} to ${weakest.label.toLowerCase()}, the weakest step so far</span>`;
+  }
+  $("split-legend").hidden = split !== "source";
+}
+
+function drawWeeks() {
+  const counts = WEEK_LABELS.map((_, w) => JOBS.filter((job) => job.week === w).length);
+  const top = Math.max(GOAL, ...counts);
+  const met = counts.filter((n) => n >= GOAL).length;
+  const now = counts[counts.length - 1];
+  $("weeks").innerHTML =
+    counts.map((n, w) => `<button type="button" data-week="${w}" class="${n >= GOAL ? "met" : ""}" style="--v:${n / top}" aria-label="Week of ${WEEK_LABELS[w]}: ${plural(n, "application", "applications")}, goal ${GOAL}. Show the jobs."><em>${n}</em><i></i></button>`).join("") +
+    `<span class="goal" style="--v:${GOAL / top}"><span>Goal ${GOAL}</span></span>`;
+  $("week-finding").innerHTML = `<b>${now}</b><span>this week, ${now >= GOAL ? `${now - GOAL} over` : `${GOAL - now} short of`} the goal of ${GOAL}</span>`;
+  $("week-foot").textContent = `Met the goal in ${met} of the last ${counts.length} weeks`;
+  $("weeks").onclick = (event) => {
+    const button = event.target.closest("button");
+    if (!button) return;
+    const w = Number(button.dataset.week);
+    const jobs = JOBS.filter((job) => job.week === w);
+    openSheet(`Week of ${WEEK_LABELS[w]}`, `${plural(jobs.length, "application", "applications")} sent, goal ${GOAL}`, jobs);
+  };
+}
+
+$("funnel").onclick = (event) => {
+  const button = event.target.closest("button");
+  if (!button) return;
+  const i = Number(button.dataset.stage);
+  const jobs = reached(i);
+  const sub = i === 0 ? "Every job you saved" : `${jobs.length} of ${reached(i - 1).length} moved on from ${STAGES[i - 1]}`;
+  openSheet(`${STAGES[i]}: ${plural(jobs.length, "job", "jobs")}`, sub, jobs);
+};
+$("split").onclick = (event) => {
+  const button = event.target.closest("button");
+  if (!button) return;
+  split = button.dataset.split;
+  for (const each of $("split").children) each.setAttribute("aria-pressed", String(each === button));
+  drawFunnel();
+};
+$("sheet-close").onclick = () => $("sheet").close();
+$("sheet").onclick = (event) => { if (event.target === $("sheet")) $("sheet").close(); };
+
+drawTotals();
+drawFunnel();
+drawWeeks();
+</script>
+</body>
+</html>

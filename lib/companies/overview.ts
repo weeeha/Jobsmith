@@ -1,7 +1,7 @@
 import { docsForTab } from "@/lib/artifacts/tabs";
 import type { ArtifactMeta, OpportunitySummary } from "@/lib/db/scoped";
 import type { TrackingView } from "@/lib/feed/tracking";
-import { logoUrl } from "./logo-url";
+import { companyLogoUrl } from "./logo-url";
 
 export type CompanyOverviewJob = {
   slug: string;
@@ -109,7 +109,7 @@ export function buildCompanyOverviews(
       return {
         id: company.id,
         name: company.name,
-        logoUrl: logoUrl(company.logoAssetId),
+        logoUrl: companyLogoUrl(company),
         summary: company.summary?.trim() || null,
         facts,
         company: {

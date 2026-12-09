@@ -10,6 +10,12 @@
    token block further down drives the variables. */
 @custom-variant dark (&:where(.dark, .dark *, [data-theme="dark"], [data-theme="dark"] *));
 
+/* Spacious density (lib/look.ts writes data-density on <html>). The global
+   rule further down already scales type and spacing; this variant is for the
+   few places the Spacious look changes a shape outright, such as the company
+   card's cover band and logo and the job page title. */
+@custom-variant spacious (&:where([data-density="spacious"], [data-density="spacious"] *));
+
 /* These globs exist for CONSUMERS, not for us. Tailwind's automatic source
    detection starts at the project root and never enters node_modules, so a
    consuming app that only writes `@import "@weeeha/ui/globals.css"` would get
@@ -268,6 +274,17 @@
     border: 1px solid var(--border);
     border-radius: var(--radius-button);
     background-color: var(--surface-card);
+}
+/* A tint of the element's own --tone (set by data-tone, see the Tones block
+   below), mixed into the card surface so it reads in light and dark alike.
+   tone-band: the company card's cover. tone-tile: the square behind a section
+   icon, with the icon in a deeper shade of the same hue. */
+@utility tone-band {
+    background-color: color-mix(in srgb, var(--tone) 14%, var(--surface-card));
+}
+@utility tone-tile {
+    background-color: color-mix(in srgb, var(--tone) 16%, var(--surface-card));
+    color: color-mix(in srgb, var(--tone) 70%, var(--text-primary));
 }
 /* The floating side panel (FloatPanel): 12px off the top, right and bottom
    edges, at most 880px wide and never wider than the viewport less those
@@ -810,6 +827,56 @@
     --sidebar-accent-foreground: var(--accent-color);
     --sidebar-border: var(--border);
     --sidebar-ring: var(--border-focus-ring);
+}
+
+/* ═══ Look: accent and density, picked in the account menu (lib/look.ts) ═══
+   Accent: Black is the neutral default pair above. Orange is the logo's own
+   colour; on light its fill carries dark text (white on #e8632b reads 3.4:1),
+   and accent-coloured text steps down to alert-700 (5.2:1 on white). Blue is
+   the info ramp. Only the pair and the two text-like tokens change; every other
+   accent token already derives from the pair. The dark rules must outrank the
+   light ones, which sit after the .dark block and would otherwise win in dark. */
+[data-accent="orange"] {
+    --accent-solid: var(--brand-mark);
+    --accent-on-solid: var(--ink-950);
+    --text-accent: var(--alert-700);
+    --icon-accent: var(--alert-700);
+}
+[data-accent="orange"].dark, [data-accent="orange"] .dark,
+[data-accent="orange"][data-theme="dark"], [data-accent="orange"] [data-theme="dark"] {
+    --accent-solid: var(--alert-400);
+    --accent-on-solid: var(--ink-950);
+    --text-accent: var(--alert-400);
+    --icon-accent: var(--alert-400);
+}
+[data-accent="blue"] {
+    --accent-solid: var(--info-600);
+    --accent-on-solid: var(--base-0);
+    --text-accent: var(--info-600);
+    --icon-accent: var(--info-600);
+}
+[data-accent="blue"].dark, [data-accent="blue"] .dark,
+[data-accent="blue"][data-theme="dark"], [data-accent="blue"] [data-theme="dark"] {
+    --accent-solid: var(--info-400);
+    --accent-on-solid: var(--ink-950);
+    --text-accent: var(--info-400);
+    --icon-accent: var(--info-400);
+}
+/* Tones: one hue per company cover or section tile, from the status ramps
+   (lib/tone.ts names them). Decoration only: a tone never carries meaning, so
+   it is never the only way to tell two things apart. Ink is the neutral one. */
+[data-tone] { --tone: var(--ink-500); }
+[data-tone="blue"] { --tone: var(--info-500); }
+[data-tone="green"] { --tone: var(--positive-600); }
+[data-tone="amber"] { --tone: var(--warning-500); }
+[data-tone="orange"] { --tone: var(--alert-500); }
+/* Density: Spacious scales the root size (all type, which is rem) by 1/8 and
+   the Tailwind spacing unit by a further 1/10, so controls grow about a
+   quarter (a 32px button becomes 40px) and text about an eighth (14px body
+   becomes 15.75px). Compact is the original look and sets nothing. */
+:root[data-density="spacious"] {
+    font-size: 112.5%;
+    --spacing: 0.275rem;
 }
 
 @layer base {

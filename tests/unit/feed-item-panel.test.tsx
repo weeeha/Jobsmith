@@ -5,6 +5,7 @@ import { ItemPanel } from "@/components/feed/item-panel";
 import { LiveAnnouncerProvider } from "@/components/live-announcer";
 import type { ItemDetail } from "@/lib/feed/detail";
 import { hardFilters } from "@/lib/fit/hard-filters";
+import { toStoredFit } from "@/lib/fit/stored";
 import { DEFAULT_PREFERENCES } from "@/lib/preferences/schema";
 
 const actions = vi.hoisted(() => ({ openItemAction: vi.fn(), scoreThisJobAction: vi.fn(), addToBoardAction: vi.fn(), dismissAction: vi.fn() }));
@@ -38,6 +39,7 @@ afterEach(cleanup);
 
 const detail = (over: Partial<ItemDetail> = {}): ItemDetail => ({
   companyLogoUrl: null,
+  company: null,
   item: {
     id: "11111111-1111-4111-8111-111111111111",
     companyId: null,
@@ -109,6 +111,20 @@ describe("ItemPanel", () => {
     renderPanel(detail(), "/feed");
     fireEvent.click(await screen.findByRole("button", { name: "Score this job" }));
     await waitFor(() => expect(actions.scoreThisJobAction).toHaveBeenCalled());
+  });
+
+  // axe "landmark-unique": the old sheet wrapped the scored Fit card, itself a region named
+  // "Fit", in a second region named "Fit".
+  it("a scored item has exactly one region named Fit", async () => {
+    const fit = toStoredFit({ score: 82, summary: "Good match.", pros: ["Scope"], cons: ["Onsite"] }, "fake-extractor", new Date("2026-10-15T09:00:00.000Z"));
+    renderPanel(detail({ fit: { view: "scored", fit, band: "good", message: null, canScore: false } }), "/feed");
+    expect(await screen.findByText("Good match.")).toBeTruthy();
+    expect(screen.getAllByRole("region", { name: "Fit" })).toHaveLength(1);
+  });
+
+  it("an unscored item still has a region named Fit", async () => {
+    renderPanel(detail(), "/feed");
+    expect(await screen.findAllByRole("region", { name: "Fit" })).toHaveLength(1);
   });
 
   it("a capped item says scoring resumes tomorrow and has no button", async () => {

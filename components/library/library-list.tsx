@@ -1,10 +1,12 @@
 import Link from "next/link";
 
+import { ROW_CLASS, STRETCHED_LINK_CLASS } from "@/components/card-actions";
 import { ToneChip } from "@/components/fit/fit-chips";
 import { EmptyState } from "@/components/super-ai/empty-state";
 import { Badge } from "@/components/ui/badge";
 import { LIBRARY_COPY } from "@/lib/library/copy";
 import type { LibraryListRow } from "@/lib/library/items";
+import { cn } from "@/lib/utils";
 
 export function LibraryList(props: {
   rows: LibraryListRow[];
@@ -21,7 +23,7 @@ export function LibraryList(props: {
       {props.rows.map((row) => {
         const used = row.questionKey === null ? null : (props.used.get(row.questionKey) ?? 0);
         return (
-          <li key={row.id} className="flex flex-col gap-1.5 px-3 py-3">
+          <li key={row.id} className={cn(ROW_CLASS, "flex flex-col gap-1.5 px-3 py-3 transition-colors duration-fast ease-standard hover:bg-surface-hover")}>
             <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
               <ToneChip tone="neutral" data-kind={row.kind}>
                 {LIBRARY_COPY.kinds[row.kind]}
@@ -29,7 +31,7 @@ export function LibraryList(props: {
               {row.archivedAt ? <ToneChip tone="outline">{LIBRARY_COPY.archived}</ToneChip> : null}
               <Link
                 href={`/library/${row.id}`}
-                className="min-w-0 break-words rounded-md text-sm font-medium text-foreground underline-offset-4 outline-none hover:underline focus-visible:ring-2 focus-visible:ring-ring"
+                className={cn(STRETCHED_LINK_CLASS, "min-w-0 break-words rounded-md text-sm font-medium text-foreground underline-offset-4 outline-none hover:underline focus-visible:ring-2 focus-visible:ring-ring")}
               >
                 {row.title}
               </Link>

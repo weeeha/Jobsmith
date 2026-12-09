@@ -14,6 +14,9 @@ const item: FeedRow = {
   sourceKind: "company",
   companyName: "Northwind Traders",
   companyLogoUrl: null,
+  companySize: null,
+  companyIndustry: null,
+  companySummary: null,
   roleTitle: "Product Designer",
   location: "Berlin",
   workMode: "hybrid",
@@ -35,12 +38,13 @@ const item: FeedRow = {
   opportunityId: null,
   opportunitySlug: null,
   url: "https://boards.greenhouse.io/northwind/jobs/1",
+  place: "berlin",
 };
 
 function show(
   over: Partial<FeedRow> = {},
   view: "review" | "saved" | "dismissed" | "expired" = "review",
-  extra: { jobHref?: string | null; selected?: boolean } = {},
+  extra: { jobHref?: string | null; selected?: boolean; showCompany?: boolean } = {},
 ) {
   const handlers = { onAdd: vi.fn(), onDismiss: vi.fn(), onRestore: vi.fn() };
   render(
@@ -52,6 +56,7 @@ function show(
         jobHref={extra.jobHref ?? null}
         selected={extra.selected ?? false}
         pending={false}
+        showCompany={extra.showCompany}
         {...handlers}
       />
     </ul>,
@@ -60,25 +65,45 @@ function show(
 }
 
 describe("ItemRow", () => {
-  it("shows the company's 20px logo tile in the meta line: one letter, or the image when there is one", () => {
+  it("leads with the company's 40px logo tile: one letter, or the image when there is one; none under a company header", () => {
     show();
     const tile = document.querySelector('[data-slot="company-logo"]') as HTMLElement;
-    expect(tile.getAttribute("data-size")).toBe("xs");
-    expect(tile.textContent).toBe("N");
+    expect(tile.getAttribute("data-size")).toBe("md");
+    expect(tile.textContent).toBe("NT");
     cleanup();
     show({ companyLogoUrl: "/api/assets/a1" });
     expect(document.querySelector('[data-slot="company-logo"] img')).not.toBeNull();
+    cleanup();
+    show({}, "review", { showCompany: false });
+    expect(document.querySelector('[data-slot="company-logo"]')).toBeNull();
   });
 
   it("is a card named by its role, with the company, facts, pay and chips", () => {
     show();
-    expect(screen.getByRole("article", { name: "Product Designer" })).toBeTruthy();
-    expect(screen.getByRole("link", { name: "Product Designer" }).getAttribute("href")).toBe("/feed?item=i1");
-    // unslop-waive CPY-8 · this asserts the card's meta line, whose middle dots are the owner's call of 2026-12-01 · a test of the shipped text, not new copy
-    // The text sits in the span beside the logo tile; the tile's letter is hidden from assistive tech.
-    expect(screen.getByText(/Northwind Traders/).parentElement?.textContent).toBe("Northwind Traders · Berlin · Hybrid · 85,000 to 100,000 EUR");
+    expect(screen.getByRole("article", { name: "Product Designer at Northwind Traders" })).toBeTruthy();
+    expect(screen.getByRole("link", { name: "Product Designer at Northwind Traders" }).getAttribute("href")).toBe("/feed?item=i1");
+    expect(screen.getByRole("link", { name: "Northwind Traders" }).getAttribute("href")).toBe("/companies?company=c1");
     expect(screen.getByText("New")).toBeTruthy();
-    expect(within(screen.getByRole("list", { name: "Notes" })).getByText("82 Good fit")).toBeTruthy();
+    const facts = within(screen.getByRole("list", { name: "About this role" }));
+    expect(facts.getAllByRole("listitem").map((li) => li.textContent)).toEqual(["Hybrid", "Berlin", "85,000 to 100,000 EUR", "82 Good fit"]);
+  });
+
+  it("adds the company's summary, size and industry when the company row has them, and says when pay is not listed", () => {
+    show({ companySummary: "Shipping software for small ports.", companySize: "50 to 200 people", companyIndustry: "Logistics", compMin: null, compMax: null });
+    // unslop-waive CPY-8 · this asserts the company line, whose middle dot is the owner's call of 2026-12-01 · a test of the shipped text, not new copy
+    expect(screen.getByRole("link", { name: "Northwind Traders" }).parentElement?.textContent).toBe("Northwind Traders · Shipping software for small ports.");
+    const facts = within(screen.getByRole("list", { name: "About this role" }));
+    expect(facts.getByText("Pay not listed")).toBeTruthy();
+    expect(facts.getByText("50 to 200 people")).toBeTruthy();
+    expect(facts.getByText("Logistics")).toBeTruthy();
+  });
+
+  it("makes the whole card one target: the title link stretches over it and the company link and actions sit above", () => {
+    show();
+    expect(screen.getByRole("article").className).toContain("relative");
+    expect(screen.getByRole("link", { name: "Product Designer at Northwind Traders" }).className).toContain("after:inset-0");
+    expect(screen.getByRole("link", { name: "Northwind Traders" }).className).toContain("z-10");
+    expect(screen.getByRole("group", { name: /^Actions for/ }).className).toContain("z-10");
   });
 
   it("shows Not scored when there is no score, and Scoring while one is pending", () => {
@@ -99,7 +124,7 @@ describe("ItemRow", () => {
 
   it("the role link and the action buttons are siblings, never nested", () => {
     show();
-    const link = screen.getByRole("link", { name: "Product Designer" });
+    const link = screen.getByRole("link", { name: "Product Designer at Northwind Traders" });
     expect(link.querySelector("button, a")).toBeNull();
     for (const button of within(screen.getByRole("group")).getAllByRole("button")) expect(button.closest("a")).toBeNull();
   });
