@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { makeTestDb, createTestUser } from "../helpers/db";
 import { scoped } from "@/lib/db/scoped";
 import { seedOpportunity, stageIdsByKind, FIXTURE_NOW } from "../helpers/opportunity-fixture";
-import { scheduleStage, setStageOutcome } from "@/lib/pipeline/schedule";
+import { appendStageOutcome, scheduleStage, setStageOutcome } from "@/lib/pipeline/schedule";
 import { closeOpportunity } from "@/lib/pipeline/close";
 import { expectOk, expectFail } from "../helpers/result";
 
@@ -148,6 +148,69 @@ describe("setStageOutcome", () => {
       const second = await seedOpportunity(s, { roleTitle: "Staff Designer" });
       const secondStages = await stageIdsByKind(s, second.id);
       expectFail(await setStageOutcome(s, first.id, secondStages.saved, "Wrong job"), "not_found");
+    } finally {
+      await close();
+    }
+  });
+});
+
+describe("appendStageOutcome", () => {
+  async function setup() {
+    const { db, close } = await makeTestDb();
+    const user = await createTestUser(db, "append@example.com");
+    const s = scoped(db, user.id);
+    const { id } = await seedOpportunity(s);
+    const stageId = (await stageIdsByKind(s, id)).recruiter_screen;
+    const read = async () => (await s.stage.listForOpportunity(id)).find((x) => x.id === stageId)!.outcomeMd;
+    return { s, close, oppId: id, stageId, read };
+  }
+
+  it("keeps both of two concurrent appends", async () => {
+    const { s, close, oppId, stageId, read } = await setup();
+    try {
+      await Promise.all([
+        appendStageOutcome(s, oppId, stageId, "First block"),
+        appendStageOutcome(s, oppId, stageId, "Second block"),
+      ]);
+      const text = (await read())!;
+      expect(text).toContain("First block");
+      expect(text).toContain("Second block");
+    } finally {
+      await close();
+    }
+  });
+
+  it("on empty or null outcome_md stores only the block; on existing text joins with a blank line", async () => {
+    const { s, close, oppId, stageId, read } = await setup();
+    try {
+      expectOk(await appendStageOutcome(s, oppId, stageId, "One"));
+      expect(await read()).toBe("One");
+      expectOk(await appendStageOutcome(s, oppId, stageId, "Two"));
+      expect(await read()).toBe("One\n\nTwo");
+      expectOk(await setStageOutcome(s, oppId, stageId, ""));
+      expectOk(await appendStageOutcome(s, oppId, stageId, "Fresh"));
+      expect(await read()).toBe("Fresh");
+    } finally {
+      await close();
+    }
+  });
+
+  it("setStageOutcome still replaces the text", async () => {
+    const { s, close, oppId, stageId, read } = await setup();
+    try {
+      expectOk(await appendStageOutcome(s, oppId, stageId, "Old"));
+      expectOk(await setStageOutcome(s, oppId, stageId, "New"));
+      expect(await read()).toBe("New");
+    } finally {
+      await close();
+    }
+  });
+
+  it("refuses a stage of another job", async () => {
+    const { s, close, stageId } = await setup();
+    try {
+      const other = await seedOpportunity(s, { companyName: "Other Co", roleTitle: "Designer" });
+      expectFail(await appendStageOutcome(s, other.id, stageId, "x"), "not_found");
     } finally {
       await close();
     }

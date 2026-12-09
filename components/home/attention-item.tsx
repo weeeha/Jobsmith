@@ -5,14 +5,19 @@ import Link from "next/link";
 import { toast } from "sonner";
 
 import { markAppliedFromHomeAction, markDoneFromHomeAction, snoozeFromHomeAction } from "@/app/(app)/home-actions";
+import { markResearchedAction } from "@/app/(app)/jobs/[slug]/actions";
+import { ROW_CLASS } from "@/components/card-actions";
+import { CompanyLink } from "@/components/companies/company-link";
 import { LocalTime } from "@/components/local-time";
 import { useAnnounce } from "@/components/live-announcer";
 import { Button, buttonVariants } from "@/components/ui/button";
+import { DropdownMenuGroup, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator } from "@/components/ui/dropdown-menu";
+import { RowActions } from "@/components/row-actions";
 import { SnoozeMenu } from "@/components/home/snooze-menu";
 import { MarkResearchedButton } from "@/components/job/mark-researched-button";
 import { ANNOUNCE, FAILURE_MESSAGE, itemCopy, primaryAction, snoozedMessage } from "@/lib/attention/copy";
 import type { AttentionItem as Item } from "@/lib/attention/items";
-import type { SnoozableKind, SnoozeDays } from "@/lib/attention/snooze";
+import { SNOOZE_OPTIONS, type SnoozableKind, type SnoozeDays } from "@/lib/attention/snooze";
 import { focusWasLost } from "@/lib/dom/focus";
 import type { Result } from "@/lib/result";
 import { cn } from "@/lib/utils";
@@ -71,14 +76,33 @@ export function AttentionItemRow({
     );
   };
 
+  const markDone = () =>
+    action.type === "mark_done"
+      ? run(() => markDoneFromHomeAction(item.job.id), () => announce(ANNOUNCE.done))
+      : run(() => markAppliedFromHomeAction(item.job.id), () => announce(ANNOUNCE.applied));
+  const needsResearch = item.kind === "interview" && !item.researched;
+
   const { meta } = copy;
+  // The role opens the job and stretches over the row (the whole row is the
+  // click target); the company opens its profile. Links and actions sit
+  // above the stretch. The actions show on hover and keyboard focus and stay
+  // while a menu of theirs is open; on a touch screen a More menu holds them.
   return (
-    <li className="flex flex-col gap-3 px-4 py-4 lg:flex-row lg:items-center lg:justify-between lg:gap-4">
+    <li className={cn(ROW_CLASS, "flex flex-col gap-3 px-4 py-4 transition-colors hover:bg-surface-hover lg:flex-row lg:items-center lg:justify-between lg:gap-4")}>
       <div className="min-w-0 break-words">
         <p className={isInterview ? "text-base font-semibold text-foreground" : "text-sm font-medium text-foreground"}>
           {copy.reason}
         </p>
-        <p className="text-sm text-muted-foreground">{copy.jobLine}</p>
+        <p className="text-sm text-muted-foreground">
+          <Link
+            href={`/jobs/${item.job.slug}`}
+            aria-label={copy.jobLine}
+            className="rounded-sm underline-offset-4 outline-none after:absolute after:inset-0 hover:underline focus-visible:underline focus-visible:ring-2 focus-visible:ring-ring"
+          >
+            {item.job.roleTitle}
+          </Link>{" "}
+          at <CompanyLink companyId={item.job.companyId} name={item.job.companyName} />
+        </p>
         <p className="mt-0.5 text-xs text-muted-foreground">
           {meta.prefix}
           {meta.time ? <LocalTime value={meta.time.at} mode={meta.time.mode} /> : null}
@@ -90,7 +114,7 @@ export function AttentionItemRow({
             {copy.prepLine.href ? (
               <Link
                 href={copy.prepLine.href}
-                className="rounded-sm text-foreground underline underline-offset-4 outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                className="relative z-10 rounded-sm text-foreground underline underline-offset-4 outline-none focus-visible:ring-2 focus-visible:ring-ring"
               >
                 {copy.prepLine.text}
               </Link>
@@ -100,8 +124,43 @@ export function AttentionItemRow({
           </p>
         ) : null}
       </div>
-      <div role="group" aria-label={`Actions for ${copy.jobLine}`} className="flex shrink-0 flex-wrap items-center gap-2">
-        {item.kind === "interview" && !item.researched ? <MarkResearchedButton opportunityId={item.job.id} /> : null}
+      <RowActions
+        label={`Actions for ${copy.jobLine}`}
+        disabled={pending}
+        triggerProps={{ "data-attention-primary": true }}
+        className="flex-wrap"
+        moreClassName="self-start lg:self-center"
+        menu={
+          <>
+            {action.type === "link" ? (
+              <DropdownMenuItem render={<Link href={action.href} />}>{action.label}</DropdownMenuItem>
+            ) : (
+              <DropdownMenuItem onClick={markDone}>{action.label}</DropdownMenuItem>
+            )}
+            {needsResearch ? (
+              <DropdownMenuItem onClick={() => run(() => markResearchedAction(item.job.id), () => announce("Marked as researched."))}>
+                Mark as researched
+              </DropdownMenuItem>
+            ) : null}
+            {isInterview ? null : (
+              // A labelled group, not a submenu: a nested Base UI submenu adds
+              // unnamed focus-guard buttons inside the menu, which axe flags.
+              <>
+                <DropdownMenuSeparator />
+                <DropdownMenuGroup>
+                  <DropdownMenuLabel>Snooze</DropdownMenuLabel>
+                  {SNOOZE_OPTIONS.map((option) => (
+                    <DropdownMenuItem key={option.days} onClick={() => snooze(option.days)}>
+                      {option.label}
+                    </DropdownMenuItem>
+                  ))}
+                </DropdownMenuGroup>
+              </>
+            )}
+          </>
+        }
+      >
+        {needsResearch ? <MarkResearchedButton opportunityId={item.job.id} /> : null}
         {action.type === "link" ? (
           // A real link styled as a button: Base UI's Button would add role="button" to an anchor.
           <Link
@@ -112,23 +171,12 @@ export function AttentionItemRow({
             {action.label}
           </Link>
         ) : (
-          <Button
-            ref={primaryRef}
-            data-attention-primary
-            variant="outline"
-            size="sm"
-            disabled={pending}
-            onClick={() =>
-              action.type === "mark_done"
-                ? run(() => markDoneFromHomeAction(item.job.id), () => announce(ANNOUNCE.done))
-                : run(() => markAppliedFromHomeAction(item.job.id), () => announce(ANNOUNCE.applied))
-            }
-          >
+          <Button ref={primaryRef} data-attention-primary variant="outline" size="sm" disabled={pending} onClick={markDone}>
             {action.label}
           </Button>
         )}
         {isInterview ? null : <SnoozeMenu triggerRef={snoozeRef} disabled={pending} onSnooze={snooze} />}
-      </div>
+      </RowActions>
     </li>
   );
 }

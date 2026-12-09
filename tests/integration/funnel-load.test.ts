@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { makeTestDb, createTestUser } from "../helpers/db";
 import { scoped } from "@/lib/db/scoped";
-import { loadFunnel } from "@/lib/funnel/load";
+import { loadFunnel, loadFunnelFacts } from "@/lib/funnel/load";
 import { buildFunnelReport } from "@/lib/funnel/report";
 import { saveSearchStartedOn } from "@/lib/profile";
 import { buildFunnelInput, FUNNEL_NOW, seedFunnelSearch } from "../fixtures/funnel/search";
@@ -16,6 +16,31 @@ async function setup() {
 const withoutIds = (report: ReturnType<typeof buildFunnelReport>) => ({
   ...report,
   companies: report.companies.map((row) => ({ ...row, companyId: "" })),
+});
+
+describe("loadFunnelFacts", () => {
+  it("returns the cohort the report was counted from, with a title row for every job in it", async () => {
+    const { s, close } = await setup();
+    try {
+      await seedFunnelSearch(s);
+      const all = await loadFunnelFacts(s, "all", FUNNEL_NOW);
+      expect(all.facts).toHaveLength(all.report.tiles.jobs);
+      expect(all.facts).toHaveLength(12);
+      expect(all.now).toBe(FUNNEL_NOW);
+      const titles = await s.opportunity.listForReports();
+      const known = new Set(titles.map((t) => t.id));
+      expect(all.facts.every((f) => known.has(f.job.id))).toBe(true);
+      expect(titles.map((t) => t.roleTitle).sort()).toContain("Product Designer 12");
+      // A narrower window narrows both together.
+      const recent = await loadFunnelFacts(s, "90d", FUNNEL_NOW);
+      expect(recent.facts).toHaveLength(recent.report.tiles.jobs);
+      expect(recent.facts.length).toBeLessThanOrEqual(12);
+      // A repeated key reads like one unknown value: the default window.
+      expect((await loadFunnelFacts(s, ["nope", "all"], FUNNEL_NOW)).report.window).toBe("90d");
+    } finally {
+      await close();
+    }
+  });
 });
 
 describe("loadFunnel", () => {

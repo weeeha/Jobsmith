@@ -6,12 +6,18 @@ export const ENV_NAMES = [
   "ANTHROPIC_API_KEY",
   "AI_MODEL",
   "AI_MODEL_WRITE",
+  "AI_BASE_URL",
+  "AI_API_KEY",
 ] as const;
 
-export const AI_PROVIDERS = ["gateway", "anthropic", "fake"] as const;
+export const AI_PROVIDERS = ["gateway", "anthropic", "openai-compatible", "fake"] as const;
 export type AiProvider = (typeof AI_PROVIDERS)[number];
 
-export const DEFAULT_MODELS: Record<AiProvider, string> = {
+// openai-compatible has no defaults: AI_MODEL names whatever model the
+// operator's own server runs, so it is required for that provider.
+type ProviderWithDefaults = Exclude<AiProvider, "openai-compatible">;
+
+export const DEFAULT_MODELS: Record<ProviderWithDefaults, string> = {
   gateway: "anthropic/claude-haiku-4.5",
   anthropic: "claude-haiku-4-5-20251001",
   fake: "fake-extractor",
@@ -19,7 +25,7 @@ export const DEFAULT_MODELS: Record<AiProvider, string> = {
 
 // The model that writes the four generated documents; AI_MODEL stays the small
 // one that reads postings and scores fit.
-export const DEFAULT_WRITE_MODELS: Record<AiProvider, string> = {
+export const DEFAULT_WRITE_MODELS: Record<ProviderWithDefaults, string> = {
   gateway: "anthropic/claude-sonnet-5",
   anthropic: "claude-sonnet-5",
   fake: "fake-writer",
@@ -28,9 +34,19 @@ export const DEFAULT_WRITE_MODELS: Record<AiProvider, string> = {
 export type AiConfig =
   | { provider: "gateway"; model: string; modelWrite: string; apiKey: string | undefined }
   | { provider: "anthropic"; model: string; modelWrite: string; apiKey: string }
+  | { provider: "openai-compatible"; model: string; modelWrite: string; baseUrl: string; apiKey: string | undefined }
   | { provider: "fake"; model: string; modelWrite: string };
 
 const MODEL_PATTERN = /^[A-Za-z0-9._:/-]{1,100}$/;
+
+function isHttpUrl(value: string): boolean {
+  try {
+    const url = new URL(value);
+    return url.protocol === "http:" || url.protocol === "https:";
+  } catch {
+    return false;
+  }
+}
 
 export function parseAiConfig(
   source: Record<string, string | undefined>,
@@ -45,6 +61,8 @@ export function parseAiConfig(
     return { ok: false, invalid: ["AI_PROVIDER"] };
   }
   const provider = providerRaw as AiProvider;
+
+  if (provider === "openai-compatible") return parseOpenAiCompatible(source);
 
   const invalid: string[] = [];
   let model = DEFAULT_MODELS[provider];
@@ -83,4 +101,33 @@ export function parseAiConfig(
   }
   if (invalid.length > 0) return { ok: false, invalid };
   return { ok: true, config: { provider: "fake", model, modelWrite } };
+}
+
+// The operator's own server, such as llama-server on a machine on the same
+// network. AI_MODEL is required rather than read from the server's /v1/models:
+// parsing stays offline, a server stopped at boot cannot break startup, and
+// llama-server answers there with a file path, not a name worth storing next
+// to each result. AI_MODEL_WRITE falls back to AI_MODEL, since one local
+// server usually runs one model.
+function parseOpenAiCompatible(
+  source: Record<string, string | undefined>,
+): { ok: true; config: AiConfig } | { ok: false; invalid: string[] } {
+  const invalid: string[] = [];
+  const baseUrl = source.AI_BASE_URL?.trim();
+  if (!baseUrl || !isHttpUrl(baseUrl)) invalid.push("AI_BASE_URL");
+  const model = source.AI_MODEL;
+  if (!model || !MODEL_PATTERN.test(model)) invalid.push("AI_MODEL");
+  const modelWrite = source.AI_MODEL_WRITE || model;
+  if (source.AI_MODEL_WRITE && !MODEL_PATTERN.test(source.AI_MODEL_WRITE)) invalid.push("AI_MODEL_WRITE");
+  if (invalid.length > 0 || !baseUrl || !model || !modelWrite) return { ok: false, invalid };
+  return {
+    ok: true,
+    config: {
+      provider: "openai-compatible",
+      model,
+      modelWrite,
+      baseUrl: baseUrl.replace(/\/+$/, ""),
+      apiKey: source.AI_API_KEY || undefined,
+    },
+  };
 }

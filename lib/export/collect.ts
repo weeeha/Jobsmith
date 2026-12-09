@@ -1,9 +1,10 @@
 import type { Scoped } from "@/lib/db/scoped";
 import { parseFeedSettings } from "@/lib/feed/settings";
+import { parseMe } from "@/lib/me/doc";
 import { parsePreferences } from "@/lib/preferences/schema";
 
 export const EXPORT_FORMAT = "jobsmith-export";
-export const EXPORT_VERSION = 4;
+export const EXPORT_VERSION = 8; // bumped by the Debrief cycle
 
 export type ExportAccount = { email: string; name: string; createdAt: Date };
 
@@ -44,6 +45,11 @@ export async function collectExport(s: Scoped, account: ExportAccount, now: Date
     feedItems,
     scanRuns,
     companyAliases,
+    messages,
+    speakChecks,
+    debriefs,
+    debriefSuggestions,
+    askedQuestions,
   ] = await Promise.all([
       s.profile.get(),
       s.company.list(),
@@ -67,6 +73,11 @@ export async function collectExport(s: Scoped, account: ExportAccount, now: Date
       s.feedItem.listAll(),
       s.scanRun.listAll(),
       s.companyAlias.listAll(),
+      s.message.listAll(),
+      s.speakCheck.listForExport(),
+      s.debrief.listAll(),
+      s.debriefSuggestion.listAll(),
+      s.askedQuestion.listAll(),
     ]);
 
   return {
@@ -79,6 +90,7 @@ export async function collectExport(s: Scoped, account: ExportAccount, now: Date
           headline: profile.headline,
           timezone: profile.timezone,
           resumeMd: profile.resumeMd,
+          me: parseMe(profile.me),
           searchStartedOn: profile.searchStartedOn,
           preferences: parsePreferences(profile.preferences),
           feed: parseFeedSettings(profile.feed),
@@ -121,6 +133,14 @@ export async function collectExport(s: Scoped, account: ExportAccount, now: Date
     scanRuns: withoutUserId(scanRuns),
     // Old and merged names of the user's companies (Milestone 24).
     companyAliases: withoutUserId(companyAliases),
+    messages: withoutUserId(messages),
+    // Which Say it out loud lines have a clean take (version 6). The lines
+    // themselves are rebuilt from the speaking sheets and banks above.
+    speakChecks,
+    // Debriefs, the changes proposed from them and the questions recorded as asked (version 8).
+    debriefs: withoutUserId(debriefs),
+    debriefSuggestions: withoutUserId(debriefSuggestions),
+    askedQuestions: withoutUserId(askedQuestions),
     // Metadata of every model run: never the stored draft and never the inputs.
     generations: generations.map((g) => ({
       id: g.id,

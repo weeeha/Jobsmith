@@ -177,9 +177,12 @@ export function VoiceSection(props: {
 
         {provider ? (
           <div className="flex flex-col gap-4">
-            {load.phase === "loading" ? (
+            {/* One line from first paint on, whatever the load returns (a failure gets its own row
+                below): removing it when the list arrived moved the fields and Storage up by a line,
+                so a tap on Delete all audio could miss. */}
+            {load.phase !== "failed" ? (
               <p role="status" className="text-sm text-muted-foreground">
-                {copy.loadingVoices}
+                {load.phase === "loading" ? copy.loadingVoices : listed ? copy.voicesLoaded(load.list.length) : copy.emptyList}
               </p>
             ) : null}
             {load.phase === "failed" ? (
@@ -197,9 +200,6 @@ export function VoiceSection(props: {
                   {copy.loadAgain}
                 </Button>
               </div>
-            ) : null}
-            {load.phase === "loaded" && load.list.length === 0 ? (
-              <p className="text-sm text-muted-foreground">{copy.emptyList}</p>
             ) : null}
             <div className="flex flex-col gap-1.5">
               <Label htmlFor={ids.interviewer}>{copy.interviewer}</Label>

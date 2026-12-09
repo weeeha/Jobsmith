@@ -1,0 +1,144 @@
+/* Draft only: the interview summary page. Sits on draft.css, which carries the
+   app's token values. The build uses the app's own components. */
+.col { max-width: 80rem; }
+.crumb { color: var(--muted); font-size: 12px; }
+.crumb a { text-decoration: underline; text-underline-offset: 3px; }
+
+.sumhead { display: flex; align-items: flex-start; gap: 12px; }
+.sumhead .what { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 4px; }
+.sumhead .acts { display: flex; flex-wrap: wrap; gap: 8px; flex: none; }
+.facts a { text-decoration: underline; text-underline-offset: 3px; }
+.source { font-size: 12px; color: var(--tertiary); }
+
+.viewseg { display: none; align-self: flex-start; }
+
+.split { display: grid; grid-template-columns: minmax(0, 1fr) 400px; gap: 24px; align-items: start; }
+.sum { display: flex; flex-direction: column; min-width: 0; }
+.sum section { padding: 24px 0 20px; border-top: 1px solid var(--border-hover); }
+.sum section:first-child { border-top: 0; padding-top: 0; }
+.sum h2 { font-size: 16px; font-weight: 600; line-height: 24px; margin-bottom: 8px; }
+.sum h3 { font-size: 14px; font-weight: 600; margin: 16px 0 6px; display: flex; align-items: center; gap: 8px; }
+.sum .lede { font-size: 16px; line-height: 26px; max-width: 68ch; }
+.sum .count { color: var(--muted); max-width: 68ch; margin-bottom: 8px; }
+
+/* A time that jumps to its place in the transcript */
+.t {
+  display: inline-flex; align-items: center; justify-content: center; height: 24px; min-width: 48px; padding: 0 6px;
+  border: 0; border-radius: 6px; background: var(--fill); color: var(--muted); font-size: 12px; font-weight: 500;
+  font-variant-numeric: tabular-nums; cursor: pointer; transition: background-color 100ms ease-out, color 100ms ease-out;
+}
+.t:hover { background: var(--fill-strong); color: var(--text); }
+
+/* Questions they asked */
+.asked li { display: grid; grid-template-columns: 48px minmax(0, 1fr) auto; gap: 4px 12px; align-items: start; padding: 12px 0; border-top: 1px solid var(--border); }
+.asked li:first-child { border-top: 0; }
+.asked .q { font-weight: 500; overflow-wrap: anywhere; }
+.asked .why { color: var(--muted); max-width: 64ch; margin-top: 2px; }
+.asked .bank { font-size: 12px; color: var(--tertiary); margin-top: 4px; }
+.asked .bank a { text-decoration: underline; text-underline-offset: 3px; }
+.mark { display: inline-flex; align-items: center; gap: 4px; height: 24px; padding: 0 8px; border-radius: 6px; border: 1px solid var(--border-hover); font-size: 12px; font-weight: 500; white-space: nowrap; }
+.mark .icon { width: 12px; height: 12px; stroke-width: 2.25; }
+.mark.shaky { background: var(--fill); }
+.mark.missed { background: var(--primary); color: var(--on-primary); border-color: var(--primary); }
+
+/* Themes and plain lists */
+.bul { display: flex; flex-direction: column; gap: 6px; max-width: 68ch; }
+.bul li { position: relative; padding-left: 16px; }
+.bul li::before { content: ""; position: absolute; left: 4px; top: 9px; width: 4px; height: 4px; border-radius: 50%; background: var(--tertiary); }
+.bul .t { margin-left: 4px; }
+.todo li { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 12px; padding: 8px 0; border-top: 1px solid var(--border); }
+.todo li:first-child { border-top: 0; }
+.todo span { flex: 1 1 16rem; }
+.todo time { font-size: 12px; color: var(--muted); font-variant-numeric: tabular-nums; }
+
+.next { margin-top: 16px; }
+.sum .next h2 { font-size: 14px; line-height: 20px; margin: 0; white-space: nowrap; }
+
+/* Transcript panel */
+.side { position: sticky; top: 16px; display: flex; flex-direction: column; max-height: calc(100dvh - 32px); background: var(--card); border: 1px solid var(--border); border-radius: 12px; min-width: 0; }
+.side > header { display: flex; flex-direction: column; gap: 8px; padding: 12px 16px; border-bottom: 1px solid var(--border); }
+.side h2 { font-size: 16px; font-weight: 600; line-height: 24px; }
+.side .find { display: flex; align-items: center; gap: 8px; height: 36px; padding: 0 10px; border: 1px solid var(--control); border-radius: 8px; color: var(--muted); }
+.side .find input { flex: 1; min-width: 0; border: 0; outline: 0; background: transparent; color: var(--text); height: 32px; }
+.side .find:focus-within { outline: 2px solid var(--ring); outline-offset: 2px; }
+.side .found { font-size: 12px; color: var(--muted); }
+.side .found:empty { display: none; }
+.facts span.plain { display: inline; }
+.script { position: relative; overflow-y: auto; padding: 4px 16px 16px; scroll-behavior: smooth; }
+.script li { display: grid; grid-template-columns: 48px minmax(0, 1fr); gap: 12px; padding: 10px 8px; margin: 0 -8px; border-radius: 8px; transition: background-color 200ms ease-out; }
+.script time { font-size: 12px; line-height: 20px; color: var(--tertiary); font-variant-numeric: tabular-nums; }
+.script p { overflow-wrap: anywhere; }
+.script b { font-weight: 600; }
+.script li.hit { background: var(--fill-strong); }
+.side footer { padding: 10px 16px; border-top: 1px solid var(--border); font-size: 12px; color: var(--muted); }
+
+/* State: debrief from the quick form, no transcript yet */
+.form-only, .side .empty { display: none; }
+body[data-state="form"] .has-script { display: none; }
+body[data-state="form"] .form-only { display: revert; }
+/* unslop-waive MOT-6 · not a reveal: a quick-form debrief has no transcript times, and the time column keeps its width so the questions stay aligned · form state of the interview summary */
+body[data-state="form"] .t { visibility: hidden; }
+body[data-state="form"] .side .empty { display: flex; }
+.side .empty .rowacts { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; }
+
+@media (max-width: 1099px) {
+  .split { grid-template-columns: minmax(0, 1fr); }
+  .viewseg { display: inline-flex; }
+  .viewseg button { min-height: 32px; padding: 2px 14px; font-size: 14px; }
+  body[data-view="summary"] .side { display: none; }
+  body[data-view="transcript"] .sum { display: none; }
+  .side { position: static; max-height: none; }
+  .script { overflow: visible; }
+}
+@media (max-width: 767px) {
+  .sumhead { flex-direction: column; }
+  .sumhead .acts { align-self: stretch; }
+  .sumhead .acts .btn { flex: 1; height: 40px; }
+  .asked li { grid-template-columns: 48px minmax(0, 1fr); }
+  .asked .mark { grid-column: 2; justify-self: start; }
+  .next { flex-wrap: wrap; }
+  .next .btn { height: 40px; flex: 1 1 100%; }
+  .t { height: 28px; }
+}
+@media (prefers-reduced-motion: reduce) { .script { scroll-behavior: auto; } }
+/* Inline links keep a 24px hit area */
+.crumb a, .facts a, .asked .bank a { display: inline-block; min-height: 24px; line-height: 24px; }
+
+/* Interview as its own object: tabs and panes. Without the script every pane shows. */
+body[data-tab] [data-pane] { display: none; }
+body[data-tab="summary"] [data-pane="summary"], body[data-tab="prep"] [data-pane="prep"],
+body[data-tab="notes"] [data-pane="notes"], body[data-tab="changes"] [data-pane="changes"] { display: block; }
+[data-pane] { padding-top: 8px; }
+.panebody { display: flex; flex-direction: column; gap: 16px; }
+body:not([data-state="before"]) .when-before { display: none; }
+body[data-state="before"] .when-after { display: none; }
+.sumhead .acts .btn { text-decoration: none; }
+a.btn { text-decoration: none; }
+.count a, .details a { text-decoration: underline; text-underline-offset: 3px; display: inline-block; min-height: 24px; line-height: 24px; }
+
+.asked .num { height: 24px; display: inline-flex; align-items: center; color: var(--tertiary); font-size: 12px; font-variant-numeric: tabular-nums; }
+.details { display: flex; flex-direction: column; padding: 4px 16px 12px; margin: 0; }
+.details div { display: grid; grid-template-columns: 80px minmax(0, 1fr); gap: 12px; padding: 8px 0; border-top: 1px solid var(--border); }
+.details div:first-child { border-top: 0; }
+.details dt { color: var(--muted); }
+.details dd { margin: 0; }
+
+.notes { max-width: 68ch; display: flex; flex-direction: column; }
+.notes header { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.notes h2 { font-size: 16px; font-weight: 600; line-height: 24px; margin: 24px 0 8px; }
+
+.changes { max-width: 56rem; display: flex; flex-direction: column; }
+.changes section { padding: 24px 0 8px; }
+.changes h2 { font-size: 16px; font-weight: 600; line-height: 24px; }
+.changes .asked li.chg { grid-template-columns: minmax(0, 1fr) auto; align-items: center; }
+.decide { display: flex; gap: 8px; }
+.decide .btn[aria-pressed="true"] { background: var(--fill-strong); border-color: var(--control); }
+.applybar { position: sticky; bottom: 8px; display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: 16px; background: var(--card); border: 1px solid var(--border-hover); border-radius: 12px; padding: 8px 8px 8px 16px; box-shadow: var(--overlay); }
+.applybar p { color: var(--muted); }
+.btn:disabled { opacity: 0.5; cursor: default; }
+@media (max-width: 767px) {
+  .changes .asked li.chg { grid-template-columns: minmax(0, 1fr); }
+  .decide .btn { flex: 1; height: 44px; }
+  .applybar .btn { height: 44px; }
+  .tabs a { min-height: 44px; }
+}

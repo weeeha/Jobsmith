@@ -173,6 +173,14 @@ describe("toPreferencesDocument", () => {
     expect(doc.attention).toEqual({ followUpDays: 10, savedDays: 5 });
     expect(parsePreferences(doc)).toEqual(doc);
   });
+
+  it("carries the weekly goal: null by default, kept when given, dropped when stored out of range", () => {
+    const input = preferencesInputSchema.parse(validInput);
+    expect(toPreferencesDocument(input).weeklyGoal).toBeNull();
+    expect(parsePreferences(toPreferencesDocument(input, 5)).weeklyGoal).toBe(5);
+    for (const bad of [0, 51, 2.5, "3", -1]) expect(parsePreferences({ ...toPreferencesDocument(input), weeklyGoal: bad }).weeklyGoal).toBeNull();
+    expect(parsePreferences({}).weeklyGoal).toBeNull();
+  });
 });
 
 describe("preferencesFromForm", () => {

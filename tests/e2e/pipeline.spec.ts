@@ -26,6 +26,18 @@ async function addJob(page: Page, company: string, role: string) {
   await expect(dialog).toBeHidden();
 }
 
+// A point 40 px into the visible part of a column. Hovering a card low in a
+// long Saved column scrolls the page, which can leave a column's top above
+// the viewport; Firefox delivers no pointer events there, so a drop aimed at
+// the column's own top released over nothing (CI, 2026-12-05: Saved held 54
+// cards and the drop went to y = -268).
+function visibleTopOf(page: Page, box: { x: number; y: number; width: number; height: number }) {
+  const viewportHeight = page.viewportSize()?.height ?? Number.POSITIVE_INFINITY;
+  const top = Math.max(box.y, 0);
+  const bottom = Math.min(box.y + box.height, viewportHeight);
+  return { x: box.x + box.width / 2, y: top + Math.min(40, (bottom - top) / 2) };
+}
+
 // dnd-kit's PointerSensor needs real intermediate pointer moves and more
 // than 5 pixels of travel before it recognizes a drag; a single mouse.move
 // straight to the target does not trigger it. A column's own container is
@@ -66,9 +78,6 @@ async function dragCardToColumn(page: Page, cardName: string, columnName: string
   await page.mouse.down();
 
   type Box = { x: number; y: number; width: number; height: number };
-  function topOf(box: Box) {
-    return { x: box.x + box.width / 2, y: box.y + Math.min(40, box.height / 2) };
-  }
   function contains(box: Box, point: { x: number; y: number }) {
     return point.x >= box.x && point.x <= box.x + box.width && point.y >= box.y && point.y <= box.y + box.height;
   }
@@ -77,7 +86,7 @@ async function dragCardToColumn(page: Page, cardName: string, columnName: string
   if (!firstColumnBox) {
     throw new Error(`dragCardToColumn: could not locate column "${columnName}"`);
   }
-  const end = topOf(firstColumnBox);
+  const end = visibleTopOf(page, firstColumnBox);
   const steps = 12;
   for (let i = 1; i <= steps; i++) {
     await page.mouse.move(start.x + ((end.x - start.x) * i) / steps, start.y + ((end.y - start.y) * i) / steps);
@@ -93,7 +102,7 @@ async function dragCardToColumn(page: Page, cardName: string, columnName: string
   // already holds cards there and does not change width.
   const lastColumnBox = await column.boundingBox();
   if (lastColumnBox && !contains(lastColumnBox, end)) {
-    const finalEnd = topOf(lastColumnBox);
+    const finalEnd = visibleTopOf(page, lastColumnBox);
     await page.mouse.move(finalEnd.x, finalEnd.y);
   }
   await page.mouse.up();
@@ -142,6 +151,52 @@ test("add a job by hand, drag it to Applied, and the timeline shows the move", a
   await expect(page).toHaveURL(/\/jobs\//);
   await page.getByRole("tab", { name: "Timeline" }).click();
   await expect(page.getByText("Moved from Saved to Applied.")).toBeVisible();
+});
+
+// An empty column is a 40 px strip that opens wide while a card is over it.
+// dnd-kit measures drop zones when a drag starts, and each column measures
+// itself again only from a ResizeObserver debounced by 25 ms. A drop inside
+// the opened column before that timer fired went to the column whose old
+// box was there (Saved), a silent no-op: the image job's runner released
+// that fast, a slower machine did not. The page clock is paused for the
+// drag, so the timer never fires here and the drop has to land on what the
+// board measured when the column opened.
+test("a card dropped in the middle of a column it just opened lands in that column", async ({ page }, testInfo) => {
+  await page.clock.install();
+  await login(page);
+
+  const company = uniqueName(testInfo, "Brightline Studio");
+  const role = "Design Engineer";
+  const cardName = `${role} at ${company}`;
+  await addJob(page, company, role);
+
+  const card = page.getByRole("link", { name: cardName });
+  const column = page.getByRole("region", { name: /^Applied,/ });
+  await card.hover();
+  const cardBox = await card.boundingBox();
+  const closedBox = await column.boundingBox();
+  if (!cardBox || !closedBox) throw new Error("could not locate the card or the Applied column");
+  const start = { x: cardBox.x + cardBox.width / 2, y: cardBox.y + cardBox.height / 2 };
+  const onColumn = visibleTopOf(page, closedBox);
+
+  await page.clock.pauseAt(await page.evaluate(() => Date.now() + 1000));
+  await page.mouse.move(start.x, start.y);
+  await page.mouse.down();
+  const steps = 12;
+  for (let i = 1; i <= steps; i++) {
+    await page.mouse.move(start.x + ((onColumn.x - start.x) * i) / steps, start.y + ((onColumn.y - start.y) * i) / steps);
+  }
+  // Applied is empty on a fresh board and opens under the pointer; on a busy
+  // shared board it already holds cards and keeps its width.
+  await expect.poll(async () => (await column.boundingBox())?.width ?? 0).toBeGreaterThan(40);
+  const openBox = await column.boundingBox();
+  if (!openBox) throw new Error("the Applied column went away mid-drag");
+  const drop = visibleTopOf(page, openBox);
+  await page.mouse.move(drop.x, drop.y);
+  await page.mouse.up();
+  await page.clock.resume();
+
+  await expect(page.getByText(`Moved ${role} at ${company} to Applied.`)).toBeAttached();
 });
 
 test("keyboard-only pass: digits move the focused card, c closes it, and it can be reopened", async ({
@@ -236,8 +291,12 @@ test("keyboard-only pass: digits move the focused card, c closes it, and it can 
   // this page re-renders with it), so the button's own disappearance below
   // already cannot happen before the server has committed the reopen, and
   // needs no separate announcement wait before the navigation that follows.
-  await page.getByRole("button", { name: `Reopen ${role} at ${company}` }).click();
-  await expect(page.getByRole("button", { name: `Reopen ${role} at ${company}` })).toBeHidden();
+  // Reopen shows on hover and keyboard focus (components/card-actions.ts), so
+  // the pointer reaches it the way a person's does: over the row first.
+  const reopen = page.getByRole("button", { name: `Reopen ${role} at ${company}` });
+  await page.getByRole("listitem").filter({ has: reopen }).hover();
+  await reopen.click();
+  await expect(reopen).toBeHidden();
   // Same reasoning as the close above: the reopened row's own Reopen button
   // is gone along with the rest of that row, and the shared closed list's
   // exact remaining contents are not knowable from here - but focus must

@@ -164,6 +164,9 @@ describe("pipeline schema", () => {
 
       const cases: { name: string; sql: string; params: unknown[] }[] = [
         { name: "company.ats_kind", sql: `update company set ats_kind = 'bogus' where id = $1`, params: [company.id] },
+        { name: "company.review_rating too high", sql: `update company set review_rating = 5.1 where id = $1`, params: [company.id] },
+        { name: "company.review_rating too low", sql: `update company set review_rating = 0.9 where id = $1`, params: [company.id] },
+        { name: "company.review_source too long", sql: `update company set review_source = repeat('a', 121) where id = $1`, params: [company.id] },
         { name: "opportunity.work_mode", sql: `update opportunity set work_mode = 'bogus' where id = $1`, params: [opportunity.id] },
         { name: "opportunity.source", sql: `update opportunity set source = 'bogus' where id = $1`, params: [opportunity.id] },
         { name: "opportunity.fit_status", sql: `update opportunity set fit_status = 'bogus' where id = $1`, params: [opportunity.id] },
@@ -182,6 +185,11 @@ describe("pipeline schema", () => {
       for (const c of cases) {
         await expect(client.query(c.sql, c.params)).rejects.toThrow();
       }
+
+      // The review columns take a rating from 1 to 5 and a 120 character source.
+      await client.query(`update company set review_rating = 4.5, review_source = repeat('a', 120) where id = $1`, [company.id]);
+      const [reviewed] = await db.select().from(schema.company).where(eq(schema.company.id, company.id));
+      expect(reviewed.reviewRating).toBe(4.5);
 
       // The rejected "closed with no reason" case above must not have
       // committed; confirm the opportunity is still active and can be

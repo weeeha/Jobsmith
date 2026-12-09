@@ -7,6 +7,9 @@ test("desktop: the sidebar lists eight sections, Companies shows a job under its
   page,
 }, testInfo) => {
   test.skip(testInfo.project.name === "phone", "desktop nav only; the phone project has its own test below");
+  // Login, adding a job and three axe scans (six reloads and six full-page shots) ran past the
+  // default 30s on WebKit in CI, on both attempts; the retry ran out inside the last scan.
+  test.slow();
 
   await login(page);
 
@@ -14,7 +17,7 @@ test("desktop: the sidebar lists eight sections, Companies shows a job under its
   const rail = page.getByRole("navigation", { name: "Main" });
   await expect
     .poll(() => rail.getByRole("link").evaluateAll((links) => links.map((link) => link.getAttribute("aria-label"))))
-    .toEqual(["Jobsmith, go to Home", "Home", "Board", "Funnel", "Companies", "Feed", "Library", "Preferences", "Settings"]);
+    .toEqual(["Jobsmith, go to Home", "Home", "Board", "Reports", "Companies", "Feed", "Library", "Me", "Preferences", "Settings"]);
 
   const company = uniqueName(testInfo, "Beacon Robotics");
   const role = "Staff Product Designer";
@@ -73,6 +76,7 @@ test("phone: the bottom bar holds four slots, and More opens a sheet to the rest
   const sheet = page.getByRole("dialog", { name: "More" });
   await expect(sheet).toBeVisible();
   await expect(sheet.getByRole("link", { name: "Library" })).toBeVisible();
+  await expect(sheet.getByRole("link", { name: "Me", exact: true })).toHaveAttribute("href", "/me");
   await expect(sheet.getByRole("link", { name: "Preferences" })).toBeVisible();
   await expect(sheet.getByRole("link", { name: "Settings" })).toBeVisible();
 

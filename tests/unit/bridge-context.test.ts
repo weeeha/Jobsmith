@@ -219,6 +219,10 @@ describe("buildContextDocument, a rich fixture", () => {
         "  Follow up Friday.",
         "- Sam Okafor. Role: Hiring manager.",
         "",
+        "## Messages",
+        "",
+        "No messages filed on this job.",
+        "",
         "## Preferences",
         "",
         "No preferences saved yet.",
@@ -292,6 +296,10 @@ describe("buildContextDocument, a bare fixture", () => {
         "## People",
         "",
         "No people linked to this job.",
+        "",
+        "## Messages",
+        "",
+        "No messages filed on this job.",
         "",
         "## Preferences",
         "",
@@ -482,5 +490,40 @@ describe("buildContextDocument, Refresh requests section", () => {
 
   it("person emails still never appear", () => {
     expect(build([]).includes("priya@example-mail.test")).toBe(false);
+  });
+});
+
+describe("buildContextDocument, Messages section", () => {
+  const stage = stageRow({ id: "s0", kind: "saved", label: "Saved", position: 0, status: "upcoming" });
+  const view: JobView = {
+    opportunity: opportunityRow({ slug: "bare-job", roleTitle: "Engineer" }),
+    company: companyRow({ name: "Bare Co" }),
+    stages: [stage],
+    currentStage: stage,
+    people: [],
+    events: [],
+    documents: [],
+  };
+  const base = { view, companyDocuments: [], generatedAt, prep: EMPTY_PREP, library: EMPTY_LIBRARY, refreshRequests: [], pack: "product-design@1" };
+
+  it("the context document lists the latest messages without bodies or addresses", () => {
+    const doc = buildContextDocument({
+      ...base,
+      messageCount: 12,
+      messages: [
+        { sentAt: new Date("2026-11-28T09:00:00Z"), direction: "in", channel: "email", counterpart: "Ines Varga", subject: "Next round\nThursday" },
+        { sentAt: new Date("2026-11-27T09:00:00Z"), direction: "out", channel: "phone", counterpart: "ines@northwind.example", subject: null },
+      ],
+    });
+    const section = doc.split("## Messages\n\n")[1]!.split("\n\n## Preferences")[0];
+    expect(section).toBe(
+      [
+        "- 2026-11-28, from Ines Varga, email. Next round Thursday.",
+        "- 2026-11-27, to an email address, phone.",
+        "",
+        "The latest 2 of 12 messages. Read the bodies with list_messages.",
+      ].join("\n"),
+    );
+    expect(doc).not.toContain("northwind.example");
   });
 });

@@ -3,7 +3,7 @@ import * as schema from "../schema";
 import type { Db } from "../client";
 import { stripScopedKeys } from "./strip";
 import type { StageKind } from "@/lib/pipeline/kinds";
-import type { StageFormat, StageStatus } from "@/lib/pipeline/values";
+import type { OpportunityStatus, StageFormat, StageStatus } from "@/lib/pipeline/values";
 
 export type StageRow = typeof schema.stage.$inferSelect;
 export type ScheduledStage = {
@@ -13,6 +13,16 @@ export type ScheduledStage = {
   label: string;
   scheduledAt: Date;
   format: StageFormat | null;
+};
+export type TimedStage = {
+  id: string;
+  label: string;
+  status: StageStatus;
+  scheduledAt: Date;
+  jobStatus: OpportunityStatus;
+  slug: string;
+  role: string;
+  company: string;
 };
 export type FunnelStageRow = {
   id: string;
@@ -41,7 +51,7 @@ export function stageQueries(db: Db, userId: string) {
     // "interviews in the next 72 hours" and "a scheduled stage whose time has
     // passed". Closed jobs are left out here, not in the caller, so a closed
     // job's leftover scheduled stage can never surface on Home.
-    // Kinds, positions and dates only, for the Funnel page.
+    // Kinds, positions and dates only, for the Reports pages.
     async listForFunnel(): Promise<FunnelStageRow[]> {
       return db
         .select({
@@ -82,6 +92,33 @@ export function stageQueries(db: Db, userId: string) {
         );
       return rows.map((r) => ({ ...r, scheduledAt: r.scheduledAt! }));
     },
+    // Every stage that has a time, active and closed jobs alike, with what the
+    // Calendar shows beside it. The Calendar decides which of them to show
+    // (lib/jobs/calendar.ts); a stage without a time is never an event.
+    async listTimed(): Promise<TimedStage[]> {
+      const rows = await db
+        .select({
+          id: schema.stage.id,
+          label: schema.stage.label,
+          status: schema.stage.status,
+          scheduledAt: schema.stage.scheduledAt,
+          jobStatus: schema.opportunity.status,
+          slug: schema.opportunity.slug,
+          role: schema.opportunity.roleTitle,
+          company: schema.company.name,
+        })
+        .from(schema.stage)
+        .innerJoin(
+          schema.opportunity,
+          and(eq(schema.opportunity.userId, userId), eq(schema.opportunity.id, schema.stage.opportunityId)),
+        )
+        .innerJoin(
+          schema.company,
+          and(eq(schema.company.userId, userId), eq(schema.company.id, schema.opportunity.companyId)),
+        )
+        .where(and(eq(schema.stage.userId, userId), isNotNull(schema.stage.scheduledAt)));
+      return rows.map((r) => ({ ...r, scheduledAt: r.scheduledAt! }));
+    },
     async listForOpportunity(opportunityId: string): Promise<StageRow[]> {
       return db
         .select()
@@ -108,6 +145,24 @@ export function stageQueries(db: Db, userId: string) {
         .update(schema.stage)
         .set({ ...fields, updatedAt: new Date() })
         .where(and(eq(schema.stage.id, id), eq(schema.stage.userId, userId)))
+        .returning();
+      return row ?? null;
+    },
+    // One statement, so two appends racing on the same stage both survive.
+    async appendOutcome(opportunityId: string, stageId: string, block: string): Promise<StageRow | null> {
+      const [row] = await db
+        .update(schema.stage)
+        .set({
+          outcomeMd: sql`coalesce(nullif(${schema.stage.outcomeMd}, '') || E'\n\n', '') || ${block}`,
+          updatedAt: new Date(),
+        })
+        .where(
+          and(
+            eq(schema.stage.id, stageId),
+            eq(schema.stage.userId, userId),
+            eq(schema.stage.opportunityId, opportunityId),
+          ),
+        )
         .returning();
       return row ?? null;
     },

@@ -2,7 +2,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { revalidatePath } from "next/cache";
 import type { Db } from "@/lib/db/client";
 import { scoped, type Scoped } from "@/lib/db/scoped";
-import { saveSearchStartedAction } from "@/app/(app)/funnel/actions";
+import { saveSearchStartedAction } from "@/app/(app)/reports/actions";
 import { getSearchStartedOn } from "@/lib/profile";
 import { makeTestDb, createTestUser } from "../helpers/db";
 
@@ -38,7 +38,7 @@ function form(value: string): FormData {
 }
 
 describe("saveSearchStartedAction", () => {
-  it("calls requireUser, saves a valid date, clears on an empty value, rejects a future date, and revalidates /funnel and Home", async () => {
+  it("calls requireUser, saves a valid date, clears on an empty value, rejects a future date, and revalidates /reports and Home", async () => {
     const { db, close } = await makeTestDb();
     try {
       const s = await signIn(db, "funnel-action@example.com");
@@ -47,7 +47,7 @@ describe("saveSearchStartedAction", () => {
       expect(harness.requireUser).toHaveBeenCalledTimes(1);
       expect(await getSearchStartedOn(s)).toBe("2026-09-01");
       const paths = vi.mocked(revalidatePath).mock.calls.map((c) => c[0]);
-      expect(paths).toContain("/funnel");
+      expect(paths).toContain("/reports");
       expect(paths).toContain("/");
 
       expect(await saveSearchStartedAction(undefined, form(""))).toEqual({ ok: true });

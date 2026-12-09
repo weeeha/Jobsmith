@@ -7,6 +7,9 @@ import { toast } from "sonner";
 import { deleteRecordingAction } from "@/app/(app)/jobs/[slug]/prep-actions";
 import { useAnnounce } from "@/components/live-announcer";
 import { Button } from "@/components/ui/button";
+import { ROW_CLASS } from "@/components/card-actions";
+import { cn } from "@/lib/utils";
+import { RowActions } from "@/components/row-actions";
 import { messageFor } from "@/lib/pipeline/messages";
 import { PREP_COPY } from "@/lib/prep/copy";
 
@@ -53,18 +56,20 @@ export function QuestionRecordings(props: {
         {shown.map((r) => {
           const date = dateLabel(r.createdAt);
           return (
-            <li key={r.assetId} className="flex min-w-0 flex-wrap items-center gap-2">
+            <li key={r.assetId} className={cn(ROW_CLASS, "flex min-w-0 flex-wrap items-center gap-2")}>
               <audio controls preload="none" src={`/api/assets/${r.assetId}`} aria-label={copy.playLabel(date)} className="h-10 min-w-0 max-w-full flex-1" />
-              <Button
-                type="button"
-                variant="outline"
-                size="sm"
-                aria-label={copy.deleteLabel(date)}
-                disabled={pending === r.assetId}
-                onClick={() => void remove(r.assetId)}
-              >
-                {copy.delete}
-              </Button>
+              <RowActions label={copy.actionsLabel(date)}>
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  aria-label={copy.deleteLabel(date)}
+                  disabled={pending === r.assetId}
+                  onClick={() => void remove(r.assetId)}
+                >
+                  {copy.delete}
+                </Button>
+              </RowActions>
             </li>
           );
         })}

@@ -129,3 +129,40 @@ describe("eventText", () => {
     });
   });
 });
+
+describe("eventText debrief_applied", () => {
+  const counts = { marks: 3, asked: 0, newQuestions: 2, library: 0, followUps: 0, notes: 0, moves: 0, closes: 0 };
+
+  it("reads 'Debrief of Recruiter screen: 3 marks, 2 new questions, next action set.'", () => {
+    const event = makeEvent({
+      kind: "debrief_applied",
+      meta: { stageLabel: "Recruiter screen", counts, nextActionSet: true, notesAdded: false },
+    });
+    expect(eventText(event)).toBe("Debrief of Recruiter screen: 3 marks, 2 new questions, next action set.");
+  });
+
+  it("omits zero parts, says 1 mark and 1 new question, and names the move and the close", () => {
+    const event = makeEvent({
+      kind: "debrief_applied",
+      meta: {
+        stageLabel: "Panel",
+        counts: { ...counts, marks: 1, newQuestions: 1, library: 1 },
+        nextActionSet: false,
+        notesAdded: true,
+        movedTo: "Offer",
+        closedAs: "Rejected",
+      },
+    });
+    expect(eventText(event)).toBe(
+      "Debrief of Panel: 1 mark, 1 new question, 1 library item, stage notes added, moved to Offer, closed as Rejected.",
+    );
+  });
+
+  it("with nothing to report still ends in a full stop", () => {
+    const event = makeEvent({
+      kind: "debrief_applied",
+      meta: { stageLabel: "Panel", counts: { ...counts, marks: 0, newQuestions: 0 } },
+    });
+    expect(eventText(event)).toBe("Debrief of Panel.");
+  });
+});

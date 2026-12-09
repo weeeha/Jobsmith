@@ -94,4 +94,55 @@ describe("parseAiConfig", () => {
       });
     });
   });
+  describe("openai-compatible", () => {
+    const base = { AI_PROVIDER: "openai-compatible", AI_BASE_URL: "http://192.168.100.2:8080/v1", AI_MODEL: "qwen4-35b-a3b" };
+
+    it("accepts a base URL and a model, with no key, and uses the model for writing too", () => {
+      expect(parseAiConfig(base)).toEqual({
+        ok: true,
+        config: {
+          provider: "openai-compatible",
+          model: "qwen4-35b-a3b",
+          modelWrite: "qwen4-35b-a3b",
+          baseUrl: "http://192.168.100.2:8080/v1",
+          apiKey: undefined,
+        },
+      });
+    });
+
+    it("names AI_BASE_URL when it is missing, blank or not an http(s) URL", () => {
+      for (const AI_BASE_URL of [undefined, "", "   ", "192.168.100.2:8080/v1", "ftp://host/v1"]) {
+        expect(parseAiConfig({ ...base, AI_BASE_URL }), String(AI_BASE_URL)).toEqual({ ok: false, invalid: ["AI_BASE_URL"] });
+      }
+    });
+
+    it("requires AI_MODEL, since a local server has no default", () => {
+      expect(parseAiConfig({ ...base, AI_MODEL: undefined })).toEqual({ ok: false, invalid: ["AI_MODEL"] });
+      expect(parseAiConfig({ ...base, AI_MODEL: "" })).toEqual({ ok: false, invalid: ["AI_MODEL"] });
+      expect(parseAiConfig({ ...base, AI_MODEL: "D:\\models\\qwen.gguf" })).toEqual({ ok: false, invalid: ["AI_MODEL"] });
+    });
+
+    it("names every bad variable at once", () => {
+      expect(parseAiConfig({ AI_PROVIDER: "openai-compatible", AI_MODEL_WRITE: "bad model!" })).toEqual({
+        ok: false,
+        invalid: ["AI_BASE_URL", "AI_MODEL", "AI_MODEL_WRITE"],
+      });
+    });
+
+    it("keeps AI_API_KEY and AI_MODEL_WRITE when set, and drops trailing slashes from the URL", () => {
+      expect(
+        parseAiConfig({ ...base, AI_BASE_URL: " http://localhost:8080/v1// ", AI_API_KEY: "sk-local", AI_MODEL_WRITE: "qwen-big" }),
+      ).toMatchObject({
+        ok: true,
+        config: { baseUrl: "http://localhost:8080/v1", apiKey: "sk-local", modelWrite: "qwen-big" },
+      });
+    });
+
+    it("ignores the other providers' keys", () => {
+      expect(parseAiConfig({ ...base, ANTHROPIC_API_KEY: "k".repeat(24), AI_GATEWAY_API_KEY: "k".repeat(24) })).toMatchObject({
+        ok: true,
+        config: { provider: "openai-compatible", apiKey: undefined },
+      });
+    });
+  });
 });

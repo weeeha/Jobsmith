@@ -606,6 +606,15 @@ const cases: Case[] = [
     },
   },
   {
+    name: "report job titles hide A's jobs from B",
+    run: async (a, b, ids) => {
+      const mine = await a.opportunity.listForReports();
+      expect(mine.map((r) => r.id)).toEqual([ids.opportunityId]);
+      expect(Object.keys(mine[0]).sort()).toEqual(["id", "roleTitle", "slug"]);
+      expect(await b.opportunity.listForReports()).toEqual([]);
+    },
+  },
+  {
     name: "event.opportunityIdsWithKind sees only the caller's events",
     run: async (a, b, ids) => {
       await a.event.insert({ opportunityId: ids.opportunityId, kind: "research_acknowledged", body: "Marked as researched." });
@@ -742,6 +751,85 @@ const cases: Case[] = [
       const other = await a.company.insert({ name: "Acme Two", nameKey: "acmetwo" });
       const smuggled = await a.companyAlias.insert({ companyId: other.id, name: "Acme 2", nameKey: "acme2", source: "rename", userId: b.userId } as never);
       expect(smuggled.userId).toBe(a.userId);
+    },
+  },
+  {
+    name: "message: B cannot read, update, delete or count A's messages; insert ignores a smuggled userId and a foreign person",
+    run: async (a, b, ids) => {
+      expect(await b.message.getById(ids.messageId)).toBeNull();
+      expect(await b.message.listForOpportunity(ids.opportunityId)).toEqual([]);
+      expect(await b.message.countForOpportunity(ids.opportunityId)).toBe(0);
+      expect(await b.message.listAll()).toEqual([]);
+      expect(await b.message.update(ids.messageId, { subject: "B was here" })).toBeNull();
+      expect(await b.message.deleteById(ids.messageId)).toBeNull();
+      expect((await a.message.getById(ids.messageId))?.subject).toBe("Seed subject");
+      const bIds = await seedOneOfEach(b);
+      const smuggled = await a.message.insert({
+        opportunityId: ids.opportunityId,
+        personId: bIds.personId,
+        direction: "out",
+        channel: "other",
+        counterpart: "X",
+        bodyMd: "x",
+        sentAt: new Date(),
+        source: "manual",
+        userId: b.userId,
+      } as never);
+      expect(smuggled?.userId).toBe(a.userId);
+      expect(smuggled?.personId).toBeNull();
+    },
+  },
+  {
+    name: "debrief, debriefSuggestion, askedQuestion and artifact.getById hide A's rows from B and ignore a smuggled userId",
+    run: async (a, b, ids) => {
+      const stamp = new Date("2026-12-01T15:00:00Z");
+      const d = await a.debrief.insert({ opportunityId: ids.opportunityId, stageId: ids.stageId, artifactKey: "debrief-x", input: "form", occurredAt: stamp });
+      const [sug] = await a.debriefSuggestion.insertMany([
+        { debriefId: d.id, opportunityId: ids.opportunityId, stageId: ids.stageId, position: 0, kind: "asked", analyzer: "form", payload: { v: 1 }, fingerprint: "0123456789abcdef" },
+      ]);
+      await a.askedQuestion.upsert({ opportunityId: ids.opportunityId, stageId: ids.stageId, questionKey: "0123456789abcdef", askedText: "x", outcome: "held", askedAt: stamp });
+
+      // Decided, so the fingerprint reaches the owner and the empty result for B means something.
+      await a.debriefSuggestion.update(sug.id, { status: "accepted" });
+      expect([...(await a.debriefSuggestion.listDecidedFingerprints(ids.opportunityId))]).toEqual(["0123456789abcdef"]);
+
+      expect(await b.debrief.getById(d.id)).toBeNull();
+      expect(await b.debrief.findByArtifactId(ids.artifactId)).toBeNull();
+      expect(await b.debrief.findOpenForUpload(ids.opportunityId, "debrief-x")).toBeNull();
+      expect(await b.debrief.listForOpportunity(ids.opportunityId)).toEqual([]);
+      expect(await b.debrief.listForDocument(ids.opportunityId, "debrief-x")).toEqual([]);
+      expect(await b.debrief.lockForDocument(ids.opportunityId, "debrief-x")).toEqual([]);
+      expect(await b.debrief.update(d.id, { rating: 1 })).toBeNull();
+      expect(await b.debrief.remove(d.id)).toBe(false);
+      expect(await b.debrief.listAll()).toEqual([]);
+
+      expect(await b.debriefSuggestion.getById(sug.id)).toBeNull();
+      expect(await b.debriefSuggestion.listForDebriefs([d.id])).toEqual([]);
+      expect([...(await b.debriefSuggestion.listDecidedFingerprints(ids.opportunityId))]).toEqual([]);
+      expect(await b.debriefSuggestion.maxPosition(d.id)).toBe(-1);
+      expect(await b.debriefSuggestion.update(sug.id, { status: "accepted" })).toBeNull();
+      expect(await b.debriefSuggestion.updateMany([sug.id], { status: "accepted" })).toBe(0);
+      expect(await b.debriefSuggestion.supersedePendingForStage(ids.opportunityId, ids.stageId)).toBe(0);
+      expect(await b.debriefSuggestion.supersedePendingForDebriefs([d.id])).toBe(0);
+      expect(await b.debriefSuggestion.supersedeUnappliedForm([d.id])).toBe(0);
+      expect(await b.debriefSuggestion.listAll()).toEqual([]);
+
+      expect(await b.askedQuestion.listForOpportunity(ids.opportunityId)).toEqual([]);
+      expect(await b.askedQuestion.listAll()).toEqual([]);
+      expect(await b.artifact.getById(ids.artifactId)).toBeNull();
+
+      expect((await a.debrief.getById(d.id))?.rating).toBeNull();
+      expect((await a.debriefSuggestion.getById(sug.id))?.status).toBe("accepted");
+      const smuggled = await a.debrief.insert({ opportunityId: ids.opportunityId, artifactKey: "debrief-y", input: "text", occurredAt: stamp, userId: b.userId } as never);
+      expect(smuggled.userId).toBe(a.userId);
+      const [smuggledSug] = await a.debriefSuggestion.insertMany([
+        { debriefId: d.id, opportunityId: ids.opportunityId, position: 5, kind: "asked", analyzer: "form", payload: { v: 1 }, fingerprint: "fedcba9876543210", userId: b.userId } as never,
+      ]);
+      expect(smuggledSug.userId).toBe(a.userId);
+      const smuggledAsk = await a.askedQuestion.upsert({ opportunityId: ids.opportunityId, stageId: null, questionKey: "aaaaaaaaaaaaaaaa", askedText: "x", outcome: "held", askedAt: stamp, userId: b.userId } as never);
+      expect(smuggledAsk.userId).toBe(a.userId);
+      expect(await b.debrief.listAll()).toEqual([]);
+      expect(await b.askedQuestion.listAll()).toEqual([]);
     },
   },
 ];

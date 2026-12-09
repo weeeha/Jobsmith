@@ -16,6 +16,8 @@ describe("parseFeedQuery", () => {
       q: "",
       item: null,
       cursor: 0,
+      layout: "list",
+      place: null,
     });
     expect(DEFAULT_FEED_QUERY.view).toBe("review");
   });
@@ -55,5 +57,18 @@ describe("feedHref", () => {
 
   it("applies overrides", () => {
     expect(feedHref(DEFAULT_FEED_QUERY, { view: "dismissed" })).toBe("/feed?view=dismissed");
+  });
+
+  it("keeps a place only in the map layout, and only a place the map knows", () => {
+    expect(parseFeedQuery({ layout: "map", place: "berlin" })).toMatchObject({ layout: "map", place: "berlin" });
+    expect(parseFeedQuery({ layout: "map", place: "remote" })).toMatchObject({ layout: "map", place: "remote" });
+    expect(parseFeedQuery({ layout: "map", place: "atlantis" })).toMatchObject({ layout: "map", place: null });
+    expect(parseFeedQuery({ place: "berlin" })).toMatchObject({ layout: "list", place: null });
+    expect(parseFeedQuery({ layout: "globe" })).toMatchObject({ layout: "list" });
+  });
+
+  it("writes the layout and place into the address, and drops the place in the list layout", () => {
+    expect(feedHref({ ...DEFAULT_FEED_QUERY, layout: "map", place: "berlin" })).toBe("/feed?layout=map&place=berlin");
+    expect(feedHref({ ...DEFAULT_FEED_QUERY, layout: "list", place: "berlin" })).toBe("/feed");
   });
 });

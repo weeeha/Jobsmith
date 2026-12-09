@@ -10,6 +10,7 @@ import { features } from "@/lib/hosted/features";
 import { TERMS_VERSION } from "@/lib/legal/version";
 import { choosePack } from "@/lib/packs/choose";
 import { DEFAULT_PACK_ID, getRegistry } from "@/lib/packs/registry";
+import { TOUR_PATH } from "@/lib/onboarding/tour";
 
 export type SetupState = { error: string } | undefined;
 
@@ -75,5 +76,5 @@ export async function setupAction(
   if (features().legal) await s.profile.acceptTerms(TERMS_VERSION, new Date());
   await choosePack(s, packId);
 
-  redirect("/board");
+  redirect(TOUR_PATH);
 }

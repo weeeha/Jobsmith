@@ -1,5 +1,5 @@
 import * as React from "react";
-import { Building2, Funnel, House, Kanban, Library, Rss, Settings, ShieldCheck, SlidersHorizontal } from "lucide-react";
+import { Building2, ChartColumn, CircleUserRound, House, Kanban, Library, Rss, Settings, ShieldCheck, SlidersHorizontal } from "lucide-react";
 
 /**
  * Rail icons in two forms: lucide's outline glyph for every item, and a
@@ -10,7 +10,8 @@ import { Building2, Funnel, House, Kanban, Library, Rss, Settings, ShieldCheck, 
  * (a door, windows, a check mark) are cut out by stroking them in the
  * rail's active fill, which is the background the filled icon sits on.
  * Glyphs that are only lines (Board, Library, Preferences, Feed) get the
- * nearest solid reading: bars, books, knobs, a tile.
+ * nearest solid reading: bars, books, knobs, a tile. Me is a solid disc with
+ * the head and shoulders cut out.
  */
 
 const SVG_PROPS = {
@@ -44,9 +45,12 @@ const FILLED: Record<string, React.ReactNode> = {
       <rect x="17" y="2" width="4" height="20" rx="1.5" />
     </svg>
   ),
-  funnel: (
+  reports: (
     <svg {...SVG_PROPS}>
-      <path d="M10 20a1 1 0 0 0 .553.895l2 1A1 1 0 0 0 14 21v-7a2 2 0 0 1 .517-1.341L21.74 4.67A1 1 0 0 0 21 3H3a1 1 0 0 0-.742 1.67l7.225 7.989A2 2 0 0 1 10 14z" />
+      <path fill="none" d="M3 3v16a2 2 0 0 0 2 2h16" />
+      <rect stroke="none" x="6.5" y="12.5" width="3.5" height="5.5" rx="1" />
+      <rect stroke="none" x="11.5" y="3.5" width="3.5" height="14.5" rx="1" />
+      <rect stroke="none" x="16.5" y="7.5" width="3.5" height="10.5" rx="1" />
     </svg>
   ),
   companies: (
@@ -73,6 +77,13 @@ const FILLED: Record<string, React.ReactNode> = {
       <rect x="7" y="7" width="3.5" height="14" rx="1" />
       <rect x="11.5" y="5" width="3.5" height="16" rx="1" />
       <path d="M15.6 6.2a1 1 0 0 1 .7-1.2l1.4-.4a1 1 0 0 1 1.2.7l3.6 13.4a1 1 0 0 1-.7 1.2l-1.4.4a1 1 0 0 1-1.2-.7z" />
+    </svg>
+  ),
+  me: (
+    <svg {...SVG_PROPS}>
+      <circle cx="12" cy="12" r="10" />
+      <circle className={HOLE} cx="12" cy="10" r="3" />
+      <path className={CUT} d="M7 20.662V19a2 2 0 0 1 2-2h6a2 2 0 0 1 2 2v1.662" />
     </svg>
   ),
   preferences: (
@@ -105,10 +116,11 @@ const FILLED: Record<string, React.ReactNode> = {
 const OUTLINE: Record<string, React.ReactNode> = {
   home: <House aria-hidden className="size-5" />,
   board: <Kanban aria-hidden className="size-5" />,
-  funnel: <Funnel aria-hidden className="size-5" />,
+  reports: <ChartColumn aria-hidden className="size-5" />,
   companies: <Building2 aria-hidden className="size-5" />,
   feed: <Rss aria-hidden className="size-5" />,
   library: <Library aria-hidden className="size-5" />,
+  me: <CircleUserRound aria-hidden className="size-5" />,
   preferences: <SlidersHorizontal aria-hidden className="size-5" />,
   settings: <Settings aria-hidden className="size-5" />,
   admin: <ShieldCheck aria-hidden className="size-5" />,
