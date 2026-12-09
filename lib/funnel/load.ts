@@ -1,4 +1,5 @@
 import type { Scoped } from "@/lib/db/scoped";
+import { parsePreferences } from "@/lib/preferences/schema";
 import { DEFAULT_TIME_ZONE, getSearchStartedOn } from "@/lib/profile";
 import { isTimeZone } from "@/lib/time/zone";
 import { resolveWindow, selectCohort } from "./cohort";
@@ -12,6 +13,8 @@ export type FunnelFacts = {
   lastEventAt: Map<string, Date>;
   timeZone: string;
   now: Date;
+  /** Applications to send each week, or null when no goal is set. */
+  weeklyGoal: number | null;
 };
 
 /**
@@ -31,7 +34,7 @@ export async function loadFunnelFacts(s: Scoped, windowParam: string | string[] 
   const timeZone = profile?.timezone && isTimeZone(profile.timezone) ? profile.timezone : DEFAULT_TIME_ZONE;
   const window = resolveWindow(windowParam, searchStartedOn);
   const input = { now, timeZone, window, searchStartedOn, jobs, stages, lastEventAt, sentKinds };
-  return { report: buildFunnelReport(input), facts: selectCohort(input), lastEventAt, timeZone, now };
+  return { report: buildFunnelReport(input), facts: selectCohort(input), lastEventAt, timeZone, now, weeklyGoal: parsePreferences(profile?.preferences).weeklyGoal };
 }
 
 /** The report alone. */
