@@ -41,7 +41,7 @@ function SearchStartForm({ value, action, onDone }: { value: string | null; acti
     <form noValidate onSubmit={(event) => submitViaTransition(event, dispatch)} className="flex flex-col gap-4">
       <DialogHeader>
         <DialogTitle>When did this search start?</DialogTitle>
-        <DialogDescription>The Funnel counts jobs that started on or after this day. Leave it empty to clear it.</DialogDescription>
+        <DialogDescription>Reports count jobs that started on or after this day. Leave it empty to clear it.</DialogDescription>
       </DialogHeader>
       {error ? (
         <p role="alert" className="text-sm text-destructive">

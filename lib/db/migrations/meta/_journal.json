@@ -134,6 +134,48 @@
       "when": 1795995870424,
       "tag": "0018_company_alias",
       "breakpoints": true
+    },
+    {
+      "idx": 19,
+      "version": "7",
+      "when": 1796136231504,
+      "tag": "0019_company_logo_summary",
+      "breakpoints": true
+    },
+    {
+      "idx": 20,
+      "version": "7",
+      "when": 1796170704044,
+      "tag": "0020_message",
+      "breakpoints": true
+    },
+    {
+      "idx": 21,
+      "version": "7",
+      "when": 1796175520595,
+      "tag": "0021_speak",
+      "breakpoints": true
+    },
+    {
+      "idx": 22,
+      "version": "7",
+      "when": 1796178308084,
+      "tag": "0022_me",
+      "breakpoints": true
+    },
+    {
+      "idx": 23,
+      "version": "7",
+      "when": 1796439881176,
+      "tag": "0023_company_review_summary",
+      "breakpoints": true
+    },
+    {
+      "idx": 24,
+      "version": "7",
+      "when": 1796671631099,
+      "tag": "0024_debrief",
+      "breakpoints": true
     }
   ]
 }

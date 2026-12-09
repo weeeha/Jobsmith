@@ -7,6 +7,15 @@ import { stripScopedKeys } from "./strip";
 export type ArtifactRow = typeof schema.artifact.$inferSelect;
 export type ArtifactFields = Omit<typeof schema.artifact.$inferInsert, "id" | "userId" | "createdAt" | "updatedAt">;
 export type ArtifactMeta = Omit<ArtifactRow, "bodyMd" | "sourceBodyMd" | "userId">;
+export type PitchWithJob = {
+  key: string;
+  title: string;
+  createdAt: Date;
+  slug: string;
+  roleTitle: string;
+  jobStatus: "active" | "closed";
+  companyName: string;
+};
 export type ArtifactScopeRef = { opportunityId: string } | { companyId: string };
 export type RecentPush = {
   id: string;
@@ -14,6 +23,7 @@ export type RecentPush = {
   title: string;
   kind: ArtifactRow["kind"];
   createdAt: Date;
+  companyId: string;
   companyName: string;
   job: { slug: string; roleTitle: string } | null;
   // A company-wide document opens through any job at that company, the same
@@ -37,6 +47,13 @@ export function artifactQueries(db: Db, userId: string) {
   void _userId;
 
   return {
+    async getById(id: string): Promise<ArtifactRow | null> {
+      const [row] = await db
+        .select()
+        .from(schema.artifact)
+        .where(and(eq(schema.artifact.userId, userId), eq(schema.artifact.id, id)));
+      return row ?? null;
+    },
     async listLatestForOpportunity(opportunityId: string): Promise<ArtifactMeta[]> {
       return db
         .selectDistinctOn([schema.artifact.key], metaColumns)
@@ -97,6 +114,14 @@ export function artifactQueries(db: Db, userId: string) {
         .returning({ id: schema.artifact.id });
       return rows.length;
     },
+    // Every version of one document of a scope; rows tied to it cascade.
+    async deleteVersions(ref: ArtifactScopeRef, key: string): Promise<number> {
+      const rows = await db
+        .delete(schema.artifact)
+        .where(and(eq(schema.artifact.userId, userId), scopeCondition(ref), eq(schema.artifact.key, key)))
+        .returning({ id: schema.artifact.id });
+      return rows.length;
+    },
     async insert(values: ArtifactFields): Promise<ArtifactRow> {
       const fields = stripScopedKeys(values);
       const [row] = await db
@@ -122,6 +147,25 @@ export function artifactQueries(db: Db, userId: string) {
         .from(schema.artifact)
         .where(eq(schema.artifact.userId, userId));
       return Number(row?.bytes ?? 0);
+    },
+    // The latest version of each job's pitch, with its job, for the Listen page
+    // of Say it out loud. Company-wide documents are left out, as the Prep tab does.
+    async listLatestPitchesWithJob(): Promise<PitchWithJob[]> {
+      return db
+        .selectDistinctOn([schema.artifact.opportunityId, schema.artifact.key], {
+          key: schema.artifact.key,
+          title: schema.artifact.title,
+          createdAt: schema.artifact.createdAt,
+          slug: schema.opportunity.slug,
+          roleTitle: schema.opportunity.roleTitle,
+          jobStatus: schema.opportunity.status,
+          companyName: schema.company.name,
+        })
+        .from(schema.artifact)
+        .innerJoin(schema.opportunity, and(eq(schema.opportunity.userId, schema.artifact.userId), eq(schema.opportunity.id, schema.artifact.opportunityId)))
+        .innerJoin(schema.company, and(eq(schema.company.userId, schema.artifact.userId), eq(schema.company.id, schema.opportunity.companyId)))
+        .where(and(eq(schema.artifact.userId, userId), eq(schema.artifact.kind, "pitch")))
+        .orderBy(schema.artifact.opportunityId, schema.artifact.key, desc(schema.artifact.version));
     },
     async listAll(): Promise<ArtifactRow[]> {
       return db
@@ -187,6 +231,7 @@ export function artifactQueries(db: Db, userId: string) {
           createdAt: schema.artifact.createdAt,
           slug: schema.opportunity.slug,
           roleTitle: schema.opportunity.roleTitle,
+          companyId: schema.company.id,
           companyName: schema.company.name,
           companyJobSlug: sql<string | null>`(
             select o.slug from ${schema.opportunity} o
@@ -215,6 +260,7 @@ export function artifactQueries(db: Db, userId: string) {
         title: r.title,
         kind: r.kind,
         createdAt: r.createdAt,
+        companyId: r.companyId,
         companyName: r.companyName,
         job: r.slug && r.roleTitle ? { slug: r.slug, roleTitle: r.roleTitle } : null,
         companyJobSlug: r.slug ? null : r.companyJobSlug,

@@ -25,6 +25,9 @@ export type UpsertIntent = {
   // the save started. Omitted (or matching the latest version) means the
   // in-place rules below apply as before.
   baseVersion?: number;
+  // A manual write that must become its own version even when the latest is
+  // unsent and current: the fork a debrief's Apply makes of a question bank.
+  fork?: boolean;
 };
 
 export type NewVersion = {
@@ -127,6 +130,22 @@ export function planUpsert(versions: VersionState[], intent: UpsertIntent, now: 
   // the editor did not see: it forks a new version instead, the same way a
   // sent latest already does.
   const staleBase = intent.baseVersion !== undefined && intent.baseVersion !== latest.version;
+  if (intent.fork) {
+    return {
+      status: "versioned",
+      insert: {
+        version: latest.version + 1,
+        kind: intent.kind,
+        title: intent.title,
+        stageId: intent.stageId,
+        bodyMd: intent.bodyMd,
+        contentHash: intent.hash,
+        sourceHash: null,
+        origin: "manual",
+        editedAt: now,
+      },
+    };
+  }
   if (latest.sentAt || staleBase) {
     return {
       status: "versioned",

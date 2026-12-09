@@ -1,5 +1,6 @@
 import { z } from "zod";
 import type { Scoped } from "@/lib/db/scoped";
+import { parseMe, type MeDoc } from "@/lib/me/doc";
 import { fail, ok, type Result } from "@/lib/result";
 import { isTimeZone, zonedAt, zonedDayStart } from "@/lib/time/zone";
 
@@ -7,7 +8,7 @@ export const HEADLINE_MAX = 200;
 export const RESUME_MAX = 100_000;
 export const DEFAULT_TIME_ZONE = "UTC";
 
-export type ProfileView = { headline: string | null; timezone: string; resumeMd: string | null };
+export type ProfileView = { headline: string | null; timezone: string; resumeMd: string | null; me: MeDoc };
 
 // Blank headline or resume means "cleared" (null), not "left as it was".
 export const profileInputSchema = z.object({
@@ -48,13 +49,14 @@ export async function getProfile(s: Scoped): Promise<ProfileView> {
     headline: row?.headline ?? null,
     timezone: row?.timezone && isTimeZone(row.timezone) ? row.timezone : DEFAULT_TIME_ZONE,
     resumeMd: row?.resumeMd ?? null,
+    me: parseMe(row?.me),
   };
 }
 
 /** Writes headline, time zone and resume. Preferences are left as they are. */
 export async function saveProfile(s: Scoped, input: ProfileInput): Promise<Result<ProfileView, never>> {
   const row = await s.profile.upsert({ headline: input.headline, timezone: input.timezone, resumeMd: input.resumeMd });
-  return ok({ headline: row.headline, timezone: row.timezone, resumeMd: row.resumeMd });
+  return ok({ headline: row.headline, timezone: row.timezone, resumeMd: row.resumeMd, me: parseMe(row.me) });
 }
 
 const SEARCH_START_PATTERN = /^(\d{4})-(\d{2})-(\d{2})$/;

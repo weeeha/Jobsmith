@@ -12,7 +12,7 @@ import {
 import { ARTIFACT_ORIGINS } from "@/lib/artifacts/values";
 
 describe("ARTIFACT_KINDS", () => {
-  it("lists the 12 kinds in registry order", () => {
+  it("lists the 13 kinds in registry order", () => {
     expect(ARTIFACT_KINDS.map((k) => k.kind)).toEqual([
       "research",
       "fit_brief",
@@ -25,6 +25,7 @@ describe("ARTIFACT_KINDS", () => {
       "pitch",
       "glossary",
       "debrief",
+      "speaking_sheet",
       "other",
     ]);
     expect(ARTIFACT_KIND_VALUES).toEqual(ARTIFACT_KINDS.map((k) => k.kind));

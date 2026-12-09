@@ -1,15 +1,11 @@
-import { OPPORTUNITY_SOURCES, type OpportunitySource } from "@/lib/pipeline/values";
+import { OPPORTUNITY_SOURCES } from "@/lib/pipeline/values";
+import { SOURCE_LABELS } from "./reach";
 import { classifyResponse } from "./response";
 import { makeConversion, type Conversion, type JobFacts, type SentDocumentRow } from "./types";
 
 export type RateRow = { key: string; label: string; applied: number; responded: number; noResponse: number; rate: Conversion };
 
-export const SOURCE_LABELS: Record<OpportunitySource, string> = {
-  url: "Link",
-  text: "Pasted text",
-  manual: "Added by hand",
-  feed: "Feed",
-};
+export { SOURCE_LABELS };
 
 type Group = { key: string; label: string; facts: JobFacts[] };
 

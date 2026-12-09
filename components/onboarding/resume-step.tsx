@@ -1,21 +1,22 @@
 "use client";
 
 import * as React from "react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 
 import { useAnnounce } from "@/components/live-announcer";
 import { UploadZone } from "@/components/onboarding/upload-zone";
-import { Button } from "@/components/ui/button";
+import { Button, buttonVariants } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { uploadResume, type UploadResponse } from "@/lib/onboarding/client";
 
-/** Step 1: a file, or pasted text, or neither. */
+/** Step 1: a file, or pasted text, or neither (then step 2 asks for the jobs directly). */
 export function ResumeStep({
-  onSkip,
+  skipHref,
   upload = uploadResume,
 }: {
-  onSkip: () => Promise<void>;
+  skipHref: string;
   upload?: (input: File | string) => Promise<UploadResponse>;
 }) {
   const router = useRouter();
@@ -54,6 +55,7 @@ export function ResumeStep({
   return (
     <div className="flex max-w-2xl flex-col gap-6">
       <div className="flex flex-col gap-1">
+        <p className="text-xs font-medium text-muted-foreground">Step 1 of 2</p>
         <h1 className="text-xl leading-7 font-semibold">Start with your resume</h1>
         <p className="text-sm text-muted-foreground">
           We read the text, suggest a headline and the roles you are after, and you check it all before anything is saved. The original file is never kept.
@@ -86,9 +88,11 @@ export function ResumeStep({
         <Button type="button" disabled={busy || text.trim() === ""} onClick={() => void send(text)}>
           Continue
         </Button>
-        <Button type="button" variant="link" disabled={busy} onClick={() => void onSkip()}>
-          Skip for now
-        </Button>
+        {busy ? null : (
+          <Link href={skipHref} className={buttonVariants({ variant: "link" })}>
+            Skip for now
+          </Link>
+        )}
         {busy ? <p className="text-sm text-muted-foreground">Reading your resume</p> : null}
       </div>
     </div>

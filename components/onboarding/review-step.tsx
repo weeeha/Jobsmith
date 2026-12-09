@@ -71,6 +71,7 @@ export function ReviewStep({
         });
       }} noValidate className="flex max-w-3xl flex-col gap-6">
       <div className="flex flex-col gap-1">
+        <p className="text-xs font-medium text-muted-foreground">Step 2 of 2</p>
         <h1 className="text-xl leading-7 font-semibold">Check your profile</h1>
         <p className="text-sm text-muted-foreground">
           {draft.reason === "ai_off"

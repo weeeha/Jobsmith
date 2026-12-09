@@ -27,7 +27,7 @@ export type PersonCombine = {
 };
 
 export type MergeFields = Partial<
-  Pick<CompanyRow, "domain" | "careersUrl" | "size" | "industry" | "hq" | "atsKind" | "atsOrg" | "atsRegion" | "notesMd">
+  Pick<CompanyRow, "domain" | "careersUrl" | "size" | "industry" | "hq" | "summary" | "logoAssetId" | "atsKind" | "atsOrg" | "atsRegion" | "notesMd" | "reviewSummaryMd" | "reviewRating" | "reviewSource" | "reviewCheckedAt">
 >;
 
 export type MergePlan = {
@@ -143,9 +143,11 @@ function planDocuments(source: { key: string }[], targetKeys: string[]): { key: 
 
 function planFields(source: CompanyRow, target: CompanyRow, feed: MergePlan["feed"]): MergeFields {
   const fields: MergeFields = {};
-  for (const key of ["domain", "careersUrl", "size", "industry", "hq"] as const) {
+  for (const key of ["domain", "careersUrl", "size", "industry", "hq", "summary"] as const) {
     if (blank(target[key]) && !blank(source[key])) fields[key] = source[key];
   }
+  // The logo moves only onto a company without one; otherwise the target keeps its own.
+  if (!target.logoAssetId && source.logoAssetId) fields.logoAssetId = source.logoAssetId;
   if (feed === "move_source") {
     // The source's tracking moves to the target, and Feed's scanner reads the
     // board from the company row, so the tracked link moves with it as one unit.
@@ -157,6 +159,14 @@ function planFields(source: CompanyRow, target: CompanyRow, feed: MergePlan["fee
     fields.atsKind = source.atsKind;
     fields.atsOrg = source.atsOrg;
     fields.atsRegion = source.atsRegion;
+  }
+  // A review summary moves as one unit (text, rating, source, date) onto a
+  // company without one; otherwise the target keeps its own.
+  if (blank(target.reviewSummaryMd) && !blank(source.reviewSummaryMd)) {
+    fields.reviewSummaryMd = source.reviewSummaryMd;
+    fields.reviewRating = source.reviewRating;
+    fields.reviewSource = source.reviewSource;
+    fields.reviewCheckedAt = source.reviewCheckedAt;
   }
   if (!blank(source.notesMd)) {
     const block = `From ${source.name}:\n\n${source.notesMd!.trim()}`;

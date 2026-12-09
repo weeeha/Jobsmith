@@ -9,7 +9,7 @@ import { addStage, renameStage, reorderStages, skipStage, unskipStage, removeSta
 import { scheduleStage, setStageOutcome } from "@/lib/pipeline/schedule";
 import { setNextAction, setNextActionSchema, completeNextAction } from "@/lib/pipeline/next-action";
 import { updateOpportunityDetails, updateOpportunityDetailsSchema, markOpportunityReviewed } from "@/lib/pipeline/details";
-import { updateCompany, updateCompanySchema } from "@/lib/companies/edit";
+import { companyInputFromForm, updateCompany, updateCompanySchema } from "@/lib/companies/edit";
 import { addPersonToOpportunity, updateLinkedPerson, unlinkPerson, personInputSchema } from "@/lib/people";
 import { addNote, addNoteSchema } from "@/lib/pipeline/notes";
 import { opportunityIdSchema, stageIdSchema } from "@/lib/pipeline/action-schemas";
@@ -256,14 +256,8 @@ export async function updateCompanyAction(
   // combined id check already closes for linkId.
   const idsParsed = opportunityAndCompanyIdSchema.safeParse({ opportunityId, companyId });
   if (!idsParsed.success) return { ok: false, code: "not_found", message: messageFor("not_found") };
-  const raw = {
-    domain: blankToNull(formData.get("domain")),
-    careersUrl: blankToNull(formData.get("careersUrl")),
-    size: blankToNull(formData.get("size")),
-    industry: blankToNull(formData.get("industry")),
-    hq: blankToNull(formData.get("hq")),
-    notesMd: blankToNull(formData.get("notesMd")),
-  };
+  const raw = companyInputFromForm(formData);
+
   const parsed = updateCompanySchema.safeParse(raw);
   if (!parsed.success) {
     return { ok: false, code: "invalid", message: messageFor("invalid"), fieldErrors: fieldErrorsFromZod(parsed.error) };
@@ -276,6 +270,7 @@ export async function updateCompanyAction(
     return { ok: false, code: result.code, message };
   }
   await revalidateJob(s, opportunityId);
+  revalidatePath("/companies");
   return { ok: true };
 }
 

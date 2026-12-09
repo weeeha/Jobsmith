@@ -5,6 +5,10 @@ import Link from "next/link";
 import { toast } from "sonner";
 
 import { Button } from "@/components/ui/button";
+import { ROW_CLASS } from "@/components/card-actions";
+import { RowActions } from "@/components/row-actions";
+import { CompanyLink } from "@/components/companies/company-link";
+import { cn } from "@/lib/utils";
 import { Badge } from "@/components/ui/badge";
 import { EmptyState } from "@/components/super-ai/empty-state";
 import { LocalTime } from "@/components/local-time";
@@ -239,22 +243,24 @@ export function PhoneBoard({
                     const fit = fits[card.id];
                     const hasChips = (fit !== undefined && hasCardFitChips(fit)) || showStageLabel || days !== null;
                     return (
-                      <li key={card.id} data-slot="board-card" className="border-t py-3">
-                          {/* Same two-span shape as JobCard's own title link
-                              (board/job-card.tsx): the company span's text
-                              starts with the literal word "at" so the
-                              link's accessible name reads "<role> at
-                              <company>". No draggable={false} here - there
-                              is no drag context on the phone board for the
-                              browser's native link-drag to conflict with. */}
+                      <li key={card.id} data-slot="board-card" className={cn(ROW_CLASS, "border-t py-3")}>
+                          {/* Same shape as JobCard (board/job-card.tsx): the
+                              role opens the job and stretches over the row,
+                              the company opens its profile above that
+                              stretch, and the company line starts with the
+                              literal word "at". No draggable={false} here -
+                              there is no drag context on the phone board. */}
                           <Link
                             href={`/jobs/${card.slug}`}
+                            aria-label={`${card.roleTitle} at ${card.companyName}`}
                             title={`${card.roleTitle} at ${card.companyName}`}
-                            className="block min-w-0 rounded-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                            className="block min-w-0 truncate rounded-sm font-medium outline-none after:absolute after:inset-0 focus-visible:ring-2 focus-visible:ring-ring"
                           >
-                            <span className="block truncate font-medium">{card.roleTitle}</span>
-                            <span className="block truncate text-muted-foreground">at {card.companyName}</span>
+                            {card.roleTitle}
                           </Link>
+                          <p className="truncate text-muted-foreground" title={card.companyName}>
+                            at <CompanyLink companyId={card.companyId} name={card.companyName} />
+                          </p>
                         {/* The chips, then Move to at the row's end: a 44px
                             target, since this is the phone's one way to move. */}
                         <div className="mt-2 flex flex-wrap items-center gap-2">
@@ -265,16 +271,18 @@ export function PhoneBoard({
                               {days !== null && <Badge variant="outline">{daysLabel(days)}</Badge>}
                             </div>
                           )}
+                          {/* Shown on hover and focus in a narrow desktop window; always on touch. */}
+                          <RowActions label={`Actions for ${card.roleTitle} at ${card.companyName}`} className="ms-auto">
                           <Button
                             variant="outline"
                             size="touch"
-                            className="ms-auto"
                             data-card-id={card.id}
                             aria-label={`Move ${card.roleTitle} at ${card.companyName}`}
                             onClick={() => setMoveSheetCardId(card.id)}
                           >
                             Move to
                           </Button>
+                          </RowActions>
                         </div>
                         {card.nextAction !== null && (
                           <p className="mt-2 text-xs text-muted-foreground">

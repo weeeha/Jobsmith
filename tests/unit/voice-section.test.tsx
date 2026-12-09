@@ -88,6 +88,15 @@ describe("VoiceSection", () => {
     expect(mine.value).toBe("Ryan");
   });
 
+  it("keeps the status line once the list loads, so nothing below it moves", async () => {
+    renderSection();
+    const line = screen.getByText("Loading the voice list.");
+    await settle();
+    // The same element, now with the count: removing it would pull the fields and Storage up.
+    expect(line.isConnected).toBe(true);
+    expect(line.textContent).toBe("3 voices to choose from.");
+  });
+
   it("pre-selects the saved voices", async () => {
     renderSection({ settings: { ...DEFAULT_PREP_SETTINGS, voices: { interviewer: "Aria", candidate: "Vivian" } } });
     await settle();

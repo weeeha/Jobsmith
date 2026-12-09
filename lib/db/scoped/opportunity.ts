@@ -15,6 +15,7 @@ export type BoardCard = {
   id: string;
   slug: string;
   roleTitle: string;
+  companyId: string;
   companyName: string;
   fitScore: number | null;
   fitStatus: OpportunityRow["fitStatus"];
@@ -33,6 +34,7 @@ export type ClosedCard = {
   id: string;
   slug: string;
   roleTitle: string;
+  companyId: string;
   companyName: string;
   closedReason: ClosedReason;
   closedAt: Date;
@@ -50,6 +52,9 @@ export type OpportunitySummary = {
   nextActionAt: Date | null;
   updatedAt: Date;
 };
+
+/** What a report needs to name and link a job it counted. */
+export type ReportJobRow = { id: string; slug: string; roleTitle: string };
 
 // Ids, dates, reasons and the source only: nothing a person wrote.
 export type FunnelJobRow = {
@@ -101,7 +106,14 @@ export function opportunityQueries(db: Db, userId: string) {
         .where(eq(schema.opportunity.userId, userId))
         .orderBy(asc(schema.opportunity.createdAt));
     },
-    // Every job this user owns, active and closed, for the Funnel page.
+    // The slug and role title of every job this user owns, for the lists on a report page.
+    async listForReports(): Promise<ReportJobRow[]> {
+      return db
+        .select({ id: schema.opportunity.id, slug: schema.opportunity.slug, roleTitle: schema.opportunity.roleTitle })
+        .from(schema.opportunity)
+        .where(eq(schema.opportunity.userId, userId));
+    },
+    // Every job this user owns, active and closed, for the Reports pages.
     async listForFunnel(): Promise<FunnelJobRow[]> {
       return db
         .select({
@@ -130,6 +142,7 @@ export function opportunityQueries(db: Db, userId: string) {
           id: schema.opportunity.id,
           slug: schema.opportunity.slug,
           roleTitle: schema.opportunity.roleTitle,
+          companyId: schema.opportunity.companyId,
           companyName: schema.company.name,
           fitScore: schema.opportunity.fitScore,
           fitStatus: schema.opportunity.fitStatus,
@@ -161,6 +174,7 @@ export function opportunityQueries(db: Db, userId: string) {
         id: r.id,
         slug: r.slug,
         roleTitle: r.roleTitle,
+        companyId: r.companyId,
         companyName: r.companyName,
         fitScore: r.fitScore,
         fitStatus: r.fitStatus,
@@ -257,6 +271,7 @@ export function opportunityQueries(db: Db, userId: string) {
           id: schema.opportunity.id,
           slug: schema.opportunity.slug,
           roleTitle: schema.opportunity.roleTitle,
+          companyId: schema.opportunity.companyId,
           companyName: schema.company.name,
           closedReason: schema.opportunity.closedReason,
           closedAt: schema.opportunity.closedAt,
@@ -278,6 +293,7 @@ export function opportunityQueries(db: Db, userId: string) {
         id: r.id,
         slug: r.slug,
         roleTitle: r.roleTitle,
+        companyId: r.companyId,
         companyName: r.companyName,
         // Safe: opportunity_closed_consistency guarantees these are
         // non-null whenever status = 'closed', which this query already filters on.

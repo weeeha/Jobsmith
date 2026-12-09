@@ -1,6 +1,7 @@
 import { eq, isNull, or, ne, sql } from "drizzle-orm";
 import * as schema from "../schema";
 import type { Db } from "../client";
+import type { MeDoc } from "@/lib/me/doc";
 import { stripScopedKeys } from "./strip";
 
 export type ProfileRow = typeof schema.profile.$inferSelect;
@@ -53,6 +54,15 @@ export function profileQueries(db: Db, userId: string) {
         })
         .returning();
       return row;
+    },
+    // Writes only the given keys of the Me document in one statement, so two sections saved
+    // from stale reads do not undo each other. Inserts the row when missing.
+    async setMeKeys(values: Partial<Omit<MeDoc, "version">>): Promise<void> {
+      const json = JSON.stringify({ ...values, version: 1 });
+      await db.execute(sql`
+        INSERT INTO profile (user_id, me) VALUES (${userId}, ${json}::jsonb)
+        ON CONFLICT (user_id) DO UPDATE
+        SET me = coalesce(profile.me, '{}'::jsonb) || ${json}::jsonb, updated_at = now()`);
     },
     // The single writer of the pack columns; choosePack is its only caller.
     async setPack(packId: string, packVersion: number): Promise<ProfileRow> {

@@ -4,6 +4,7 @@ import { scoped } from "@/lib/db/scoped";
 import { getProfile, getSearchStartedOn, profileInputSchema, saveProfile, saveSearchStartedOn } from "@/lib/profile";
 import { preferencesInputSchema } from "@/lib/preferences/schema";
 import { getPreferences, savePreferences } from "@/lib/preferences/save";
+import { EMPTY_ME } from "@/lib/me/doc";
 import { expectFail, expectOk } from "../helpers/result";
 
 describe("profile store", () => {
@@ -11,7 +12,7 @@ describe("profile store", () => {
     const { db, close } = await makeTestDb();
     try {
       const user = await createTestUser(db, "profile-empty@example.com");
-      expect(await getProfile(scoped(db, user.id))).toEqual({ headline: null, timezone: "UTC", resumeMd: null });
+      expect(await getProfile(scoped(db, user.id))).toEqual({ headline: null, timezone: "UTC", resumeMd: null, me: EMPTY_ME });
     } finally {
       await close();
     }
@@ -33,10 +34,10 @@ describe("profile store", () => {
         ),
       );
       expectOk(await saveProfile(s, profileInputSchema.parse({ headline: "Designer", timezone: "Europe/Berlin", resumeMd: "# Demo" })));
-      expect(await getProfile(s)).toEqual({ headline: "Designer", timezone: "Europe/Berlin", resumeMd: "# Demo" });
+      expect(await getProfile(s)).toEqual({ headline: "Designer", timezone: "Europe/Berlin", resumeMd: "# Demo", me: EMPTY_ME });
 
       expectOk(await saveProfile(s, profileInputSchema.parse({ headline: "", timezone: "UTC", resumeMd: "" })));
-      expect(await getProfile(s)).toEqual({ headline: null, timezone: "UTC", resumeMd: null });
+      expect(await getProfile(s)).toEqual({ headline: null, timezone: "UTC", resumeMd: null, me: EMPTY_ME });
       expect(await getPreferences(s)).toEqual(prefs);
     } finally {
       await close();
