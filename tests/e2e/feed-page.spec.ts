@@ -150,6 +150,78 @@ test("the job panel shows the posting, the filters and Open original, and marks 
   await expect(page).not.toHaveURL(/item=/);
 });
 
+// Focus on a switcher option shows its tooltip, and Escape closes the topmost layer first: the
+// tooltip, then the job. So a keyboard close from the switcher takes one or two presses.
+async function escapeClosesJob(page: Page) {
+  for (let press = 0; press < 2 && /item=/.test(page.url()); press++) {
+    await page.keyboard.press("Escape");
+    await page.waitForURL((url) => !url.search.includes("item="), { timeout: 3_000 }).catch(() => undefined);
+  }
+  await expect(page).not.toHaveURL(/item=/);
+}
+
+// The job opens as a pop-up, a side overlay (the default) or full screen on its own URL; the header's
+// "Detail view mode" switcher moves between them and the choice outlives a reload. Phones keep the sheet.
+test("the job panel's three view modes: switcher, remembered choice, a live list behind the overlay, Escape and close", async ({ page }, testInfo) => {
+  test.skip(testInfo.project.name.endsWith("phone"), "phones keep the full-height sheet and have no switcher");
+  await login(page);
+  const name = uniqueName(testInfo, "Modes Co");
+  await trackAndScan(page, name);
+  await page.goto("/feed");
+  await page.evaluate(() => window.localStorage.removeItem("jobsmith-detail-mode"));
+  const links = feedGroup(page, name).locator('[data-slot="feed-row"]').getByRole("link");
+  await links.first().click();
+  const panel = page.getByRole("dialog");
+  const modes = panel.getByRole("radiogroup", { name: "Detail view mode" });
+  await expect(modes.getByRole("radio", { name: "Side overlay" })).toHaveAttribute("aria-checked", "true");
+  await expect(page.locator('[data-slot="detail-frame-scrim"]')).toHaveCount(0);
+
+  // Side overlay: the list behind stays clickable and a second card switches the job.
+  const first = await panel.getByRole("heading", { level: 2 }).textContent();
+  await links.nth(1).click();
+  await expect(panel.getByRole("heading", { level: 2 })).not.toHaveText(first ?? "");
+  await expect(page.getByRole("dialog")).toHaveCount(1);
+
+  // Arrow keys move and choose at once, wrapping: Side overlay, left to Pop-up.
+  await modes.getByRole("radio", { name: "Side overlay" }).focus();
+  await page.keyboard.press("ArrowLeft");
+  await expect(modes.getByRole("radio", { name: "Pop-up" })).toHaveAttribute("aria-checked", "true");
+  await expect(modes.getByRole("radio", { name: "Pop-up" })).toBeFocused();
+  await expect(page.locator('[data-slot="detail-frame"]')).toHaveAttribute("data-mode", "popup");
+  await expect(page.locator('[data-slot="detail-frame-scrim"]')).toHaveCount(1);
+  await escapeClosesJob(page);
+
+  // The choice is remembered for the next job, across a reload.
+  await page.reload();
+  await links.first().click();
+  await expect(page.locator('[data-slot="detail-frame"]')).toHaveAttribute("data-mode", "popup");
+  await page.getByRole("button", { name: "Close the job" }).click();
+  await expect(page).not.toHaveURL(/item=/);
+
+  // Full screen is its own URL: reload keeps it, close returns to the list, the menu offers the rest.
+  await links.first().click();
+  await page.getByRole("radio", { name: "Full screen" }).click();
+  await expect(page).toHaveURL(/\/feed\/[0-9a-f-]{36}/);
+  await page.reload();
+  await expect(page.getByRole("radio", { name: "Full screen" })).toHaveAttribute("aria-checked", "true");
+  await scanForViolations(page, "feed job in full screen", testInfo);
+  await page.getByRole("button", { name: "More for this job" }).click();
+  await expect(page.getByRole("menuitemradio", { name: "Full screen" })).toHaveAttribute("aria-checked", "true");
+  await page.getByRole("menuitemradio", { name: "Side overlay" }).click();
+  await expect(page).toHaveURL(/[?&]item=/);
+  await expect(page.locator('[data-slot="detail-frame"]')).toHaveAttribute("data-mode", "overlay");
+  await page.getByRole("radio", { name: "Side overlay" }).focus();
+  await escapeClosesJob(page);
+
+  await page.evaluate(() => window.localStorage.setItem("jobsmith-detail-mode", "fullscreen"));
+  await links.first().click();
+  await expect(page).toHaveURL(/\/feed\/[0-9a-f-]{36}/);
+  await page.getByRole("button", { name: "Close the job" }).click();
+  await expect(page).toHaveURL(/\/feed(\?|$)/);
+  await expect(page).not.toHaveURL(/\/feed\/[0-9a-f-]{36}/);
+  await page.evaluate(() => window.localStorage.removeItem("jobsmith-detail-mode"));
+});
+
 // Design rule (2026-12-04): the whole card is one click target, not only its title.
 test("a click on a role card's empty area opens its job panel", async ({ page }, testInfo) => {
   await login(page);
