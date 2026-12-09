@@ -42,6 +42,18 @@
   if (params.get("frame")) document.documentElement.setAttribute("data-frame", "");
   var here = location.pathname.split("/").pop() || "index.html";
   // An open chat sheet follows you through the mock's own links; a link in the draft strip (plain) opens its screen as named
+  // A link keeps only the switches the draft pages know, each set to its one literal value, so no attribute text reaches it
+  var SWITCHES = { theme: ["light", "dark"], accent: ["blue"], nav: ["top"], labels: ["on"], frame: ["1"],
+    ai: ["1"], side: ["open"], empty: ["1"], sheet: ["1"], skipped: ["1"] };
+  function cleanUrl(u) {
+    var out = new URLSearchParams();
+    Object.keys(SWITCHES).forEach(function (k) {
+      var i = SWITCHES[k].indexOf(u.searchParams.get(k));
+      if (i >= 0) out.set(k, SWITCHES[k][i]);
+    });
+    var q = out.toString();
+    return localPage(u.pathname) + (q ? "?" + q : "");
+  }
   function pageUrl(file, plain) {
     var u = new URL(file, location.href);
     carry(u.searchParams);
@@ -49,7 +61,7 @@
     // an open menu follows you too, except where it lies over the page: there a link closes it
     if (side && !plain && !sideOver.matches) u.searchParams.set("side", "open");
     if (params.get("frame")) u.searchParams.set("frame", "1");
-    return localPage(u.pathname) + u.search + u.hash;
+    return cleanUrl(u);
   }
   // Links and frames only ever open a page of this folder, never a typed-in address
   var PAGES = ["ai.html", "applied.html", "icons.html", "index.html", "new.html", "phone.html", "prep-after.html",
@@ -85,7 +97,7 @@
         carry(u.searchParams);
         u.searchParams.set("theme", theme);
         u.searchParams.set("frame", "1");
-        var src = localPage(u.pathname) + u.search;
+        var src = cleanUrl(u);
         if (f.getAttribute("src") !== src) f.src = src;
       });
       document.querySelectorAll("[data-look]").forEach(function (b) {
