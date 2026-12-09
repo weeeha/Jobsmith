@@ -6,6 +6,7 @@ import { makeTestDb, createTestUser, seedOneOfEach } from "../helpers/db";
 import { scoped } from "@/lib/db/scoped";
 import { EMPTY_ME } from "@/lib/me/doc";
 import { collectExport, exportFileName } from "@/lib/export/collect";
+import { seedOpportunity } from "../helpers/opportunity-fixture";
 
 const NOW = new Date("2026-10-16T09:00:00.000Z");
 const ACCOUNT = { email: "export-alice@example.com", name: "Alice", createdAt: new Date("2026-09-20T10:00:00.000Z") };
@@ -100,7 +101,7 @@ describe("collectExport", () => {
       expect(JSON.stringify(doc.messages)).not.toContain(alice.id);
       // 3 once the credit tables joined the export, 4 once company aliases did
       // (Milestone 24), 5 once messages did (Communications tab).
-      expect(doc.version).toBe(7);
+      expect(doc.version).toBe(8);
     } finally {
       await close();
     }
@@ -192,7 +193,7 @@ describe("collectExport", () => {
       await a.speakCheck.set("word:0123456789abcdef", true, NOW);
       await b.speakCheck.set("fix:fedcba9876543210", true, NOW);
       const doc = await collectExport(a, ACCOUNT, NOW);
-      expect(doc.version).toBe(7);
+      expect(doc.version).toBe(8);
       expect(doc.speakChecks).toEqual([{ itemKey: "word:0123456789abcdef", checkedAt: NOW }]);
     } finally {
       await close();
@@ -331,6 +332,43 @@ describe("collectExport company aliases", () => {
       const columns = Object.keys(getTableColumns(schema.companyAlias)).filter((k) => k !== "userId").sort();
       expect(Object.keys(doc.companyAliases[0]).sort()).toEqual(columns);
       expect(JSON.stringify(doc.companyAliases)).not.toContain(alice.id);
+    } finally {
+      await close();
+    }
+  });
+  it("lists debriefs, suggestions and asked questions for this user only, and its version is 8", async () => {
+    const { db, close } = await makeTestDb();
+    try {
+      const seed = async (email: string) => {
+        const user = await createTestUser(db, email);
+        const s = scoped(db, user.id);
+        const { id: oppId } = await seedOpportunity(s);
+        const at = new Date("2026-12-01T12:00:00Z");
+        const [debrief] = await db.insert(schema.debrief)
+          .values({ userId: user.id, opportunityId: oppId, artifactKey: "debrief-1", input: "text", occurredAt: at }).returning();
+        const [suggestion] = await db.insert(schema.debriefSuggestion)
+          .values({ userId: user.id, debriefId: debrief!.id, opportunityId: oppId, position: 0, kind: "asked", analyzer: "parser", payload: {}, fingerprint: "0123456789abcdef" }).returning();
+        const [asked] = await db.insert(schema.askedQuestion)
+          .values({ userId: user.id, opportunityId: oppId, debriefId: debrief!.id, suggestionId: suggestion!.id, questionKey: "q1", askedText: "Why us?", outcome: "held", askedAt: at }).returning();
+        return { s, user, debriefId: debrief!.id, suggestionId: suggestion!.id, askedId: asked!.id };
+      };
+      const alice = await seed(ACCOUNT.email);
+      const bob = await seed("export-bob@example.com");
+
+      const doc = await collectExport(alice.s, ACCOUNT, NOW);
+      expect(doc.version).toBe(8);
+      expect(doc.debriefs.map((r) => r.id)).toEqual([alice.debriefId]);
+      expect(doc.debriefSuggestions.map((r) => r.id)).toEqual([alice.suggestionId]);
+      expect(doc.askedQuestions.map((r) => r.id)).toEqual([alice.askedId]);
+      const columns = (table: Parameters<typeof getTableColumns>[0]) =>
+        Object.keys(getTableColumns(table)).filter((k) => k !== "userId").sort();
+      expect(Object.keys(doc.debriefs[0]).sort()).toEqual(columns(schema.debrief));
+      expect(Object.keys(doc.debriefSuggestions[0]).sort()).toEqual(columns(schema.debriefSuggestion));
+      expect(Object.keys(doc.askedQuestions[0]).sort()).toEqual(columns(schema.askedQuestion));
+      const json = JSON.stringify([doc.debriefs, doc.debriefSuggestions, doc.askedQuestions]);
+      for (const id of [bob.debriefId, bob.suggestionId, bob.askedId, bob.user.id, alice.user.id]) {
+        expect(json).not.toContain(id);
+      }
     } finally {
       await close();
     }

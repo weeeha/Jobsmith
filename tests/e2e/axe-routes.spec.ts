@@ -5,19 +5,20 @@ import { scanForViolations } from "./axe";
 import { runCli } from "./cli";
 import { ROUTES, missingRoutes, type Route } from "./routes";
 import { addJobAndOpen, createLibraryItem, login, uniqueName } from "./session";
-import { companyIdOfJob } from "./db";
+import { companyIdOfJob, latestDebriefIdOfJob } from "./db";
 import { createToken } from "./token";
 import { expectRowActionsAtRest } from "./row-actions";
 
 // One sweep over every page in app/ (tests/e2e/routes.ts), in light and dark,
 // with axe at zero violations. The list is held complete by
 // tests/unit/a11y-routes.test.ts. Pages that need data get it seeded once:
-// a job, the prep fixture pushed to it, and one library item.
+// a job, the prep fixture and one debrief pushed to it, and one library item.
 
-type Ids = { slug?: string; libraryId?: string; companyId?: string };
+type Ids = { slug?: string; libraryId?: string; companyId?: string; debriefId?: string };
 
 function href(route: Route, ids: Ids): string {
-  const resolved = route.path.replace("[slug]", ids.slug ?? "").replace("[id]", (route.needsCompanyDocVersions ? ids.companyId : ids.libraryId) ?? "");
+  const id = route.needsDebrief ? ids.debriefId : route.needsCompanyDocVersions ? ids.companyId : ids.libraryId;
+  const resolved = route.path.replace("[slug]", ids.slug ?? "").replace("[id]", id ?? "");
   return route.query ? `${resolved}?${route.query}` : resolved;
 }
 
@@ -52,6 +53,15 @@ async function pushBank(page: Page, slug: string, testInfo: TestInfo) {
   expect(loggedIn.code).toBe(0);
   const pushed = await runCli(["push", slug, "--dir", "tests/fixtures/prep", "--prefix", "nwt"], { configHome });
   expect(pushed.code, pushed.stderr).toBe(0);
+  // One debrief for the review page, pushed as a file naming a stage the job has.
+  const dir = testInfo.outputPath("debrief");
+  fs.mkdirSync(dir, { recursive: true });
+  fs.writeFileSync(
+    path.join(dir, "nwt-debrief-recruiter-screen.md"),
+    '---\nstage: Recruiter screen\n---\n# Debrief: Recruiter screen\n\n**Rating:** 4/5\n\n## Asked\n\n- "Tell me about yourself"\n  - **Went:** held\n\n## Follow-ups\n\n- Send the case study\n',
+  );
+  const debrief = await runCli(["push", slug, "--dir", dir, "--prefix", "nwt"], { configHome });
+  expect(debrief.code, debrief.stderr).toBe(0);
 }
 
 test("axe zero violations on every public route in light and dark", async ({ page }, testInfo) => {
@@ -76,11 +86,12 @@ test("axe zero violations on every signed-in route in light and dark", async ({ 
   await pushBank(page, slug, testInfo);
   const libraryId = await createLibraryItem(page, uniqueName(testInfo, "Story"));
   const companyId = await pushTwoVersions(page, slug, testInfo);
+  const debriefId = await latestDebriefIdOfJob(slug);
 
   for (const route of ROUTES.filter((r) => !r.public && !r.requiresFlag && !skipped.includes(r.path))) {
     const url = href(
       route.needsJobDocVersions ? { ...route, query: "doc=job:cover-letter" } : route.needsCompanyDocVersions ? { ...route, query: "doc=recon" } : route,
-      { slug, libraryId, companyId },
+      { slug, libraryId, companyId, debriefId },
     );
     await test.step(`${route.path} (${url})`, async () => {
       const response = await page.goto(url);

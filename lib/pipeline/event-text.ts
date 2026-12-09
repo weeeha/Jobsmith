@@ -51,6 +51,8 @@ export function eventText(event: EventRow): string {
       return "The posting is no longer listed.";
     case "company_merged":
       return mergedText(metaRecord(event.meta));
+    case "debrief_applied":
+      return debriefText(metaRecord(event.meta));
   }
 }
 
@@ -77,4 +79,22 @@ function mergedText(meta: Record<string, unknown>): string {
     : [];
   const head = `Merged ${metaString(meta, "fromName")} into ${metaString(meta, "toName")}: ${moved} moved.`;
   return renamed.length > 0 ? `${head} ${joinAnd(renamed)}.` : head;
+}
+
+// "Debrief of Recruiter screen: 3 marks, 2 new questions, next action set."
+function debriefText(meta: Record<string, unknown>): string {
+  const counts = metaRecord(meta.counts);
+  const num = (key: string) => (typeof counts[key] === "number" ? (counts[key] as number) : 0);
+  const parts: string[] = [];
+  if (num("marks") > 0) parts.push(count(num("marks"), "mark", "marks"));
+  if (num("newQuestions") > 0) parts.push(count(num("newQuestions"), "new question", "new questions"));
+  if (num("library") > 0) parts.push(count(num("library"), "library item", "library items"));
+  if (meta.nextActionSet === true) parts.push("next action set");
+  if (meta.notesAdded === true) parts.push("stage notes added");
+  const movedTo = metaString(meta, "movedTo");
+  if (movedTo) parts.push(`moved to ${movedTo}`);
+  const closedAs = metaString(meta, "closedAs");
+  if (closedAs) parts.push(`closed as ${closedAs}`);
+  const head = `Debrief of ${metaString(meta, "stageLabel")}`;
+  return parts.length > 0 ? `${head}: ${parts.join(", ")}.` : `${head}.`;
 }

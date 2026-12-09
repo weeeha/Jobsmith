@@ -347,6 +347,10 @@ Rows that open their item from anywhere: Home (due items, new roles, recent push
   next-change control. The version picker is two native selects on wide screens and the vendored
   `Sheet` behind a "Versions 1 and 2" button on a phone.
 
+- `components/debrief/quick-form.tsx`, `choice-chips.tsx`, `notes-field.tsx` (Debrief, 2026-12-07): the quick form from the Debrief draft. Ratings, outcomes and next steps are `ChoiceChips`, a row of native radios drawn as chips (arrow keys move, one tab stop), because the registry's toggle group is buttons with `aria-pressed` and the draft needs one value per question. Bank questions are a `NativeSelect` with an option group per bank and section. `NotesField` is a `Textarea` plus a native file input that reads text files up to 1 MiB in the browser.
+- `components/debrief/review-screen.tsx`, `suggestion-row.tsx`, `edit-suggestion-dialog.tsx` (Debrief, 2026-12-07): the review page. A row is a focusable `li` whose `a`, `r` and `e` keys act only when the row itself has focus (never globally, never with a modifier), with Accept and Reject as `aria-pressed` toggles and Edit as a ghost button, so every action also has a tab stop. The apply bar is sticky above the phone nav (`bottom-16 md:bottom-0`) with a polite live tally. The edit dialog is the vendored `Dialog` with fields per kind. Marks reuse `MarkChip`; warnings use `text-status-action`, applied rows `status-approved`.
+- `components/debrief/debriefs-block.tsx` (Debrief, 2026-12-07): the Prep tab's Debriefs list, one bordered row per interview held with its date, state and one link (Debrief, Review as primary, or Open), each labelled with the stage for a screen reader.
+
 ## Hosted account pages
 
 - `components/auth/auth-shell.tsx`: hand-written, not the registry's `auth-shell` item. The item could not be fetched without network access when this was built, so the signed-out frame (centered card, one real `h1`, the AGPL source link) is app code under `pnpm check:tokens`. Swap it for `shadcn add https://super-ai-components.vercel.app/r/auth-shell.json` when the registry is reachable, and move the file to `components/super-ai/`.
