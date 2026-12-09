@@ -87,6 +87,18 @@ describe("image-smoke routes", () => {
     expect(r.stderr).not.toContain("/api/auth/sign-in/email");
   });
 
+  it("skips a row whose route is not in the repo yet, as the proxy unit test does", async () => {
+    const { shippedRows } = (await import(script)) as {
+      shippedRows: (rows: { id: string; existsAny: string[] }[]) => { id: string }[];
+    };
+    const rows = [
+      { id: "shipped", existsAny: ["package.json"] },
+      { id: "not-yet", existsAny: ["app/api/not-shipped-yet"] },
+      { id: "either", existsAny: ["app/api/not-shipped-yet", "proxy.ts"] },
+    ];
+    expect(shippedRows(rows).map((row) => row.id)).toEqual(["shipped", "either"]);
+  });
+
   it("passes 200, 401, 403, 404 and 405", async () => {
     const codes = [200, 401, 403, 404, 405];
     let i = 0;

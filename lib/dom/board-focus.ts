@@ -73,7 +73,7 @@ export function focusGroupCardOrFallback(kind: StageKind, fallback: HTMLElement 
   (card ?? fallback)?.focus();
 }
 
-/** The "Closed" board-view toggle (board.tsx's BoardViewSwitch), once reopening leaves the closed list empty. */
+/** The "Closed" board-view toggle (components/jobs/job-set-switch.tsx), once reopening leaves the closed list empty. */
 export function focusClosedViewToggle(): void {
   for (const item of document.querySelectorAll<HTMLElement>('[data-slot="mode-tabs-item"]')) {
     if (item.textContent?.trim() === "Closed") {

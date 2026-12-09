@@ -13,6 +13,8 @@ export const profile = pgTable("profile", {
   documents: jsonb("documents").notNull().default({}),
   // Feed settings document, read tolerantly like preferences (lib/feed/settings.ts).
   feed: jsonb("feed").notNull().default({}),
+  // The Me document (lib/me/doc.ts), read tolerantly; each section has its own writer (setMeKeys).
+  me: jsonb("me").notNull().default({}),
   // The daily feed-scoring reservation row: the count applies to the day in the profile zone.
   feedScoreDay: date("feed_score_day", { mode: "string" }),
   feedScoreCount: integer("feed_score_count").notNull().default(0),

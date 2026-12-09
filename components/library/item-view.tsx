@@ -1,5 +1,6 @@
 import Link from "next/link";
 
+import { CompanyLink } from "@/components/companies/company-link";
 import { ToneChip } from "@/components/fit/fit-chips";
 import { ArchiveButton, ItemEditor } from "@/components/library/item-editor";
 import { MarkHistory } from "@/components/library/mark-history";
@@ -11,7 +12,8 @@ import type { MarkHistory as History } from "@/lib/library/usage";
 
 export function ItemView(props: {
   item: LibraryItemView;
-  source: { slug: string; label: string } | null;
+  /** The job the item was saved from: its company links to the profile, its role to the job's prep. */
+  source: { slug: string; roleTitle: string; companyId: string | null; companyName: string | null } | null;
   used: number | null;
   history: History | null;
 }): React.ReactElement {
@@ -45,11 +47,21 @@ export function ItemView(props: {
         {props.source ? (
           <p className="text-sm text-muted-foreground">
             {LIBRARY_COPY.sourceJob}:{" "}
+            {props.source.companyName ? (
+              <>
+                <CompanyLink
+                  companyId={props.source.companyId}
+                  name={props.source.companyName}
+                  className="text-foreground underline underline-offset-4"
+                />
+                ,{" "}
+              </>
+            ) : null}
             <Link
               href={`/jobs/${props.source.slug}?tab=prep`}
               className="rounded-md text-foreground underline underline-offset-4 outline-none focus-visible:ring-2 focus-visible:ring-ring"
             >
-              {props.source.label}
+              {props.source.roleTitle}
             </Link>
           </p>
         ) : null}

@@ -10,7 +10,7 @@ export type PrepMode = (typeof PREP_MODES)[number];
 export const LIBRARY_KINDS = ["answer", "story", "intro", "fact"] as const;
 export type LibraryKind = (typeof LIBRARY_KINDS)[number];
 
-export const ASSET_KINDS = ["tts_segment", "recording", "other"] as const;
+export const ASSET_KINDS = ["tts_segment", "recording", "logo", "other"] as const;
 export type AssetKind = (typeof ASSET_KINDS)[number];
 
 export const SEGMENT_STATUSES = ["pending", "done", "failed"] as const;

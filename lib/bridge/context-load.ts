@@ -1,4 +1,4 @@
-import { buildContextDocument } from "./context";
+import { buildContextDocument, CONTEXT_MESSAGES } from "./context";
 import { loadContextLibrary, loadContextPrep } from "./context-prep";
 import { getActivePack } from "@/lib/packs/active";
 import { packRef } from "@/lib/packs/schema";
@@ -16,5 +16,17 @@ export async function loadContextDocument(s: Scoped, slug: string, now: Date): P
   const library = await loadContextLibrary(s);
   const refreshRequests = await listRefreshRequests(s, { opportunityId: view.opportunity.id, companyId: view.company.id });
   const active = await getActivePack(s);
-  return buildContextDocument({ view, companyDocuments, generatedAt: now, prep, library, refreshRequests, pack: packRef(active.pack) });
+  const messages = await s.message.listForOpportunity(view.opportunity.id, { limit: CONTEXT_MESSAGES });
+  const messageCount = await s.message.countForOpportunity(view.opportunity.id);
+  return buildContextDocument({
+    view,
+    companyDocuments,
+    generatedAt: now,
+    prep,
+    library,
+    refreshRequests,
+    pack: packRef(active.pack),
+    messages,
+    messageCount,
+  });
 }

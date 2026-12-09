@@ -13,6 +13,7 @@ function card(overrides: Partial<BoardCard>): BoardCard {
     id: "id",
     slug: "slug",
     roleTitle: "Product Designer",
+    companyId: "c1",
     companyName: "Acme Robotics",
     fitScore: null,
     fitStatus: "none",

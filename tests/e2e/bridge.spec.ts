@@ -6,6 +6,7 @@ import { scanOpenOverlay } from "./scan-open";
 import { login, uniqueName, addJobAndOpen } from "./session";
 import { runCli } from "./cli";
 import { createToken } from "./token";
+import { clickRowAction } from "./row-actions";
 
 test("the CLI pushes a real packet, a second push changes nothing, the app reads it back, and a revoked token is refused", async ({
   page,
@@ -114,12 +115,12 @@ test("the CLI pushes a real packet, a second push changes nothing, the app reads
     });
     await page.getByRole("button", { name: "Done" }).click();
 
-    await page.getByRole("button", { name: `Revoke ${scratchName}` }).click();
+    await clickRowAction(page, page.getByRole("button", { name: `Revoke ${scratchName}` }));
     const revokeDialog = page.getByRole("dialog", { name: "Revoke this token" });
     await expect(revokeDialog).toBeVisible();
     await scanOpenOverlay(page, "revoke token dialog", testInfo, async () => {
       if (!(await revokeDialog.isVisible())) {
-        await page.getByRole("button", { name: `Revoke ${scratchName}` }).click();
+        await clickRowAction(page, page.getByRole("button", { name: `Revoke ${scratchName}` }));
       }
       await expect(revokeDialog).toBeVisible();
     });
@@ -129,7 +130,7 @@ test("the CLI pushes a real packet, a second push changes nothing, the app reads
 
   await test.step("revoking the CLI's own token makes list exit 1 with the refused-token line", async () => {
     await page.goto("/settings");
-    await page.getByRole("button", { name: `Revoke ${tokenName}` }).click();
+    await clickRowAction(page, page.getByRole("button", { name: `Revoke ${tokenName}` }));
     const dialog = page.getByRole("dialog", { name: "Revoke this token" });
     await expect(dialog).toBeVisible();
     await dialog.getByRole("button", { name: "Revoke token" }).click();

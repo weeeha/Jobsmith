@@ -6,6 +6,8 @@ import { DocumentView } from "@/components/job/document-view";
 import { PasteDialogTrigger } from "@/components/job/paste-dialog";
 import { BridgePanel } from "@/components/job/bridge-panel";
 import { PrepHub } from "@/components/prep/prep-hub";
+import { DebriefsBlock } from "@/components/debrief/debriefs-block";
+import { listDebriefRows } from "@/lib/debrief/list";
 import { GenerateSection } from "@/components/generate/generate-section";
 import { QUESTION_COUNTS } from "@/lib/generate/tasks/question-bank";
 import { questionBankKey } from "@/lib/generate/values";
@@ -59,12 +61,16 @@ export async function TabPrep(props: {
     />
   );
 
+  // Debriefs sit under the hub: they feed the marks and banks the hub shows.
+  const debriefs = <DebriefsBlock slug={props.slug} rows={await listDebriefRows(props.s, props.opportunityId, new Date())} />;
+
   if (selected === null) {
     return (
       <section aria-label="Prep" className="flex flex-col gap-4 py-4">
         {bridgePanel}
         {writer}
         {hub}
+        {debriefs}
       </section>
     );
   }
@@ -82,6 +88,7 @@ export async function TabPrep(props: {
       {bridgePanel}
       {writer}
       {hub}
+      {debriefs}
       <div className="flex flex-col gap-6 md:flex-row md:items-start">
         <div className="md:w-64 md:shrink-0">
           <DocumentList

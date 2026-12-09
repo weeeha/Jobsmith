@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
-import { parseQuestionBank, type ParsedBlock } from "@/lib/prep/parse";
+import { parseQuestionBank, parseQuestionLine, type ParsedBlock } from "@/lib/prep/parse";
 import { questionKey } from "@/lib/prep/question-key";
 
 const FIXTURES = path.resolve(__dirname, "../fixtures");
@@ -241,5 +241,20 @@ describe("parseQuestionBank", () => {
     expect(v2.questions.map((q) => q.questionKey)).toEqual(
       parseQuestionBank(BANK).questions.map((q) => q.questionKey),
     );
+  });
+});
+
+describe("parseQuestionLine", () => {
+  it("reads number, text and the unfilled marker the way parseQuestionBank does", () => {
+    expect(parseQuestionLine('### 3. "Why Northwind?"')).toEqual({ number: 3, text: "Why Northwind?", unfilled: false });
+    expect(parseQuestionLine("### 12. Tell me about a launch (panel) ⚠️")).toEqual({
+      number: 12,
+      text: "Tell me about a launch",
+      unfilled: true,
+    });
+    expect(parseQuestionLine("### Not a question")).toBeNull();
+    expect(parseQuestionLine('### 4. ""')).toBeNull();
+    const bank = parseQuestionBank('### 3. "Why Northwind?"\n');
+    expect(bank.questions[0]).toMatchObject({ number: 3, question: "Why Northwind?" });
   });
 });

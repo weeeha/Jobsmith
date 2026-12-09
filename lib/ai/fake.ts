@@ -1,6 +1,7 @@
 import type { AiDriver, AiErrorCode, AiRequest, AiTask, WriteRequest } from "./driver";
 import type { PostingFields } from "@/lib/intake/values";
 import type { ScoreOutput } from "./score-fit";
+import { readMeFromMarkdown } from "@/lib/me/from-markdown";
 
 export const FAKE_MODEL_ID = "fake-extractor";
 export const FAKE_WRITE_MODEL_ID = "fake-writer";
@@ -84,6 +85,26 @@ export function fakeExtractResume(prompt: string) {
     seniority: csv(line("Seniority")),
     locations: csv(line("Locations")),
     workModes: csv(line("Work modes")),
+  };
+}
+
+/**
+ * A deterministic Me reading for tests and the end to end server: the headings
+ * reader run on the <resume> text. A `Resume fail` line gives an error, as for
+ * the resume cleanup.
+ */
+export function fakeExtractMe(prompt: string) {
+  const body = resumeBody(prompt);
+  if (/^Resume fail\s*$/im.test(body)) return { error: "ai_error" as const };
+  const s = readMeFromMarkdown(body);
+  return {
+    name: s.name ?? "",
+    location: s.location ?? "",
+    about: s.about ?? "",
+    links: s.links ?? [],
+    experience: s.experience ?? [],
+    skills: s.skills ?? [],
+    education: s.education ?? [],
   };
 }
 
@@ -218,6 +239,7 @@ export const FAKE_DEFAULTS: Record<AiTask, FakeHandler> = {
   extract_posting: (request) => fakeExtractFields(request.prompt),
   score_fit: (request) => fakeScoreFit(request.prompt),
   extract_resume: (request) => fakeExtractResume(request.prompt),
+  extract_me: (request) => fakeExtractMe(request.prompt),
   fit_brief: NOT_A_SCHEMA_TASK,
   tailored_cv: NOT_A_SCHEMA_TASK,
   cover_letter: NOT_A_SCHEMA_TASK,

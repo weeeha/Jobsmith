@@ -13,7 +13,7 @@ vi.mock("@/lib/db/scoped", async (importOriginal) => ({
 }));
 vi.mock("next/cache", () => ({ revalidatePath: vi.fn() }));
 
-const { saveOnboardingAction, skipOnboardingAction, discardDraftAction } = await import("@/app/(app)/welcome/actions");
+const { saveOnboardingAction, saveJobTargetsAction, skipOnboardingAction, discardDraftAction } = await import("@/app/(app)/welcome/actions");
 
 async function redirectOf(run: () => Promise<unknown>): Promise<string> {
   try {
@@ -48,7 +48,7 @@ beforeEach(async () => {
 });
 
 describe("welcome actions", () => {
-  it("save writes the profile, fills empty lists, clears the draft and lands on the board with Add job", async () => {
+  it("save writes the profile, fills empty lists, clears the draft and lands on the board with the tour open", async () => {
     const id = await createDraft(s, plainDraft("text", "ai_off"), meta, new Date());
     const target = await redirectOf(() =>
       saveOnboardingAction(
@@ -65,7 +65,7 @@ describe("welcome actions", () => {
         }),
       ),
     );
-    expect(target).toBe("/board?add=1");
+    expect(target).toBe("/board?tour=1");
     const row = await s.profile.get();
     expect(row).toMatchObject({ headline: "Designer in Montreal", timezone: "America/Toronto" });
     expect(row?.onboardedAt).not.toBeNull();
@@ -95,9 +95,35 @@ describe("welcome actions", () => {
     expect(await s.profile.get()).toBeNull();
   });
 
-  it("skip sets onboarded_at and lands on the board", async () => {
-    expect(await redirectOf(() => skipOnboardingAction())).toBe("/board");
+  it("skip sets onboarded_at and lands on the board with the tour open", async () => {
+    expect(await redirectOf(() => skipOnboardingAction())).toBe("/board?tour=1");
     expect((await s.profile.get())?.onboardedAt).not.toBeNull();
+  });
+
+  it("the jobs step replaces the four lists, keeps other preferences and sets onboarded_at", async () => {
+    await s.profile.upsert({ preferences: { ...parsePreferences({}), titles: ["Old title"], dealbreakers: ["Crypto"] } });
+    const target = await redirectOf(() =>
+      saveJobTargetsAction(
+        undefined,
+        form({ titles: ["Product Designer", " product designer "], seniority: ["senior"], locations: ["Toronto"], workModes: ["remote"] }),
+      ),
+    );
+    expect(target).toBe("/board?tour=1");
+    const row = await s.profile.get();
+    expect(row?.onboardedAt).not.toBeNull();
+    const prefs = parsePreferences(row?.preferences);
+    expect(prefs.titles).toEqual(["Product Designer"]);
+    expect(prefs.seniority).toEqual(["senior"]);
+    expect(prefs.locations).toEqual(["Toronto"]);
+    expect(prefs.workModes).toEqual(["remote"]);
+    expect(prefs.dealbreakers).toEqual(["Crypto"]);
+  });
+
+  it("the jobs step returns field errors for a bad level or a long title and saves nothing", async () => {
+    const state = await saveJobTargetsAction(undefined, form({ titles: ["x".repeat(81)], seniority: ["wizard"], locations: [], workModes: [] }));
+    expect(state).toMatchObject({ ok: false, code: "invalid" });
+    expect(state?.ok === false ? Object.keys(state.fieldErrors ?? {}) : []).toEqual(expect.arrayContaining(["titles", "seniority"]));
+    expect(await s.profile.get()).toBeNull();
   });
 
   it("discard clears the draft and returns to step 1", async () => {

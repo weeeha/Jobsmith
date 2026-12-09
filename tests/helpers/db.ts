@@ -47,6 +47,7 @@ export type SeededIds = {
   libraryItemId: string;
   assetId: string;
   ttsSegmentId: string;
+  messageId: string;
 };
 
 export async function seedOneOfEach(s: Scoped): Promise<SeededIds> {
@@ -134,6 +135,18 @@ export async function seedOneOfEach(s: Scoped): Promise<SeededIds> {
     status: "done",
   });
   if (!ttsSegment) throw new Error("seed: tts segment was not inserted");
+  const message = await s.message.insert({
+    opportunityId: opportunity.id,
+    personId: person.id,
+    direction: "in",
+    channel: "email",
+    counterpart: "Seed Person",
+    subject: "Seed subject",
+    bodyMd: "Seed body.",
+    sentAt: new Date("2026-01-02T10:00:00Z"),
+    source: "manual",
+  });
+  if (!message) throw new Error("seed: message was not inserted");
   return {
     companyId: company.id,
     opportunityId: opportunity.id,
@@ -149,5 +162,6 @@ export async function seedOneOfEach(s: Scoped): Promise<SeededIds> {
     libraryItemId: libraryItem.id,
     assetId: asset.id,
     ttsSegmentId: ttsSegment.id,
+    messageId: message.id,
   };
 }

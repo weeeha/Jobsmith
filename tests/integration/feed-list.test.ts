@@ -20,6 +20,31 @@ async function setup(preferences: unknown = {}) {
 }
 const titles = async (s: Scoped, query: FeedQuery) => (await loadFeed(s, query, NOW)).groups.flatMap((g) => g.items.map((i) => i.roleTitle));
 
+describe("loadFeed company logos", () => {
+  it("rows and company groups carry the company's logo address; a company without a logo and a source group carry none", async () => {
+    const { s, source, close } = await setup();
+    try {
+      const companyId = source.companyId!;
+      await seedFeedItem(s, source.id, { companyId, roleTitle: "Designer" });
+      const bare = await loadFeed(s, q(), NOW);
+      expect(bare.groups[0].logoUrl).toBeNull();
+      expect(bare.groups[0].items[0].companyLogoUrl).toBeNull();
+
+      const asset = await s.asset.insert({ kind: "logo", storageKey: `u/test/logo/${"a".repeat(32)}.png`, contentType: "image/png", bytes: 10, sha256: "0".repeat(64) });
+      await s.company.update(companyId, { logoAssetId: asset.id });
+      const withLogo = await loadFeed(s, q(), NOW);
+      expect(withLogo.groups[0].logoUrl).toBe(`/api/assets/${asset.id}`);
+      expect(withLogo.groups[0].items[0].companyLogoUrl).toBe(`/api/assets/${asset.id}`);
+
+      const bySource = await loadFeed(s, q({ group: "source" }), NOW);
+      expect(bySource.groups[0].logoUrl).toBeNull();
+      expect(bySource.groups[0].items[0].companyLogoUrl).toBe(`/api/assets/${asset.id}`);
+    } finally {
+      await close();
+    }
+  });
+});
+
 describe("loadFeed views", () => {
   it("review lists new and seen primary items, not duplicates; saved, dismissed and expired have their own views", async () => {
     const { s, source, close } = await setup();
@@ -37,6 +62,27 @@ describe("loadFeed views", () => {
       const page = await loadFeed(s, q(), NOW);
       expect(page.groups[0].items.find((i) => i.id === primary.id)?.alsoOn).toBe(1);
       expect(page.hasSources).toBe(true);
+    } finally {
+      await close();
+    }
+  });
+
+  it("counts every view under the same filters, and the new roles, for the view tabs", async () => {
+    const { s, source, close } = await setup();
+    try {
+      const primary = await seedFeedItem(s, source.id, { roleTitle: "Designer new", workMode: "remote" });
+      await seedFeedItem(s, source.id, { roleTitle: "Designer twin", duplicateOfId: primary.id, workMode: "remote" });
+      await seedFeedItem(s, source.id, { roleTitle: "Designer seen", state: "seen", workMode: "remote" });
+      await seedFeedItem(s, source.id, { roleTitle: "Designer saved", state: "saved", workMode: "remote" });
+      await seedFeedItem(s, source.id, { roleTitle: "Engineer saved", state: "saved", workMode: "onsite" });
+      await seedFeedItem(s, source.id, { roleTitle: "Designer dismissed", state: "dismissed", workMode: "remote" });
+      const all = await loadFeed(s, q(), NOW);
+      expect(all.counts).toEqual({ review: 2, saved: 2, dismissed: 1, expired: 0 });
+      expect(all.newCount).toBe(1);
+      const remote = await loadFeed(s, q({ view: "saved", modes: ["remote"] }), NOW);
+      expect(remote.counts).toEqual({ review: 2, saved: 1, dismissed: 1, expired: 0 });
+      expect(remote.groups.flatMap((g) => g.items.map((i) => i.roleTitle))).toEqual(["Designer saved"]);
+      expect((await loadFeed(s, q({ q: "engineer" }), NOW)).counts).toEqual({ review: 0, saved: 1, dismissed: 0, expired: 0 });
     } finally {
       await close();
     }

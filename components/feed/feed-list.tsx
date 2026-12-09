@@ -9,7 +9,6 @@ import {
   addToBoardAction,
   dismissAction,
   loadMoreAction,
-  markAllSeenAction,
   markGroupSeenAction,
   restoreAction,
   snoozeSourceAction,
@@ -20,6 +19,7 @@ import { LocalTime } from "@/components/local-time";
 import { Button } from "@/components/ui/button";
 import { EmptyState } from "@/components/super-ai/empty-state";
 import { GroupMenu } from "@/components/feed/group-menu";
+import { CompanyLogo } from "@/components/companies/company-logo";
 import { ItemRow } from "@/components/feed/item-row";
 import type { FeedGroup, FeedPage, FeedRow } from "@/lib/feed/list";
 import { FEED_COPY, groupAnnouncement } from "@/lib/feed/messages";
@@ -171,69 +171,65 @@ export function FeedList({ page, query }: { page: FeedPage; query: FeedQuery }) 
     .map((g) => ({ ...g, items: g.items.filter((i) => !removed.has(i.id)) }))
     .filter((g) => g.items.length > 0);
 
-  if (visible.length === 0) return <p className="px-1 text-sm text-muted-foreground">{FEED_COPY.nothingHere}</p>;
+  if (visible.length === 0) {
+    return <EmptyState size="panel" title={FEED_COPY.nothingHere} />;
+  }
 
   return (
-    <div data-slot="feed-list" className="flex flex-col gap-4">
-      {query.view === "review" ? (
-        <div className="flex justify-end">
-          <Button
-            type="button"
-            variant="outline"
-            size="sm"
-            disabled={pending}
-            onClick={() =>
-              startTransition(async () => {
-                const result = await markAllSeenAction();
-                announce(result.message);
-                router.refresh();
-              })
-            }
-          >
-            Mark all seen
-          </Button>
-        </div>
-      ) : null}
-      <div className="overflow-hidden rounded-lg border border-border bg-background">
-        {visible.map((group) => (
-          <section key={group.key} aria-label={groupAnnouncement(group.label, group.items.length)}>
-            <header className="sticky top-0 z-10 flex items-center justify-between gap-2 border-b border-border bg-muted/60 px-4 py-1.5 text-xs font-medium text-foreground">
-              <h2 className="min-w-0 break-words">
-                {group.label} <span className="tabular-nums opacity-70">{group.items.length}</span>
-                {group.snoozedUntil ? (
-                  <span className="ml-2 font-normal">
-                    Snoozed until <LocalTime value={group.snoozedUntil} />
-                  </span>
-                ) : null}
-              </h2>
-              {query.view === "review" ? (
-                <GroupMenu
-                  label={group.label}
-                  canSnooze
-                  canStop={group.kind === "company" && group.companyId !== null}
-                  onSnooze={(days) => snooze(group, days)}
-                  onMarkSeen={() => groupAction(group, "seen")}
-                  onStop={() => groupAction(group, "stop")}
-                />
-              ) : null}
-            </header>
-            <ul>
-              {group.items.map((item) => (
-                <ItemRow
-                  key={item.id}
-                  item={item}
-                  view={query.view}
-                  openHref={openHref(item)}
-                  pending={pending}
-                  onAdd={add}
-                  onDismiss={dismiss}
-                  onRestore={restore}
-                />
-              ))}
-            </ul>
-          </section>
-        ))}
-      </div>
+    <div data-slot="feed-list" className="flex flex-col gap-5">
+      {visible.map((group) => (
+        <section key={group.key} aria-label={groupAnnouncement(group.label, group.items.length)} className="flex flex-col gap-2">
+          <header className="flex min-h-8 items-center gap-2.5">
+            {group.kind === "company" ? <CompanyLogo name={group.label} src={group.logoUrl} size="sm" /> : null}
+            <h2 className="min-w-0 text-base font-semibold break-words">
+              {group.kind === "company" && group.companyId ? (
+                <Link
+                  href={`/companies?company=${group.companyId}`}
+                  className="inline-flex min-h-6 items-center rounded-sm underline-offset-4 outline-none hover:underline focus-visible:underline focus-visible:ring-2 focus-visible:ring-ring"
+                >
+                  {group.label}
+                </Link>
+              ) : (
+                group.label
+              )}
+            </h2>
+            <span className="text-sm text-text-tertiary tabular-nums">{group.items.length}</span>
+            {group.snoozedUntil ? (
+              <span className="text-xs text-muted-foreground">
+                Snoozed until <LocalTime value={group.snoozedUntil} />
+              </span>
+            ) : null}
+            <span className="flex-1" />
+            {query.view === "review" ? (
+              <GroupMenu
+                label={group.label}
+                canSnooze
+                canStop={group.kind === "company" && group.companyId !== null}
+                onSnooze={(days) => snooze(group, days)}
+                onMarkSeen={() => groupAction(group, "seen")}
+                onStop={() => groupAction(group, "stop")}
+              />
+            ) : null}
+          </header>
+          <ul className="flex flex-col gap-2">
+            {group.items.map((item) => (
+              <ItemRow
+                key={item.id}
+                item={item}
+                view={query.view}
+                openHref={openHref(item)}
+                jobHref={item.opportunitySlug ? `/jobs/${item.opportunitySlug}` : null}
+                selected={query.item === item.id}
+                pending={pending}
+                showCompany={group.kind !== "company"}
+                onAdd={add}
+                onDismiss={dismiss}
+                onRestore={restore}
+              />
+            ))}
+          </ul>
+        </section>
+      ))}
       {cursor !== null ? (
         <div className="flex justify-center">
           <Button type="button" variant="outline" disabled={pending} onClick={showMore}>

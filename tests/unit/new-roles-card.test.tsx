@@ -19,6 +19,7 @@ afterEach(cleanup);
 const row = (id: string, over = {}) => ({
   id,
   roleTitle: `Role ${id}`,
+  companyId: "c1",
   companyName: "Northwind",
   location: "Berlin",
   workMode: null,
@@ -39,8 +40,8 @@ describe("NewRolesCardView", () => {
   it("shows 'New roles' with role, company, location, the fit chip when scored, Add to board and Dismiss", () => {
     show(card());
     expect(screen.getByRole("heading", { name: "New roles" })).toBeTruthy();
-    expect(screen.getByRole("link", { name: "Role a" }).getAttribute("href")).toBe("/feed?item=a");
-    expect(screen.getAllByText(/Northwind · Berlin/)).toHaveLength(2);
+    expect(screen.getByRole("link", { name: /^Role a at / }).getAttribute("href")).toBe("/feed?item=a");
+    expect(screen.getAllByText((_, el) => el?.tagName === "P" && /Northwind · Berlin/.test(el.textContent ?? ""))).toHaveLength(2);
     expect(screen.getByText("Good fit, 82")).toBeTruthy();
     expect(screen.getAllByRole("button", { name: "Add to board" })).toHaveLength(2);
     expect(screen.getAllByRole("button", { name: "Dismiss" })).toHaveLength(2);
@@ -64,7 +65,7 @@ describe("NewRolesCardView", () => {
     await waitFor(() => expect(actions.addToBoardAction).toHaveBeenCalledWith("a"));
     await waitFor(() => expect(toast).toHaveBeenCalled());
     expect(toast.mock.calls[0][1].action.label).toBe("Open it");
-    await waitFor(() => expect(screen.queryByRole("link", { name: "Role a" })).toBeNull());
+    await waitFor(() => expect(screen.queryByRole("link", { name: /^Role a at / })).toBeNull());
     expect(screen.getByRole("link", { name: "See all 13 new on Feed" })).toBeTruthy();
   });
 

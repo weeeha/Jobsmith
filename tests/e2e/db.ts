@@ -67,3 +67,66 @@ export async function insertOtherUsersAsset(): Promise<string> {
     await pool.end();
   }
 }
+
+export type OwnerProfile = { me: unknown; resumeMd: string | null };
+
+/** The owner account's Me document and resume, as stored. A missing profile row reads as an empty one. */
+export async function readOwnerProfile(email: string): Promise<OwnerProfile> {
+  const pool = localPool();
+  try {
+    const result = await pool.query(
+      `select p.me, p.resume_md from "user" u left join profile p on p.user_id = u.id where u.email = $1`,
+      [email],
+    );
+    if (result.rows.length === 0) throw new Error(`No account with email ${email}.`);
+    return { me: result.rows[0].me ?? {}, resumeMd: result.rows[0].resume_md ?? null };
+  } finally {
+    await pool.end();
+  }
+}
+
+/** Sets the owner account's Me document and resume behind the app's back, so a spec starts from a known profile. */
+export async function writeOwnerProfile(email: string, values: OwnerProfile): Promise<void> {
+  const pool = localPool();
+  try {
+    const result = await pool.query(
+      `insert into profile (user_id, me, resume_md)
+       select id, $2::jsonb, $3 from "user" where email = $1
+       on conflict (user_id) do update set me = excluded.me, resume_md = excluded.resume_md, updated_at = now()`,
+      [email, JSON.stringify(values.me), values.resumeMd],
+    );
+    if (result.rowCount === 0) throw new Error(`No account with email ${email}.`);
+  } finally {
+    await pool.end();
+  }
+}
+
+/**
+ * Empties what Strengths and gaps reads besides the profile: the owner's prep marks and the fit scores
+ * on their jobs. For the Me specs, which run last and need the three blocks to start from nothing.
+ */
+export async function clearStrengthsData(email: string): Promise<void> {
+  const pool = localPool();
+  try {
+    await pool.query(`delete from prep_mark where user_id = (select id from "user" where email = $1)`, [email]);
+    await pool.query(`update opportunity set fit = null where user_id = (select id from "user" where email = $1)`, [email]);
+  } finally {
+    await pool.end();
+  }
+}
+
+/** The newest debrief of a job, for one a push made without a stage: no Prep tab row links it yet. */
+export async function latestDebriefIdOfJob(slug: string): Promise<string> {
+  const pool = localPool();
+  try {
+    const result = await pool.query(
+      "select d.id from debrief d join opportunity o on o.id = d.opportunity_id where o.slug = $1 order by d.created_at desc limit 1",
+      [slug],
+    );
+    const id = result.rows[0]?.id;
+    if (typeof id !== "string") throw new Error(`No debrief on job ${slug}.`);
+    return id;
+  } finally {
+    await pool.end();
+  }
+}

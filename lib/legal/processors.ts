@@ -52,7 +52,9 @@ export function processorRows(config: ProcessorConfig): ProcessorRow[] {
         ? "AI Gateway with zero data retention, routing to Anthropic"
         : config.ai.provider === "anthropic"
           ? "Anthropic"
-          : "no one (test model)";
+          : config.ai.provider === "openai-compatible"
+            ? "the operator's model server"
+            : "no one (test model)";
     rows.push({
       data: "Job postings, your resume and profile text and the documents you ask it to write, per call",
       storedIn: "Postgres (the results)",

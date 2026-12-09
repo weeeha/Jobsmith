@@ -5,7 +5,8 @@ export const MAX_WEEKLY_BARS = 26;
 export const PHONE_WEEKS = 12;
 
 export type Bar = { key: string; label: string; count: number; share: number };
-export type WeeklyBars = { unit: "week" | "month"; bars: Bar[] };
+/** `cropped` is true when buckets older than the last 26 were left out, so the bars do not sum to every application. */
+export type WeeklyBars = { unit: "week" | "month"; bars: Bar[]; cropped?: boolean };
 
 const DAY_MS = 86_400_000;
 const formatters = new Map<string, Intl.DateTimeFormat>();
@@ -49,7 +50,8 @@ export function monthKey(at: Date, timeZone: string): string {
   return `${year}-${pad(month)}`;
 }
 
-function appliedAt(f: JobFacts): Date | null {
+/** The day the job entered Applied, or null when it never did. */
+export function appliedAt(f: JobFacts): Date | null {
   return f.stages.find((st) => st.kind === "applied")?.enteredAt ?? null;
 }
 
@@ -58,8 +60,11 @@ function toBars(counts: { key: string; label: string; count: number }[]): Bar[] 
   return counts.map((c) => ({ ...c, share: biggest === 0 ? 0 : Math.round((c.count / biggest) * 100) }));
 }
 
-/** Applications per week, or per month when the span runs past 26 weeks. Empty buckets between the first and last are kept. */
-export function weeklyBars(facts: JobFacts[], timeZone: string): WeeklyBars {
+/**
+ * Applications per week, or per month when the span runs past 26 weeks. Empty buckets between the first and last are kept.
+ * A given `unit` is used as it is; weeks still keep only the last 26.
+ */
+export function weeklyBars(facts: JobFacts[], timeZone: string, unit?: "week" | "month"): WeeklyBars {
   const days: LocalDate[] = [];
   for (const f of facts) {
     const at = appliedAt(f);
@@ -72,7 +77,7 @@ export function weeklyBars(facts: JobFacts[], timeZone: string): WeeklyBars {
   const lastMonday = Math.max(...weeks.map((w) => w.monday));
   const spanWeeks = Math.round((lastMonday - firstMonday) / (7 * DAY_MS)) + 1;
 
-  if (spanWeeks <= MAX_WEEKLY_BARS) {
+  if (unit === "week" || (unit === undefined && spanWeeks <= MAX_WEEKLY_BARS)) {
     const byKey = new Map<string, number>();
     for (const w of weeks) {
       const key = `${w.year}-W${pad(w.week)}`;
@@ -85,7 +90,7 @@ export function weeklyBars(facts: JobFacts[], timeZone: string): WeeklyBars {
       const key = `${year}-W${pad(week)}`;
       buckets.push({ key, label: `${d.getUTCDate()} ${MONTH_NAMES[d.getUTCMonth()]}`, count: byKey.get(key) ?? 0 });
     }
-    return { unit: "week", bars: toBars(buckets) };
+    return { unit: "week", bars: toBars(buckets.slice(-MAX_WEEKLY_BARS)), cropped: buckets.length > MAX_WEEKLY_BARS };
   }
 
   const byMonth = new Map<string, number>();
@@ -107,5 +112,44 @@ export function weeklyBars(facts: JobFacts[], timeZone: string): WeeklyBars {
       year += 1;
     }
   }
-  return { unit: "month", bars: toBars(buckets.slice(-MAX_WEEKLY_BARS)) };
+  return { unit: "month", bars: toBars(buckets.slice(-MAX_WEEKLY_BARS)), cropped: buckets.length > MAX_WEEKLY_BARS };
+}
+
+/**
+ * Applications in each of the last `weeks` ISO weeks, oldest first. The last
+ * bar is the week that holds `now`, so an empty recent week shows as 0. Each
+ * label is the week's Monday, such as "30 Nov".
+ */
+export function recentWeekBars(facts: JobFacts[], timeZone: string, now: Date, weeks: number): Bar[] {
+  const current = isoWeekOf(localDate(now, timeZone)).monday;
+  const counts = new Map<number, number>();
+  for (const f of facts) {
+    const at = appliedAt(f);
+    if (!at) continue;
+    const monday = isoWeekOf(localDate(at, timeZone)).monday;
+    counts.set(monday, (counts.get(monday) ?? 0) + 1);
+  }
+  const buckets: { key: string; label: string; count: number }[] = [];
+  for (let back = weeks - 1; back >= 0; back -= 1) {
+    const monday = current - back * 7 * DAY_MS;
+    const d = new Date(monday);
+    const { year, week } = isoWeekOf({ year: d.getUTCFullYear(), month: d.getUTCMonth() + 1, day: d.getUTCDate() });
+    buckets.push({ key: `${year}-W${pad(week)}`, label: `${d.getUTCDate()} ${MONTH_NAMES[d.getUTCMonth()]}`, count: counts.get(monday) ?? 0 });
+  }
+  return toBars(buckets);
+}
+
+/** The applied jobs whose application went out in the ISO week `key` ("2026-W49"), oldest first. */
+export function appliedInWeek(facts: JobFacts[], timeZone: string, key: string): JobFacts[] {
+  return facts
+    .filter((f) => {
+      const at = appliedAt(f);
+      return at !== null && isoWeekKey(at, timeZone) === key;
+    })
+    .sort((a, b) => (appliedAt(a)?.getTime() ?? 0) - (appliedAt(b)?.getTime() ?? 0));
+}
+
+/** How many of the bars reached the goal. */
+export function weeksAtGoal(bars: Bar[], goal: number): number {
+  return bars.filter((bar) => bar.count >= goal).length;
 }

@@ -7,7 +7,10 @@ import { env } from "@/lib/env";
 import { feedDeps } from "@/lib/feed/deps";
 import { logFeedError } from "@/lib/feed/log";
 import { runCheckNow, runEditLink, runStopTracking, runTrackCompany } from "@/lib/feed/track";
-import type { FormStateWith } from "@/lib/forms/state";
+import { fieldErrorsFromZod, type FormState, type FormStateWith } from "@/lib/forms/state";
+import { z } from "zod";
+import { companyInputFromForm, companyNotesSchema, updateCompany, updateCompanySchema } from "@/lib/companies/edit";
+import { messageFor } from "@/lib/pipeline/messages";
 
 export type TrackActionState = FormStateWith<{ message: string }>;
 
@@ -80,4 +83,38 @@ export async function stopTrackingAction(companyId: string): Promise<TrackAction
     logFeedError(null, error);
     return { ok: false, code: "server_error", message: "Something went wrong. Nothing was changed." };
   }
+}
+
+// Edit company opened from the Companies page: the same fields and rules as
+// the Job page's dialog, without a job to revalidate.
+export async function updateCompanyFromListAction(companyId: string, _prev: FormState, formData: FormData): Promise<FormState> {
+  const user = await requireUser();
+  if (!z.uuid().safeParse(companyId).success) return { ok: false, code: "not_found", message: messageFor("not_found") };
+  const parsed = updateCompanySchema.safeParse(companyInputFromForm(formData));
+  if (!parsed.success) {
+    return { ok: false, code: "invalid", message: messageFor("invalid"), fieldErrors: fieldErrorsFromZod(parsed.error) };
+  }
+  const result = await updateCompany(scopedFor(user.id), companyId, parsed.data);
+  if (!result.ok) {
+    const message = result.code === "link_locked" || result.code === "name_taken" ? result.message : messageFor(result.code);
+    return { ok: false, code: result.code, message };
+  }
+  revalidatePath("/companies");
+  revalidatePath("/board");
+  return { ok: true };
+}
+
+export type SaveNotesState = { ok: true } | { ok: false; message: string };
+
+// The Notes tab of a company's profile: saves the user's notes and nothing else.
+export async function saveCompanyNotesAction(companyId: string, notes: string): Promise<SaveNotesState> {
+  const user = await requireUser();
+  if (!z.uuid().safeParse(companyId).success) return { ok: false, message: messageFor("not_found") };
+  const parsed = companyNotesSchema.safeParse(notes);
+  if (!parsed.success) return { ok: false, message: parsed.error.issues[0]?.message ?? messageFor("invalid") };
+  const result = await updateCompany(scopedFor(user.id), companyId, { notesMd: parsed.data });
+  if (!result.ok) return { ok: false, message: result.code === "not_found" ? messageFor("not_found") : result.message };
+  revalidatePath("/companies");
+  revalidatePath("/board");
+  return { ok: true };
 }

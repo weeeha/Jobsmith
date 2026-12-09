@@ -1,6 +1,7 @@
 "use client";
 
 import * as React from "react";
+import Link from "next/link";
 import { toast } from "sonner";
 
 import { saveStageDetailAction } from "@/app/(app)/jobs/[slug]/actions";
@@ -10,7 +11,7 @@ import { FieldRow } from "@/components/super-ai/field-row";
 import { Sheet, SheetContent, SheetHeader, SheetTitle } from "@/components/ui/sheet";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
-import { Button } from "@/components/ui/button";
+import { Button, buttonVariants } from "@/components/ui/button";
 import { LocalDateTimeInput } from "@/components/local-datetime-input";
 import { columnFor, type StageVocabulary } from "@/lib/packs/vocabulary";
 import { STAGE_FORMATS, type StageFormat } from "@/lib/pipeline/values";
@@ -20,6 +21,8 @@ import { submitViaTransition } from "@/lib/forms/submit";
 import type { FormState } from "@/lib/forms/state";
 import type { StageKind } from "@/lib/pipeline/kinds";
 import type { OpportunityStatus } from "@/lib/pipeline/values";
+import { MIDDLE_KINDS } from "@/lib/pipeline/kinds";
+import { DEBRIEF_COPY } from "@/lib/debrief/copy";
 
 // Base UI's <Select.Value> resolves its label purely from the Root's own
 // `items` prop (node_modules/@base-ui/react/select/value/SelectValue.js:
@@ -46,7 +49,7 @@ interface StageDetailStage {
 interface StageDetailSheetProps {
   open: boolean;
   onOpenChange(open: boolean): void;
-  opportunity: { id: string; roleTitle: string; status: OpportunityStatus };
+  opportunity: { id: string; roleTitle: string; status: OpportunityStatus; slug?: string };
   companyName: string;
   stage: StageDetailStage;
   isCurrent: boolean;
@@ -187,7 +190,7 @@ function StageDetailSheetBody({
             </p>
           ) : null}
 
-          <FieldRow label="Date and time" hint={fieldErrors?.scheduledAt}>
+          <FieldRow label="Date and time" error={fieldErrors?.scheduledAt}>
             {(id, describedBy) => (
               <LocalDateTimeInput
                 id={id}
@@ -208,7 +211,7 @@ function StageDetailSheetBody({
             )}
           </FieldRow>
 
-          <FieldRow label="Format" hint={fieldErrors?.format}>
+          <FieldRow label="Format" error={fieldErrors?.format}>
             {(id) => (
               <Select
                 id={id}
@@ -233,7 +236,7 @@ function StageDetailSheetBody({
             )}
           </FieldRow>
 
-          <FieldRow label="Outcome notes" hint={fieldErrors?.outcomeMd}>
+          <FieldRow label="Outcome notes" error={fieldErrors?.outcomeMd}>
             {(id, describedBy) => (
               <Textarea
                 id={id}
@@ -252,7 +255,27 @@ function StageDetailSheetBody({
             </Button>
           )}
         </form>
+        <DebriefStageLink slug={opportunity.slug} stage={stage} />
       </div>
     </>
+  );
+}
+
+const INTERVIEWS: readonly StageKind[] = MIDDLE_KINDS;
+
+// Only an interview that is not still ahead has anything to debrief. Saved,
+// Applied and Offer never offer it.
+export function DebriefStageLink({ slug, stage }: { slug: string | undefined; stage: StageDetailStage }) {
+  // The sheet opens on a click, so the time it opened is a fine "now".
+  const [openedAt] = React.useState(() => Date.now());
+  if (!slug || !INTERVIEWS.includes(stage.kind)) return null;
+  if (stage.scheduledAt !== null && stage.scheduledAt.getTime() > openedAt) return null;
+  return (
+    <Link
+      href={`/jobs/${slug}/debrief/new?stage=${stage.id}`}
+      className={`${buttonVariants({ variant: "outline" })} mt-4 w-fit`}
+    >
+      {DEBRIEF_COPY.entry.debriefThis}
+    </Link>
   );
 }

@@ -16,7 +16,7 @@ export default async function PreferencesPage() {
   const preferences = await getPreferences(s);
   const levels = (await getActivePack(s)).pack.seniority;
   return (
-    <div className="flex flex-col gap-6 px-4 pt-5 pb-6 md:px-6">
+    <div className="page-column flex flex-col gap-6 px-4 pt-5 pb-6 md:px-6">
       <div className="flex flex-col gap-1">
         <h1 className="text-xl leading-7 font-semibold">Preferences</h1>
         <p className="max-w-160 text-sm text-muted-foreground">

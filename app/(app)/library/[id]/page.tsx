@@ -15,19 +15,19 @@ export default async function LibraryItemPage(props: PageProps<"/library/[id]">)
   const item = await getLibraryItem(s, id);
   if (!item) notFound();
 
-  let source: { slug: string; label: string } | null = null;
+  let source: { slug: string; roleTitle: string; companyId: string | null; companyName: string | null } | null = null;
   if (item.sourceOpportunityId) {
     const opportunity = await s.opportunity.getById(item.sourceOpportunityId);
     if (opportunity) {
       const company = await s.company.getById(opportunity.companyId);
-      source = { slug: opportunity.slug, label: `${company?.name ?? ""}, ${opportunity.roleTitle}`.replace(/^, /, "") };
+      source = { slug: opportunity.slug, roleTitle: opportunity.roleTitle, companyId: company?.id ?? null, companyName: company?.name ?? null };
     }
   }
   const used = item.questionKey === null ? null : ((await usedInJobs(s, [item.questionKey])).get(item.questionKey) ?? 0);
   const history = item.questionKey === null ? null : await markHistory(s, item.questionKey);
 
   return (
-    <div className="px-4 pt-5 pb-6 md:px-6">
+    <div className="page-column px-4 pt-5 pb-6 md:px-6">
       <ItemView item={item} source={source} used={used} history={history} />
     </div>
   );

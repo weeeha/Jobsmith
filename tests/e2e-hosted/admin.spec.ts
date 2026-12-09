@@ -13,9 +13,11 @@ test("the owner sees sign-ups and credits, comps and suspends a stranger, and a 
 
   await signIn(page, OWNER_EMAIL, OWNER_PASSWORD);
   await expect(page).not.toHaveURL(/\/login/);
-  // The owner made through /setup has not seen the welcome page yet.
-  if (page.url().endsWith("/welcome")) await page.getByRole("button", { name: "Skip for now" }).click();
-  await expect(page).toHaveURL(/\/board$/);
+  // The owner made through /setup has not been through the welcome page. The
+  // redirect there is a client effect that fires after hydration, so reading
+  // the URL right after signing in raced it: on CI the owner passed /board and
+  // /admin and then /admin/users rendered the welcome page. Skip it outright.
+  await completeOnboarding(page);
   await page.goto("/admin");
   await expect(page.getByRole("heading", { name: "Admin" })).toBeVisible();
   await expect(page.getByText(/Credits spent today/)).toBeVisible();
