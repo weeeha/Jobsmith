@@ -3,7 +3,7 @@
 import * as React from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { CalendarDays, ExternalLink } from "lucide-react";
+import { Building2, CalendarDays, ExternalLink, FileText, MapPin } from "lucide-react";
 import { toast } from "sonner";
 
 import { addToBoardAction, dismissAction, openItemAction, scoreThisJobAction } from "@/app/(app)/feed/actions";
@@ -13,7 +13,6 @@ import { useScoringRefresh } from "@/components/fit/use-scoring-refresh";
 import { FloatPanel, FloatPanelBody, FloatPanelHeader } from "@/components/float-panel";
 import { useAnnounce } from "@/components/live-announcer";
 import { LocalTime } from "@/components/local-time";
-import { Markdown } from "@/components/markdown";
 import { Button, buttonVariants } from "@/components/ui/button";
 import type { ItemDetail } from "@/lib/feed/detail";
 import { FEED_COPY } from "@/lib/feed/messages";
@@ -24,9 +23,11 @@ import { cn } from "@/lib/utils";
 import { CompanyLogo } from "@/components/companies/company-logo";
 import { companyHref } from "@/components/companies/company-link";
 import { FactChips } from "@/components/feed/fact-chips";
+import { PostingSections } from "@/components/feed/posting-sections";
+import { SectionHead } from "@/components/section-head";
 
-// A posting longer than this starts folded, with Show more.
-const FOLD_CHARS = 900;
+// A company summary longer than this starts clamped to three lines, with Show more.
+const SUMMARY_FOLD_CHARS = 240;
 
 const STATE_WORDS: Record<ItemDetail["item"]["state"], string> = {
   new: "To review",
@@ -44,7 +45,7 @@ export function ItemPanel({ detail, closeHref, position }: { detail: ItemDetail;
   const router = useRouter();
   const announce = useAnnounce();
   const [pending, startTransition] = React.useTransition();
-  const [expanded, setExpanded] = React.useState(false);
+  const [summaryOpen, setSummaryOpen] = React.useState(false);
   const itemId = detail.item.id;
   const item = detail.item;
 
@@ -100,7 +101,7 @@ export function ItemPanel({ detail, closeHref, position }: { detail: ItemDetail;
   const company = detail.company;
   const facts = cardFacts({ ...item, companySize: company?.size ?? null, companyIndustry: company?.industry ?? null });
   const fit = detail.fit;
-  const folds = (detail.bodyMd?.length ?? 0) > FOLD_CHARS;
+  const summaryFolds = (company?.summary?.length ?? 0) > SUMMARY_FOLD_CHARS;
   const canAct = item.state === "new" || item.state === "seen";
   const titleId = `feed-job-${itemId}`;
   // On a phone the side column falls below the posting, so the actions move up under the title.
@@ -229,18 +230,72 @@ export function ItemPanel({ detail, closeHref, position }: { detail: ItemDetail;
               </ul>
             </section>
 
-            {company && (company.summary || company.hq || company.size || company.industry) ? (
-              <section aria-labelledby={`${titleId}-company`} className="flex flex-col gap-2">
-                <h3 id={`${titleId}-company`} className="text-base font-semibold">
+            {company && (company.summary || company.size || company.industry) ? (
+              <section aria-labelledby={`${titleId}-company`} className="flex flex-col gap-3">
+                <SectionHead icon={Building2} tone="orange" id={`${titleId}-company`} as="h3">
                   The company
-                </h3>
-                {company.summary ? <p className="max-w-prose break-words">{company.summary}</p> : null}
+                </SectionHead>
+                {company.summary ? (
+                  <div className="flex flex-col items-start gap-1">
+                    <p
+                      id={`${titleId}-company-summary`}
+                      className={cn("max-w-prose break-words", summaryFolds && !summaryOpen && "line-clamp-3")}
+                    >
+                      {company.summary}
+                    </p>
+                    {summaryFolds ? (
+                      <Button
+                        type="button"
+                        variant="link"
+                        className="h-auto px-0 py-1"
+                        aria-expanded={summaryOpen}
+                        aria-controls={`${titleId}-company-summary`}
+                        onClick={() => setSummaryOpen((open) => !open)}
+                      >
+                        {summaryOpen ? "Show less" : "Show more"}
+                      </Button>
+                    ) : null}
+                  </div>
+                ) : null}
                 <dl className="flex flex-col gap-1 text-sm">
                   {(
                     [
-                      ["Headquarters", company.hq],
                       ["Size", company.size],
                       ["Industry", company.industry],
+                    ] as const
+                  ).map(([label, value]) =>
+                    value ? (
+                      <div key={label} className="flex gap-4">
+                        <dt className="w-28 flex-none text-muted-foreground">{label}</dt>
+                        <dd className="min-w-0 break-words">{value}</dd>
+                      </div>
+                    ) : null,
+                  )}
+                </dl>
+              </section>
+            ) : null}
+
+            {detail.bodyMd && detail.bodyMd.trim() !== "" ? (
+              <PostingSections source={detail.bodyMd} idPrefix={`${titleId}-posting`} />
+            ) : (
+              <section aria-labelledby={`${titleId}-posting`} className="flex flex-col gap-3">
+                <SectionHead icon={FileText} tone="blue" id={`${titleId}-posting`} as="h3">
+                  Posting
+                </SectionHead>
+                <p className="text-muted-foreground">{FEED_COPY.noBody}</p>
+              </section>
+            )}
+
+            {item.location || company?.hq || item.companyId ? (
+              <section aria-labelledby={`${titleId}-workplace`} className="flex flex-col gap-3">
+                <SectionHead icon={MapPin} tone="green" id={`${titleId}-workplace`} as="h3">
+                  The workplace
+                </SectionHead>
+                <dl className="flex flex-col gap-1 text-sm">
+                  {(
+                    [
+                      ["Location", item.location],
+                      ["Headquarters", company?.hq ?? null],
                     ] as const
                   ).map(([label, value]) =>
                     value ? (
@@ -254,40 +309,13 @@ export function ItemPanel({ detail, closeHref, position }: { detail: ItemDetail;
                 {item.companyId ? (
                   <Link
                     href={companyHref(item.companyId)}
-                    className="self-start rounded-sm text-sm font-medium underline underline-offset-4 outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                    className={cn(buttonVariants({ variant: "outline", size: "sm" }), "self-start")}
                   >
                     Open the company profile
                   </Link>
                 ) : null}
               </section>
             ) : null}
-
-            <section aria-labelledby={`${titleId}-posting`} className="flex flex-col gap-2">
-              <h3 id={`${titleId}-posting`} className="text-base font-semibold">
-                Posting
-              </h3>
-              {detail.bodyMd ? (
-                <>
-                  <div id={`${titleId}-posting-text`} className={cn("min-w-0", folds && !expanded && "max-h-48 overflow-hidden")}>
-                    <Markdown source={detail.bodyMd} headingBase={4} />
-                  </div>
-                  {folds ? (
-                    <Button
-                      type="button"
-                      variant="link"
-                      className="self-start px-0"
-                      aria-expanded={expanded}
-                      aria-controls={`${titleId}-posting-text`}
-                      onClick={() => setExpanded((open) => !open)}
-                    >
-                      {expanded ? "Show less" : "Show more"}
-                    </Button>
-                  ) : null}
-                </>
-              ) : (
-                <p className="text-muted-foreground">{FEED_COPY.noBody}</p>
-              )}
-            </section>
           </div>
 
           <div className="flex min-w-0 flex-col gap-4 md:w-56 md:flex-none">

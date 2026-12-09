@@ -168,13 +168,13 @@ describe("ItemPanel", () => {
     window.innerWidth = 390;
     renderPanel(detail());
     const add = await screen.findByRole("button", { name: "Add to board" });
-    const posting = screen.getByRole("heading", { name: "Posting" });
+    const posting = screen.getByRole("heading", { name: "About" });
     expect(add.compareDocumentPosition(posting) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     cleanup();
     window.innerWidth = 1280;
     renderPanel(detail());
     const wide = await screen.findByRole("button", { name: "Add to board" });
-    expect(wide.compareDocumentPosition(screen.getByRole("heading", { name: "Posting" })) & Node.DOCUMENT_POSITION_PRECEDING).toBeTruthy();
+    expect(wide.compareDocumentPosition(screen.getByRole("heading", { name: "About" })) & Node.DOCUMENT_POSITION_PRECEDING).toBeTruthy();
   });
 
   it("shows the preset attribution", async () => {
@@ -186,5 +186,45 @@ describe("ItemPanel", () => {
     renderPanel(detail(), "/feed?group=source");
     fireEvent.click(await screen.findByRole("button", { name: "Close the job" }));
     await waitFor(() => expect(router.push).toHaveBeenCalledWith("/feed?group=source", { scroll: false }));
+  });
+  it("shows a posting as the sections it names, each its own region, in the posting's order", async () => {
+    const bodyMd = "We build robots.\n\n## What you'll do\n\n- Lead design\n- Run research\n\n**About you:**\n\n- 6+ years\n\n## Benefits\n\n- Health cover";
+    renderPanel(detail({ bodyMd }));
+    const names = ["Posting", "What you'll do", "About you", "Benefits"];
+    for (const name of names) expect(await screen.findByRole("region", { name })).toBeTruthy();
+    const headings = names.map((name) => screen.getByRole("heading", { level: 3, name }));
+    for (let i = 1; i < headings.length; i += 1) {
+      expect(headings[i - 1]!.compareDocumentPosition(headings[i]!) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    }
+    expect(screen.getByRole("region", { name: "What you'll do" }).querySelectorAll("li")).toHaveLength(2);
+  });
+
+  it("a one-line posting sits under one Posting heading", async () => {
+    renderPanel(detail({ bodyMd: "Design the handheld tools. Fictional posting." }));
+    expect(await screen.findByRole("region", { name: "Posting" })).toBeTruthy();
+    expect(screen.getByText("Design the handheld tools. Fictional posting.")).toBeTruthy();
+  });
+
+  it("no posting text says so under Posting", async () => {
+    renderPanel(detail({ bodyMd: null }));
+    expect(await screen.findByRole("region", { name: "Posting" })).toBeTruthy();
+  });
+
+  it("the workplace shows the location and headquarters and links to the company profile", async () => {
+    const company = { size: "200 to 500 people", industry: "Robotics", hq: "Boston and Rotterdam", summary: "Builds robots." };
+    renderPanel(detail({ company, item: { ...detail().item, companyId: "22222222-2222-4222-8222-222222222222" } }));
+    const workplace = await screen.findByRole("region", { name: "The workplace" });
+    expect(workplace.textContent).toContain("Berlin");
+    expect(workplace.textContent).toContain("Boston and Rotterdam");
+    expect(screen.getByRole("link", { name: "Open the company profile" })).toBeTruthy();
+  });
+
+  it("a long company summary is clamped with Show more", async () => {
+    const summary = "Acme builds picking robots. ".repeat(12).trim();
+    renderPanel(detail({ company: { size: null, industry: null, hq: null, summary } }));
+    const more = await screen.findByRole("button", { name: "Show more" });
+    expect(more.getAttribute("aria-expanded")).toBe("false");
+    fireEvent.click(more);
+    expect(screen.getByRole("button", { name: "Show less" }).getAttribute("aria-expanded")).toBe("true");
   });
 });
