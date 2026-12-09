@@ -94,7 +94,7 @@ export function ItemRow({
       <article
         aria-labelledby={titleId}
         data-selected={selected || undefined}
-        className={cn(ROW_CLASS, "flex flex-col gap-3 rounded-well bg-card p-4 shadow-lift transition duration-base ease-standard hover:shadow-lift-hover motion-safe:hover:-translate-y-px data-selected:ring-2 data-selected:ring-primary sm:p-5 spacious:gap-4 spacious:sm:p-6 dark:shadow-none dark:hover:bg-surface-secondary")}
+        className={cn(ROW_CLASS, "flex flex-col gap-3 rounded-well bg-card p-4 shadow-lift transition duration-base ease-standard hover:shadow-lift-hover data-selected:ring-2 data-selected:ring-primary sm:p-5 spacious:gap-4 spacious:sm:p-6 dark:shadow-none dark:hover:bg-surface-secondary")}
       >
         <div className="flex min-w-0 items-center gap-3 sm:gap-4">
           <CompanyLogo name={item.companyName} src={item.companyLogoUrl} size="lg" />
