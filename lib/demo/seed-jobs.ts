@@ -31,6 +31,7 @@ export async function seedJobs(s: Scoped) {
     await createOpportunity(s, {
       companyName: "Acme Robotics",
       roleTitle: "Staff Product Designer",
+      source: "url",
       location: "Remote",
       workMode: "remote",
       compMin: 150000,
@@ -47,6 +48,7 @@ export async function seedJobs(s: Scoped) {
     await createOpportunity(s, {
       companyName: "Northwind Labs",
       roleTitle: "Product Designer",
+      source: "text",
       location: "Berlin, Germany",
       workMode: "hybrid",
     }),
@@ -99,6 +101,7 @@ export async function seedJobs(s: Scoped) {
     await createOpportunity(s, {
       companyName: "Lumen Health",
       roleTitle: "Product Design Manager",
+      source: "feed",
       location: "Remote",
       workMode: "remote",
     }),

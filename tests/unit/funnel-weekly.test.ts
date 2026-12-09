@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { isoWeekKey, monthKey, weeklyBars, MAX_WEEKLY_BARS } from "@/lib/funnel/weekly";
+import { appliedInWeek, isoWeekKey, monthKey, weeklyBars, weeksAtGoal, MAX_WEEKLY_BARS } from "@/lib/funnel/weekly";
 import { selectCohort } from "@/lib/funnel/cohort";
 import type { JobFacts, FunnelStageRow } from "@/lib/funnel/types";
 import { buildFunnelInput } from "../fixtures/funnel/search";
@@ -51,12 +51,32 @@ describe("weeklyBars", () => {
     expect(bars).toHaveLength(MAX_WEEKLY_BARS);
     expect(bars.at(-1)).toMatchObject({ key: "2026-11", label: "Nov 2026", count: 1, share: 100 });
     expect(bars[0].key).toBe("2024-10");
+    expect(weeklyBars(days.map(applied), "UTC").cropped).toBe(true);
     const short = weeklyBars(["2024-01-10", "2024-01-11", "2024-03-05", "2024-09-05"].map(applied), "UTC");
     expect(short.unit).toBe("month");
+    expect(short.cropped).toBe(false);
     expect(short.bars.map((b) => [b.key, b.count, b.share]).slice(0, 3)).toEqual([["2024-01", 2, 100], ["2024-02", 0, 0], ["2024-03", 1, 50]]);
   });
 
   it("is empty when nothing was applied", () => {
     expect(weeklyBars([], "UTC")).toEqual({ unit: "week", bars: [] });
+  });
+});
+
+describe("appliedInWeek and weeksAtGoal", () => {
+  const facts = () => selectCohort(buildFunnelInput("all"));
+
+  it("lists the jobs behind each bar: the counts match and an empty week lists none", () => {
+    const { bars } = weeklyBars(facts(), "America/Toronto", "week");
+    for (const bar of bars) expect(appliedInWeek(facts(), "America/Toronto", bar.key)).toHaveLength(bar.count);
+    expect(appliedInWeek(facts(), "America/Toronto", "2026-W36").map((f) => f.job.id)).toEqual(["j1", "j2", "j3"]);
+    expect(appliedInWeek(facts(), "America/Toronto", "2026-W38")).toEqual([]);
+  });
+
+  it("counts the weeks that met the goal", () => {
+    const { bars } = weeklyBars(facts(), "America/Toronto", "week");
+    expect(weeksAtGoal(bars, 2)).toBe(3);
+    expect(weeksAtGoal(bars, 3)).toBe(1);
+    expect(weeksAtGoal(bars, 4)).toBe(0);
   });
 });

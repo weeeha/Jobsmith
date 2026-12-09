@@ -32,7 +32,14 @@ export type FeedListRow = Pick<
   | "opportunityId"
   | "url"
   | "goneAt"
-> & { sourceKind: string; sourceLabel: string | null; sourceUrl: string | null; snoozedUntil: Date | null };
+> & {
+  sourceKind: string;
+  sourceLabel: string | null;
+  sourceUrl: string | null;
+  snoozedUntil: Date | null;
+  /** The board job's slug when the role was added to the board, for an Open job link. */
+  opportunitySlug: string | null;
+};
 
 export type FeedAlertRow = Pick<
   FeedItemRow,
@@ -197,7 +204,6 @@ export function feedItemQueries(db: Db, userId: string) {
         fitStatus: FeedItemRow["fitStatus"];
         fit: unknown;
         firstSeenAt: Date;
-        updatedAt: Date;
         sourceKind: string;
       }[]
     > {
@@ -207,7 +213,6 @@ export function feedItemQueries(db: Db, userId: string) {
           fitStatus: table.fitStatus,
           fit: table.fit,
           firstSeenAt: table.firstSeenAt,
-          updatedAt: table.updatedAt,
           sourceKind: schema.feedSource.kind,
         })
         .from(table)
@@ -321,9 +326,11 @@ export function feedItemQueries(db: Db, userId: string) {
           sourceLabel: schema.feedSource.label,
           sourceUrl: schema.feedSource.url,
           snoozedUntil: schema.feedSource.snoozedUntil,
+          opportunitySlug: schema.opportunity.slug,
         })
         .from(table)
         .innerJoin(schema.feedSource, and(eq(schema.feedSource.userId, userId), eq(schema.feedSource.id, table.sourceId)))
+        .leftJoin(schema.opportunity, and(eq(schema.opportunity.userId, userId), eq(schema.opportunity.id, table.opportunityId)))
         .where(and(eq(table.userId, userId), inArray(table.state, [...states])));
     },
     // Everything the user owns in this table, for the export.
@@ -448,13 +455,13 @@ export function feedItemQueries(db: Db, userId: string) {
         .returning();
       return row;
     },
-    async update(id: string, values: Partial<FeedItemFields>): Promise<FeedItemRow | null> {
+    async update(id: string, values: Partial<FeedItemFields>, now: Date = new Date()): Promise<FeedItemRow | null> {
       const fields = stripScopedKeys(values) as Record<string, unknown>;
       delete fields.id;
       if (Object.keys(fields).length === 0) return this.getById(id);
       const [row] = await db
         .update(table)
-        .set({ ...fields, updatedAt: new Date() })
+        .set({ ...fields, updatedAt: now })
         .where(mine(id))
         .returning();
       return row ?? null;

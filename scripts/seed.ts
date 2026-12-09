@@ -2,7 +2,7 @@ import crypto from "node:crypto";
 import { auth } from "@/lib/auth";
 import { getDb } from "@/lib/db/client";
 import { scoped } from "@/lib/db/scoped";
-import { seedJobs } from "@/lib/demo/seed-jobs";
+import { DEMO_COMPANY_COUNT, DEMO_JOB_COUNT, seedDemo } from "@/lib/demo/seed";
 
 async function main() {
   const email = "demo@example.com";
@@ -21,10 +21,10 @@ async function main() {
     onboardedAt: new Date(),
   });
 
-  await seedJobs(s);
+  await seedDemo(s);
 
   console.log(`Seeded demo user: ${email}`);
-  console.log("Seeded six fictional jobs across Acme Robotics, Northwind Labs and Lumen Health.");
+  console.log(`Seeded ${DEMO_JOB_COUNT} fictional jobs at ${DEMO_COMPANY_COUNT} fictional companies, with documents and Feed roles.`);
   if (!process.env.SEED_PASSWORD) {
     console.log(`Generated password (shown once): ${password}`);
   }

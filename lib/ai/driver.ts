@@ -6,6 +6,7 @@ export const AI_TASKS = [
   "extract_posting",
   "score_fit",
   "extract_resume",
+  "extract_me",
   "fit_brief",
   "tailored_cv",
   "cover_letter",

@@ -28,11 +28,13 @@ trap cleanup EXIT
 # The database first, then the files, so a stored file never lacks its row.
 docker compose exec -T postgres pg_dump -U jobsmith -Fc jobsmith > "$dump"
 
-docker compose run --rm --no-deps --entrypoint tar \
-  -v "$PWD/backups:/backup" app czf "/backup/${tar_name}" -C /data .
+# tar writes to stdout and this shell writes the file, like the dump above. A
+# bind mount of ./backups would have the container user (1000) create the file
+# in a folder the host user owns, which fails wherever those uids differ (the
+# GitHub runner is 1001), and umask 077 would then hide it from that user.
+docker compose run --rm --no-deps -T --entrypoint tar app czf - -C /data . > "$tarball"
 
-# The tarball is written by the container user; tighten it when we own it.
-chmod 600 "$dump" "$tarball" || echo "warning: could not set mode 600 on the backup files" >&2
+chmod 600 "$dump" "$tarball"
 
 # Only now, with both files in place, drop what is older than KEEP_DAYS.
 find backups -maxdepth 1 -type f \( -name 'db-*.dump' -o -name 'storage-*.tar.gz' \) \

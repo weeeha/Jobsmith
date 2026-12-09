@@ -38,13 +38,17 @@ function onControl(target: EventTarget | null): boolean {
   return target instanceof Element && target.closest("button, a, summary") !== null;
 }
 
-/** Calls `handler` for window key presses while mounted. */
+/**
+ * Calls `handler` for window key presses while mounted. Layout effects, so the listener is
+ * live by the time the step that owns it is painted: a passive effect can run after paint,
+ * and a key pressed in between would be lost.
+ */
 function useWindowKeys(handler: (event: KeyboardEvent) => void) {
   const ref = React.useRef(handler);
-  React.useEffect(() => {
+  React.useLayoutEffect(() => {
     ref.current = handler;
   });
-  React.useEffect(() => {
+  React.useLayoutEffect(() => {
     const listener = (event: KeyboardEvent) => {
       if (event.ctrlKey || event.metaKey || event.altKey || inField(event.target)) return;
       ref.current(event);

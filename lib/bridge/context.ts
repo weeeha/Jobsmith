@@ -14,7 +14,30 @@ export type ContextInput = {
   refreshRequests: RefreshRequest[];
   /** The active pack as `<id>@<version>`. */
   pack: string;
+  /** The latest messages on the job, newest first, without bodies; absent reads as none. */
+  messages?: ContextMessage[];
+  /** How many messages the job has in all. */
+  messageCount?: number;
 };
+
+export type ContextMessage = {
+  sentAt: Date;
+  direction: "in" | "out";
+  channel: "email" | "linkedin" | "phone" | "other";
+  counterpart: string;
+  subject: string | null;
+};
+
+/** How many messages the context document lists. */
+export const CONTEXT_MESSAGES = 10;
+
+// A counterpart can be a bare address when no name was given; addresses stay
+// out of this document, like a person's email above.
+// Always one line: the name comes from mail, and a line break would let it start
+// a heading or instruction outside the brief's fenced data.
+export function counterpartLabel(counterpart: string): string {
+  return counterpart.includes("@") ? "an email address" : oneLine(counterpart);
+}
 
 // A line of a list: line breaks collapse to spaces. Pipes stay, since these are
 // lists and not table cells.
@@ -46,6 +69,8 @@ function fenceFor(text: string): string {
 
 export function buildContextDocument(input: ContextInput): string {
   const { view, companyDocuments, generatedAt, prep, library, refreshRequests, pack } = input;
+  const messages = input.messages ?? [];
+  const messageCount = input.messageCount ?? messages.length;
   const { opportunity, company, currentStage } = view;
   const lines: string[] = [];
 
@@ -130,6 +155,22 @@ export function buildContextDocument(input: ContextInput): string {
         }
       }
     }
+  }
+  lines.push("");
+
+  lines.push("## Messages");
+  lines.push("");
+  if (messages.length === 0) {
+    lines.push("No messages filed on this job.");
+  } else {
+    for (const m of messages) {
+      const way = m.direction === "in" ? "from" : "to";
+      const subject = m.subject ? ` ${withStop(oneLine(m.subject))}` : "";
+      lines.push(`- ${m.sentAt.toISOString().slice(0, 10)}, ${way} ${oneLine(counterpartLabel(m.counterpart))}, ${m.channel}.${subject}`);
+    }
+    lines.push("");
+    const shown = messages.length < messageCount ? `The latest ${messages.length} of ${messageCount} messages. ` : "";
+    lines.push(`${shown}Read the bodies with list_messages.`);
   }
   lines.push("");
 

@@ -3,8 +3,11 @@ import { EditCompanyDialogTrigger } from "@/components/job/edit-company-dialog";
 import { Markdown } from "@/components/markdown";
 import { LocalTime } from "@/components/local-time";
 import { FitCard } from "@/components/fit/fit-card";
+import { SectionHead } from "@/components/section-head";
+import { Banknote, Building2, FileText } from "lucide-react";
 import type { CompanyRow } from "@/lib/db/scoped";
 import type { FitCardModel } from "@/lib/fit/card";
+import { formatPayRange } from "@/lib/pipeline/pay";
 
 interface TabOverviewOpportunity {
   postingMd: string | null;
@@ -21,17 +24,6 @@ interface TabOverviewOpportunity {
  * *edit* dialog's field labels (edit-company-dialog.tsx), so this read-only
  * list reuses the same words for consistency rather than inventing new ones.
  */
-function formatPayRange(min: number | null, max: number | null, currency: string | null): string {
-  if (min === null && max === null) {
-    return "Not set";
-  }
-  if (min !== null && max !== null) {
-    return `${min.toLocaleString()}–${max.toLocaleString()} ${currency ?? ""}`.trim();
-  }
-  const value = (min ?? max)!;
-  return `${value.toLocaleString()} ${currency ?? ""}`.trim();
-}
-
 export function TabOverview({
   opportunity,
   company,
@@ -44,7 +36,7 @@ export function TabOverview({
   fit: FitCardModel;
 }) {
   const payFields: DetailField[] = [
-    { id: "range", label: "Pay range", value: formatPayRange(opportunity.compMin, opportunity.compMax, opportunity.compCurrency) },
+    { id: "range", label: "Pay range", value: formatPayRange(opportunity.compMin, opportunity.compMax, opportunity.compCurrency) ?? "Not set" },
     { id: "note", label: "Pay note", value: opportunity.compNote ?? "Not set" },
     { id: "ask", label: "My ask", value: opportunity.myAsk ?? "Not set" },
   ];
@@ -79,7 +71,9 @@ export function TabOverview({
         {/* First, above a posting that can run to thousands of words. */}
         <FitCard model={fit} />
         <div className="flex flex-col gap-2 border-t pt-6 *:max-w-prose">
-          <h2 className="text-base font-semibold text-foreground">Posting</h2>
+          <SectionHead icon={FileText} tone="blue">
+            Posting
+          </SectionHead>
           {opportunity.postingMd ? (
             <>
               {opportunity.postingCapturedAt ? (
@@ -104,12 +98,16 @@ export function TabOverview({
 
       <aside className="flex min-w-0 flex-col gap-8">
         <div className="flex flex-col gap-2">
-          <h2 className="text-base font-semibold text-foreground">Pay</h2>
+          <SectionHead icon={Banknote} tone="amber">
+            Pay
+          </SectionHead>
           <DetailFields fields={payFields} />
         </div>
 
         <div className="flex flex-col gap-2">
-          <h2 className="text-base font-semibold text-foreground">Company</h2>
+          <SectionHead icon={Building2} tone="orange">
+            Company
+          </SectionHead>
           <DetailFields fields={companyFields} />
           {company.notesMd ? (
             <div className="flex flex-col gap-1">

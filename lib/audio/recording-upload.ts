@@ -22,7 +22,7 @@ function json(body: object, status: number): Response {
 }
 const tooLarge = () => json({ error: "The recording is too large." }, 413);
 
-async function readCapped(request: Request, max: number): Promise<Uint8Array | null> {
+export async function readCapped(request: Request, max: number): Promise<Uint8Array | null> {
   const declared = Number(request.headers.get("content-length") ?? "NaN");
   if (Number.isFinite(declared) && declared > max) return null;
   if (!request.body) return new Uint8Array(0);

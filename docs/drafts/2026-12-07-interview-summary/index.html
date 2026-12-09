@@ -1,0 +1,309 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Draft: Interview summary</title>
+<script src="draft.js"></script>
+<link rel="stylesheet" href="draft.css">
+<link rel="stylesheet" href="summary.css">
+</head>
+<body>
+<div class="shell">
+  <nav class="rail" aria-label="Main">
+    <span class="mark" aria-hidden="true"><svg viewBox="0 0 24 24" width="24" height="24"><rect x="6" y="2" width="12" height="3.5" rx="1" fill="var(--mark)"/><path d="M15.5 8v8.5a4 4 0 0 1-8 0" fill="none" stroke="var(--on-rail)" stroke-width="3" stroke-linecap="round"/></svg></span>
+    <a aria-label="Search"><svg class="icon lg" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg></a>
+    <a aria-label="Home"><svg class="icon lg" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 10.5 12 4l8 6.5V19a1 1 0 0 1-1 1h-4.5v-5.5h-5V20H5a1 1 0 0 1-1-1z"/></svg></a>
+    <a aria-label="Board" aria-current="page"><svg class="icon lg" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 5v11M12 5v6M18 5v14"/></svg></a>
+    <a aria-label="Reports"><svg class="icon lg" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4v15a1 1 0 0 0 1 1h15M8 16v-3M12.5 16V8M17 16v-6"/></svg></a>
+    <a aria-label="Companies"><svg class="icon lg" viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="3.5" width="14" height="17" rx="1.5"/><path d="M9 8h1.5M13.5 8H15M9 12h1.5M13.5 12H15M10.5 20.5V17h3v3.5"/></svg></a>
+    <a aria-label="Feed"><svg class="icon lg" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 11a8 8 0 0 1 8 8M5 5a14 14 0 0 1 14 14"/><circle cx="5.5" cy="18.5" r="1"/></svg></a>
+    <a aria-label="Library"><svg class="icon lg" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4v16M9 8v12M13 6v14M16.5 7l3.5 13"/></svg></a>
+    <a aria-label="Preferences"><svg class="icon lg" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h9M17 7h3M4 12h3M11 12h9M4 17h11M19 17h1"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="12" r="2"/><circle cx="17" cy="17" r="2"/></svg></a>
+    <div class="foot">
+      <a aria-label="Notifications"><svg class="icon lg" viewBox="0 0 24 24" aria-hidden="true"><path d="M10.27 21a2 2 0 0 0 3.46 0"/><path d="M3.26 15.33A1 1 0 0 0 4 17h16a1 1 0 0 0 .74-1.67C19.41 13.96 18 12.5 18 8A6 6 0 0 0 6 8c0 4.5-1.41 5.96-2.74 7.33"/></svg></a>
+    </div>
+  </nav>
+  <main class="panel">
+    <div class="col">
+      <div class="draftnote">
+        <p>Draft with a made-up company, people and interview. Wired: the four tabs, a time in the summary jumps to that place in the transcript, the search box filters the transcript, Accept and Reject on the Changes tab, and the switches on the right change the state and theme. Other buttons and links are drawn only.</p>
+        <nav aria-label="Draft states">
+          <div class="seg"><a data-state-link="before">Before the interview</a><a data-state-link="script">With transcript</a><a data-state-link="form">Quick form only</a></div>
+          <div class="seg"><a data-theme-link="light">Light</a><a data-theme-link="dark">Dark</a></div>
+        </nav>
+      </div>
+
+      <p class="crumb"><a href="#job">Senior Product Designer, Collaboration</a> / Interviews</p>
+
+      <header class="sumhead">
+        <div class="what">
+          <h1>Hiring manager interview</h1>
+          <p class="facts">
+            <span><a href="#company">Northwind Labs</a></span>
+            <span><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="5" width="16" height="15" rx="2"/><path d="M4 10h16M9 3v4M15 3v4"/></svg>Dec 4, 2:00 PM</span>
+            <span class="has-script when-after"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8"/><path d="M12 8v4l2.5 2"/></svg>52 minutes</span>
+            <span class="plain">Round 2 of 4</span>
+            <span class="plain">Video call</span>
+            <span class="plain">With <a href="#person">Dana Whitfield</a>, Design Director</span>
+            <span class="when-after">You rated it: went okay</span>
+            <span class="when-before">In 2 days</span>
+          </p>
+          <p class="source has-script when-after">Summary written by AI from 52 minutes of transcript and your notes.</p>
+          <p class="source form-only when-after">Summary from your quick form. Add a transcript to get themes and quotes.</p>
+        </div>
+        <div class="acts">
+          <button class="btn when-after">Drill shaky and missed</button>
+          <button class="btn icon-only" aria-label="More actions"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="5" cy="12" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/></svg></button>
+        </div>
+      </header>
+
+      <nav class="tabs" aria-label="Interview">
+        <a data-tab-link="summary">Summary</a><a data-tab-link="prep">Prep</a><a data-tab-link="notes">Notes</a><a data-tab-link="changes">Changes <span class="count when-after">6</span></a>
+      </nav>
+
+      <div data-pane="summary">
+      <div class="empty when-before">
+        <h2>This interview has not happened yet</h2>
+        <p>After it, add your notes, a transcript or a recording, and the summary shows here.</p>
+        <a class="btn" data-tab-link="prep">Open Prep</a>
+      </div>
+      <div class="when-after panebody">
+
+      <div class="seg viewseg" role="group" aria-label="View">
+        <button type="button" data-view-button="summary" aria-pressed="true">Summary</button>
+        <button type="button" data-view-button="transcript" aria-pressed="false">Transcript</button>
+      </div>
+
+      <div class="split">
+        <div class="sum">
+          <section aria-labelledby="s-over">
+            <h2 id="s-over">How it went</h2>
+            <p class="lede has-script">A steady conversation about the collaboration work, with two weak spots. The whiteboard project and the story about the offline disagreement landed well, and Dana came back to both. The answer on what not to build stayed at the level of principle, and you had no answer ready for how to measure whether comments are working. Dana described the next round and said a decision comes within two weeks.</p>
+            <p class="lede form-only">Your notes say the collaboration project and the disagreement story landed, the answer on what not to build was thin, and the question about measuring comments caught you unprepared. The next round is a portfolio review.</p>
+          </section>
+
+          <section aria-labelledby="s-asked">
+            <h2 id="s-asked">What they asked</h2>
+            <p class="count">6 questions. 3 landed, 2 were shaky and 1 was missed.</p>
+            <ol class="asked">
+              <li>
+                <button class="t" data-t="0210" aria-label="Go to 2 minutes 10 in the transcript">02:10</button>
+                <div><p class="q">Walk me through a project where you designed for people working in the same file at once.</p><p class="why has-script">You told the whiteboard cursor story with the before and after. Dana asked two follow-up questions about conflict handling.</p><p class="bank">Question 4 in <a href="#bank">Questions for Hiring manager</a></p></div>
+                <span class="mark"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>Landed</span>
+              </li>
+              <li>
+                <button class="t" data-t="0945" aria-label="Go to 9 minutes 45 in the transcript">09:45</button>
+                <div><p class="q">How do you decide what not to build?</p><p class="why has-script">You gave the principle and no example. Dana asked "can you think of a time?" and you returned to the principle.</p><p class="bank">Question 12 in <a href="#bank">Questions for Hiring manager</a></p></div>
+                <span class="mark shaky"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12c2.5-4 5.5-4 8 0s5.5 4 8 0"/></svg>Shaky</span>
+              </li>
+              <li>
+                <button class="t" data-t="1630" aria-label="Go to 16 minutes 30 in the transcript">16:30</button>
+                <div><p class="q">Tell me about a disagreement with an engineer.</p><p class="why has-script">The offline-mode story, told in under three minutes, with what you changed afterwards.</p><p class="bank">Question 7 in <a href="#bank">Questions for Hiring manager</a></p></div>
+                <span class="mark"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>Landed</span>
+              </li>
+              <li>
+                <button class="t" data-t="2305" aria-label="Go to 23 minutes 5 in the transcript">23:05</button>
+                <div><p class="q">How would you measure whether comments are working?</p><p class="why has-script">You said you would need to think about it and named one metric, replies per thread. Dana moved on.</p><p class="bank">Not in your bank</p></div>
+                <span class="mark missed"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg>Missed</span>
+              </li>
+              <li>
+                <button class="t" data-t="3120" aria-label="Go to 31 minutes 20 in the transcript">31:20</button>
+                <div><p class="q">What would your first 90 days look like?</p><p class="why has-script">A good plan that ran to four minutes. Dana cut in to ask about the first two weeks only.</p><p class="bank">Question 15 in <a href="#bank">Questions for Hiring manager</a></p></div>
+                <span class="mark shaky"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12c2.5-4 5.5-4 8 0s5.5 4 8 0"/></svg>Shaky</span>
+              </li>
+              <li>
+                <button class="t" data-t="3840" aria-label="Go to 38 minutes 40 in the transcript">38:40</button>
+                <div><p class="q">Why Northwind?</p><p class="why has-script">You tied it to hardware teams and the revision history feature. Dana said that was the part she cares about most.</p><p class="bank">Question 1 in <a href="#bank">Questions for Hiring manager</a></p></div>
+                <span class="mark"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>Landed</span>
+              </li>
+            </ol>
+          </section>
+
+          <section class="has-script" aria-labelledby="s-themes">
+            <h2 id="s-themes">Themes</h2>
+            <h3>Live collaboration <button class="t" data-t="0210" aria-label="Go to 2 minutes 10 in the transcript">02:10</button></h3>
+            <ul class="bul">
+              <li>Dana's main interest. She asked how cursors and comments behave when two people edit the same part.</li>
+              <li>She said the team has not solved conflict handling on the desktop app. <button class="t" data-t="0610" aria-label="Go to 6 minutes 10 in the transcript">06:10</button></li>
+            </ul>
+            <h3>Saying no <button class="t" data-t="0945" aria-label="Go to 9 minutes 45 in the transcript">09:45</button></h3>
+            <ul class="bul">
+              <li>She wants one concrete case of a feature you argued against and what happened next.</li>
+              <li>She mentioned the roadmap is "about twice what we can ship". <button class="t" data-t="1250" aria-label="Go to 12 minutes 50 in the transcript">12:50</button></li>
+            </ul>
+            <h3>Measuring design <button class="t" data-t="2305" aria-label="Go to 23 minutes 5 in the transcript">23:05</button></h3>
+            <ul class="bul">
+              <li>The team tracks resolved threads per file and time to first reply. Neither came up in your answer.</li>
+            </ul>
+          </section>
+
+          <section aria-labelledby="s-learned">
+            <h2 id="s-learned">What you learned about them</h2>
+            <ul class="bul">
+              <li>The team is six engineers and one product manager. You would be the second designer. <button class="t" data-t="4400" aria-label="Go to 44 minutes in the transcript">44:00</button></li>
+              <li>Two designers own the design system part-time, and it has no dedicated engineer.</li>
+              <li>The next round is a portfolio review with two designers, 60 minutes. <button class="t" data-t="4830" aria-label="Go to 48 minutes 30 in the transcript">48:30</button></li>
+              <li>Dana said a decision comes within two weeks.</li>
+            </ul>
+          </section>
+
+          <section aria-labelledby="s-todo">
+            <h2 id="s-todo">Follow-ups</h2>
+            <ul class="todo">
+              <li><span>Send Dana a thank-you note.</span><time datetime="2026-12-05">Due Dec 5</time></li>
+              <li><span>Send the offline-mode case study she asked for.</span><button class="t" data-t="4610" aria-label="Go to 46 minutes 10 in the transcript">46:10</button><time datetime="2026-12-05">Due Dec 5</time></li>
+              <li><span>Follow up on the decision if you have heard nothing.</span><time datetime="2026-12-18">Due Dec 18</time></li>
+            </ul>
+            <div class="next">
+              <h2>6 suggested changes</h2>
+              <p>3 marks, 1 new question for your bank and 2 follow-ups. Nothing changes until you accept it.</p>
+              <a class="btn primary" data-tab-link="changes">Review changes</a>
+            </div>
+          </section>
+        </div>
+
+        <aside class="side" aria-labelledby="s-script">
+          <header>
+            <h2 id="s-script">Transcript</h2>
+            <label class="find has-script"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><input id="find" type="search" placeholder="Search the transcript" aria-label="Search the transcript"></label>
+            <p class="found has-script" id="found" aria-live="polite"></p>
+          </header>
+          <div class="empty">
+            <h2>No transcript for this interview</h2>
+            <p>This summary comes from your quick form. Add what was said to get themes, quotes and times.</p>
+            <div class="rowacts"><button class="btn">Paste a transcript</button><button class="btn">Upload a recording</button></div>
+          </div>
+          <ol class="script has-script" id="script">
+            <li id="t-0030"><time>00:30</time><p>Thanks for making the time. I lead design here, I have about fifty minutes, and I would like to leave ten for your questions.</p></li>
+            <li id="t-0210"><time>02:10</time><p><b>Walk me through a project where you designed for people working in the same file at once.</b></p></li>
+            <li id="t-0240"><time>02:40</time><p>The clearest one is the shared whiteboard. When I joined, two people on the same sticky note would overwrite each other without knowing. We showed who was where with live cursors and locked a note only while someone typed in it.</p></li>
+            <li id="t-0610"><time>06:10</time><p>That is interesting, because conflict handling on our desktop app is something we have not solved. What did you do when the lock failed?</p></li>
+            <li id="t-0945"><time>09:45</time><p><b>How do you decide what not to build?</b></p></li>
+            <li id="t-1010"><time>10:10</time><p>I start from the problem and ask whether this feature is the smallest thing that solves it. If it is a nice extra, I would rather keep the surface small.</p></li>
+            <li id="t-1250"><time>12:50</time><p>Can you think of a time? I ask because our roadmap is about twice what we can ship.</p></li>
+            <li id="t-1630"><time>16:30</time><p><b>Tell me about a disagreement with an engineer.</b></p></li>
+            <li id="t-1700"><time>17:00</time><p>On offline mode. The lead engineer wanted to block editing with no connection, and I wanted a queue of changes. We built a one-week prototype of the queue, tested it with four customers, and shipped a smaller version of it.</p></li>
+            <li id="t-2305"><time>23:05</time><p><b>How would you measure whether comments are working?</b></p></li>
+            <li id="t-2330"><time>23:30</time><p>I would need to think about that one. Probably replies per thread as a start.</p></li>
+            <li id="t-2410"><time>24:10</time><p>We look at resolved threads per file and time to first reply. Let us move on.</p></li>
+            <li id="t-3120"><time>31:20</time><p><b>What would your first 90 days look like?</b></p></li>
+            <li id="t-3150"><time>31:50</time><p>In the first month I would sit with support and with three customer teams, then map where co-editing breaks today. In the second month...</p></li>
+            <li id="t-3840"><time>38:40</time><p><b>Why Northwind?</b></p></li>
+            <li id="t-3910"><time>39:10</time><p>Hardware teams keep every revision of a part, and your tool keeps the discussion next to it. That is the part I want to work on.</p></li>
+            <li id="t-4400"><time>44:00</time><p>The team is six engineers and one product manager. You would be our second designer, working with Ravi day to day.</p></li>
+            <li id="t-4610"><time>46:10</time><p>Could you send me the offline-mode case study? I would like the two designers to read it before the next round.</p></li>
+            <li id="t-4830"><time>48:30</time><p>Next is a portfolio review with two designers, sixty minutes. We decide within two weeks of that.</p></li>
+          </ol>
+          <footer class="has-script">Text only. The recording was deleted when this transcript was saved.</footer>
+        </aside>
+      </div>
+      </div>
+      </div>
+
+      <div data-pane="prep">
+        <div class="split">
+          <div class="sum">
+            <section aria-labelledby="p-expect">
+              <h2 id="p-expect">Questions to expect</h2>
+              <p class="count">15 questions in <a href="#bank">Questions for Hiring manager</a>. 9 solid, 4 okay and 2 shaky.</p>
+              <ol class="asked">
+                <li><span class="num">12</span><div><p class="q">How do you decide what not to build?</p></div><span class="mark shaky"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12c2.5-4 5.5-4 8 0s5.5 4 8 0"/></svg>Shaky</span></li>
+                <li><span class="num">15</span><div><p class="q">What would your first 90 days look like?</p></div><span class="mark shaky"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12c2.5-4 5.5-4 8 0s5.5 4 8 0"/></svg>Shaky</span></li>
+                <li><span class="num">4</span><div><p class="q">Walk me through a project where you designed for people working in the same file at once.</p></div><span class="mark"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>Okay</span></li>
+                <li><span class="num">1</span><div><p class="q">Why Northwind?</p></div><span class="mark"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>Solid</span></li>
+              </ol>
+              <div class="next">
+                <h2>Drill this round</h2>
+                <p>Shaky questions first, then okay. About 20 minutes.</p>
+                <button class="btn primary">Start drill</button>
+              </div>
+            </section>
+            <section aria-labelledby="p-ask">
+              <h2 id="p-ask">Your questions for them</h2>
+              <ul class="bul">
+                <li>How do design and engineering decide what ships each quarter?</li>
+                <li>What is unsolved in co-editing on the desktop app?</li>
+                <li>What does the next round look like, and who is in it?</li>
+              </ul>
+            </section>
+            <section aria-labelledby="p-last" class="when-after">
+              <h2 id="p-last">From the last round</h2>
+              <ul class="bul">
+                <li>The recruiter said Dana cares most about live collaboration.</li>
+                <li>Your pay answer was shaky in the recruiter screen. It did not come up this time.</li>
+              </ul>
+            </section>
+          </div>
+          <aside class="side" aria-labelledby="p-details">
+            <header><h2 id="p-details">Details</h2></header>
+            <dl class="details">
+              <div><dt>When</dt><dd>Dec 4, 2:00 PM, 60 minutes planned</dd></div>
+              <div><dt>Where</dt><dd>Video call</dd></div>
+              <div><dt>With</dt><dd><a href="#person">Dana Whitfield</a>, Design Director</dd></div>
+              <div><dt>Round</dt><dd>2 of 4, Hiring manager</dd></div>
+              <div><dt>Research</dt><dd><a href="#research">Company research</a>, 6 days old</dd></div>
+            </dl>
+            <footer>Details come from the job's stages and people.</footer>
+          </aside>
+        </div>
+      </div>
+
+      <div data-pane="notes">
+        <div class="empty when-before">
+          <h2>No notes yet</h2>
+          <p>After the interview, write what happened or fill in the quick form. Two minutes is enough.</p>
+          <button class="btn">Add notes</button>
+        </div>
+        <article class="notes when-after">
+          <header><p class="source">Your debrief, saved Dec 4 at 3:10 PM. Version 2.</p><button class="btn">Edit</button></header>
+          <h2>Went</h2><p>Okay.</p>
+          <h2>What landed</h2>
+          <ul class="bul"><li>Whiteboard cursor project. She asked follow-ups about conflict handling.</li><li>Offline-mode disagreement story.</li><li>Why Northwind.</li></ul>
+          <h2>What did not land</h2>
+          <ul class="bul"><li>What not to build. I had no example ready.</li><li>How to measure comments. Blank.</li><li>The 90-day plan ran long.</li></ul>
+          <h2>Next</h2>
+          <ul class="bul"><li>Portfolio review with two designers.</li><li>Send the offline-mode case study.</li></ul>
+        </article>
+      </div>
+
+      <div data-pane="changes">
+        <div class="empty when-before">
+          <h2>Nothing to review yet</h2>
+          <p>After the interview, suggested changes to your prep and your pipeline show here. Nothing changes until you accept it.</p>
+        </div>
+        <div class="when-after changes">
+          <p class="count">6 suggested changes from this interview. Nothing changes until you accept it and press Apply.</p>
+          <section aria-labelledby="c-marks">
+            <h2 id="c-marks">Marks in your bank</h2>
+            <ul class="asked">
+              <li class="chg"><div><p class="q">How do you decide what not to build?</p><p class="why">Change the mark from okay to shaky.</p><p class="bank">Question 12. Mark today: okay</p></div><div class="decide" role="group" aria-label="Decision"><button type="button" class="btn" data-decide="accept" aria-pressed="false">Accept</button><button type="button" class="btn" data-decide="reject" aria-pressed="false">Reject</button></div></li>
+              <li class="chg"><div><p class="q">What would your first 90 days look like?</p><p class="why">Change the mark from okay to shaky.</p><p class="bank">Question 15. Mark today: okay</p></div><div class="decide" role="group" aria-label="Decision"><button type="button" class="btn" data-decide="accept" aria-pressed="false">Accept</button><button type="button" class="btn" data-decide="reject" aria-pressed="false">Reject</button></div></li>
+              <li class="chg"><div><p class="q">Walk me through a project where you designed for people working in the same file at once.</p><p class="why">Change the mark from okay to solid.</p><p class="bank">Question 4. Mark today: okay</p></div><div class="decide" role="group" aria-label="Decision"><button type="button" class="btn" data-decide="accept" aria-pressed="false">Accept</button><button type="button" class="btn" data-decide="reject" aria-pressed="false">Reject</button></div></li>
+            </ul>
+          </section>
+          <section aria-labelledby="c-new">
+            <h2 id="c-new">New question</h2>
+            <ul class="asked">
+              <li class="chg"><div><p class="q">How would you measure whether comments are working?</p><p class="why">Add it to Questions for Hiring manager with a draft answer, marked shaky.</p><p class="bank">Not in your bank</p></div><div class="decide" role="group" aria-label="Decision"><button type="button" class="btn" data-decide="accept" aria-pressed="false">Accept</button><button type="button" class="btn" data-decide="reject" aria-pressed="false">Reject</button></div></li>
+            </ul>
+          </section>
+          <section aria-labelledby="c-follow">
+            <h2 id="c-follow">Follow-ups</h2>
+            <ul class="asked">
+              <li class="chg"><div><p class="q">Send Dana the offline-mode case study.</p><p class="why">Add a follow-up due Dec 5.</p></div><div class="decide" role="group" aria-label="Decision"><button type="button" class="btn" data-decide="accept" aria-pressed="false">Accept</button><button type="button" class="btn" data-decide="reject" aria-pressed="false">Reject</button></div></li>
+              <li class="chg"><div><p class="q">Follow up on the decision.</p><p class="why">Add a follow-up due Dec 18.</p></div><div class="decide" role="group" aria-label="Decision"><button type="button" class="btn" data-decide="accept" aria-pressed="false">Accept</button><button type="button" class="btn" data-decide="reject" aria-pressed="false">Reject</button></div></li>
+            </ul>
+          </section>
+          <div class="applybar">
+            <p id="applycount" aria-live="polite">0 accepted, 6 to decide</p>
+            <button class="btn primary" id="apply" disabled>Apply 0 changes</button>
+          </div>
+        </div>
+      </div>
+
+    </div>
+  </main>
+</div>
+</body>
+</html>

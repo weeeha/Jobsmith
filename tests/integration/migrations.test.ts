@@ -31,6 +31,20 @@ describe("migrations", () => {
     }
   });
 
+  it("creates the debrief, debrief_suggestion and asked_question tables", async () => {
+    const { client, close } = await makeTestDb();
+    try {
+      const { rows } = await client.query<{ table_name: string }>(
+        `SELECT table_name FROM information_schema.tables
+         WHERE table_schema = 'public' AND table_name IN ('debrief', 'debrief_suggestion', 'asked_question')
+         ORDER BY table_name`,
+      );
+      expect(rows.map((r) => r.table_name)).toEqual(["asked_question", "debrief", "debrief_suggestion"]);
+    } finally {
+      await close();
+    }
+  });
+
   it("stores every timestamp column with time zone", async () => {
     // node-postgres and Postgres both silently drop the UTC offset from a
     // "timestamp without time zone" column, so every timestamp in this
@@ -170,12 +184,13 @@ describe("migrations", () => {
     }
   });
 
-  it("the event check accepts every entry of EVENT_KINDS, including company_merged and each kind earlier cycles added, and rejects 'bogus'", async () => {
+  it("the event check accepts every entry of EVENT_KINDS, including company_merged and debrief_applied, and rejects 'bogus'", async () => {
     const { db, close } = await makeTestDb();
     try {
       const { EVENT_KINDS } = await import("@/lib/pipeline/values");
       expect(EVENT_KINDS).toContain("company_merged");
-      expect(EVENT_KINDS[EVENT_KINDS.length - 1]).toBe("company_merged");
+      expect(EVENT_KINDS).toContain("debrief_applied");
+      expect(EVENT_KINDS[EVENT_KINDS.length - 1]).toBe("debrief_applied");
       const user = await createTestUser(db, "all-kinds@example.com");
       const s = scoped(db, user.id);
       const company = await s.company.insert({ name: "Northwind", nameKey: "northwind" });

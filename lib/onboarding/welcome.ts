@@ -15,6 +15,9 @@ export function needsWelcome(input: {
 }
 
 export const WELCOME_PATH = "/welcome";
-// Where saving or skipping lands: the board, with Add job open after a save.
-export const AFTER_SAVE_PATH = "/board?add=1";
-export const AFTER_SKIP_PATH = "/board";
+// The second step when the resume is skipped: which jobs the user is after.
+export const JOBS_STEP_PATH = "/welcome?step=jobs";
+// Where saving or skipping lands: the board with the tour open. The tour's last
+// step offers Add job, which used to open straight after a save.
+export const AFTER_SAVE_PATH = "/board?tour=1";
+export const AFTER_SKIP_PATH = "/board?tour=1";

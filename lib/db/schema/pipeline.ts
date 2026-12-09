@@ -4,6 +4,7 @@ import {
   uuid,
   integer,
   boolean,
+  numeric,
   timestamp,
   jsonb,
   foreignKey,
@@ -14,6 +15,9 @@ import {
 } from "drizzle-orm/pg-core";
 import { sql } from "drizzle-orm";
 import { user } from "./auth";
+// audio.ts imports this file too; the reference below is a lazy callback, so
+// the cycle is never read while either module is still loading.
+import { asset } from "./audio";
 import {
   STAGE_KIND_VALUES,
   STAGE_STATUSES,
@@ -50,6 +54,18 @@ export const company = pgTable(
     industry: text("industry"),
     hq: text("hq"),
     notesMd: text("notes_md"),
+    // One or two lines shown under the name on Companies; typed by the user.
+    summary: text("summary"),
+    // An uploaded image (asset kind "logo"); without one the initials show.
+    logoAssetId: uuid("logo_asset_id").references((): AnyPgColumn => asset.id, { onDelete: "set null" }),
+    // What people who work there say, as the user saved it: Jobsmith never
+    // fetches reviews itself. The Reviews tab shows these; without a summary
+    // it shows its empty state. Rating is out of 5; source says where the
+    // summary came from, in the user's words.
+    reviewSummaryMd: text("review_summary_md"),
+    reviewRating: numeric("review_rating", { precision: 2, scale: 1, mode: "number" }),
+    reviewSource: text("review_source"),
+    reviewCheckedAt: timestamp("review_checked_at", { withTimezone: true }),
     tracked: boolean("tracked").notNull().default(false),
     ...timestamps,
   },
@@ -58,6 +74,9 @@ export const company = pgTable(
     unique("company_user_name_key_unique").on(t.userId, t.nameKey),
     check("company_ats_kind_check", sql`${t.atsKind} in ('greenhouse', 'ashby', 'lever', 'other')`),
     check("company_ats_region_check", sql`${t.atsRegion} in ('us', 'eu')`),
+    check("company_summary_length_check", sql`char_length(${t.summary}) <= 160`),
+    check("company_review_rating_check", sql`${t.reviewRating} between 1 and 5`),
+    check("company_review_source_length_check", sql`char_length(${t.reviewSource}) <= 120`),
   ],
 );
 

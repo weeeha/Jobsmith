@@ -1,7 +1,6 @@
 "use client";
 
 import * as React from "react";
-import { useRouter } from "next/navigation";
 import { toast } from "sonner";
 import {
   DndContext,
@@ -11,6 +10,7 @@ import {
   useSensor,
   useSensors,
   useDroppable,
+  useDndContext,
   pointerWithin,
   rectIntersection,
   type Announcements,
@@ -20,7 +20,6 @@ import {
 } from "@dnd-kit/core";
 
 import { Button } from "@/components/ui/button";
-import { ModeTabs } from "@/components/super-ai/mode-tabs";
 import { EmptyState } from "@/components/super-ai/empty-state";
 import { useAnnounce } from "@/components/live-announcer";
 import { BoardColumn } from "@/components/board/board-column";
@@ -77,22 +76,6 @@ function screenReaderInstructionsFor(vocabulary: StageVocabulary): ScreenReaderI
   };
 }
 
-export function BoardViewSwitch({ view }: { view: "active" | "closed" }) {
-  const router = useRouter();
-
-  return (
-    <ModeTabs
-      label="Board view"
-      modes={[
-        { value: "active", label: "Active" },
-        { value: "closed", label: "Closed" },
-      ]}
-      value={view}
-      onValueChange={(value) => router.push(value === "closed" ? "/board?view=closed" : "/board")}
-    />
-  );
-}
-
 // The drop goes to the column under the pointer. The default, the column the
 // dragged card overlaps most, picks the wrong one when the card is wide: with
 // one job on a fresh board, Saved fills the row and its card is ~1,000 px, so a
@@ -102,6 +85,23 @@ const dropUnderPointer: CollisionDetection = (args) => {
   const underPointer = pointerWithin(args);
   return underPointer.length > 0 ? underPointer : rectIntersection(args);
 };
+
+// Measures every drop zone again as soon as the column under the pointer
+// changes. An empty column is a 40 px strip that opens wide while a card is
+// over it (board-column.tsx). dnd-kit measures drop zones when a drag starts
+// and again for one column only from that column's ResizeObserver, debounced
+// by 25 ms, so a drop inside the opened column before then went to the
+// column whose drag-start box was there (Saved, a silent no-op). A layout
+// effect runs once the opened column is in the DOM and before the next
+// pointer event, so the drop zones always match what is on screen.
+function MeasureDropZonesOnHover() {
+  const { over, droppableContainers, measureDroppableContainers } = useDndContext();
+  const overId = over?.id ?? null;
+  React.useLayoutEffect(() => {
+    measureDroppableContainers(Array.from(droppableContainers.keys()));
+  }, [overId, droppableContainers, measureDroppableContainers]);
+  return null;
+}
 
 export function Board({
   cards,
@@ -315,6 +315,7 @@ export function Board({
             onDragEnd={handleDragEnd}
             onDragCancel={() => setActiveId(null)}
           >
+            <MeasureDropZonesOnHover />
             <section
               tabIndex={0}
               aria-label="Board columns"

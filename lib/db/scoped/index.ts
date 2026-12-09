@@ -2,6 +2,7 @@ import type { Db } from "../client";
 import { profileQueries } from "./profile";
 import { companyQueries } from "./company";
 import { companyAliasQueries } from "./company-alias";
+import { messageQueries } from "./message";
 import { opportunityQueries } from "./opportunity";
 import { stageQueries } from "./stage";
 import { personQueries } from "./person";
@@ -11,6 +12,8 @@ import { artifactQueries } from "./artifact";
 import { apiTokenQueries } from "./api-token";
 import { prepQuestionQueries } from "./prep-question";
 import { prepMarkQueries } from "./prep-mark";
+import { speakItemQueries } from "./speak-item";
+import { speakCheckQueries } from "./speak-check";
 import { prepSessionQueries } from "./prep-session";
 import { libraryItemQueries } from "./library-item";
 import { assetQueries } from "./asset";
@@ -26,12 +29,17 @@ import { notificationQueries } from "./notification";
 import { notificationDeliveryQueries } from "./notification-delivery";
 import { telegramLinkQueries } from "./telegram-link";
 import { notifyChannelQueries } from "./notify-channel";
+import { debriefQueries } from "./debrief";
+import { debriefSuggestionQueries } from "./debrief-suggestion";
+import { askedQuestionQueries } from "./asked-question";
 import { getDb } from "../client";
 
 export * from "./strip";
 export * from "./profile";
 export * from "./company";
 export * from "./company-alias";
+export * from "./message";
+export * from "./speak-item";
 export * from "./opportunity";
 export * from "./stage";
 export * from "./person";
@@ -56,6 +64,9 @@ export * from "./notification-delivery";
 export * from "./telegram-link";
 export * from "./notify-channel";
 export * from "./scan-run";
+export * from "./debrief";
+export * from "./debrief-suggestion";
+export * from "./asked-question";
 
 // Declared explicitly rather than as `ReturnType<typeof scoped>`. That
 // inferred form is circular: `scoped`'s own `transaction` method takes a
@@ -80,6 +91,7 @@ export type Scoped = {
   profile: ReturnType<typeof profileQueries>;
   company: ReturnType<typeof companyQueries>;
   companyAlias: ReturnType<typeof companyAliasQueries>;
+  message: ReturnType<typeof messageQueries>;
   opportunity: ReturnType<typeof opportunityQueries>;
   stage: ReturnType<typeof stageQueries>;
   person: ReturnType<typeof personQueries>;
@@ -89,6 +101,8 @@ export type Scoped = {
   apiToken: ReturnType<typeof apiTokenQueries>;
   prepQuestion: ReturnType<typeof prepQuestionQueries>;
   prepMark: ReturnType<typeof prepMarkQueries>;
+  speakItem: ReturnType<typeof speakItemQueries>;
+  speakCheck: ReturnType<typeof speakCheckQueries>;
   prepSession: ReturnType<typeof prepSessionQueries>;
   libraryItem: ReturnType<typeof libraryItemQueries>;
   asset: ReturnType<typeof assetQueries>;
@@ -104,6 +118,9 @@ export type Scoped = {
   notificationDelivery: ReturnType<typeof notificationDeliveryQueries>;
   telegramLink: ReturnType<typeof telegramLinkQueries>;
   notifyChannel: ReturnType<typeof notifyChannelQueries>;
+  debrief: ReturnType<typeof debriefQueries>;
+  debriefSuggestion: ReturnType<typeof debriefSuggestionQueries>;
+  askedQuestion: ReturnType<typeof askedQuestionQueries>;
 };
 
 export function scoped(db: Db, userId: string): Scoped {
@@ -116,6 +133,7 @@ export function scoped(db: Db, userId: string): Scoped {
     profile: profileQueries(db, userId),
     company: companyQueries(db, userId),
     companyAlias: companyAliasQueries(db, userId),
+    message: messageQueries(db, userId),
     opportunity: opportunityQueries(db, userId),
     stage: stageQueries(db, userId),
     person: personQueries(db, userId),
@@ -125,6 +143,8 @@ export function scoped(db: Db, userId: string): Scoped {
     apiToken: apiTokenQueries(db, userId),
     prepQuestion: prepQuestionQueries(db, userId),
     prepMark: prepMarkQueries(db, userId),
+    speakItem: speakItemQueries(db, userId),
+    speakCheck: speakCheckQueries(db, userId),
     prepSession: prepSessionQueries(db, userId),
     libraryItem: libraryItemQueries(db, userId),
     asset: assetQueries(db, userId),
@@ -140,6 +160,9 @@ export function scoped(db: Db, userId: string): Scoped {
     notificationDelivery: notificationDeliveryQueries(db, userId),
     telegramLink: telegramLinkQueries(db, userId),
     notifyChannel: notifyChannelQueries(db, userId),
+    debrief: debriefQueries(db, userId),
+    debriefSuggestion: debriefSuggestionQueries(db, userId),
+    askedQuestion: askedQuestionQueries(db, userId),
   };
 }
 

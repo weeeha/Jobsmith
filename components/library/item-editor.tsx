@@ -114,7 +114,7 @@ function EditForm({
 
   return (
     <form onSubmit={(event) => submitViaTransition(event, formAction)} className="flex flex-col gap-3">
-      <FieldRow label={LIBRARY_COPY.fields.title} hint={errors?.title}>
+      <FieldRow label={LIBRARY_COPY.fields.title} error={errors?.title}>
         {(fieldId, describedBy) => (
           <Input
             id={fieldId}
@@ -138,7 +138,7 @@ function EditForm({
         label="Editor view"
       />
       {mode === "write" ? (
-        <FieldRow label={LIBRARY_COPY.fields.body} hint={errors?.bodyMd}>
+        <FieldRow label={LIBRARY_COPY.fields.body} error={errors?.bodyMd}>
           {(fieldId, describedBy) => (
             <Textarea
               id={fieldId}
@@ -160,7 +160,7 @@ function EditForm({
         </>
       )}
 
-      <FieldRow label={LIBRARY_COPY.fields.tags} hint={errors?.tags ?? "Up to 20 tags, each up to 80 characters."}>
+      <FieldRow label={LIBRARY_COPY.fields.tags} error={errors?.tags} hint="Up to 20 tags, each up to 80 characters.">
         {(fieldId, describedBy) => (
           <ChipField id={fieldId} name="tags" defaultValues={tags} aria-describedby={describedBy} invalid={Boolean(errors?.tags)} />
         )}
