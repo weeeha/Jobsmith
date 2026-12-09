@@ -92,7 +92,7 @@ function LayoutSwitch({ query }: { query: FeedQuery }) {
             scroll={false}
             aria-current={current ? "page" : undefined}
             className={cn(
-              "inline-flex h-7 items-center gap-1.5 rounded-md px-3 text-sm font-medium transition-[color,background-color,translate] duration-fast ease-standard motion-safe:active:translate-y-px outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset",
+              "inline-flex h-7 items-center gap-1.5 rounded-md px-3 text-sm font-medium transition duration-fast ease-standard motion-safe:active:translate-y-px outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset",
               current ? "bg-primary text-primary-foreground" : "text-muted-foreground hover:bg-muted hover:text-foreground",
             )}
           >

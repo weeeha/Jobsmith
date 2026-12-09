@@ -9,10 +9,10 @@ import { cn } from "@/lib/utils";
 const FRAME: Record<Exclude<DetailMode, "fullscreen">, string> = {
   // Centred over a dim backdrop. Size changes are not animated (layout animation), only the enter and exit.
   popup:
-    "fixed inset-0 m-auto h-[min(90dvh,890px)] w-[min(1200px,calc(100vw-48px))] rounded-card transition-[opacity,translate] motion-reduce:transition-none",
+    "fixed inset-0 m-auto detail-popup-size rounded-card transition motion-reduce:transition-none",
   // Docked right, 12px off the edges, leaving the list usable beside it.
   overlay:
-    "fixed top-3 right-3 bottom-3 w-[clamp(520px,55vw,820px)] max-w-[calc(100vw-24px)] rounded-card transition-[opacity,translate] motion-reduce:transition-none",
+    "fixed top-3 right-3 bottom-3 detail-overlay-size rounded-card transition motion-reduce:transition-none",
 };
 
 // Below md every mode is the full-height sheet the panel always was on a phone.

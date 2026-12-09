@@ -304,6 +304,18 @@
         border-width: 0;
     }
 }
+/* The detail frame's two floating sizes (components/detail-frame.tsx).
+   Pop-up: centred, at most 1200 by 890, 24px clear of the viewport sides.
+   Side overlay: between 520 and 820 wide, never wider than the viewport
+   less its 12px margins. */
+@utility detail-popup-size {
+    height: min(90dvh, 890px);
+    width: min(1200px, calc(100vw - 48px));
+}
+@utility detail-overlay-size {
+    width: clamp(520px, 55vw, 820px);
+    max-width: calc(100vw - 24px);
+}
 /* The Job page's stage strip: joined chevrons with the stage name inside.
    Padding is a clamp so it shrinks before the text does; the first and last
    segments have a flat outer end. unslop-waive EFF-9 · the clip-path draws

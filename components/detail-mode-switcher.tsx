@@ -74,7 +74,7 @@ export function DetailModeSwitcher({
                   data-mode={mode}
                   onClick={() => choose(mode)}
                   className={cn(
-                    "inline-flex size-7 items-center justify-center rounded-md outline-none transition-[background-color,color,box-shadow] duration-fast ease-standard focus-visible:ring-2 focus-visible:ring-ring motion-reduce:transition-none [&_svg]:size-4",
+                    "inline-flex size-7 items-center justify-center rounded-md outline-none transition duration-fast ease-standard focus-visible:ring-2 focus-visible:ring-ring motion-reduce:transition-none [&_svg]:size-4",
                     selected
                       ? "bg-background text-foreground shadow-card"
                       : "text-muted-foreground hover:bg-surface-hover hover:text-foreground",
