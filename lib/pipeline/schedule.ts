@@ -63,3 +63,16 @@ export async function setStageOutcome(
   await s.stage.update(stageId, { outcomeMd });
   return ok(null);
 }
+
+// Adds a block under the stage's notes in one statement, so two writers
+// appending at once keep both blocks.
+export async function appendStageOutcome(
+  s: Scoped,
+  opportunityId: string,
+  stageId: string,
+  block: string,
+): Promise<Result<null, "not_found">> {
+  const row = await s.stage.appendOutcome(opportunityId, stageId, block);
+  if (!row) return fail("not_found", "That stage does not belong to this job.");
+  return ok(null);
+}

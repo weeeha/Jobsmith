@@ -36,7 +36,7 @@ describe("every report page", () => {
     const container = show(id, {}, []);
     expect(container.textContent).toContain("No jobs in this window yet.");
     expect(container.textContent).not.toContain("0 of 0");
-    for (const label of ["Show as", "Sort by", "Group by", "Stages"]) expect(container.querySelector(`nav[aria-label="${label}"]`)).toBeNull();
+    for (const label of ["Show as", "Sort by", "Group by", "Stages", "Split by", "Weeks"]) expect(container.querySelector(`nav[aria-label="${label}"]`)).toBeNull();
   });
 
   it.each(REPORT_IDS)("%s with nothing applied never prints 0 of 0", (id) => {
@@ -55,6 +55,29 @@ describe("StagesDetail", () => {
     expect(jobs).toHaveLength(10);
     expect(jobs).toContain("/jobs/product-designer-1");
     expect(jobs).not.toContain("/jobs/product-designer-9");
+  });
+
+  it("split by source stacks each bar by source, explains each source in words and tags each job", () => {
+    const container = show("stages", { split: "source" });
+    expect(current(container, "Split by")).toEqual(["By source"]);
+    expect(container.querySelectorAll('nav[aria-label="Stages"] [data-slot="bar-parts"]')).toHaveLength(8);
+    expect(texts(container, '[data-slot="source-legend"] li')).toEqual([
+      "Link3 of 3 applied reached a recruiter screen",
+      "Pasted text0 of 3 applied reached a recruiter screen",
+      "Added by hand3 of 4 applied reached a recruiter screen",
+      "Feed2 jobs, none applied to yet",
+    ]);
+    const list = container.querySelector('[data-slot="job-list"]')!.textContent ?? "";
+    expect(list).toContain("Pasted text");
+    for (const href of hrefs(container, 'nav[aria-label="Stages"] a')) expect(href).toContain("split=source");
+    expect(hrefs(container, 'nav[aria-label="Show as"] a').join(" ")).toContain("split=source");
+  });
+
+  it("without the split there are no stacked bars and no legend", () => {
+    const container = show("stages");
+    expect(current(container, "Split by")).toEqual(["No split"]);
+    expect(container.querySelector('[data-slot="bar-parts"]')).toBeNull();
+    expect(container.querySelector('[data-slot="source-legend"]')).toBeNull();
   });
 
   it("an unknown or repeated address value falls back instead of breaking the page", () => {
@@ -127,8 +150,43 @@ describe("AddedDetail", () => {
   it("by week reads as a chart and a week with none stays in", () => {
     const container = show("added", { by: "week" });
     expect(texts(container, "h1")).toEqual(["Applications per week"]);
-    expect(texts(container, "h2")).toEqual(["10 applications, week by week"]);
+    expect(texts(container, "h2")).toEqual(["10 applications, week by week", "1 application sent in the week of 26 Oct"]);
     expect(container.querySelector('[data-slot="report-table"]')).toBeNull();
+    expect(texts(container, 'nav[aria-label="Weeks"] a')).toHaveLength(9);
+  });
+
+  it("by week opens on the latest week, and picking a week lists the jobs sent in it", () => {
+    expect(hrefs(show("added", { by: "week" }), '[data-slot="job-list"] a[href^="/jobs/"]')).toEqual(["/jobs/product-designer-6"]);
+    const picked = show("added", { by: "week", week: "2026-W36" });
+    expect(texts(picked, "h2")).toContain("3 applications sent in the week of 31 Aug");
+    expect(hrefs(picked, '[data-slot="job-list"] a[href^="/jobs/"]').sort()).toEqual([1, 2, 3].map((n) => `/jobs/product-designer-${n}`));
+    expect(texts(show("added", { by: "week", week: "2026-W38" }), "h2")).toContain("No applications went out in the week of 14 Sep");
+    // An unknown week falls back to the latest one.
+    expect(texts(show("added", { by: "week", week: "nope" }), "h2")).toContain("1 application sent in the week of 26 Oct");
+  });
+
+  it("every week link keeps the view, and the view switch keeps the week", () => {
+    const container = show("added", { by: "week", week: "2026-W36", view: "table" });
+    const weeks = hrefs(container, 'table a[href*="week="]');
+    expect(weeks.length).toBeGreaterThan(0);
+    for (const href of weeks) expect(href).toContain("view=table");
+    expect(hrefs(container, 'nav[aria-label="Show as"] a').join(" ")).toContain("week=2026-W36");
+  });
+
+  it("with a goal each week says how it stood; without one nothing is said about it", () => {
+    const data = { ...buildFunnelFacts("all"), weeklyGoal: 2 };
+    const container = render(<AddedDetail data={data} titles={fixtureTitles()} params={{ by: "week" }} />).container;
+    const notes = container.querySelector('nav[aria-label="Weeks"]')!.textContent ?? "";
+    expect(notes.match(/Met the goal/g)).toHaveLength(3);
+    expect(notes).toContain("1 short of the goal");
+    expect(show("added", { by: "week" }).querySelector('nav[aria-label="Weeks"]')!.textContent).not.toContain("goal");
+  });
+
+  it("offers the goal control only when the page passes a way to save it", () => {
+    const save = async () => undefined;
+    const withAction = render(<AddedDetail data={buildFunnelFacts("all")} titles={fixtureTitles()} params={{ by: "week" }} goalAction={save} />).container;
+    expect(texts(withAction, "button").join(" ")).toContain("Set goal");
+    expect(texts(show("added", { by: "week" }), "button").join(" ")).not.toContain("Set goal");
   });
 
   it("nothing applied says so", () => {

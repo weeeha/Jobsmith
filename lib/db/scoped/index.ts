@@ -29,6 +29,9 @@ import { notificationQueries } from "./notification";
 import { notificationDeliveryQueries } from "./notification-delivery";
 import { telegramLinkQueries } from "./telegram-link";
 import { notifyChannelQueries } from "./notify-channel";
+import { debriefQueries } from "./debrief";
+import { debriefSuggestionQueries } from "./debrief-suggestion";
+import { askedQuestionQueries } from "./asked-question";
 import { getDb } from "../client";
 
 export * from "./strip";
@@ -61,6 +64,9 @@ export * from "./notification-delivery";
 export * from "./telegram-link";
 export * from "./notify-channel";
 export * from "./scan-run";
+export * from "./debrief";
+export * from "./debrief-suggestion";
+export * from "./asked-question";
 
 // Declared explicitly rather than as `ReturnType<typeof scoped>`. That
 // inferred form is circular: `scoped`'s own `transaction` method takes a
@@ -112,6 +118,9 @@ export type Scoped = {
   notificationDelivery: ReturnType<typeof notificationDeliveryQueries>;
   telegramLink: ReturnType<typeof telegramLinkQueries>;
   notifyChannel: ReturnType<typeof notifyChannelQueries>;
+  debrief: ReturnType<typeof debriefQueries>;
+  debriefSuggestion: ReturnType<typeof debriefSuggestionQueries>;
+  askedQuestion: ReturnType<typeof askedQuestionQueries>;
 };
 
 export function scoped(db: Db, userId: string): Scoped {
@@ -151,6 +160,9 @@ export function scoped(db: Db, userId: string): Scoped {
     notificationDelivery: notificationDeliveryQueries(db, userId),
     telegramLink: telegramLinkQueries(db, userId),
     notifyChannel: notifyChannelQueries(db, userId),
+    debrief: debriefQueries(db, userId),
+    debriefSuggestion: debriefSuggestionQueries(db, userId),
+    askedQuestion: askedQuestionQueries(db, userId),
   };
 }
 

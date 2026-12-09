@@ -4,7 +4,7 @@ import path from "node:path";
 /**
  * Every page under app/, for the axe sweep (axe-routes.spec.ts). A route with
  * a `[param]` in `path` is filled from the data the spec seeds: `[slug]` with
- * the job, `[id]` with a library item. tests/unit/a11y-routes.test.ts fails
+ * the job, `[id]` with a library item, a company or a debrief, `[itemId]` with a Feed role. tests/unit/a11y-routes.test.ts fails
  * when a page.tsx has no entry here, so a new page cannot skip axe.
  */
 export type Route = {
@@ -23,6 +23,10 @@ export type Route = {
   needsJobDocVersions?: boolean;
   /** Needs a company document with two versions (its company id fills `[id]`). */
   needsCompanyDocVersions?: boolean;
+  /** Needs one debrief on the seeded job (its id fills `[id]`). */
+  needsDebrief?: boolean;
+  /** Needs one Feed role on the account (its id fills `[itemId]`); skipped with a note when there is none. */
+  needsFeedItem?: boolean;
   /** Needs another account's id (the admin detail page); only the hosted suite visits it. */
   needsAccount?: boolean;
   /** Reachable without a session. */
@@ -54,6 +58,7 @@ export const ROUTES: Route[] = [
   { path: "/board/calendar", file: "app/(app)/board/calendar/page.tsx" },
   { path: "/companies", file: "app/(app)/companies/page.tsx" },
   { path: "/feed", file: "app/(app)/feed/page.tsx" },
+  { path: "/feed/[itemId]", file: "app/(app)/feed/[itemId]/page.tsx", needsFeedItem: true },
   { path: "/reports", file: "app/(app)/reports/page.tsx" },
   // One page file, six reports: each id is listed so the sweep opens them all.
   { path: "/reports/stages", file: "app/(app)/reports/[report]/page.tsx" },
@@ -79,6 +84,8 @@ export const ROUTES: Route[] = [
   { path: "/jobs/[slug]/listen", file: "app/(app)/jobs/[slug]/listen/page.tsx", needsJob: true, needsBank: true, query: `doc=${BANK_DOC}` },
   { path: "/jobs/[slug]/quick-fire", file: "app/(app)/jobs/[slug]/quick-fire/page.tsx", needsJob: true, needsBank: true, query: `doc=${BANK_DOC}` },
   { path: "/jobs/[slug]/compare", file: "app/(app)/jobs/[slug]/compare/page.tsx", needsJob: true, needsJobDocVersions: true },
+  { path: "/jobs/[slug]/debrief/new", file: "app/(app)/jobs/[slug]/debrief/new/page.tsx", needsJob: true },
+  { path: "/jobs/[slug]/debrief/[id]", file: "app/(app)/jobs/[slug]/debrief/[id]/page.tsx", needsJob: true, needsDebrief: true },
   { path: "/companies/[id]/compare", file: "app/(app)/companies/[id]/compare/page.tsx", needsCompanyDocVersions: true },
   // Say it out loud: Start, Listen, and the five practice pages of one [page] file, each by name
   // so an unknown page (a 404) never counts as reached.

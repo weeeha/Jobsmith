@@ -4,6 +4,7 @@ import { brokenReason, Frontier, linkKey, routePattern, shouldSkip, UNLINKED_ON_
 import { ROUTES } from "./routes";
 import { JOB_TAB_IDS } from "@/lib/job/tabs";
 import { addJobAndOpen, createLibraryItem, login, setSpeak, uniqueName } from "./session";
+import { cliLogin, holdRecruiterScreen, pushDebriefFile } from "./debrief-setup";
 
 // No dead links: starting from Home, the search popup and the phone's More
 // sheet, open every address the app links to (a capped sample of each kind,
@@ -54,10 +55,14 @@ test("no link in the app leads to a missing or broken page", async ({ page }, te
   test.setTimeout(15 * 60_000);
   await login(page);
 
-  // Something for the pages to link to: one job with its company, and one library item.
+  // Something for the pages to link to: one job with its company and a debrief, and one library item.
   const company = uniqueName(testInfo, "Linkwell");
   const slug = await addJobAndOpen(page, company, "Crawl Designer");
   await createLibraryItem(page, uniqueName(testInfo, "Crawl story"));
+  // A held interview with no debrief yet, and a debrief for another stage: the
+  // Prep tab's Debriefs rows then link both the quick form and a review page.
+  await holdRecruiterScreen(page, slug);
+  await pushDebriefFile(slug, await cliLogin(page, testInfo), testInfo, "Hiring manager", '# Debrief: Hiring manager\n\n## Asked\n\n- "Tell me about yourself"\n  - **Went:** held\n');
   // Say it out loud is off by default; on, its seven pages are linked from Library, Prep and search.
   await setSpeak(page, true);
 
@@ -113,10 +118,12 @@ test("no link in the app leads to a missing or broken page", async ({ page }, te
     for (const link of await linksIn(page, "body")) frontier.add(link, address);
   }
 
-  // Pages that only exist with pushed documents, a flag or no session are checked when a link reaches them, but not required.
+  // Pages that only exist with pushed documents, a feed item (the crawl account tracks no source, and the Feed job's
+  // full screen page is opened by the view-mode switch, a button), a flag or no session are checked when a link
+  // reaches them, but not required.
   const required = ROUTES.filter(
     (route) =>
-      !route.public && !route.requiresFlag && !route.needsBank && !route.needsJobDocVersions && !route.needsCompanyDocVersions && !route.needsAccount &&
+      !route.public && !route.requiresFlag && !route.needsBank && !route.needsJobDocVersions && !route.needsCompanyDocVersions && !route.needsAccount && !route.needsFeedItem &&
       !UNLINKED_ON_PURPOSE.includes(route.path) && existsSync(route.file),
   ).map((route) => route.path);
 

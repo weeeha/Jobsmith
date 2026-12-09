@@ -152,23 +152,23 @@ export default defineConfig({
       },
     },
     // The reports specs change the shared account's search start date, so they
-    // run after the prep specs, one engine at a time. Milestone 25 widens
-    // the regex for the debrief specs.
+    // run after the prep specs, one engine at a time; the debrief specs move
+    // marks on the prep fixture's bank, so they share the chain.
     {
       name: "debrief-chromium",
-      testMatch: /reports\.spec\.ts$/,
+      testMatch: /(reports|debrief-[a-z-]+)\.spec\.ts$/,
       dependencies: ["prep-voice-phone"],
       use: { ...devices["Desktop Chrome"] },
     },
     {
       name: "debrief-webkit",
-      testMatch: /reports\.spec\.ts$/,
+      testMatch: /(reports|debrief-[a-z-]+)\.spec\.ts$/,
       dependencies: ["debrief-chromium"],
       use: { ...devices["Desktop Safari"] },
     },
     {
       name: "debrief-phone",
-      testMatch: /reports\.spec\.ts$/,
+      testMatch: /(reports|debrief-[a-z-]+)\.spec\.ts$/,
       dependencies: ["debrief-webkit"],
       use: {
         ...devices["iPhone 13"],

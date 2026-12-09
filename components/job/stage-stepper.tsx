@@ -26,7 +26,7 @@ type StepperStage = {
 };
 
 interface StageStepperProps {
-  opportunity: { id: string; roleTitle: string; status: OpportunityStatus };
+  opportunity: { id: string; roleTitle: string; status: OpportunityStatus; slug?: string };
   companyName: string;
   stages: StepperStage[];
   currentStageId: string;

@@ -1,6 +1,9 @@
 import type { CSSProperties } from "react";
 import Link from "next/link";
 
+import { TONE_CLASS, type Tone } from "@/components/reports/charts";
+import { cn } from "@/lib/utils";
+
 export type PickRow = {
   key: string;
   label: string;
@@ -11,6 +14,8 @@ export type PickRow = {
   /** Whole percent of the track the bar fills. */
   share: number;
   href: string;
+  /** Cuts the bar into parts by count, such as one per source. */
+  parts?: { key: string; count: number; tone: Tone }[];
 };
 
 /**
@@ -35,11 +40,26 @@ export function PickBars({ label, rows, current }: { label: string; rows: PickRo
                 {row.note ? <span className="block text-xs text-muted-foreground">{row.note}</span> : null}
               </span>
               <span className="flex h-6 min-w-0 flex-1 items-center gap-2 rounded-sm bg-chart-grid pe-2">
-                <span
-                  aria-hidden
-                  className="h-full min-w-0 w-[var(--share)] rounded-sm bg-chart-1"
-                  style={{ "--share": `${Math.max(0, Math.min(100, row.share))}%` } as CSSProperties}
-                />
+                {row.parts ? (
+                  <span
+                    aria-hidden
+                    data-slot="bar-parts"
+                    className="flex h-full min-w-0 w-[var(--share)] gap-0.5"
+                    style={{ "--share": `${Math.max(0, Math.min(100, row.share))}%` } as CSSProperties}
+                  >
+                    {row.parts
+                      .filter((part) => part.count > 0)
+                      .map((part) => (
+                        <span key={part.key} className={cn("h-full basis-0 rounded-sm", TONE_CLASS[part.tone])} style={{ flexGrow: part.count }} />
+                      ))}
+                  </span>
+                ) : (
+                  <span
+                    aria-hidden
+                    className="h-full min-w-0 w-[var(--share)] rounded-sm bg-chart-1"
+                    style={{ "--share": `${Math.max(0, Math.min(100, row.share))}%` } as CSSProperties}
+                  />
+                )}
                 <span className="whitespace-nowrap text-xs font-medium tabular-nums text-foreground">{row.value}</span>
               </span>
             </Link>

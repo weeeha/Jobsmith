@@ -114,3 +114,34 @@ export async function clearStrengthsData(email: string): Promise<void> {
     await pool.end();
   }
 }
+
+/** The newest debrief of a job, for one a push made without a stage: no Prep tab row links it yet. */
+export async function latestDebriefIdOfJob(slug: string): Promise<string> {
+  const pool = localPool();
+  try {
+    const result = await pool.query(
+      "select d.id from debrief d join opportunity o on o.id = d.opportunity_id where o.slug = $1 order by d.created_at desc limit 1",
+      [slug],
+    );
+    const id = result.rows[0]?.id;
+    if (typeof id !== "string") throw new Error(`No debrief on job ${slug}.`);
+    return id;
+  } finally {
+    await pool.end();
+  }
+}
+
+/** The newest Feed role of the shared account, or null before any scan has filled the Feed. */
+export async function latestFeedItemId(email: string): Promise<string | null> {
+  const pool = localPool();
+  try {
+    const result = await pool.query(
+      'select f.id from feed_item f join "user" u on u.id = f.user_id where u.email = $1 order by f.first_seen_at desc limit 1',
+      [email],
+    );
+    const id = result.rows[0]?.id;
+    return typeof id === "string" ? id : null;
+  } finally {
+    await pool.end();
+  }
+}

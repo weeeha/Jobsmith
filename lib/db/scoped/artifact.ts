@@ -47,6 +47,13 @@ export function artifactQueries(db: Db, userId: string) {
   void _userId;
 
   return {
+    async getById(id: string): Promise<ArtifactRow | null> {
+      const [row] = await db
+        .select()
+        .from(schema.artifact)
+        .where(and(eq(schema.artifact.userId, userId), eq(schema.artifact.id, id)));
+      return row ?? null;
+    },
     async listLatestForOpportunity(opportunityId: string): Promise<ArtifactMeta[]> {
       return db
         .selectDistinctOn([schema.artifact.key], metaColumns)
@@ -104,6 +111,14 @@ export function artifactQueries(db: Db, userId: string) {
         .update(schema.artifact)
         .set({ companyId: toCompanyId, key: toKey, updatedAt: new Date() })
         .where(and(eq(schema.artifact.userId, userId), eq(schema.artifact.companyId, fromCompanyId), eq(schema.artifact.key, key)))
+        .returning({ id: schema.artifact.id });
+      return rows.length;
+    },
+    // Every version of one document of a scope; rows tied to it cascade.
+    async deleteVersions(ref: ArtifactScopeRef, key: string): Promise<number> {
+      const rows = await db
+        .delete(schema.artifact)
+        .where(and(eq(schema.artifact.userId, userId), scopeCondition(ref), eq(schema.artifact.key, key)))
         .returning({ id: schema.artifact.id });
       return rows.length;
     },

@@ -111,6 +111,7 @@ export async function seedDemoExtras(s: Scoped, now = new Date()) {
           roleTitle: job.roleTitle,
           location: job.location,
           workMode: job.workMode,
+          ...(job.source ? { source: job.source } : {}),
           ...(job.postingMd ? { postingText: job.postingMd } : {}),
           ...(job.comp ? { compMin: job.comp.min, compMax: job.comp.max, compCurrency: job.comp.currency } : {}),
         },

@@ -19,7 +19,6 @@ import { LocalTime } from "@/components/local-time";
 import { Button } from "@/components/ui/button";
 import { EmptyState } from "@/components/super-ai/empty-state";
 import { GroupMenu } from "@/components/feed/group-menu";
-import { CompanyLogo } from "@/components/companies/company-logo";
 import { ItemRow } from "@/components/feed/item-row";
 import type { FeedGroup, FeedPage, FeedRow } from "@/lib/feed/list";
 import { FEED_COPY, groupAnnouncement } from "@/lib/feed/messages";
@@ -180,8 +179,7 @@ export function FeedList({ page, query }: { page: FeedPage; query: FeedQuery }) 
       {visible.map((group) => (
         <section key={group.key} aria-label={groupAnnouncement(group.label, group.items.length)} className="flex flex-col gap-2">
           <header className="flex min-h-8 items-center gap-2.5">
-            {group.kind === "company" ? <CompanyLogo name={group.label} src={group.logoUrl} size="sm" /> : null}
-            <h2 className="min-w-0 text-base font-semibold break-words">
+            <h2 className="min-w-0 text-sm font-semibold break-words">
               {group.kind === "company" && group.companyId ? (
                 <Link
                   href={`/companies?company=${group.companyId}`}
@@ -211,7 +209,7 @@ export function FeedList({ page, query }: { page: FeedPage; query: FeedQuery }) 
               />
             ) : null}
           </header>
-          <ul className="flex flex-col gap-2">
+          <ul className="flex flex-col gap-3 spacious:gap-4">
             {group.items.map((item) => (
               <ItemRow
                 key={item.id}
@@ -221,7 +219,6 @@ export function FeedList({ page, query }: { page: FeedPage; query: FeedQuery }) 
                 jobHref={item.opportunitySlug ? `/jobs/${item.opportunitySlug}` : null}
                 selected={query.item === item.id}
                 pending={pending}
-                showCompany={group.kind !== "company"}
                 onAdd={add}
                 onDismiss={dismiss}
                 onRestore={restore}

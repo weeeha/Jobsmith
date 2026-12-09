@@ -35,7 +35,7 @@ function overview(partial: Partial<CompanyOverview> = {}): CompanyOverview {
     logoUrl: null,
     summary: "Builds warehouse picking robots.",
     facts: ["Robotics", "Boston", "200 to 500 people"],
-    company: { id: "c1", name: "Acme Robotics" },
+    company: { id: "c1", name: "Acme Robotics", industry: "Robotics", hq: "Boston", size: "200 to 500 people" },
     jobs: [
       { slug: "staff", roleTitle: "Staff Product Designer", stageLabel: "Applied", closed: false },
       { slug: "old", roleTitle: "Product Designer", stageLabel: "Closed", closed: true },
@@ -64,14 +64,38 @@ describe("CompanyCard", () => {
     expect(container.querySelector('[data-slot="company-logo"] img')).not.toBeNull();
   });
 
-  it("shows the facts line and the description", () => {
+  it("shows one icon line per known fact, in order, and the description", () => {
     render(<CompanyCard company={overview()} />);
-    // The card joins the facts it is given, in their order, on one line.
-    const company = overview();
-    const line = screen.getByText(/^Robotics/);
-    expect(line.tagName).toBe("P");
-    expect(line.textContent?.split(" · ")).toEqual(company.facts);
+    const facts = screen.getByRole("list", { name: "About Acme Robotics" });
+    const lines = within(facts).getAllByRole("listitem");
+    expect(lines.map((line) => line.textContent)).toEqual(["Robotics", "Boston", "200 to 500 people"]);
+    // Each line carries its own decorative icon.
+    for (const line of lines) {
+      expect(line.querySelector("svg")?.getAttribute("aria-hidden")).toBe("true");
+    }
     expect(screen.getByText("Builds warehouse picking robots.")).toBeTruthy();
+  });
+
+  it("skips blank facts and says so when none are known", () => {
+    const { rerender } = render(
+      <CompanyCard company={overview({ company: { id: "c1", name: "Acme Robotics", industry: "  ", hq: "Boston", size: null } })} />,
+    );
+    expect(within(screen.getByRole("list", { name: "About Acme Robotics" })).getAllByRole("listitem").map((li) => li.textContent)).toEqual([
+      "Boston",
+    ]);
+    rerender(<CompanyCard company={overview({ company: { id: "c1", name: "Acme Robotics" } })} />);
+    expect(within(screen.getByRole("list", { name: "About Acme Robotics" })).getByRole("listitem").textContent).toBe("No details yet");
+  });
+
+  it("has a cover band in a tone that stays the same for the same company", () => {
+    const { container, rerender } = render(<CompanyCard company={overview()} />);
+    const tone = screen.getByRole("article").getAttribute("data-tone");
+    expect(tone).toMatch(/^(blue|green|amber|orange|ink)$/);
+    expect(container.querySelector(".tone-band")?.getAttribute("aria-hidden")).toBe("true");
+    rerender(<CompanyCard company={overview({ name: "Renamed" })} />);
+    expect(screen.getByRole("article").getAttribute("data-tone")).toBe(tone);
+    // The logo stands on the band at the card's large size.
+    expect(container.querySelector('[data-slot="company-logo"]')?.getAttribute("data-size")).toBe("xl");
   });
 
   it("offers to add a description when there is none, which opens Edit company", () => {

@@ -4,10 +4,11 @@ import { BarList, type BarRow } from "@/components/funnel/bar-list";
 import { ColumnChart, CountRows, SplitBar } from "@/components/reports/charts";
 import { ReportCard } from "@/components/reports/report-card";
 import { daysText } from "@/lib/funnel/median";
+import { weakestStep } from "@/lib/funnel/reach";
 import type { FunnelReport } from "@/lib/funnel/report";
 import type { Bar } from "@/lib/funnel/weekly";
 import {
-  addedFinding, closeLines, companiesFinding, outcomesFinding, responseFinding, stagesFinding, timeFinding, topCompanies,
+  addedFinding, closeLines, companiesFinding, goalFoot, outcomesFinding, responseFinding, stagesFinding, timeFinding, topCompanies,
 } from "@/lib/reports/findings";
 import { REPORT_TITLES, reportHref } from "@/lib/reports/ids";
 
@@ -15,10 +16,19 @@ const CARD_COMPANIES = 4;
 const CARD_CLOSE_LINES = 4;
 
 /** The six cards. `recent` holds the last weeks of applications, oldest first, ending this week. */
-export function ReportCards({ report, recent }: { report: FunnelReport; recent: Bar[] }) {
+export function ReportCards({ report, recent, weeklyGoal = null }: { report: FunnelReport; recent: Bar[]; weeklyGoal?: number | null }) {
   const window = report.window;
 
-  const reachBars: BarRow[] = report.reached.map((row) => ({ key: row.kind, label: row.label, value: String(row.reached), share: row.share }));
+  const weakest = weakestStep(report.reached)?.row.kind;
+  const reachBars: BarRow[] = report.reached.map((row) => {
+    const c = row.conversion;
+    // The share that moved on from the stage above. A percentage only once enough jobs entered the step; the count always.
+    const trail =
+      c && c.den > 0
+        ? { figure: c.label.endsWith("%") ? c.label : undefined, text: `${c.num} of ${c.den}`, marked: row.kind === weakest ? "the weakest step" : undefined }
+        : undefined;
+    return { key: row.kind, label: row.label, value: String(row.reached), share: row.share, trail };
+  });
 
   const timed = report.stageDays.filter((row) => row.median !== null);
   const untimed = report.stageDays.length - timed.length;
@@ -43,11 +53,11 @@ export function ReportCards({ report, recent }: { report: FunnelReport; recent: 
   return (
     <div data-slot="report-cards" className="grid grid-cols-12 gap-3">
       <ReportCard href={reportHref("stages", window)} title={REPORT_TITLES.stages} finding={stagesFinding(report)} span="wide">
-        <BarList rows={reachBars} />
+        <BarList rows={reachBars} headers={["Stage", "Jobs that got here", "Moved on"]} />
       </ReportCard>
 
-      <ReportCard href={reportHref("added", window)} title={REPORT_TITLES.added} finding={addedFinding(recent)} span="third">
-        <ColumnChart bars={recent} label={`Applications per week, ${recent[0]?.label ?? ""} to ${recent[recent.length - 1]?.label ?? ""}`} />
+      <ReportCard href={reportHref("added", window)} title={REPORT_TITLES.added} finding={addedFinding(recent, weeklyGoal)} span="third" foot={goalFoot(recent, weeklyGoal)}>
+        <ColumnChart bars={recent} goal={weeklyGoal} label={`Applications per week, ${recent[0]?.label ?? ""} to ${recent[recent.length - 1]?.label ?? ""}`} />
       </ReportCard>
 
       <ReportCard

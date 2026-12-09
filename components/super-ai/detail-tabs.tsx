@@ -23,7 +23,7 @@ export interface DetailTabsProps {
   className?: string;
   /**
    * "underline" (default) slides a bar under the selected tab. "boxed" draws the tabs as one
-   * bordered strip with square corners and fills the selected one (the Feed's view tabs).
+   * rounded bordered strip and fills the selected one (the Feed's view tabs).
    */
   variant?: "underline" | "boxed";
 }
@@ -90,7 +90,7 @@ export function DetailTabs({ items, activeId, onSelect, ariaLabel, controls, cla
       onKeyDown={onKeyDown}
       className={cn(
         boxed
-          ? "relative inline-flex max-w-full shrink-0 items-stretch self-start border bg-card [scrollbar-width:none]"
+          ? "relative inline-flex max-w-full shrink-0 items-stretch gap-0.5 self-start rounded-lg bg-surface-fill p-0.75 [scrollbar-width:none]"
           : "relative flex shrink-0 items-center gap-x-6 border-b",
         className,
       )}
@@ -121,11 +121,11 @@ export function DetailTabs({ items, activeId, onSelect, ariaLabel, controls, cla
             className={cn(
               boxed
                 ? cn(
-                    "focus-visible:ring-ring inline-flex h-8 flex-none items-center border-e px-3 text-sm font-medium whitespace-nowrap transition-colors duration-fast ease-standard last:border-e-0 focus-visible:ring-2 focus-visible:outline-none focus-visible:ring-inset",
-                    selected ? "bg-primary text-primary-foreground" : "text-muted-foreground hover:bg-muted hover:text-foreground",
+                    "focus-visible:ring-ring inline-flex h-7 flex-none items-center rounded-md px-3 text-sm font-medium whitespace-nowrap transition-[color,background-color,box-shadow,translate] duration-fast ease-standard motion-safe:active:translate-y-px focus-visible:ring-2 focus-visible:outline-none focus-visible:ring-inset",
+                    selected ? "bg-card text-foreground shadow-lift dark:bg-surface-tertiary dark:shadow-none" : "text-muted-foreground hover:text-foreground",
                   )
                 : "",
-              !boxed && "focus-visible:ring-ring -mb-px inline-flex h-10 items-center border-b-2 text-sm font-medium whitespace-nowrap transition-colors duration-base ease-standard focus-visible:ring-2 focus-visible:outline-none",
+              !boxed && "focus-visible:ring-ring -mb-px inline-flex h-10 items-center border-b-2 text-sm font-medium whitespace-nowrap transition-[color,border-color,translate] duration-base ease-standard motion-safe:active:translate-y-px focus-visible:ring-2 focus-visible:outline-none",
               !boxed &&
                 (selected
                   ? cn("text-foreground", bar ? "border-transparent" : "border-primary")
@@ -138,7 +138,7 @@ export function DetailTabs({ items, activeId, onSelect, ariaLabel, controls, cla
               <span
                 className={cn(
                   "ms-1.5 text-xs font-normal tabular-nums",
-                  boxed && selected ? "text-primary-foreground/80" : selected ? "text-muted-foreground" : "text-text-tertiary",
+                  selected ? "text-muted-foreground" : "text-text-tertiary",
                 )}
               >
                 {item.count}

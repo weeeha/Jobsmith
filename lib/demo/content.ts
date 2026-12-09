@@ -3,7 +3,7 @@
 // person and posting here is invented, and every address ends in `.example`,
 // a reserved name that can never resolve.
 import type { ArtifactKind } from "@/lib/artifacts/kinds";
-import type { ClosedReason, PersonRole, StageFormat, WorkMode } from "@/lib/pipeline/values";
+import type { ClosedReason, OpportunitySource, PersonRole, StageFormat, WorkMode } from "@/lib/pipeline/values";
 import type { StageKind } from "@/lib/pipeline/kinds";
 import type { MessageChannel, MessageDirection } from "@/lib/db/schema/message";
 
@@ -272,6 +272,8 @@ export type DemoJob = {
   workMode: WorkMode;
   comp?: { min: number; max: number; currency: string };
   createdDaysAgo: number;
+  /** How the job got into the list; left out means added by hand. Reports splits its stages by this. */
+  source?: OpportunitySource;
   /** Where it stands; `saved` jobs were never applied to. */
   stage: StageKind;
   appliedDaysAgo?: number;
@@ -450,6 +452,7 @@ export const DEMO_JOBS: DemoJob[] = [
   {
     companyName: "Brightwater Games",
     roleTitle: "Senior UX Designer",
+    source: "feed",
     postingMd: "Design menus, onboarding and settings for our live games. You will prototype in Figma, run usability testing with players every sprint and hand off to engineers with clear notes. Experience with design systems and accessibility on a controller is a plus. Fictional posting.",
     location: "Montreal, Canada",
     workMode: "hybrid",
@@ -480,6 +483,7 @@ export const DEMO_JOBS: DemoJob[] = [
   {
     companyName: "Brightwater Games",
     roleTitle: "UI Designer, Live Ops",
+    source: "feed",
     location: "Montreal, Canada",
     workMode: "hybrid",
     createdDaysAgo: 2,
@@ -488,6 +492,7 @@ export const DEMO_JOBS: DemoJob[] = [
   {
     companyName: "Kestrel Freight",
     roleTitle: "Lead Product Designer",
+    source: "url",
     postingMd: "Lead a team of four designers on tools for dispatchers. You will run workshop facilitation sessions with operations, keep the design system healthy and report progress in short stakeholder updates. Fictional posting.",
     location: "Chicago, United States",
     workMode: "remote",
@@ -544,6 +549,7 @@ export const DEMO_JOBS: DemoJob[] = [
   {
     companyName: "Kestrel Freight",
     roleTitle: "Product Designer, Carrier App",
+    source: "url",
     location: "Chicago, United States",
     workMode: "onsite",
     createdDaysAgo: 35,
@@ -555,6 +561,7 @@ export const DEMO_JOBS: DemoJob[] = [
   {
     companyName: "Tidepool Bank",
     roleTitle: "Senior Product Designer, Onboarding",
+    source: "text",
     postingMd: "Own the first ten minutes of a new customer's experience. Interaction design, prototyping and usability testing are the daily work, with accessibility checks before every release. Fictional posting.",
     location: "Toronto, Canada",
     workMode: "hybrid",
@@ -588,6 +595,7 @@ export const DEMO_JOBS: DemoJob[] = [
   {
     companyName: "Fernhill Learning",
     roleTitle: "Product Designer",
+    source: "text",
     postingMd: "Design lessons and progress screens for learners aged 8 to 14. You will prototype in Figma, run user interviews with families and work from the design system. Fictional posting.",
     location: "London, United Kingdom",
     workMode: "remote",
@@ -600,6 +608,7 @@ export const DEMO_JOBS: DemoJob[] = [
   {
     companyName: "Quartzline Energy",
     roleTitle: "Staff Designer, Grid Tools",
+    source: "feed",
     location: "Denver, United States",
     workMode: "remote",
     createdDaysAgo: 1,
@@ -676,6 +685,65 @@ export const DEMO_RESEARCH: DemoResearch[] = [
   },
 ];
 
+// Two feed roles carry a full posting so the Feed panel can be seen with every section. One uses
+// markdown headings, the other bold lines, the two ways ATS editors write them. Invented text.
+const FLEET_POSTING = [
+  "Acme Robotics builds picking robots and the fleet software that warehouses use to run them. The fleet dashboard is the screen a shift lead keeps open all day: where every robot is, what it is doing and what needs a person.",
+  "## What you'll do",
+  [
+    "- Lead design for the fleet dashboard, from the live map to alerts and shift reports",
+    "- Run a team of two product designers and work closely with one researcher",
+    "- Spend time on warehouse floors with shift leads and pickers, at least one site visit a quarter",
+    "- Turn what you see on site into clear problems the team can prioritise with product and engineering",
+    "- Prototype dense, real-time screens and test them with the people who use them on a shift",
+    "- Keep the dashboard consistent with the component library shared by the fleet and floor teams",
+    "- Present work to engineering, product and the operations leads at our customers",
+  ].join("\n"),
+  "## What we're looking for",
+  [
+    "- 7+ years designing software products, with at least 2 leading other designers",
+    "- A portfolio with dense, operational tools: dashboards, monitoring, dispatch or similar",
+    "- Comfort with live data, error states and screens that stay open for hours",
+    "- Research you ran yourself, in the field or remotely",
+    "- Clear writing: specs, decisions and notes engineers can build from",
+  ].join("\n"),
+  "## Nice to have",
+  ["- Experience with robotics, logistics or industrial software", "- Work on a design system used by more than one team"].join("\n"),
+  "## Benefits",
+  [
+    "- Remote first, with a travel budget for site visits and two team weeks a year",
+    "- Health, dental and vision cover",
+    "- Equity for every employee",
+    "- 25 days of paid time off, plus public holidays",
+    "- A yearly learning budget",
+  ].join("\n"),
+  "## Our hiring process",
+  "A call with the recruiter, a portfolio review with the design lead, a working session with the team and a final chat with the head of product. Fictional posting.",
+].join("\n\n");
+
+const PATIENT_APP_POSTING = [
+  "**About Lumen Health**",
+  "Lumen Health runs virtual primary care clinics across the United States. Patients book, join and follow up on a video visit in the Lumen app.",
+  "**The role**",
+  [
+    "- Own the booking, waiting room and follow-up flows in the patient app",
+    "- Work with a product manager, a researcher and six engineers on one team",
+    "- Run usability tests with patients every month, including older adults and people using screen readers",
+    "- Design for iOS, Android and the web from one set of patterns",
+    "- Write the copy for your flows with the content designer",
+  ].join("\n"),
+  "**About you:**",
+  [
+    "- 5+ years as a product designer on a consumer app",
+    "- Strong interaction design and prototyping",
+    "- You check accessibility while you design, from the first sketch",
+    "- Comfortable presenting to clinicians and to leadership",
+  ].join("\n"),
+  "**What we offer**",
+  ["- Remote in the United States", "- Health cover from day one", "- Paid parental leave", "- A home office budget"].join("\n"),
+  "Fictional posting.",
+].join("\n\n");
+
 export type DemoFeedRole = {
   roleTitle: string;
   location: string;
@@ -703,7 +771,7 @@ export const DEMO_FEED: { companyName: string; roles: DemoFeedRole[] }[] = [
           pros: ["Dense, live tools for shift workers", "Leads a small team"],
           cons: ["No robotics background"],
         },
-        postingMd: "Lead design for the fleet dashboard used on warehouse floors. You will work with two designers and a researcher. Fictional posting.",
+        postingMd: FLEET_POSTING,
       },
       {
         roleTitle: "Product Designer, Floor Tools",
@@ -778,7 +846,7 @@ export const DEMO_FEED: { companyName: string; roles: DemoFeedRole[] }[] = [
           pros: ["Sign-up and booking flows", "Works with researchers each month"],
           cons: ["No health care background"],
         },
-        postingMd: "Design how patients book, join and follow up on a video visit in the Lumen app. Fictional posting.",
+        postingMd: PATIENT_APP_POSTING,
       },
       {
         roleTitle: "Product Designer, Clinician Tools",

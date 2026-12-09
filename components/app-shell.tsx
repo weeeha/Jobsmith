@@ -9,6 +9,7 @@ import { Ellipsis, Search } from "lucide-react";
 
 import { AppTopbar } from "@/components/super-ai/app-topbar";
 import { AccountMenu } from "@/components/super-ai/account-menu";
+import { setLook, useLook, type Accent, type Density } from "@/lib/look";
 import { Bell } from "@/components/notify/bell";
 import { AppRail, RailSearchButton, type RailItem } from "@/components/shell/app-rail";
 import { filledIcon, outlineIcon } from "@/components/shell/rail-icons";
@@ -45,10 +46,10 @@ const RAIL_FOOT_IDS = ["admin", "settings"];
 // A phone bar slot: icon over label, 44px at least, the current page in the
 // foreground colour and medium weight (a weight step, not colour alone).
 const PHONE_TAB_CLASS =
-  "flex min-h-11 flex-col items-center justify-center gap-1 rounded-lg text-xs text-muted-foreground transition-colors hover:text-foreground aria-[current=page]:font-medium aria-[current=page]:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring";
+  "flex min-h-11 flex-col items-center justify-center gap-1 rounded-lg text-xs text-muted-foreground transition duration-fast ease-enter motion-safe:active:translate-y-px hover:text-foreground aria-[current=page]:font-medium aria-[current=page]:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring";
 
 const MORE_ITEM_CLASS =
-  "flex min-h-11 items-center gap-3 rounded-lg px-3 text-sm font-medium text-text-primary hover:bg-surface-hover aria-[current=page]:bg-secondary";
+  "flex min-h-11 items-center gap-3 rounded-lg px-3 text-sm font-medium text-text-primary transition duration-fast ease-enter motion-safe:active:translate-y-px hover:bg-surface-hover aria-[current=page]:bg-secondary";
 
 const WIDE_QUERY = "(min-width: 48rem)";
 
@@ -118,11 +119,16 @@ export function AppShell({
     await onSignOut();
   }, [userHash, onSignOut]);
 
+  const look = useLook();
   const accountMenu = (className: string, menuSide?: "bottom") => (
     <AccountMenu
       user={{ name: email, email }}
       theme={theme ?? "system"}
       onThemeChange={setTheme}
+      density={look.density}
+      onDensityChange={(value) => setLook({ density: value as Density })}
+      accent={look.accent}
+      onAccentChange={(value) => setLook({ accent: value as Accent })}
       onSignOut={signOut}
       balance={balance ?? undefined}
       menuSide={menuSide}
