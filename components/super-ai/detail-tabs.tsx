@@ -90,7 +90,7 @@ export function DetailTabs({ items, activeId, onSelect, ariaLabel, controls, cla
       onKeyDown={onKeyDown}
       className={cn(
         boxed
-          ? "relative inline-flex max-w-full shrink-0 items-stretch gap-0.5 self-start rounded-lg border bg-card p-0.5 [scrollbar-width:none]"
+          ? "relative inline-flex max-w-full shrink-0 items-stretch gap-0.5 self-start rounded-lg bg-surface-fill p-0.75 [scrollbar-width:none]"
           : "relative flex shrink-0 items-center gap-x-6 border-b",
         className,
       )}
@@ -121,8 +121,8 @@ export function DetailTabs({ items, activeId, onSelect, ariaLabel, controls, cla
             className={cn(
               boxed
                 ? cn(
-                    "focus-visible:ring-ring inline-flex h-7 flex-none items-center rounded-md px-3 text-sm font-medium whitespace-nowrap transition-[color,background-color,translate] duration-fast ease-standard motion-safe:active:translate-y-px focus-visible:ring-2 focus-visible:outline-none focus-visible:ring-inset",
-                    selected ? "bg-primary text-primary-foreground" : "text-muted-foreground hover:bg-muted hover:text-foreground",
+                    "focus-visible:ring-ring inline-flex h-7 flex-none items-center rounded-md px-3 text-sm font-medium whitespace-nowrap transition-[color,background-color,box-shadow,translate] duration-fast ease-standard motion-safe:active:translate-y-px focus-visible:ring-2 focus-visible:outline-none focus-visible:ring-inset",
+                    selected ? "bg-card text-foreground shadow-lift dark:bg-surface-tertiary dark:shadow-none" : "text-muted-foreground hover:text-foreground",
                   )
                 : "",
               !boxed && "focus-visible:ring-ring -mb-px inline-flex h-10 items-center border-b-2 text-sm font-medium whitespace-nowrap transition-[color,border-color,translate] duration-base ease-standard motion-safe:active:translate-y-px focus-visible:ring-2 focus-visible:outline-none",
@@ -138,7 +138,7 @@ export function DetailTabs({ items, activeId, onSelect, ariaLabel, controls, cla
               <span
                 className={cn(
                   "ms-1.5 text-xs font-normal tabular-nums",
-                  boxed && selected ? "text-primary-foreground/80" : selected ? "text-muted-foreground" : "text-text-tertiary",
+                  selected ? "text-muted-foreground" : "text-text-tertiary",
                 )}
               >
                 {item.count}

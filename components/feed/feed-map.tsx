@@ -75,7 +75,7 @@ function PlaceLink({ query, place, label, count }: { query: FeedQuery; place: st
 }
 
 const PIN_CLASS =
-  "flex min-w-8 h-8 cursor-pointer items-center justify-center rounded-full px-2 text-xs font-semibold tabular-nums shadow-lift transition-transform duration-fast ease-standard motion-safe:hover:scale-110";
+  "flex min-w-8 h-8 cursor-pointer items-center justify-center rounded-full px-2 text-xs font-semibold tabular-nums shadow-lift transition-shadow duration-fast ease-standard hover:shadow-lift-hover";
 const PIN_IDLE = "bg-primary text-primary-foreground";
 const PIN_CHOSEN = "bg-card text-foreground ring-2 ring-primary";
 

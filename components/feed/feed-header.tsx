@@ -82,7 +82,7 @@ const LAYOUTS: { id: FeedLayout; label: string; Icon: typeof List }[] = [
 // List or Map: two links, so each layout has its own address and the browser's Back returns to it.
 function LayoutSwitch({ query }: { query: FeedQuery }) {
   return (
-    <nav aria-label="Feed layout" className="ms-auto inline-flex gap-0.5 rounded-lg border bg-card p-0.5">
+    <nav aria-label="Feed layout" className="ms-auto inline-flex gap-0.5 rounded-lg bg-surface-fill p-0.75">
       {LAYOUTS.map(({ id, label, Icon }) => {
         const current = query.layout === id;
         return (
@@ -93,7 +93,7 @@ function LayoutSwitch({ query }: { query: FeedQuery }) {
             aria-current={current ? "page" : undefined}
             className={cn(
               "inline-flex h-7 items-center gap-1.5 rounded-md px-3 text-sm font-medium transition duration-fast ease-standard motion-safe:active:translate-y-px outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset",
-              current ? "bg-primary text-primary-foreground" : "text-muted-foreground hover:bg-muted hover:text-foreground",
+              current ? "bg-card text-foreground shadow-lift dark:bg-surface-tertiary dark:shadow-none" : "text-muted-foreground hover:text-foreground",
             )}
           >
             <Icon aria-hidden="true" className="size-4" />
