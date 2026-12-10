@@ -10,6 +10,7 @@ export const METERED_TASKS = [
   "tailored_cv",
   "question_bank",
   "tts",
+  "chat",
 ] as const;
 export type MeteredTask = (typeof METERED_TASKS)[number];
 
@@ -21,6 +22,8 @@ export const TASK_COSTS: Record<Exclude<MeteredTask, "tts">, number> = {
   cover_letter: 3,
   tailored_cv: 6,
   question_bank: 12,
+  // One message to the chat panel, however many tools it calls.
+  chat: 1,
 };
 
 export const TTS_CREDITS_PER_1000_CHARS = 3;
@@ -35,6 +38,7 @@ export const TASK_DAILY_CAPS: Record<MeteredTask, number> = {
   tailored_cv: 15,
   question_bank: 8,
   tts: 120_000,
+  chat: 100,
 };
 
 export const DEFAULT_GLOBAL_DAILY_CAP = 20_000;

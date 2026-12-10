@@ -5,13 +5,14 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useTheme } from "next-themes";
 
-import { Ellipsis, Search } from "lucide-react";
+import { Ellipsis, MessageSquareText, Search } from "lucide-react";
 
 import { AppTopbar } from "@/components/super-ai/app-topbar";
 import { AccountMenu } from "@/components/super-ai/account-menu";
 import { setLook, useLook, type Accent, type Density } from "@/lib/look";
 import { Bell } from "@/components/notify/bell";
-import { AppRail, RailSearchButton, type RailItem } from "@/components/shell/app-rail";
+import { AppRail, RailAssistantButton, RailSearchButton, type RailItem } from "@/components/shell/app-rail";
+import { ChatPanel, useJobsmithChat } from "@/components/chat/chat-panel";
 import { filledIcon, outlineIcon } from "@/components/shell/rail-icons";
 import { SearchDialog } from "@/components/shell/search-dialog";
 import { Button } from "@/components/ui/button";
@@ -72,6 +73,60 @@ function useWideScreen(): boolean | null {
   );
 }
 
+// From this width the assistant docks beside the page; below it, it opens as
+// a sheet over the page, since a 24rem column would leave the page too narrow.
+const DOCK_QUERY = "(min-width: 64rem)";
+
+function subscribeDock(onChange: () => void) {
+  const query = window.matchMedia(DOCK_QUERY);
+  query.addEventListener("change", onChange);
+  return () => query.removeEventListener("change", onChange);
+}
+
+function useDockedAssistant(): boolean | null {
+  return React.useSyncExternalStore(subscribeDock, () => window.matchMedia(DOCK_QUERY).matches, () => null);
+}
+
+// Whether the assistant is open is kept per device, like the look settings.
+const ASSISTANT_OPEN_KEY = "jobsmith:assistant-open";
+
+const assistantListeners = new Set<() => void>();
+// Used when storage is off, so the button still works for this page view.
+let assistantOpenInMemory = false;
+
+function readAssistantOpen(): boolean {
+  try {
+    return window.localStorage.getItem(ASSISTANT_OPEN_KEY) === "1";
+  } catch {
+    // Storage can be off; the panel then lasts for this page view only.
+    return assistantOpenInMemory;
+  }
+}
+
+function subscribeAssistantOpen(onChange: () => void) {
+  assistantListeners.add(onChange);
+  window.addEventListener("storage", onChange);
+  return () => {
+    assistantListeners.delete(onChange);
+    window.removeEventListener("storage", onChange);
+  };
+}
+
+function setAssistantOpenStored(next: boolean) {
+  assistantOpenInMemory = next;
+  try {
+    window.localStorage.setItem(ASSISTANT_OPEN_KEY, next ? "1" : "0");
+  } catch {
+    // Same as above: the in-memory value carries it.
+  }
+  for (const listener of assistantListeners) listener();
+}
+
+function useAssistantOpen(): [boolean, (open: boolean) => void] {
+  const open = React.useSyncExternalStore(subscribeAssistantOpen, readAssistantOpen, () => false);
+  return [open, setAssistantOpenStored];
+}
+
 export function AppShell({
   email,
   userHash,
@@ -111,6 +166,10 @@ export function AppShell({
   }, []);
   const isMoreActive = moreItems.some((item) => item.href === pathname || (item.id === "admin" && pathname.startsWith("/admin")));
   const wide = useWideScreen();
+  const docked = useDockedAssistant();
+  const [assistantOpen, setAssistantOpen] = useAssistantOpen();
+  const chat = useJobsmithChat();
+  const assistantInputRef = React.useRef<HTMLTextAreaElement>(null);
 
   // Saved jobs and queued marks leave this device before the session ends.
   // A failure to clear must never keep anyone signed in.
@@ -147,6 +206,7 @@ export function AppShell({
           footItems={railItems.filter((item) => RAIL_FOOT_IDS.includes(item.id))}
           activeId={activeId}
           search={<RailSearchButton open={searchOpen} onOpen={() => setSearchOpen(true)} />}
+          assistant={<RailAssistantButton open={assistantOpen} onToggle={() => setAssistantOpen(!assistantOpen)} />}
           bell={wide === true ? <Bell placement="rail" /> : null}
           // The avatar and its focus ring take the rail's own pair, which stays
           // dark in both themes; the menu itself is portalled out of this
@@ -175,6 +235,9 @@ export function AppShell({
                   <Button type="button" variant="ghost" size="icon" aria-label="Search" aria-haspopup="dialog" aria-expanded={searchOpen} onClick={() => setSearchOpen(true)}>
                     <Search aria-hidden="true" />
                   </Button>
+                  <Button type="button" variant="ghost" size="icon" aria-label="Assistant" aria-pressed={assistantOpen} onClick={() => setAssistantOpen(!assistantOpen)}>
+                    <MessageSquareText aria-hidden="true" />
+                  </Button>
                   <Bell />
                   {/* p-1.5 around the 32px avatar makes the 44px touch target. */}
                   {accountMenu("[&_[data-slot=account-menu-trigger]]:p-1.5", "bottom")}
@@ -189,6 +252,15 @@ export function AppShell({
               board's lanes) can take it. */}
           <main className="min-w-0 flex-1 bg-surface-panel pb-16 md:flex md:flex-col md:rounded-xl md:border md:pb-0">{children}</main>
         </div>
+
+        {/* The assistant, docked beside the page on a wide screen: the same
+            rounded, bordered surface as the page panel, held to the viewport
+            height so its own thread scrolls rather than the page. */}
+        {docked === true && assistantOpen ? (
+          <aside aria-label="Assistant" className="sticky top-0 flex h-dvh w-96 shrink-0 py-2 pe-2">
+            <ChatPanel chat={chat} pathname={pathname} onClose={() => setAssistantOpen(false)} className="flex-1 overflow-hidden rounded-xl border" />
+          </aside>
+        ) : null}
       </div>
 
       <nav
@@ -219,6 +291,15 @@ export function AppShell({
           More
         </button>
       </nav>
+
+      {/* Below the docking width the assistant opens as a sheet from the
+          right. Its thread lives in the shell, so it survives the switch. */}
+      <Sheet open={docked === false && assistantOpen} onOpenChange={setAssistantOpen}>
+        <SheetContent side="right" showCloseButton={false} initialFocus={assistantInputRef} className="w-full gap-0 p-0 data-[side=right]:w-full data-[side=right]:sm:max-w-md">
+          <SheetTitle className="sr-only">Assistant</SheetTitle>
+          <ChatPanel chat={chat} pathname={pathname} onClose={() => setAssistantOpen(false)} inputRef={assistantInputRef} className="h-full pb-safe" />
+        </SheetContent>
+      </Sheet>
 
       <SearchDialog open={searchOpen} onOpenChange={setSearchOpen} pages={navItems} />
 

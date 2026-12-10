@@ -23,6 +23,7 @@ describe("costOf", () => {
       cover_letter: 3,
       tailored_cv: 6,
       question_bank: 12,
+      chat: 1,
     });
   });
 
@@ -37,8 +38,8 @@ describe("costOf", () => {
     expect(() => costOf("tts")).toThrow();
   });
 
-  it("keeps the daily caps and the eight task names", () => {
-    expect(METERED_TASKS).toHaveLength(8);
+  it("keeps the daily caps and the nine task names", () => {
+    expect(METERED_TASKS).toHaveLength(9);
     expect(TASK_DAILY_CAPS).toEqual({
       extract_posting: 60,
       score_fit: 60,
@@ -48,6 +49,7 @@ describe("costOf", () => {
       tailored_cv: 15,
       question_bank: 8,
       tts: 120_000,
+      chat: 100,
     });
   });
 });

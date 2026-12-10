@@ -3,7 +3,7 @@
 import * as React from "react";
 import Image from "next/image";
 import Link from "next/link";
-import { Search } from "lucide-react";
+import { MessageSquareText, Search } from "lucide-react";
 
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { RAIL_ITEM_CLASS } from "@/components/shell/rail-classes";
@@ -30,6 +30,7 @@ export function AppRail({
   footItems,
   activeId,
   search,
+  assistant,
   bell,
   account,
   className,
@@ -39,6 +40,8 @@ export function AppRail({
   activeId: string | undefined;
   /** The search button (RailSearchButton), first under the mark. */
   search?: React.ReactNode;
+  /** The assistant panel's toggle (RailAssistantButton), under search. */
+  assistant?: React.ReactNode;
   /** The notification bell; null until the shell knows it is on a wide screen. */
   bell: React.ReactNode;
   account: React.ReactNode;
@@ -57,6 +60,7 @@ export function AppRail({
         <Image src="/brand/mark-on-dark.svg" alt="" width={26} height={26} unoptimized />
       </Link>
       {search}
+      {assistant}
       {items.map((item) => (
         <RailLink key={item.id} item={item} current={item.id === activeId} />
       ))}
@@ -114,4 +118,30 @@ export function RailSearchButton({ open, onOpen }: { open: boolean; onOpen: () =
 function ShortcutHint() {
   const mac = typeof navigator !== "undefined" && /Mac|iPhone|iPad/.test(navigator.userAgent);
   return <Kbd>{mac ? "\u2318K" : "Ctrl K"}</Kbd>;
+}
+
+/**
+ * The rail's assistant button: opens and closes the chat panel on the right.
+ * aria-pressed, not aria-expanded: the panel sits beside the page rather than
+ * popping over it.
+ */
+export function RailAssistantButton({ open, onToggle }: { open: boolean; onToggle: () => void }) {
+  return (
+    <Tooltip>
+      <TooltipTrigger
+        render={
+          <button
+            type="button"
+            aria-label="Assistant"
+            aria-pressed={open}
+            onClick={onToggle}
+            className={cn(RAIL_ITEM_CLASS, "aria-pressed:bg-surface-rail-active aria-pressed:text-text-on-rail")}
+          />
+        }
+      >
+        <MessageSquareText aria-hidden="true" className="size-5" />
+      </TooltipTrigger>
+      <TooltipContent side="right">{open ? "Close assistant" : "Assistant"}</TooltipContent>
+    </Tooltip>
+  );
 }
