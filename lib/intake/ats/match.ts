@@ -125,7 +125,7 @@ export function atsApiRequest(ref: AtsRef): { url: string; method: "GET" | "POST
           operationName: "ApiJobPosting",
           variables: { organizationHostedJobsPageName: ref.org, jobPostingId: ref.jobId },
           query:
-            "query ApiJobPosting($organizationHostedJobsPageName: String!, $jobPostingId: String!) { jobPosting(organizationHostedJobsPageName: $organizationHostedJobsPageName, jobPostingId: $jobPostingId) { id title descriptionHtml locationName employmentType compensationTierSummary publishedDate applicationDeadline jobPostingUrl organization { name } } }",
+            "query ApiJobPosting($organizationHostedJobsPageName: String!, $jobPostingId: String!) { jobPosting(organizationHostedJobsPageName: $organizationHostedJobsPageName, jobPostingId: $jobPostingId) { id title descriptionHtml locationName employmentType compensationTierSummary publishedDate applicationDeadline } }",
         }),
       };
   }
