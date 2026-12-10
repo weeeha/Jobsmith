@@ -92,7 +92,7 @@ describe("helpers", () => {
 });
 
 describe("AppShell assistant", () => {
-  it("docks the panel from the rail on a wide screen and remembers it is open", () => {
+  it("docks the panel from the rail on a wide screen and remembers it is open", async () => {
     wide = true;
     render(
       <AppShell email="a@example.test" userHash="aaaa" onSignOut={vi.fn()}>
@@ -101,7 +101,8 @@ describe("AppShell assistant", () => {
     );
     expect(screen.queryByRole("complementary", { name: "Assistant" })).toBeNull();
     fireEvent.click(screen.getByRole("button", { name: "Assistant" }));
-    expect(screen.getByRole("complementary", { name: "Assistant" })).toBeTruthy();
+    // The panel's code loads on first open, so it shows up a moment later.
+    expect(await screen.findByRole("complementary", { name: "Assistant" })).toBeTruthy();
     expect(window.localStorage.getItem("jobsmith:assistant-open")).toBe("1");
     fireEvent.click(screen.getByRole("button", { name: "Close assistant" }));
     expect(screen.queryByRole("complementary", { name: "Assistant" })).toBeNull();

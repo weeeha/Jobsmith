@@ -12,7 +12,6 @@ import { AccountMenu } from "@/components/super-ai/account-menu";
 import { setLook, useLook, type Accent, type Density } from "@/lib/look";
 import { Bell } from "@/components/notify/bell";
 import { AppRail, RailAssistantButton, RailSearchButton, type RailItem } from "@/components/shell/app-rail";
-import { ChatPanel, useJobsmithChat } from "@/components/chat/chat-panel";
 import { filledIcon, outlineIcon } from "@/components/shell/rail-icons";
 import { SearchDialog } from "@/components/shell/search-dialog";
 import { Button } from "@/components/ui/button";
@@ -122,6 +121,9 @@ function setAssistantOpenStored(next: boolean) {
   for (const listener of assistantListeners) listener();
 }
 
+// Loaded on first open, never before: see components/chat/assistant-host.tsx.
+const AssistantHost = React.lazy(() => import("@/components/chat/assistant-host"));
+
 function useAssistantOpen(): [boolean, (open: boolean) => void] {
   const open = React.useSyncExternalStore(subscribeAssistantOpen, readAssistantOpen, () => false);
   return [open, setAssistantOpenStored];
@@ -168,8 +170,10 @@ export function AppShell({
   const wide = useWideScreen();
   const docked = useDockedAssistant();
   const [assistantOpen, setAssistantOpen] = useAssistantOpen();
-  const chat = useJobsmithChat();
-  const assistantInputRef = React.useRef<HTMLTextAreaElement>(null);
+  // Once opened, the assistant stays loaded (and keeps its thread) until the
+  // page reloads, even after it is closed.
+  const [assistantLoaded, setAssistantLoaded] = React.useState(false);
+  if (assistantOpen && !assistantLoaded) setAssistantLoaded(true);
 
   // Saved jobs and queued marks leave this device before the session ends.
   // A failure to clear must never keep anyone signed in.
@@ -253,13 +257,10 @@ export function AppShell({
           <main className="min-w-0 flex-1 bg-surface-panel pb-16 md:flex md:flex-col md:rounded-xl md:border md:pb-0">{children}</main>
         </div>
 
-        {/* The assistant, docked beside the page on a wide screen: the same
-            rounded, bordered surface as the page panel, held to the viewport
-            height so its own thread scrolls rather than the page. */}
-        {docked === true && assistantOpen ? (
-          <aside aria-label="Assistant" className="sticky top-0 flex h-dvh w-96 shrink-0 py-2 pe-2">
-            <ChatPanel chat={chat} pathname={pathname} onClose={() => setAssistantOpen(false)} className="flex-1 overflow-hidden rounded-xl border" />
-          </aside>
+        {assistantLoaded ? (
+          <React.Suspense fallback={null}>
+            <AssistantHost open={assistantOpen} docked={docked} pathname={pathname} onOpenChange={setAssistantOpen} />
+          </React.Suspense>
         ) : null}
       </div>
 
@@ -291,15 +292,6 @@ export function AppShell({
           More
         </button>
       </nav>
-
-      {/* Below the docking width the assistant opens as a sheet from the
-          right. Its thread lives in the shell, so it survives the switch. */}
-      <Sheet open={docked === false && assistantOpen} onOpenChange={setAssistantOpen}>
-        <SheetContent side="right" showCloseButton={false} initialFocus={assistantInputRef} className="w-full gap-0 p-0 data-[side=right]:w-full data-[side=right]:sm:max-w-md">
-          <SheetTitle className="sr-only">Assistant</SheetTitle>
-          <ChatPanel chat={chat} pathname={pathname} onClose={() => setAssistantOpen(false)} inputRef={assistantInputRef} className="h-full pb-safe" />
-        </SheetContent>
-      </Sheet>
 
       <SearchDialog open={searchOpen} onOpenChange={setSearchOpen} pages={navItems} />
 
