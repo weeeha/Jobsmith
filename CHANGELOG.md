@@ -6,6 +6,7 @@ All notable changes to this project are recorded here. The format follows [Keep 
 
 ### Changed
 
+- Feed: Ashby boards can be read again. Ashby's public API stopped accepting the two queries the app sent, so every Ashby source failed its check and an Ashby link could not be read on intake. The board reader now also takes the work mode from Ashby's own field and the pay from a plain range.
 - Feed: the status tabs and the List / Map switch use the same look as every other switch in the app, a tinted track with the chosen item raised on it. Map pins deepen their shadow on hover and no longer grow.
 - Controls: pressing a button, toggle, tab, menu item or filter chip moves it down 1px and no longer shrinks it. Cards on the Feed and Companies no longer lift on hover; they deepen their shadow only. The Feed's List and Map tabs are a rounded strip with rounded tabs.
 
