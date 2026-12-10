@@ -17,7 +17,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
-import { FIT_POLL_MAX, FIT_POLL_MS } from "@/lib/fit/card";
+import { FIT_POLL_MAX, FIT_POLL_MS } from "@/lib/fit/poll";
 import { messageFor } from "@/lib/pipeline/messages";
 import { audioStatusText, type AudioStatus } from "@/lib/prep/audio-status";
 import { PREP_COPY, VOICE_LINE } from "@/lib/prep/copy";

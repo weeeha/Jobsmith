@@ -3,7 +3,7 @@
 import * as React from "react";
 import { useRouter } from "next/navigation";
 
-import { FIT_POLL_MAX, FIT_POLL_MS } from "@/lib/fit/card";
+import { FIT_POLL_MAX, FIT_POLL_MS } from "@/lib/fit/poll";
 
 /**
  * Refreshes the page on a timer while a background score is running, so the
