@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { readGreenhouse } from "@/lib/feed/listing/greenhouse";
-import { readAshby } from "@/lib/feed/listing/ashby";
+import { payFromAshbySummary, readAshby } from "@/lib/feed/listing/ashby";
 import { readLever } from "@/lib/feed/listing/lever";
 import { listingHash, urlExternalId, emptyListing, type ReaderSource } from "@/lib/feed/listing/types";
 import { fakeGuardedFetch } from "../helpers/intake";
@@ -132,7 +132,9 @@ describe("readAshby", () => {
     const body = JSON.parse(call.options.body!) as { operationName: string; variables: Record<string, string>; query: string };
     expect(body.operationName).toBe("ApiJobBoardWithTeams");
     expect(body.variables.organizationHostedJobsPageName).toBe("northwind");
-    expect(body.query).toContain("jobPostings { id title locationName publishedDate jobPostingUrl }");
+    // The fields Ashby's live API accepts; `jobBoard`, `publishedDate` and `jobPostingUrl` are rejected there.
+    expect(body.query).toContain("jobBoard: jobBoardWithTeams(");
+    expect(body.query).toContain("jobPostings { id title locationName workplaceType compensationTierSummary }");
   });
 
   it("maps id, title, locationName, publishedDate and jobPostingUrl", async () => {
@@ -154,6 +156,35 @@ describe("readAshby", () => {
     const result = await readAshby(ashSource(), deps(fetch));
     if (!result.ok) throw new Error("expected ok");
     expect(result.data.entries[2]!.url).toBe("https://jobs.ashbyhq.com/northwind/00000000-0000-4000-8000-00000000a003");
+  });
+
+  it("takes the work mode from workplaceType and the pay from a plain range", async () => {
+    const live = JSON.stringify({
+      data: {
+        jobBoard: {
+          jobPostings: [
+            { id: "a1", title: "Senior Product Designer", locationName: "Austin, TX", workplaceType: "Remote", compensationTierSummary: "$160K – $225K • Offers Equity • Multiple Ranges" },
+            { id: "a2", title: "Design Engineer", locationName: "Toronto", workplaceType: "Hybrid", compensationTierSummary: "CA$121K – CA$248K" },
+            { id: "a3", title: "Brand Designer", locationName: "Remote", workplaceType: null, compensationTierSummary: null },
+          ],
+        },
+      },
+    });
+    const fetch = fakeGuardedFetch({ [url]: { contentType: "json", body: live } });
+    const result = await readAshby(ashSource(), deps(fetch));
+    if (!result.ok) throw new Error("expected ok");
+    expect(result.data.entries.map((e) => [e.workMode, e.compMin, e.compMax, e.compCurrency])).toEqual([
+      ["remote", 160000, 225000, "USD"],
+      ["hybrid", 121000, 248000, "CAD"],
+      ["remote", null, null, null],
+    ]);
+  });
+
+  it("leaves pay empty when the summary is not one plain range", () => {
+    for (const text of ["Offers Equity", "$50 – $70 per hour • Offers Equity", "$160K", "160K – 225K", "", null]) {
+      expect(payFromAshbySummary(text), String(text)).toEqual({ compMin: null, compMax: null, compCurrency: null });
+    }
+    expect(payFromAshbySummary("€60K – €145K • Offers Equity")).toEqual({ compMin: 60000, compMax: 145000, compCurrency: "EUR" });
   });
 
   it("fails not_found for a board Ashby does not know", async () => {
