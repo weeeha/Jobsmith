@@ -169,7 +169,8 @@ test("the job panel's three view modes: switcher, remembered choice, a live list
   await trackAndScan(page, name);
   await page.goto("/feed");
   await page.evaluate(() => window.localStorage.removeItem("jobsmith-detail-mode"));
-  const links = feedGroup(page, name).locator('[data-slot="feed-row"]').getByRole("link");
+  // Each card has two links, its role ("<role> at <company>") and its company. Only the role opens the panel.
+  const links = feedGroup(page, name).locator('[data-slot="feed-row"]').getByRole("link", { name: / at / });
   await links.first().click();
   const panel = page.getByRole("dialog");
   const modes = panel.getByRole("radiogroup", { name: "Detail view mode" });

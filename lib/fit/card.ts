@@ -3,13 +3,12 @@ import { fitBand, type FitBand } from "./bands";
 import { hardFilters, type HardFilterResult } from "./hard-filters";
 import type { FitProfile } from "./profile";
 import { fitReadiness } from "./readiness";
+import { FIT_PENDING_STALE_MS } from "./poll";
 import { parseStoredFit, type StoredFit } from "./stored";
 
-// A run that has sat in `pending` this long was lost with its function
-// instance; the card then offers a retry instead of polling for ever.
-export const FIT_PENDING_STALE_MS = 120_000;
-export const FIT_POLL_MS = 3_000;
-export const FIT_POLL_MAX = 40;
+// The polling constants live in ./poll so client code can import them without
+// this file's zod schema; they are re-exported here for server code and tests.
+export { FIT_PENDING_STALE_MS, FIT_POLL_MAX, FIT_POLL_MS } from "./poll";
 
 /**
  * The drafts' five states (scored, the same with a failed filter, scoring,
