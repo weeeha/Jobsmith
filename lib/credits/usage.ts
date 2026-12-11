@@ -15,6 +15,7 @@ export const TASK_LABELS: Record<MeteredTask, string> = {
   tailored_cv: "Tailored CV",
   question_bank: "Question bank",
   tts: "Voice audio",
+  chat: "Chat message",
 };
 
 const GENERATION_TASKS = new Set<string>(["fit_brief", "cover_letter", "tailored_cv", "question_bank"]);
