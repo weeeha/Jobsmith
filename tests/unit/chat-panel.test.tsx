@@ -74,6 +74,39 @@ describe("ChatPanel", () => {
     expect(chat.stop).toHaveBeenCalled();
   });
 
+  it("asks before a write, sends the answer with the page, and holds the message box until then", () => {
+    const input = { slug: "acme-designer", direction: "out", channel: "email", sent_at: "2026-12-10T12:00:00+00:00", subject: "Thanks", body_md: "See you Tuesday." };
+    const messages = [
+      { id: "u", role: "user", parts: [{ type: "text", text: "file my reply" }] },
+      { id: "a", role: "assistant", parts: [{ type: "tool-add_message", toolCallId: "t", state: "approval-requested", input, approval: { id: "ap-1" } }] },
+    ] as unknown as UIMessage[];
+    const chat = fakeChat({ messages });
+    render(<ChatPanel chat={chat} pathname="/jobs/acme-designer" onClose={vi.fn()} />);
+    const card = screen.getByRole("group", { name: "File a sent email message to the job acme-designer?" });
+    expect(card.textContent).toContain("Thanks");
+    expect(card.textContent).toContain("See you Tuesday.");
+
+    const box = screen.getByRole("textbox", { name: "Message the assistant" });
+    fireEvent.change(box, { target: { value: "skip that" } });
+    fireEvent.keyDown(box, { key: "Enter" });
+    expect(chat.sendMessage).not.toHaveBeenCalled();
+
+    fireEvent.click(screen.getByRole("button", { name: "Don't allow" }));
+    expect(chat.addToolApprovalResponse).toHaveBeenCalledWith({ id: "ap-1", approved: false, options: { body: { page: "/jobs/acme-designer" } } });
+    fireEvent.click(screen.getByRole("button", { name: "Allow" }));
+    expect(chat.addToolApprovalResponse).toHaveBeenCalledWith({ id: "ap-1", approved: true, options: { body: { page: "/jobs/acme-designer" } } });
+  });
+
+  it("says a write was not added once the user has said no", () => {
+    const messages = [
+      { id: "u", role: "user", parts: [{ type: "text", text: "file it" }] },
+      { id: "a", role: "assistant", parts: [{ type: "tool-write_document", toolCallId: "t", state: "output-denied", input: {}, approval: { id: "ap-1", approved: false } }] },
+    ] as unknown as UIMessage[];
+    render(<ChatPanel chat={fakeChat({ messages })} pathname="/" onClose={vi.fn()} />);
+    expect(screen.getByText("Not added. You did not allow it.")).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "Allow" })).toBeNull();
+  });
+
   it("shows the server's refusal sentence", () => {
     const error = new Error(JSON.stringify({ error: "no_credits", message: "You are out of credits." }));
     render(<ChatPanel chat={fakeChat({ error })} pathname="/" onClose={vi.fn()} />);

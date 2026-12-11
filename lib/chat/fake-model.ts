@@ -7,7 +7,8 @@ import type {
 
 // The chat model for AI_PROVIDER=fake: no network, a fixed reply. A message
 // that mentions jobs first calls list_jobs, so the tool path runs end to end
-// in development and in the e2e suite.
+// in development and in the e2e suite. On a job page, a message that asks to
+// file a note calls add_message, so the Allow / Don't allow step runs too.
 
 const USAGE: LanguageModelV4Usage = {
   inputTokens: { total: 0, noCache: 0, cacheRead: 0, cacheWrite: 0 },
@@ -23,15 +24,28 @@ function lastUserText(options: LanguageModelV4CallOptions): string {
   return "";
 }
 
-function jobCountFromToolResult(options: LanguageModelV4CallOptions): number | null {
+/** The sentence that answers the last tool result, or null when there is none. */
+function replyToToolResult(options: LanguageModelV4CallOptions): string | null {
   const last = options.prompt[options.prompt.length - 1];
   if (!last || last.role !== "tool") return null;
   for (const part of last.content) {
-    if (part.type !== "tool-result" || part.output.type !== "json") continue;
+    if (part.type !== "tool-result") continue;
+    if (part.toolName === "add_message") {
+      return part.output.type === "json" ? "Filed the note. This reply comes from the demo model." : "Okay, nothing was filed. This reply comes from the demo model.";
+    }
+    if (part.output.type !== "json") continue;
     const value = part.output.value as { jobs?: unknown[] } | null;
-    if (value && Array.isArray(value.jobs)) return value.jobs.length;
+    if (value && Array.isArray(value.jobs)) {
+      const count = value.jobs.length;
+      return `You have ${count} active ${count === 1 ? "job" : "jobs"}. This reply comes from the demo model.`;
+    }
   }
-  return 0;
+  return "You have 0 active jobs. This reply comes from the demo model.";
+}
+
+/** The job the panel sits beside, read from the instructions' own sentence. */
+function jobSlug(options: LanguageModelV4CallOptions): string | null {
+  return /job with the slug ([a-z0-9-]+)\./i.exec(JSON.stringify(options))?.[1] ?? null;
 }
 
 function textParts(text: string): LanguageModelV4StreamPart[] {
@@ -44,11 +58,17 @@ function textParts(text: string): LanguageModelV4StreamPart[] {
 }
 
 export function fakeReply(options: LanguageModelV4CallOptions): LanguageModelV4StreamPart[] {
-  const count = jobCountFromToolResult(options);
-  if (count !== null) {
-    return textParts(`You have ${count} active ${count === 1 ? "job" : "jobs"}. This reply comes from the demo model.`);
-  }
+  const answer = replyToToolResult(options);
+  if (answer !== null) return textParts(answer);
   const asked = lastUserText(options);
+  const slug = jobSlug(options);
+  if (slug && /\bfile a note\b/i.test(asked) && (options.tools?.some((t) => t.name === "add_message") ?? false)) {
+    const input = { slug, direction: "out", channel: "phone", sent_at: "2026-01-01T12:00:00+00:00", body_md: "Call note filed from the assistant panel." };
+    return [
+      { type: "tool-call", toolCallId: "fake-call-2", toolName: "add_message", input: JSON.stringify(input) },
+      { type: "finish", finishReason: { unified: "tool-calls", raw: "tool_use" }, usage: USAGE },
+    ];
+  }
   const canList = options.tools?.some((t) => t.name === "list_jobs") ?? false;
   if (canList && /\bjobs?\b/i.test(asked)) {
     return [

@@ -2,7 +2,14 @@
 
 import * as React from "react";
 import { useChat, type UseChatHelpers } from "@ai-sdk/react";
-import { DefaultChatTransport, getToolName, isTextUIPart, isToolUIPart, type UIMessage } from "ai";
+import {
+  DefaultChatTransport,
+  getToolName,
+  isTextUIPart,
+  isToolUIPart,
+  lastAssistantMessageIsCompleteWithApprovalResponses,
+  type UIMessage,
+} from "ai";
 import { ArrowUp, LoaderCircle, SquarePen, Square, X } from "lucide-react";
 
 import { Markdown } from "@/components/markdown";
@@ -15,7 +22,9 @@ export type JobsmithChat = UseChatHelpers<UIMessage>;
 /** One conversation per tab, kept while the user moves between pages. */
 export function useJobsmithChat(): JobsmithChat {
   const transport = React.useMemo(() => new DefaultChatTransport({ api: "/api/chat" }), []);
-  return useChat({ transport });
+  // Once every write the assistant asked for has an answer (Allow or Don't
+  // allow), the thread goes back to the server so it can carry on.
+  return useChat({ transport, sendAutomaticallyWhen: lastAssistantMessageIsCompleteWithApprovalResponses });
 }
 
 // What each tool line says while it runs and once it is done.
@@ -58,9 +67,78 @@ export function isJobPage(pathname: string): boolean {
   return /^\/jobs\/[^/]+/.test(pathname);
 }
 
-function ToolLine({ part }: { part: Parameters<typeof getToolName>[0] }) {
+type ToolPart = Parameters<typeof getToolName>[0];
+
+function field(input: unknown, key: string): string | null {
+  if (typeof input !== "object" || input === null) return null;
+  const value = (input as Record<string, unknown>)[key];
+  return typeof value === "string" && value.trim() ? value : null;
+}
+
+/** What a write would add, in the user's words, from the tool's own input. */
+export function writeSummary(name: string, input: unknown): { title: string; detail: string | null; body: string | null } {
+  const job = field(input, "slug");
+  const where = job ? ` to the job ${job}` : "";
+  if (name === "add_message") {
+    const direction = field(input, "direction") === "in" ? "received" : "sent";
+    const channel = field(input, "channel") ?? "message";
+    return {
+      title: `File a ${direction} ${channel === "other" ? "message" : channel === "phone" ? "call note" : `${channel} message`}${where}?`,
+      detail: field(input, "subject") ?? field(input, "person_name") ?? field(input, "person_email"),
+      body: field(input, "body_md"),
+    };
+  }
+  if (name === "write_document") {
+    return {
+      title: `Add a document version${where}?`,
+      detail: field(input, "title") ?? field(input, "key"),
+      body: field(input, "body_md"),
+    };
+  }
+  return { title: `Let the assistant make this change${where}?`, detail: null, body: null };
+}
+
+/** True while a write waits for the user's Allow or Don't allow. */
+export function awaitsDecision(messages: UIMessage[]): boolean {
+  const last = messages[messages.length - 1];
+  if (!last || last.role !== "assistant") return false;
+  return last.parts.some((part) => isToolUIPart(part) && part.state === "approval-requested");
+}
+
+function WriteRequest({ part, onDecide }: { part: ToolPart; onDecide: (id: string, approved: boolean) => void }) {
+  const { title, detail, body } = writeSummary(getToolName(part), part.input);
+  const id = part.approval!.id;
+  return (
+    <div data-slot="chat-write-request" role="group" aria-label={title} className="flex flex-col gap-2 rounded-lg border bg-background p-3">
+      <p className="text-sm font-medium text-foreground">{title}</p>
+      {detail ? <p className="text-sm text-foreground">{detail}</p> : null}
+      {body ? (
+        <p className="max-h-32 overflow-y-auto rounded-md bg-muted px-2 py-1.5 text-xs whitespace-pre-wrap text-muted-foreground">{body}</p>
+      ) : null}
+      <div className="flex gap-2">
+        <Button type="button" size="sm" onClick={() => onDecide(id, true)}>
+          Allow
+        </Button>
+        <Button type="button" size="sm" variant="outline" onClick={() => onDecide(id, false)}>
+          Don&apos;t allow
+        </Button>
+      </div>
+    </div>
+  );
+}
+
+function ToolLine({ part, onDecide }: { part: ToolPart; onDecide: (id: string, approved: boolean) => void }) {
   const name = getToolName(part);
   const [running, done] = TOOL_LINES[name] ?? ["Looking something up", "Looked something up"];
+  if (part.state === "approval-requested") return <WriteRequest part={part} onDecide={onDecide} />;
+  const declined = part.state === "output-denied" || (part.state === "approval-responded" && !part.approval.approved);
+  if (declined) {
+    return (
+      <p data-slot="chat-tool" className="text-xs text-muted-foreground">
+        Not added. You did not allow it.
+      </p>
+    );
+  }
   const failed = part.state === "output-error";
   const finished = part.state === "output-available";
   return (
@@ -71,7 +149,7 @@ function ToolLine({ part }: { part: Parameters<typeof getToolName>[0] }) {
   );
 }
 
-function Turn({ message }: { message: UIMessage }) {
+function Turn({ message, onDecide }: { message: UIMessage; onDecide: (id: string, approved: boolean) => void }) {
   if (message.role === "user") {
     const text = message.parts.filter(isTextUIPart).map((p) => p.text).join("\n");
     return (
@@ -84,7 +162,7 @@ function Turn({ message }: { message: UIMessage }) {
     <div data-slot="chat-turn" data-role="assistant" className="flex flex-col gap-2 text-sm leading-relaxed text-foreground">
       {message.parts.map((part, index) => {
         if (isTextUIPart(part)) return part.text ? <Markdown key={index} source={part.text} headingBase={3} /> : null;
-        if (isToolUIPart(part)) return <ToolLine key={index} part={part} />;
+        if (isToolUIPart(part)) return <ToolLine key={index} part={part} onDecide={onDecide} />;
         return null;
       })}
     </div>
@@ -105,7 +183,7 @@ export function ChatPanel({
   inputRef?: React.RefObject<HTMLTextAreaElement | null>;
   className?: string;
 }) {
-  const { messages, sendMessage, status, stop, error, setMessages, clearError } = chat;
+  const { messages, sendMessage, status, stop, error, setMessages, clearError, addToolApprovalResponse } = chat;
   const [input, setInput] = React.useState("");
   const busy = status === "submitted" || status === "streaming";
   const logRef = React.useRef<HTMLDivElement>(null);
@@ -119,9 +197,17 @@ export function ChatPanel({
     if (log) log.scrollTop = log.scrollHeight;
   }, [messages, status]);
 
+  // A write the assistant asked for is answered with the buttons, not by
+  // typing past it: a new message would leave the question hanging.
+  const deciding = awaitsDecision(messages);
+
+  const decide = (id: string, approved: boolean) => {
+    void addToolApprovalResponse({ id, approved, options: { body: { page: pathname } } });
+  };
+
   const send = (text: string) => {
     const trimmed = text.trim();
-    if (!trimmed || busy) return;
+    if (!trimmed || busy || deciding) return;
     if (error) clearError();
     void sendMessage({ text: trimmed }, { body: { page: pathname } });
     setInput("");
@@ -156,7 +242,7 @@ export function ChatPanel({
         {messages.length === 0 ? (
           <div className="flex flex-1 flex-col justify-end gap-3">
             <p className="text-sm text-muted-foreground">
-              Ask about your jobs, your feed or the page you are on. It reads your data and can add a document version or file a message. It never sends, deletes or moves anything.
+              Ask about your jobs, your feed or the page you are on. It reads your data and can add a document version or file a message, and asks you first each time. It never sends, deletes or moves anything.
             </p>
             <div className="flex flex-col items-start gap-2">
               {suggestions.map((s) => (
@@ -167,7 +253,7 @@ export function ChatPanel({
             </div>
           </div>
         ) : (
-          messages.map((m) => <Turn key={m.id} message={m} />)
+          messages.map((m) => <Turn key={m.id} message={m} onDecide={decide} />)
         )}
         {waiting ? (
           <p className="flex items-center gap-1.5 text-xs text-muted-foreground">
@@ -193,7 +279,7 @@ export function ChatPanel({
           <Textarea
             ref={inputRef}
             aria-label="Message the assistant"
-            placeholder="Ask about your search"
+            placeholder={deciding ? "Answer the question above first" : "Ask about your search"}
             value={input}
             onChange={(event) => setInput(event.target.value)}
             onKeyDown={(event) => {
@@ -210,7 +296,7 @@ export function ChatPanel({
               <Square aria-hidden className="size-3 fill-current" />
             </Button>
           ) : (
-            <Button type="submit" size="icon" aria-label="Send" className="absolute end-2 bottom-2" disabled={!input.trim()}>
+            <Button type="submit" size="icon" aria-label="Send" className="absolute end-2 bottom-2" disabled={!input.trim() || deciding}>
               <ArrowUp aria-hidden />
             </Button>
           )}
