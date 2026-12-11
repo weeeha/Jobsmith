@@ -11,6 +11,10 @@ All notable changes to this project are recorded here. The format follows [Keep 
 - Feed: the status tabs and the List / Map switch use the same look as every other switch in the app, a tinted track with the chosen item raised on it. Map pins deepen their shadow on hover and no longer grow.
 - Controls: pressing a button, toggle, tab, menu item or filter chip moves it down 1px and no longer shrinks it. Cards on the Feed and Companies no longer lift on hover; they deepen their shadow only. The Feed's List and Map tabs are a rounded strip with rounded tabs.
 
+### Security
+
+- Assistant: it now asks before every write. When it wants to add a document version or file a message, the panel shows what would be added and where, with Allow and Don't allow, and nothing is written until you choose. Before, text inside a job post, feed item or filed message could steer the assistant into writing without being asked. The message box waits for your answer, and a new write tool is held back the same way by default.
+
 ### Added
 
 - Assistant: a chat panel on the right of every screen, opened from the rail button under Search (a sheet on narrower screens, a topbar button on phones). It answers from your own jobs, profile, feed and messages with the same tools as the MCP endpoint, knows the job on screen, and can add a document version or file a message; it never sends, deletes or moves anything. Each message costs 1 credit, up to 100 a day, refunded if the model fails. The thread lasts until the tab reloads. `AI_PROVIDER=fake` answers with a demo model.

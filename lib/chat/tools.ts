@@ -36,3 +36,16 @@ export function chatTools(ctx: ToolContext, definitions: readonly ToolDefinition
   }
   return set;
 }
+
+// Every tool that changes anything waits for the user's own click in the
+// panel. Tools read outside text (job posts, feed items, filed messages), and
+// that text can be written to steer the model, so the model asking for a write
+// is not the user asking for it. The list comes from each tool's annotations:
+// a new write tool is held back without anyone remembering to add it here.
+export function chatToolApproval(definitions: readonly ToolDefinition[] = TOOLS): Record<string, "user-approval"> {
+  const held: Record<string, "user-approval"> = {};
+  for (const definition of definitions) {
+    if (!definition.annotations.readOnlyHint) held[definition.name] = "user-approval";
+  }
+  return held;
+}

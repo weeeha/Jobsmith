@@ -2,6 +2,7 @@ import {
   convertToModelMessages,
   createUIMessageStreamResponse,
   isStepCount,
+  isToolUIPart,
   safeValidateUIMessages,
   streamText,
   toUIMessageStream,
@@ -13,7 +14,7 @@ import type { Meter } from "@/lib/credits/meter";
 import { refundFor, reserveFor } from "@/lib/credits/metered";
 import { refusalMessage } from "@/lib/credits/refusal";
 import type { ChatModel } from "./model";
-import { chatTools } from "./tools";
+import { chatToolApproval, chatTools } from "./tools";
 import { chatInstructions, pageFromPath } from "./instructions";
 
 export type ChatDeps = {
@@ -31,6 +32,14 @@ export const MAX_STEPS = 6;
 export const MAX_OUTPUT_TOKENS = 2_000;
 
 const NO_STORE = { "cache-control": "private, no-store" };
+
+// A request ends with the user's words, or with their answer to a write the
+// assistant asked to make (Allow or Don't allow in the panel).
+function endsWithTheUser(messages: UIMessage[]): boolean {
+  const last = messages[messages.length - 1]!;
+  if (last.role === "user") return true;
+  return last.role === "assistant" && last.parts.some((part) => isToolUIPart(part) && part.state === "approval-responded");
+}
 
 function fail(status: number, error: string, message: string): Response {
   return Response.json({ error, message }, { status, headers: NO_STORE });
@@ -51,7 +60,7 @@ export async function handleChat(deps: ChatDeps, user: { id: string; s: Scoped }
   const validated = await safeValidateUIMessages<UIMessage>({ messages: body.messages.slice(-MAX_MESSAGES) });
   if (!validated.success) return fail(400, "invalid", "The messages were not in the expected shape.");
   const messages = validated.data;
-  if (messages[messages.length - 1]!.role !== "user") return fail(400, "invalid", "The last message must be the user's.");
+  if (!endsWithTheUser(messages)) return fail(400, "invalid", "The last message must be the user's.");
 
   const now = deps.now();
   const metering = { meter: deps.meter, db: deps.bridge.db };
@@ -82,6 +91,7 @@ export async function handleChat(deps: ChatDeps, user: { id: string; s: Scoped }
     instructions: chatInstructions(page, now),
     messages: modelMessages,
     tools,
+    toolApproval: chatToolApproval(),
     stopWhen: isStepCount(MAX_STEPS),
     maxOutputTokens: MAX_OUTPUT_TOKENS,
     maxRetries: 1,
