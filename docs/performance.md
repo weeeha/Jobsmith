@@ -16,7 +16,7 @@ Each row names the job that measures it. A row marked pending is in `tests/perf/
 
 | Surface | Metric | Budget | Measured by |
 | --- | --- | --- | --- |
-| `board-cold-load` | `js-transferred` | 570 KB | `perf` job |
+| `board-cold-load` | `js-transferred` | 350 KB | `perf` job |
 | `board-cold-load` | `lcp` | 2,000 ms | `perf` job |
 | `board-cold-load` | `document-response` | 500 ms | `perf` job |
 | `board-keyboard-move` | `column` | 130 ms | `perf` job |
@@ -30,7 +30,9 @@ Each row names the job that measures it. A row marked pending is in `tests/perf/
 | `image` | `size` | 400 MB | pending |
 | `image` | `healthy` | 20,000 ms | pending |
 
-Two board rows are ratcheted to what CI measured on 2026-12-01, so the job passes and still fails if the board gets heavier or slower: `js-transferred` 570 KB (measured 555 KB; the target is 220 KB, which needs the board bundle cut) and `column` 130 ms (the median of nine moves ranged 66 to 140 ms across 14 CI runs on 2026-12-04, on commits that did not touch the board, so it is runner noise; a timing row fails above its budget plus 15 percent, 150 ms here; the target is 100 ms). Lower them as the bundle is cut.
+Two board rows are ratcheted to what CI measured, so the job passes and still fails if the board gets heavier or slower: `js-transferred` 350 KB (measured 339 KB on 2026-12-10; the target is 220 KB) and `column` 130 ms (the median of nine moves ranged 66 to 140 ms across 14 CI runs on 2026-12-04, on commits that did not touch the board, so it is runner noise; a timing row fails above its budget plus 15 percent, 150 ms here; the target is 100 ms). Lower them as the bundle is cut.
+
+`js-transferred` was 570 KB (measured 555 KB on 2026-12-01) until the board's client code stopped importing `lib/fit/card.ts` for its polling constants, which now live in `lib/fit/poll.ts`. That one import carried zod into the first load, through the stored-fit schema, and a browser polyfill of `node:crypto`, through the hard filters and `lib/intake/dedupe.ts`: about 216 KB between them. Client components import plain values and types only; schemas and `node:` modules stay on the server.
 
 The Listen row waits for prep milestone 7 (the player), and its cached case for prep milestone 10. The image row waits for milestone 33 (the Dockerfile and `image.yml`), whose smoke script gains a `healthy` step that restarts the app on a migrated database and requires `healthy` within 20 seconds.
 

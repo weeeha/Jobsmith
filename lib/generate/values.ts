@@ -42,7 +42,7 @@ export type GenWarning = {
 
 export const MAX_RUNNING_PER_USER = 2;
 export const STALE_RUN_MS = 6 * 60_000;
-// Equals FIT_POLL_MS in lib/fit/card.ts; a unit test pins the two together.
+// Equals FIT_POLL_MS in lib/fit/poll.ts; a unit test pins the two together.
 export const GENERATION_POLL_MS = 3_000;
 export const GENERATION_POLL_MAX = 110;
 export const NOTE_MAX = 500;

@@ -4,7 +4,7 @@
       "id": "board-cold-load",
       "title": "Board, cold load",
       "metrics": [
-        { "id": "js-transferred", "title": "JavaScript transferred, compressed", "kind": "bytes", "budget": 570000, "unit": "bytes" },
+        { "id": "js-transferred", "title": "JavaScript transferred, compressed", "kind": "bytes", "budget": 350000, "unit": "bytes" },
         { "id": "lcp", "title": "Largest contentful paint", "kind": "timing", "budget": 2000, "unit": "ms" },
         { "id": "document-response", "title": "Document response", "kind": "timing", "budget": 500, "unit": "ms" }
       ]
