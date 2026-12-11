@@ -111,8 +111,8 @@ importers:
         specifier: 6.39.0
         version: 6.39.0
       robots-parser:
-        specifier: 3.1.1
-        version: 3.1.1
+        specifier: 3.1.2
+        version: 3.1.2
       shadcn:
         specifier: ^4.21.0
         version: 4.21.0(typescript@5.9.3)
@@ -4633,8 +4633,8 @@ packages:
     resolution: {integrity: sha512-g6QUff04oZpHs0eG5p83rFLhHeV00ug/Yf9nZM6fLeUrPguBTkTQOdpAWWspMh55TZfVQDPaN3NQJfbVRAxdIw==}
     engines: {iojs: '>=1.0.0', node: '>=0.10.0'}
 
-  robots-parser@3.1.1:
-    resolution: {integrity: sha512-ltsI9/0CiaaZpnJeLT4vwK86cW1AfSXoBgnQHIaCtBrg4K8UckV7HakNzWfG8UvT2hqwrLZ1YWilWMEiynBg6g==}
+  robots-parser@3.1.2:
+    resolution: {integrity: sha512-smea6j7PZr2EACspuJLX6wlA1OfRSYcLjmMPiQOttvXaSjju8NLfi5xScYYM2tqz0011OUOYO+QDiLD1Z53UgA==}
     engines: {node: '>=10.0.0'}
 
   rolldown@1.2.19:
@@ -9927,7 +9927,7 @@ snapshots:
 
   reusify@1.1.0: {}
 
-  robots-parser@3.1.1: {}
+  robots-parser@3.1.2: {}
 
   rolldown@1.2.19:
     dependencies:
