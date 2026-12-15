@@ -1,0 +1,31 @@
+{
+  "0-legal-notice": "Fictional fixture. Remotive asks for a link back to the posting and its name as the source.",
+  "job-count": 3,
+  "jobs": [
+    {
+      "id": 2000001,
+      "url": "https://remotive.com/remote-jobs/design/senior-product-designer-2000001",
+      "title": "Senior Product Designer",
+      "company_name": "Woodgrove Bank",
+      "company_logo": "https://remotive.com/job/2000001/logo",
+      "category": "Design",
+      "job_type": "full_time",
+      "publication_date": "2026-12-01T08:00:00",
+      "candidate_required_location": "Canada",
+      "salary": "$150k - $180k",
+      "description": "<p>Woodgrove Bank is redesigning its small-business banking app. You will own the onboarding flow end to end, partner with research, and mentor two designers.</p>"
+    },
+    {
+      "id": 2000002,
+      "url": "https://remotive.com/remote-jobs/design/ux-researcher-2000002",
+      "title": "UX Researcher",
+      "company_name": "Litware",
+      "category": "Design",
+      "job_type": "contract",
+      "publication_date": "2026-12-02T08:00:00",
+      "candidate_required_location": "",
+      "description": "<p>Litware needs a researcher for a three-month study.</p>"
+    },
+    { "id": 2000003, "title": "Broken entry with no url" }
+  ]
+}

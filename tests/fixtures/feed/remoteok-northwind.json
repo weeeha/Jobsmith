@@ -1,0 +1,31 @@
+[
+  { "last_updated": 1764950400, "legal": "Fictional fixture. Remote OK asks for a link back to the posting on Remote OK and its name as the source." },
+  {
+    "slug": "remote-product-designer-adatum-3000001",
+    "id": "3000001",
+    "epoch": 1796436000,
+    "date": "2026-12-05T02:00:00+00:00",
+    "company": "Adatum Corporation",
+    "position": "Product Designer",
+    "tags": ["design", "ux", "saas"],
+    "location": "Worldwide",
+    "salary_min": 120000,
+    "salary_max": 0,
+    "description": "<p>Adatum Corporation makes analytics for clinics. Design the reporting dashboard with our PM and engineers.</p>",
+    "url": "https://remoteok.com/remote-jobs/remote-product-designer-adatum-3000001",
+    "apply_url": "https://remoteok.com/remote-jobs/remote-product-designer-adatum-3000001"
+  },
+  {
+    "slug": "remote-backend-engineer-adatum-3000002",
+    "id": "3000002",
+    "epoch": 1796436100,
+    "company": "Adatum Corporation",
+    "position": "Backend Engineer",
+    "tags": ["dev", "backend"],
+    "location": "",
+    "salary_min": 0,
+    "salary_max": 0,
+    "description": "<p>Go and Postgres.</p>",
+    "url": "https://remoteok.com/remote-jobs/remote-backend-engineer-adatum-3000002"
+  }
+]

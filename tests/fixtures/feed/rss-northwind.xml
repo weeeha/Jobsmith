@@ -1,0 +1,34 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Fictional postings. The first shares company, title and location with greenhouse-board.json's
+     first role, so the two hash the same and the RSS copy folds under the tracked company's item. -->
+<rss version="2.0" xmlns:dc="http://purl.org/dc/elements/1.1/">
+  <channel>
+    <title>Design Jobs Weekly</title>
+    <link>https://jobs.example.org/</link>
+    <item>
+      <title>Northwind Traders: Senior Product Designer</title>
+      <link>https://jobs.example.org/postings/1001</link>
+      <guid>jobs-example-1001</guid>
+      <location>Rotterdam, Netherlands (Hybrid)</location>
+      <pubDate>Mon, 30 Nov 2026 09:00:00 GMT</pubDate>
+      <description><![CDATA[<p>Northwind Traders builds tools for warehouse teams. You will lead design for the picking app, run research with floor staff and work with two engineers and a PM. We use Figma and ship weekly.</p><ul><li>5+ years of product design</li><li>Systems thinking</li></ul>]]></description>
+    </item>
+    <item>
+      <title>Design Systems Lead at Contoso Pharmaceuticals (Remote)</title>
+      <link>https://jobs.example.org/postings/1002</link>
+      <guid>jobs-example-1002</guid>
+      <pubDate>Tue, 01 Dec 2026 09:00:00 GMT</pubDate>
+      <description><![CDATA[<p>Contoso Pharmaceuticals is hiring a design systems lead to own tokens, components and documentation across three product lines.</p>]]></description>
+    </item>
+    <item>
+      <title>Staff Product Designer</title>
+      <dc:creator>Fabrikam Studio</dc:creator>
+      <link>https://jobs.example.org/postings/1003</link>
+      <description>Fabrikam Studio wants a staff product designer for its booking product.</description>
+    </item>
+    <item>
+      <title></title>
+      <link>https://jobs.example.org/postings/1004</link>
+    </item>
+  </channel>
+</rss>

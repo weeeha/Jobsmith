@@ -6,7 +6,8 @@ import type { Preferences } from "@/lib/preferences/schema";
 import type { WorkMode } from "@/lib/pipeline/values";
 import { boardIndex } from "./dedupe";
 import { itemFilter } from "./filter";
-import { FEED_LIMITS } from "./values";
+import { FEED_LIMITS, PRESET_ATTRIBUTION, isAggregatorKind, isPresetKind } from "./values";
+import { companyNameKey } from "@/lib/companies/name-key";
 import { listingHash, type Listing, type ListingEntry } from "./listing/types";
 
 // The one writer of feed_item state (plan README, Global Constraints).
@@ -59,6 +60,9 @@ export async function applyListing(
     const existing = new Map<string, FeedItemApplyRow>();
     for (const row of await tx.feedItem.listBySourceForApply(source.id)) existing.set(row.externalId, row);
     const matchBoard = await boardIndex(tx);
+    const aggregator = isAggregatorKind(source.kind);
+    const companyFor = aggregator ? await companyIndex(tx) : () => source.companyId;
+    const attribution = isPresetKind(source.kind) ? PRESET_ATTRIBUTION[source.kind] : null;
     let kept = await tx.feedItem.countKept();
     const listed = new Set<string>();
 
@@ -87,10 +91,16 @@ export async function applyListing(
         }
         kept += 1;
       }
-      const keepBody = !onBoard && filter.pass && entry.bodyMd !== undefined;
-      await tx.feedItem.insert({
+      const hash = dedupeHash({ companyName: entry.companyName, roleTitle: entry.roleTitle, location: entry.location });
+      // Cross-source (spec 5.4): the same role already live from another source. A tracked
+      // company's item is the primary; between aggregators the earliest stays primary.
+      const twin = onBoard ? null : await tx.feedItem.findPrimaryByHash(hash, source.id);
+      const takeover = twin !== null && source.kind === "company" && twin.sourceKind !== "company";
+      const duplicateOf = twin !== null && !takeover ? twin : null;
+      const keepBody = !onBoard && !duplicateOf && filter.pass && entry.bodyMd !== undefined;
+      const inserted = await tx.feedItem.insert({
         sourceId: source.id,
-        companyId: source.companyId,
+        companyId: companyFor(entry.companyName),
         externalId: entry.externalId,
         url: entry.url,
         companyName: entry.companyName,
@@ -104,17 +114,28 @@ export async function applyListing(
         postingMd: keepBody ? (entry.bodyMd as string).slice(0, POSTING_MAX) : null,
         listingHash: listingHash(entry),
         bodyHash: entry.bodyMd !== undefined ? bodyHash(entry.bodyMd) : null,
-        dedupeHash: dedupeHash({ companyName: entry.companyName, roleTitle: entry.roleTitle, location: entry.location }),
+        dedupeHash: hash,
         // An item already on the board is born saved, linked, never scored or alerted (spec 5.4).
-        state: onBoard ? "saved" : "new",
-        opportunityId: onBoard?.id ?? null,
+        // A duplicate follows its primary's state and stays hidden under it; a takeover inherits
+        // the old primary's state, job link and fit.
+        state: onBoard ? "saved" : twin ? twin.state : "new",
+        opportunityId: onBoard?.id ?? (twin ? twin.opportunityId : null),
+        duplicateOfId: duplicateOf?.id ?? null,
+        attribution,
+        ...(takeover
+          ? { fitStatus: twin.fitStatus, fitScore: twin.fitScore, fit: twin.fit ?? undefined, notifiedAt: twin.notifiedAt }
+          : {}),
         stateChangedAt: now,
         filterPass: filter.pass,
         filterFailed: filter.failed,
         firstSeenAt: now,
         lastSeenAt: now,
       });
-      if (!onBoard) {
+      if (takeover) {
+        await tx.feedItem.update(twin.id, { duplicateOfId: inserted.id, postingMd: null });
+        await tx.feedItem.repointDuplicates(twin.id, inserted.id);
+      }
+      if (!onBoard && !twin) {
         counts.newItems += 1;
         if (!filter.pass) counts.filteredOut += 1;
       }
@@ -144,8 +165,37 @@ export async function applyListing(
         }
       }
     }
+    // Feeds and presets never count a role missing; they retire items by age instead.
+    if (aggregator) counts.expiredItems += await expireByAge(tx, source.id, now);
     return counts;
   });
+}
+
+// The user's companies by name key (aliases included): an aggregator item naming one of them
+// gets its company_id, so it groups and links with that company (spec 4, feed_item).
+async function companyIndex(s: Scoped): Promise<(name: string) => string | null> {
+  const [companies, aliases] = await Promise.all([s.company.list(), s.companyAlias.listAll()]);
+  const byKey = new Map<string, string>();
+  for (const c of companies) byKey.set(c.nameKey, c.id);
+  for (const a of aliases) if (!byKey.has(a.nameKey)) byKey.set(a.nameKey, a.companyId);
+  return (name) => byKey.get(companyNameKey(name)) ?? null;
+}
+
+// Aggregator items expire 30 days after first seen when still new or seen; saved and dismissed
+// stay. When a primary expires, its earliest live duplicate becomes the primary (decision D22).
+export async function expireByAge(s: Scoped, sourceId: string, now: Date): Promise<number> {
+  const cutoff = new Date(now.getTime() - FEED_LIMITS.aggregatorExpiryDays * 86_400_000);
+  const expired = await s.feedItem.expireOlderThan(sourceId, cutoff, now);
+  for (const id of expired) {
+    const live = (await s.feedItem.listDuplicatesOf(id))
+      .filter((d) => d.state !== "expired")
+      .sort((a, b) => a.firstSeenAt.getTime() - b.firstSeenAt.getTime());
+    const [next] = live;
+    if (!next) continue;
+    await s.feedItem.update(next.id, { duplicateOfId: null });
+    await s.feedItem.repointDuplicates(id, next.id);
+  }
+  return expired.length;
 }
 
 // An item listed again. Returns true when the listing changed (a different hash).
