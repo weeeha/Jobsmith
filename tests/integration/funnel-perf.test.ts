@@ -21,14 +21,20 @@ const REASONS = ["rejected", "withdrawn", "ghosted"] as const;
  * 1. Reads: the loader issues the same number of queries for 1,000 jobs as for
  *    none. A query per job (N+1) fails this exactly, on any runner.
  * 2. Work: the report built from 4x the jobs takes about 4x as long. Linear code
- *    gives a ratio near 4 and quadratic code near 16, so the limit of 8 holds
- *    on a slow runner and fails on a per-job scan of every job or stage. Both
- *    sizes run in the same process, so the runner's speed cancels out.
+ *    gives a ratio near 4 (sorting and garbage collection make it 4 to 5) and
+ *    quadratic code near 16, so the limit of 10 fails on a per-job scan of
+ *    every job or stage. Both sizes run in the same process, so the runner's
+ *    speed cancels out.
+ *
+ * The two sizes are timed in turn, run after run, and each keeps its fastest
+ * time. Medians taken one size after the other read 3.6 to 8.2 on CI, because
+ * the other test workers loaded the runner during one size and not the other;
+ * the fastest run of each is the one the other workers disturbed least.
  */
 const BASE = 2;
 const SCALE = 4;
-const MAX_RATIO = 8;
-const RUNS = 9;
+const MAX_RATIO = 10;
+const RUNS = 15;
 
 async function seedJobs(s: Scoped) {
   const companies = [];
@@ -79,15 +85,21 @@ function repeatInput(input: FunnelInput, times: number): FunnelInput {
   return { ...input, jobs, stages, lastEventAt, sentKinds };
 }
 
-function medianMs(input: FunnelInput): number {
-  const times: number[] = [];
+function timeMs(input: FunnelInput): number {
+  const began = performance.now();
+  buildFunnelReport(input);
+  return performance.now() - began;
+}
+
+/** The fastest of RUNS builds of each input, alternating between them so a busy spell slows both. */
+function fastestMs(small: FunnelInput, large: FunnelInput): { smallMs: number; largeMs: number } {
+  let smallMs = Infinity;
+  let largeMs = Infinity;
   for (let i = 0; i < RUNS; i += 1) {
-    const began = performance.now();
-    buildFunnelReport(input);
-    times.push(performance.now() - began);
+    smallMs = Math.min(smallMs, timeMs(small));
+    largeMs = Math.min(largeMs, timeMs(large));
   }
-  times.sort((a, b) => a - b);
-  return times[Math.floor(RUNS / 2)];
+  return { smallMs, largeMs };
 }
 
 describe("funnel performance", () => {
@@ -131,10 +143,8 @@ describe("funnel performance", () => {
       const small = repeatInput(base, BASE);
       const large = repeatInput(base, BASE * SCALE);
       expect(buildFunnelReport(large).tiles.jobs).toBe(JOBS * BASE * SCALE);
-      medianMs(small); // warm the JIT before either measurement
-      medianMs(large);
-      const smallMs = medianMs(small);
-      const largeMs = medianMs(large);
+      fastestMs(small, large); // warm the JIT before measuring
+      const { smallMs, largeMs } = fastestMs(small, large);
       const ratio = largeMs / smallMs;
       console.info(
         `funnel: ${full.queries} queries for ${JOBS} jobs (${none.queries} for none); ` +
