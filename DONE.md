@@ -5,6 +5,7 @@
 **Checked:** The live link above through its Demo button, in Chrome and Safari on desktop and at a phone width, plus one cold run-through by a visitor who has only the link and the Done sentence.
 **By:** 2027-01-31
 **State:** open
+**Next:** editing in the demo (move, add, delete jobs) · the job feed and portal scanner · interview prep (question bank, audio, Library)
 
 ## Checks
 
@@ -13,3 +14,4 @@
 ## Changes
 
 - 2026-12-12: card written. After run 1, added "existing app" and "read-only" to Done and "Editing in the demo" to Out.
+- 2026-12-14: added Next from the Out line (me:scope 1.51.0); the order is a first draft for Nick to set.
