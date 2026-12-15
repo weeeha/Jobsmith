@@ -1,6 +1,15 @@
 import type { Scoped } from "@/lib/db/scoped";
 import { type Result, ok, fail } from "@/lib/result";
-import { canCheckNow, stopTracking, trackCompany, updateCompanyLink, type TrackInput } from "./sources";
+import {
+  addSource,
+  canCheckNow,
+  stopTracking,
+  trackCompany,
+  updateCompanyLink,
+  type AddSourceError,
+  type AddSourceInput,
+  type TrackInput,
+} from "./sources";
 import { scanSource, type ScanDeps, type ScanReport } from "./scan";
 import { HEALTH_REASONS, UNSUPPORTED_MESSAGES, trackResultLine } from "./messages";
 import { FEED_LIMITS, TIMING, type UnsupportedCode } from "./values";
@@ -25,15 +34,15 @@ const clock = (at: Date, timeZone: string): string =>
 export type TrackOutcome = { message: string; sourceId: string; report: ScanReport | null };
 
 // The sentence the dialog closes on: the count of the first scan, or why that scan did not read.
-async function firstScanLine(s: Scoped, sourceId: string, report: ScanReport, timeZone: string): Promise<string> {
+async function firstScanLine(s: Scoped, sourceId: string, report: ScanReport, timeZone: string, started = "Tracking started."): Promise<string> {
   if (report.outcome === "unsupported" && report.errorCode) {
-    return `Tracking started. ${UNSUPPORTED_MESSAGES[report.errorCode as UnsupportedCode] ?? UNSUPPORTED_MESSAGES.no_link}`;
+    return `${started} ${UNSUPPORTED_MESSAGES[report.errorCode as UnsupportedCode] ?? UNSUPPORTED_MESSAGES.no_link}`;
   }
   if (report.outcome === "failed" || report.outcome === "skipped") {
     const source = await s.feedSource.getById(sourceId);
     const reason = report.errorCode ? (HEALTH_REASONS[report.errorCode] ?? "unreadable answer") : "unreadable answer";
     const retry = source ? clock(source.nextScanAt, timeZone) : "";
-    return `Tracking started. The first check failed: ${reason}. Jobsmith will try again at ${retry}.`;
+    return `${started} The first check failed: ${reason}. Jobsmith will try again at ${retry}.`;
   }
   const matching = (await s.feedItem.countMatchingBySource()).get(sourceId) ?? 0;
   const source = await s.feedSource.getById(sourceId);
@@ -104,4 +113,25 @@ export async function runStopTracking(s: Scoped, companyId: string): Promise<Res
   const stopped = await stopTracking(s, companyId);
   if (!stopped.ok) return fail("not_found", TRACK_MESSAGES.not_found);
   return ok({ message: "Stopped tracking." });
+}
+
+// Add a feed or preset (Milestone 19), then its first scan inside the action, as tracking does.
+export async function runAddSource(
+  s: Scoped,
+  input: AddSourceInput,
+  deps: ScanDeps,
+  opts: { now: Date; timeZone: string },
+): Promise<Result<TrackOutcome, AddSourceError>> {
+  const added = await addSource(s, input, { fetch: deps.fetch, now: opts.now });
+  if (!added.ok) return added;
+  const { sourceId } = added.data;
+  const scanned = await scanSource(
+    s,
+    sourceId,
+    { trigger: "first", now: opts.now, budgetMs: TIMING.firstBudgetMs, maxDetailCalls: 0 },
+    deps,
+  );
+  if (!scanned.ok) return ok({ message: "Source added.", sourceId, report: null });
+  const line = await firstScanLine(s, sourceId, scanned.data, opts.timeZone, "Source added.");
+  return ok({ message: line.startsWith("Source added.") ? line : `Source added. ${line}`, sourceId, report: scanned.data });
 }

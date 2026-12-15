@@ -52,6 +52,19 @@ export function feedSourceQueries(db: Db, userId: string) {
         .where(and(eq(table.userId, userId), eq(table.kind, "company"), eq(table.enabled, true)));
       return row?.n ?? 0;
     },
+    // Feeds and presets: what counts against the other-sources limit (tracked companies do not).
+    async countOtherSources(): Promise<number> {
+      const [row] = await db
+        .select({ n: count() })
+        .from(table)
+        .where(and(eq(table.userId, userId), ne(table.kind, "company")));
+      return row?.n ?? 0;
+    },
+    async findOther(kind: FeedSourceRow["kind"], url: string | null, params: Record<string, string>): Promise<FeedSourceRow | null> {
+      const rows = await db.select().from(table).where(and(eq(table.userId, userId), eq(table.kind, kind)));
+      const key = JSON.stringify(params);
+      return rows.find((r) => (url !== null ? r.url === url : JSON.stringify(r.params ?? {}) === key)) ?? null;
+    },
     // Everything the user owns in this table, for the export.
     async listAll(): Promise<FeedSourceRow[]> {
       return db.select().from(table).where(eq(table.userId, userId)).orderBy(asc(table.createdAt), asc(table.id));

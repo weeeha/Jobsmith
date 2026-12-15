@@ -8,7 +8,7 @@ import { List, Map as MapIcon } from "lucide-react";
 import { markAllSeenAction } from "@/app/(app)/feed/actions";
 import { useAnnounce } from "@/components/live-announcer";
 import { DetailTabs } from "@/components/super-ai/detail-tabs";
-import { Button } from "@/components/ui/button";
+import { Button, buttonVariants } from "@/components/ui/button";
 import { FEED_COPY, VIEW_LABELS } from "@/lib/feed/messages";
 import { feedHref, FEED_VIEWS, type FeedLayout, type FeedQuery, type FeedView } from "@/lib/feed/query";
 import { cn } from "@/lib/utils";
@@ -40,6 +40,9 @@ export function FeedHeader({
           <h1 className="text-xl leading-7 font-semibold">{FEED_COPY.heading}</h1>
           {hasSources ? <p className="mt-0.5 text-sm text-muted-foreground">{newLine(newCount)}</p> : null}
         </div>
+        <Link href="/feed/sources" className={buttonVariants({ variant: "outline" })}>
+          Sources
+        </Link>
         {hasSources && newCount > 0 ? (
           <Button
             type="button"

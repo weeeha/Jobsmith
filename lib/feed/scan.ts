@@ -13,6 +13,8 @@ import { readAshby } from "./listing/ashby";
 import { readCareersDetail, readCareersPage } from "./listing/careers-page";
 import { readGreenhouse } from "./listing/greenhouse";
 import { readLever } from "./listing/lever";
+import { readRss } from "./listing/rss";
+import { readRemoteOk, readRemotive } from "./listing/presets";
 import type { Listing, ListingReader, ReaderResult, ReaderSource } from "./listing/types";
 import {
   FEED_LIMITS,
@@ -69,15 +71,19 @@ export function readerSourceFor(source: FeedSourceRow, company: CompanyRow | nul
   };
 }
 
-// Company sources only here; Milestone 19 adds the feed and preset kinds.
 export function readerFor(source: ReaderSource): ListingReader | null {
-  if (source.kind !== "company") return null;
+  if (source.kind === "rss") return source.url ? readRss : null;
+  if (source.kind === "remotive") return readRemotive;
+  if (source.kind === "remoteok") return readRemoteOk;
   if (source.ats) return source.ats.kind === "greenhouse" ? readGreenhouse : source.ats.kind === "lever" ? readLever : readAshby;
   if (source.careersUrl) return readCareersPage;
   return null;
 }
 
 function hostFor(source: ReaderSource): string | null {
+  if (source.kind === "remotive") return "remotive.com";
+  if (source.kind === "remoteok") return "remoteok.com";
+  if (source.kind === "rss") return source.url && URL.canParse(source.url) ? new URL(source.url).hostname : null;
   if (source.ats) {
     const eu = source.ats.region === "eu" ? ".eu" : "";
     return source.ats.kind === "greenhouse" ? `boards-api${eu}.greenhouse.io` : source.ats.kind === "lever" ? `api${eu}.lever.co` : "jobs.ashbyhq.com";
@@ -192,9 +198,11 @@ export async function scanSource(
     if (listing.notModified) {
       report.outcome = "not_modified";
     } else {
-      if (listing.complete) listedCount = listing.entries.length;
+      // A feed or preset is a window, never complete by design: what it listed is its count.
+      const windowed = source.kind !== "company";
+      if (listing.complete || windowed) listedCount = listing.entries.length;
       // A partial listing counts as a success for health (decision D4); the part that failed is the error code.
-      if (!listing.complete) {
+      if (!listing.complete && !windowed) {
         report.outcome = "partial";
         report.errorCode = listing.partialError ?? "over_limit";
       } else if (counts.overLimit) {
@@ -205,7 +213,8 @@ export async function scanSource(
 
     // Detail calls: new, passing items with no body, newest first.
     const detailAts = listing.foundAts ?? reader.ats;
-    const limit = Math.min(input.maxDetailCalls, FEED_LIMITS.detailCallsPerSource);
+    // Feeds and presets carry their bodies in the listing; their detail step is not built yet.
+    const limit = source.kind === "company" ? Math.min(input.maxDetailCalls, FEED_LIMITS.detailCallsPerSource) : 0;
     if (!listing.notModified && limit > 0) {
       const candidates = await s.feedItem.listDetailCandidates(sourceId, FEED_LIMITS.detailAttempts, limit);
       for (const item of candidates) {

@@ -3,7 +3,18 @@ import { companyNameKey } from "@/lib/companies/name-key";
 import { MAX_FIELD_CHARS, MAX_LINK_CHARS, isLoginWalled } from "@/lib/intake/values";
 import { matchAtsBoardUrl, type AtsBoardRef } from "@/lib/intake/ats/match";
 import { type Result, ok, fail } from "@/lib/result";
-import { DEFAULT_INTERVAL_HOURS, SNOOZE_DAYS, TIMING } from "./values";
+import {
+  DEFAULT_INTERVAL_HOURS,
+  FEED_LIMITS,
+  PRESET_MIN_INTERVAL_HOURS,
+  REMOTEOK_TAGS,
+  REMOTIVE_CATEGORIES,
+  SCAN_INTERVALS,
+  SNOOZE_DAYS,
+  TIMING,
+} from "./values";
+import { validateFeedUrl } from "./listing/rss";
+import type { GuardedFetch } from "@/lib/intake/fetch-guard";
 import { resolveCompany } from "@/lib/companies/match";
 
 // The only writer of company.tracked and feed_source (plan README, Global Constraints).
@@ -199,4 +210,125 @@ export async function moveSourceToCompany(s: Scoped, sourceId: string, toCompany
 // Only a company merge uses it, after the roles worth keeping have moved.
 export async function removeSource(s: Scoped, sourceId: string): Promise<boolean> {
   return s.feedSource.delete(sourceId);
+}
+
+// ---------- other sources: feeds and presets (Milestone 19, spec 5.9) ----------
+
+export type AddSourceInput = {
+  kind: "rss" | "remotive" | "remoteok";
+  url?: string;
+  label?: string;
+  params?: { category?: string; tag?: string };
+  intervalHours?: number;
+};
+export type AddSourceError = "invalid" | "login_walled" | "not_a_feed" | "limit" | "duplicate" | "fetch_failed";
+
+const LABEL_MAX = 80;
+
+// A feed is checked by one fetch before it is saved; a preset needs none. Presets check at most
+// every 12 hours (Remotive asks for no more than a few requests a day).
+export async function addSource(
+  s: Scoped,
+  input: AddSourceInput,
+  deps: { fetch: GuardedFetch; now: Date },
+): Promise<Result<{ sourceId: string }, AddSourceError>> {
+  const label = input.label?.trim() ?? "";
+  if (label.length > LABEL_MAX) return fail("invalid", "Keep the name under 80 characters.");
+  const preset = input.kind !== "rss";
+  const interval = input.intervalHours ?? (preset ? PRESET_MIN_INTERVAL_HOURS : DEFAULT_INTERVAL_HOURS);
+  if (!(SCAN_INTERVALS as readonly number[]).includes(interval)) return fail("invalid", "Pick 3, 6, 12 or 24 hours.");
+  if (preset && interval < PRESET_MIN_INTERVAL_HOURS) return fail("invalid", "Presets check at most every 12 hours.");
+
+  let url: string | null = null;
+  let params: Record<string, string> = {};
+  let feedTitle: string | null = null;
+  if (input.kind === "rss") {
+    const raw = input.url?.trim() ?? "";
+    if (raw === "" || raw.length > MAX_LINK_CHARS || !URL.canParse(raw) || !/^https?:$/.test(new URL(raw).protocol)) {
+      return fail("invalid", "Enter a link that starts with http or https.");
+    }
+    if (isLoginWalled(new URL(raw))) return fail("login_walled", "Jobsmith cannot read LinkedIn.");
+    url = new URL(raw).toString();
+  } else if (input.kind === "remotive") {
+    const category = input.params?.category ?? "";
+    if (!(REMOTIVE_CATEGORIES as readonly string[]).includes(category)) return fail("invalid", "Pick a category from the list.");
+    params = { category };
+  } else {
+    const tag = input.params?.tag ?? "";
+    if (!(REMOTEOK_TAGS as readonly string[]).includes(tag)) return fail("invalid", "Pick a tag from the list.");
+    params = { tag };
+  }
+
+  if (await s.feedSource.findOther(input.kind, url, params)) return fail("duplicate", "You already have that source.");
+  if ((await s.feedSource.countOtherSources()) >= FEED_LIMITS.otherSourcesPerUser) {
+    return fail("limit", `You have ${FEED_LIMITS.otherSourcesPerUser} other sources. Delete one to add another.`);
+  }
+
+  if (url !== null) {
+    const checked = await validateFeedUrl(url, { fetch: deps.fetch });
+    if (!checked.ok) {
+      if (checked.code === "not_a_feed") return fail("not_a_feed", "That link is not a feed.");
+      if (checked.code === "login_walled") return fail("login_walled", "Jobsmith cannot read LinkedIn.");
+      if (checked.code === "invalid") return fail("invalid", "Enter a link that starts with http or https.");
+      return fail("fetch_failed", "Jobsmith could not open that link. Check it and try again.");
+    }
+    feedTitle = checked.data.title;
+  }
+
+  const row = await s.feedSource.insert({
+    kind: input.kind,
+    companyId: null,
+    label: label !== "" ? label : feedTitle ? feedTitle.slice(0, LABEL_MAX) : null,
+    url,
+    params,
+    enabled: true,
+    intervalHours: interval,
+    nextScanAt: deps.now,
+  });
+  return ok({ sourceId: row.id });
+}
+
+// Pause and resume. A company source keeps company.tracked in step and keeps its items
+// (Stop tracking, not Pause, is what deletes them).
+export async function setSourceEnabled(
+  s: Scoped,
+  sourceId: string,
+  enabled: boolean,
+  now: Date,
+): Promise<Result<void, "not_found">> {
+  return s.transaction(async (tx) => {
+    const source = await tx.feedSource.getById(sourceId);
+    if (!source) return fail("not_found", "That source is no longer there.");
+    await tx.feedSource.update(sourceId, { enabled, leaseUntil: null, ...(enabled ? { nextScanAt: now } : {}) });
+    if (source.companyId) await tx.company.update(source.companyId, { tracked: enabled });
+    return ok(undefined);
+  });
+}
+
+export async function setSourceInterval(
+  s: Scoped,
+  sourceId: string,
+  hours: number,
+): Promise<Result<void, "not_found" | "invalid">> {
+  const source = await s.feedSource.getById(sourceId);
+  if (!source) return fail("not_found", "That source is no longer there.");
+  if (!(SCAN_INTERVALS as readonly number[]).includes(hours)) return fail("invalid", "Pick 3, 6, 12 or 24 hours.");
+  if ((source.kind === "remotive" || source.kind === "remoteok") && hours < PRESET_MIN_INTERVAL_HOURS) {
+    return fail("invalid", "Presets check at most every 12 hours.");
+  }
+  await s.feedSource.update(sourceId, { intervalHours: hours });
+  return ok(undefined);
+}
+
+// A feed or preset goes with its items and scan runs (they cascade); roles already on the board
+// stay on the board. A company source is stopped, not deleted.
+export async function deleteSource(s: Scoped, sourceId: string): Promise<Result<void, "not_found">> {
+  const source = await s.feedSource.getById(sourceId);
+  if (!source) return fail("not_found", "That source is no longer there.");
+  if (source.kind === "company" && source.companyId) {
+    const stopped = await stopTracking(s, source.companyId);
+    return stopped.ok ? ok(undefined) : fail("not_found", "That source is no longer there.");
+  }
+  await s.feedSource.delete(sourceId);
+  return ok(undefined);
 }

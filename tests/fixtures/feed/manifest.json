@@ -50,5 +50,21 @@
   "https://scripted.example/careers": {
     "file": "careers-script.html",
     "contentType": "html"
+  },
+  "https://jobs.example.org/feed.xml": {
+    "file": "rss-northwind.xml",
+    "contentType": "xml"
+  },
+  "https://atom.example.org/feed.xml": {
+    "file": "atom-northwind.xml",
+    "contentType": "xml"
+  },
+  "https://remotive.com/api/remote-jobs?category=design": {
+    "file": "remotive-northwind.json",
+    "contentType": "json"
+  },
+  "https://remoteok.com/api": {
+    "file": "remoteok-northwind.json",
+    "contentType": "json"
   }
 }
