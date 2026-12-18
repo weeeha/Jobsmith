@@ -10,6 +10,7 @@
 ## Checks
 
 - 2026-12-12: cold reader: not passed by the rule, two runs. Run 1 returned 11 guesses on Done and 6 on Out; after two fixes run 2 returned 9 on Done and 3 on Out. Both runs described the right build. Most remaining guesses are detail the linked spec answers (stage names, the Home rule, demo data). Nick answered yes to "is this what you meant".
+- 2026-12-17: gap check against the live link (Chromium, 375 px phone width, demo started from the sign-in page). d1 met: Try the demo opened the board in about 11 s with all seven stages (Saved, Applied, Recruiter, Hiring manager, Portfolio / case, Panel / final, Offer); the Quartzline Energy job opened on its Overview tab; Home read "2 things need you today". The Overview is thin for that job: no posting text, pay not set, and "Fit scoring needs AI, and AI is off on this server". o1 to o7 met: the only main commit since the card is the work-pack chore (#87). c1 met, c2 partly (Chromium at phone width only; Safari and desktop not checked), c3 not checked (no cold run-through yet).
 
 ## Changes
 
