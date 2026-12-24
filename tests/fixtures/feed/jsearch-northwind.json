@@ -1,0 +1,43 @@
+{
+  "status": "OK",
+  "request_id": "fictional-fixture",
+  "data": {
+    "cursor": "next",
+    "jobs": [
+      {
+        "job_id": "js-0001",
+        "job_title": "Senior Product Designer",
+        "employer_name": "Woodgrove Bank",
+        "job_publisher": "Example Jobs",
+        "job_apply_link": "https://jobs.example.org/woodgrove/senior-product-designer",
+        "job_description": "Woodgrove Bank is redesigning its small-business banking app.\n\nYou will own the onboarding flow end to end.",
+        "job_is_remote": false,
+        "job_city": "Toronto",
+        "job_state": "Ontario",
+        "job_country": "CA",
+        "job_posted_at_datetime_utc": "2026-12-03T12:00:00.000Z",
+        "job_min_salary": 150000,
+        "job_max_salary": 180000,
+        "job_salary_currency": "CAD",
+        "job_salary_period": "YEAR"
+      },
+      {
+        "job_id": "js-0002",
+        "job_title": "Product Designer",
+        "employer_name": "Adatum Corporation",
+        "job_apply_link": "https://jobs.example.org/adatum/product-designer",
+        "job_description": "Adatum builds tools for warehouse teams.",
+        "job_is_remote": true,
+        "job_city": null,
+        "job_state": null,
+        "job_country": "CA",
+        "job_posted_at_datetime_utc": null,
+        "job_min_salary": 60,
+        "job_max_salary": 80,
+        "job_salary_period": "HOUR"
+      },
+      { "job_id": "js-0003", "job_title": "No employer", "job_apply_link": "https://jobs.example.org/x" },
+      { "job_id": "js-0004", "job_title": "Bad link", "employer_name": "Fabrikam", "job_apply_link": "javascript:alert(1)" }
+    ]
+  }
+}

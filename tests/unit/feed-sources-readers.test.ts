@@ -172,6 +172,6 @@ describe("preset values", () => {
       expect(new Set(list).size).toBe(list.length);
       for (const slug of list) expect(slug).toMatch(/^[a-z0-9-]+$/);
     }
-    expect(PRESET_ATTRIBUTION).toEqual({ remotive: "Remotive", remoteok: "Remote OK" });
+    expect(PRESET_ATTRIBUTION).toEqual({ remotive: "Remotive", remoteok: "Remote OK", jsearch: "JSearch" });
   });
 });

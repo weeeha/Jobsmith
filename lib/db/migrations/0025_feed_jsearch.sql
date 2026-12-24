@@ -1,0 +1,2 @@
+ALTER TABLE "feed_source" DROP CONSTRAINT "feed_source_kind_check";--> statement-breakpoint
+ALTER TABLE "feed_source" ADD CONSTRAINT "feed_source_kind_check" CHECK ("feed_source"."kind" in ('company', 'rss', 'remotive', 'remoteok', 'jsearch'));

@@ -14,8 +14,9 @@ import { readCareersDetail, readCareersPage } from "./listing/careers-page";
 import { readGreenhouse } from "./listing/greenhouse";
 import { readLever } from "./listing/lever";
 import { readRss } from "./listing/rss";
+import { JSEARCH_HOST, readJSearch } from "./listing/jsearch";
 import { readRemoteOk, readRemotive } from "./listing/presets";
-import type { Listing, ListingReader, ReaderResult, ReaderSource } from "./listing/types";
+import type { Listing, ListingReader, ReaderDeps, ReaderResult, ReaderSource } from "./listing/types";
 import {
   FEED_LIMITS,
   TIMING,
@@ -28,7 +29,7 @@ import {
 } from "./values";
 
 export type ScanInput = { trigger: ScanTrigger; now: Date; budgetMs: number; maxDetailCalls: number };
-export type ScanDeps = { fetch: GuardedFetch; now: () => Date; rand: () => number };
+export type ScanDeps = { fetch: GuardedFetch; now: () => Date; rand: () => number; jsearchKey?: string | null };
 export type ScanReport = {
   sourceId: string;
   kind: FeedSourceKind;
@@ -75,6 +76,7 @@ export function readerFor(source: ReaderSource): ListingReader | null {
   if (source.kind === "rss") return source.url ? readRss : null;
   if (source.kind === "remotive") return readRemotive;
   if (source.kind === "remoteok") return readRemoteOk;
+  if (source.kind === "jsearch") return readJSearch;
   if (source.ats) return source.ats.kind === "greenhouse" ? readGreenhouse : source.ats.kind === "lever" ? readLever : readAshby;
   if (source.careersUrl) return readCareersPage;
   return null;
@@ -83,6 +85,7 @@ export function readerFor(source: ReaderSource): ListingReader | null {
 function hostFor(source: ReaderSource): string | null {
   if (source.kind === "remotive") return "remotive.com";
   if (source.kind === "remoteok") return "remoteok.com";
+  if (source.kind === "jsearch") return JSEARCH_HOST;
   if (source.kind === "rss") return source.url && URL.canParse(source.url) ? new URL(source.url).hostname : null;
   if (source.ats) {
     const eu = source.ats.region === "eu" ? ".eu" : "";
@@ -99,7 +102,7 @@ function precheck(source: ReaderSource): UnsupportedCode | null {
   return null;
 }
 
-async function safeRead(reader: ListingReader, source: ReaderSource, deps: { fetch: GuardedFetch; now: () => Date; signal: AbortSignal }): Promise<ReaderResult> {
+async function safeRead(reader: ListingReader, source: ReaderSource, deps: ReaderDeps): Promise<ReaderResult> {
   try {
     return await reader(source, deps);
   } catch (error) {
@@ -139,7 +142,7 @@ export async function scanSource(
   };
 
   const signal = AbortSignal.timeout(Math.max(1, Math.min(TIMING.sourceCeilingMs, input.budgetMs)));
-  const readerDeps = { fetch: deps.fetch, now: deps.now, signal };
+  const readerDeps = { fetch: deps.fetch, now: deps.now, signal, jsearchKey: deps.jsearchKey };
 
   let health: HealthOutcome = "success";
   let listing: Listing | null = null;
@@ -147,7 +150,9 @@ export async function scanSource(
   let counts: ApplyCounts | null = null;
 
   const unsupported = precheck(reader);
-  const read = unsupported ? null : readerFor(reader);
+  // A search whose key was taken away waits; it is not the source that failed.
+  const keyless = source.kind === "jsearch" && !deps.jsearchKey;
+  const read = unsupported || keyless ? null : readerFor(reader);
   if (unsupported) {
     report.outcome = "unsupported";
     report.errorCode = unsupported;

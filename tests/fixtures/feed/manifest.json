@@ -66,5 +66,9 @@
   "https://remoteok.com/api": {
     "file": "remoteok-northwind.json",
     "contentType": "json"
+  },
+  "https://jsearch.p.rapidapi.com/search-v2?query=product+designer&country=ca&date_posted=week&num_pages=1": {
+    "file": "jsearch-northwind.json",
+    "contentType": "json"
   }
 }

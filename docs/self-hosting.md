@@ -203,7 +203,7 @@ The root `.env.example` is the full reference. The table lists every variable th
 | `BILLING_PROVIDER`, `STRIPE_SECRET_KEY`, `STRIPE_WEBHOOK_SECRET`, `STRIPE_PRICE_STANDARD`, `STRIPE_PRICE_PLUS` | billing | off | yes | Hosted |
 | `ADMIN_EMAILS`, `LEGAL_OPERATOR`, `LEGAL_CONTACT_EMAIL`, `LEGAL_HOSTING`, `SIGNUP_INVITE_CODE`, `CREDITS_GLOBAL_DAILY_CAP` | admin and legal pages; an invite-only beta; the daily spend breaker | none; open; 20,000 | yes | Hosted |
 | `CRON_SECRET` | the HTTP tick, 32 or more characters | unset: the route is 404, and the compose scheduler needs none | required when hosted | Hosted |
-| `NOTIFY_CHANNELS`; `TELEGRAM_BOT_TOKEN`, `TELEGRAM_UPDATES`, `TELEGRAM_WEBHOOK_SECRET`; `FEED_SCAN`, `FEED_SCORES_PER_DAY_MAX` | alerts; the scan kill switch; the instance score ceiling | in-app only, `poll`; on; 100 | no | Feed |
+| `NOTIFY_CHANNELS`; `TELEGRAM_BOT_TOKEN`, `TELEGRAM_UPDATES`, `TELEGRAM_WEBHOOK_SECRET`; `FEED_SCAN`, `FEED_SCORES_PER_DAY_MAX`; `JSEARCH_API_KEY` | alerts; the scan kill switch; the instance score ceiling; keyword search | in-app only, `poll`; on; 100; off | no | Feed |
 | `PACKS_DIR`, `SOURCE_URL`, `MIGRATE_ON_START`, `TICK_INTERVAL_MINUTES` | extra packs; the AGPL source link; the image's `serve` and `scheduler` | unset; the release tag's URL (the commit's on Vercel); `true`; 15 | no | Widen |
 | `DEMO_MODE` | a public showcase instance only, never one that holds a real search | off | no | Core demo sign-in |
 <!-- env-table:end -->

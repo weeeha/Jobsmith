@@ -25,7 +25,7 @@ const timestamps = {
 
 // The values below are written out here, and lib/feed/values.ts repeats them as
 // typed lists. A test compares both so a list cannot drift from its check.
-const SOURCE_KINDS = ["company", "rss", "remotive", "remoteok"] as const;
+const SOURCE_KINDS = ["company", "rss", "remotive", "remoteok", "jsearch"] as const;
 const HEALTH = ["ok", "warning", "failing", "unsupported"] as const;
 const ITEM_STATES = ["new", "seen", "saved", "dismissed", "expired"] as const;
 const FIT_STATUSES = ["none", "pending", "done", "failed", "capped"] as const;
