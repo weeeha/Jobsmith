@@ -2,13 +2,13 @@
 # Jobsmith self-host image: four stages on Next's standalone output.
 # The base is node:24-slim pinned by digest (index digest, amd64 and arm64).
 
-FROM node:24-slim@sha256:dc26ae92c9fb15cf6b1d63e20f0944b2efe0f115b20e00be48fb23fceb061c54 AS base
+FROM node:26-slim@sha256:0266f6c9d930c7e62881a56f737231ea23fc02b0e96703da0784a09032f71389 AS base
 ENV PNPM_HOME=/pnpm \
     npm_config_store_dir=/pnpm/store
 RUN corepack enable
 WORKDIR /app
 
-FROM node:24-slim@sha256:dc26ae92c9fb15cf6b1d63e20f0944b2efe0f115b20e00be48fb23fceb061c54 AS deps
+FROM node:26-slim@sha256:0266f6c9d930c7e62881a56f737231ea23fc02b0e96703da0784a09032f71389 AS deps
 ENV PNPM_HOME=/pnpm \
     npm_config_store_dir=/pnpm/store
 RUN corepack enable
@@ -21,7 +21,7 @@ RUN --mount=type=cache,id=jobsmith-pnpm,target=/pnpm/store \
     pnpm install --frozen-lockfile \
  && pnpm licenses list --prod --json > /app/licenses-report.json
 
-FROM node:24-slim@sha256:dc26ae92c9fb15cf6b1d63e20f0944b2efe0f115b20e00be48fb23fceb061c54 AS build
+FROM node:26-slim@sha256:0266f6c9d930c7e62881a56f737231ea23fc02b0e96703da0784a09032f71389 AS build
 ENV PNPM_HOME=/pnpm
 RUN corepack enable
 WORKDIR /app
@@ -42,7 +42,7 @@ RUN pnpm build \
  && mkdir -p .next/standalone/.next \
  && cp -r .next/static .next/standalone/.next/static
 
-FROM node:24-slim@sha256:dc26ae92c9fb15cf6b1d63e20f0944b2efe0f115b20e00be48fb23fceb061c54 AS runtime
+FROM node:26-slim@sha256:0266f6c9d930c7e62881a56f737231ea23fc02b0e96703da0784a09032f71389 AS runtime
 ARG JOBSMITH_VERSION=dev
 ARG JOBSMITH_COMMIT=unknown
 ENV NODE_ENV=production \
