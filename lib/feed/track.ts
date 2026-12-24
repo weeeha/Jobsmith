@@ -122,7 +122,7 @@ export async function runAddSource(
   deps: ScanDeps,
   opts: { now: Date; timeZone: string },
 ): Promise<Result<TrackOutcome, AddSourceError>> {
-  const added = await addSource(s, input, { fetch: deps.fetch, now: opts.now });
+  const added = await addSource(s, input, { fetch: deps.fetch, now: opts.now, jsearchKey: deps.jsearchKey });
   if (!added.ok) return added;
   const { sourceId } = added.data;
   const scanned = await scanSource(

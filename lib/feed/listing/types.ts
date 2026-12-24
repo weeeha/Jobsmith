@@ -48,7 +48,7 @@ export type ReaderSource = {
   robotsAllowed: boolean | null;
 };
 
-export type ReaderDeps = { fetch: GuardedFetch; now: () => Date; signal?: AbortSignal };
+export type ReaderDeps = { fetch: GuardedFetch; now: () => Date; signal?: AbortSignal; jsearchKey?: string | null };
 // A failure may still say what robots.txt answered and how many requests were spent, so the scan can store both.
 export type ReaderResult = Result<Listing, ScanErrorCode> & {
   retryAfterSeconds?: number;

@@ -1,10 +1,11 @@
+import { isDemoEmail } from "@/lib/demo/policy";
 import { env } from "@/lib/env";
 import { guardedFetch, type GuardedFetch } from "@/lib/intake/fetch-guard";
 import type { FeedConfig } from "./config";
 import { createFixtureFetch } from "./fixture-fetch";
 import type { ScanDeps } from "./scan";
 
-const FALLBACK_CONFIG: FeedConfig = { scanOff: false, fetchMode: "network", fixturesPath: null, maxCompanies: 100, scoresPerDayMax: 100 };
+const FALLBACK_CONFIG: FeedConfig = { scanOff: false, fetchMode: "network", fixturesPath: null, maxCompanies: 100, scoresPerDayMax: 100, jsearchKey: null };
 
 // The environment's Feed settings; a process with no usable environment (a script, a test)
 // reads the defaults instead of failing.
@@ -24,5 +25,11 @@ export function feedFetch(config: FeedConfig = currentFeedConfig()): GuardedFetc
 }
 
 export function feedDeps(config: FeedConfig = currentFeedConfig()): ScanDeps {
-  return { fetch: feedFetch(config), now: () => new Date(), rand: Math.random };
+  return { fetch: feedFetch(config), now: () => new Date(), rand: Math.random, jsearchKey: config.jsearchKey };
+}
+
+// The key is the operator's and its monthly allowance is small, so a throwaway demo account
+// never gets it. Null means this person cannot add a keyword search.
+export function searchKeyFor(email: string, config: FeedConfig = currentFeedConfig()): string | null {
+  return isDemoEmail(email) ? null : config.jsearchKey;
 }

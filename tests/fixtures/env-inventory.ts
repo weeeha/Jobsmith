@@ -120,4 +120,5 @@ export const NOT_OPERATOR = [
 // demo sign-in, added after the spec (README "Spec ambiguities"); the owner
 // confirms or removes it. AI_BASE_URL and AI_API_KEY belong to the
 // openai-compatible AI provider (a local model server), also added later.
-export const EXTRA_SINCE_SPEC = ["DEMO_MODE", "AI_BASE_URL", "AI_API_KEY"] as const;
+// JSEARCH_API_KEY turns on keyword search in Feed.
+export const EXTRA_SINCE_SPEC = ["DEMO_MODE", "AI_BASE_URL", "AI_API_KEY", "JSEARCH_API_KEY"] as const;

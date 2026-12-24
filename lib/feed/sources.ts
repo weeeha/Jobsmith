@@ -10,8 +10,12 @@ import {
   REMOTEOK_TAGS,
   REMOTIVE_CATEGORIES,
   SCAN_INTERVALS,
+  SEARCH_COUNTRIES,
+  SEARCH_DEFAULT_INTERVAL_HOURS,
+  SEARCH_QUERY_MAX,
   SNOOZE_DAYS,
   TIMING,
+  isPresetKind,
 } from "./values";
 import { validateFeedUrl } from "./listing/rss";
 import type { GuardedFetch } from "@/lib/intake/fetch-guard";
@@ -215,13 +219,13 @@ export async function removeSource(s: Scoped, sourceId: string): Promise<boolean
 // ---------- other sources: feeds and presets (Milestone 19, spec 5.9) ----------
 
 export type AddSourceInput = {
-  kind: "rss" | "remotive" | "remoteok";
+  kind: "rss" | "remotive" | "remoteok" | "jsearch";
   url?: string;
   label?: string;
-  params?: { category?: string; tag?: string };
+  params?: { category?: string; tag?: string; query?: string; country?: string; remote?: boolean };
   intervalHours?: number;
 };
-export type AddSourceError = "invalid" | "login_walled" | "not_a_feed" | "limit" | "duplicate" | "fetch_failed";
+export type AddSourceError = "invalid" | "login_walled" | "not_a_feed" | "limit" | "duplicate" | "fetch_failed" | "no_key";
 
 const LABEL_MAX = 80;
 
@@ -230,12 +234,12 @@ const LABEL_MAX = 80;
 export async function addSource(
   s: Scoped,
   input: AddSourceInput,
-  deps: { fetch: GuardedFetch; now: Date },
+  deps: { fetch: GuardedFetch; now: Date; jsearchKey?: string | null },
 ): Promise<Result<{ sourceId: string }, AddSourceError>> {
   const label = input.label?.trim() ?? "";
   if (label.length > LABEL_MAX) return fail("invalid", "Keep the name under 80 characters.");
   const preset = input.kind !== "rss";
-  const interval = input.intervalHours ?? (preset ? PRESET_MIN_INTERVAL_HOURS : DEFAULT_INTERVAL_HOURS);
+  const interval = input.intervalHours ?? (input.kind === "jsearch" ? SEARCH_DEFAULT_INTERVAL_HOURS : preset ? PRESET_MIN_INTERVAL_HOURS : DEFAULT_INTERVAL_HOURS);
   if (!(SCAN_INTERVALS as readonly number[]).includes(interval)) return fail("invalid", "Pick 3, 6, 12 or 24 hours.");
   if (preset && interval < PRESET_MIN_INTERVAL_HOURS) return fail("invalid", "Presets check at most every 12 hours.");
 
@@ -253,6 +257,14 @@ export async function addSource(
     const category = input.params?.category ?? "";
     if (!(REMOTIVE_CATEGORIES as readonly string[]).includes(category)) return fail("invalid", "Pick a category from the list.");
     params = { category };
+  } else if (input.kind === "jsearch") {
+    if (!deps.jsearchKey) return fail("no_key", "Keyword search is not set up on this Jobsmith.");
+    const query = (input.params?.query ?? "").trim().replace(/\s+/g, " ");
+    if (query === "") return fail("invalid", "Enter the words to search for.");
+    if (query.length > SEARCH_QUERY_MAX) return fail("invalid", `Keep the search under ${SEARCH_QUERY_MAX} characters.`);
+    const country = input.params?.country ?? "";
+    if (!Object.hasOwn(SEARCH_COUNTRIES, country)) return fail("invalid", "Pick a country from the list.");
+    params = { query, country, ...(input.params?.remote ? { remote: "true" } : {}) };
   } else {
     const tag = input.params?.tag ?? "";
     if (!(REMOTEOK_TAGS as readonly string[]).includes(tag)) return fail("invalid", "Pick a tag from the list.");
@@ -313,7 +325,7 @@ export async function setSourceInterval(
   const source = await s.feedSource.getById(sourceId);
   if (!source) return fail("not_found", "That source is no longer there.");
   if (!(SCAN_INTERVALS as readonly number[]).includes(hours)) return fail("invalid", "Pick 3, 6, 12 or 24 hours.");
-  if ((source.kind === "remotive" || source.kind === "remoteok") && hours < PRESET_MIN_INTERVAL_HOURS) {
+  if (isPresetKind(source.kind) && hours < PRESET_MIN_INTERVAL_HOURS) {
     return fail("invalid", "Presets check at most every 12 hours.");
   }
   await s.feedSource.update(sourceId, { intervalHours: hours });

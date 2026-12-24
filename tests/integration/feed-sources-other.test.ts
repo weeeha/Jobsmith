@@ -162,4 +162,45 @@ describe("other sources", () => {
     expect(await s.feedItem.listBySource(id)).toHaveLength(0);
     await close();
   });
+
+  it("a keyword search needs a key, runs once a day by default, and is not added twice", async () => {
+    const { s, close } = await setup();
+    const search = { kind: "jsearch" as const, params: { query: " product  designer ", country: "ca", remote: true } };
+    const fetch = stubFetch({});
+    const keyless = await addSource(s, search, { fetch, now: T0 });
+    expect(!keyless.ok && keyless.code).toBe("no_key");
+    const deps = { fetch, now: T0, jsearchKey: "test-key" };
+    const added = await addSource(s, search, deps);
+    if (!added.ok) throw new Error(added.code);
+    expect(await s.feedSource.getById(added.data.sourceId)).toMatchObject({
+      intervalHours: 24,
+      params: { query: "product designer", country: "ca", remote: "true" },
+    });
+    const again = await addSource(s, search, deps);
+    expect(!again.ok && again.code).toBe("duplicate");
+    for (const params of [{ query: "", country: "ca" }, { query: "x".repeat(121), country: "ca" }, { query: "designer", country: "toString" }]) {
+      const bad = await addSource(s, { kind: "jsearch", params }, deps);
+      expect(!bad.ok && bad.code).toBe("invalid");
+    }
+    expect(fetch.calls).toHaveLength(0);
+    await close();
+  });
+
+  it("scans a keyword search, and waits without failing when the key is taken away", async () => {
+    const { s, close } = await setup();
+    const url = "https://jsearch.p.rapidapi.com/search-v2?query=product+designer&country=ca&date_posted=week&num_pages=1";
+    const fetch = stubFetch({ [url]: { text: readFeedFixture("jsearch-northwind.json") } });
+    const added = await addSource(s, { kind: "jsearch", params: { query: "product designer", country: "ca" } }, { fetch, now: T0, jsearchKey: "k" });
+    if (!added.ok) throw new Error(added.code);
+    const id = added.data.sourceId;
+    const base = { fetch, now: () => T0, rand: () => 0 };
+    const keyless = await scanSource(s, id, input(), base);
+    expect(keyless.ok && keyless.data).toMatchObject({ outcome: "skipped", requests: 0 });
+    expect((await s.feedSource.getById(id))?.health).toBe("ok");
+    const scanned = await scanSource(s, id, input(), { ...base, jsearchKey: "k" });
+    expect(scanned.ok && scanned.data).toMatchObject({ outcome: "ok", host: "jsearch.p.rapidapi.com", listed: 2, newItems: 2 });
+    const rows = (await loadFeed(s, parseFeedQuery({}), T0)).groups.flatMap((g) => g.items);
+    expect(rows.every((r) => r.attribution === "JSearch")).toBe(true);
+    await close();
+  });
 });

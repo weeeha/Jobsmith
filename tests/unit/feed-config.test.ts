@@ -5,7 +5,7 @@ describe("parseFeedConfig", () => {
   it("defaults", () => {
     expect(parseFeedConfig({})).toEqual({
       ok: true,
-      config: { scanOff: false, fetchMode: "network", fixturesPath: null, maxCompanies: 100, scoresPerDayMax: 100 },
+      config: { scanOff: false, fetchMode: "network", fixturesPath: null, maxCompanies: 100, scoresPerDayMax: 100, jsearchKey: null },
     });
   });
   it("FEED_SCAN=off turns scanning off and a stray value is invalid", () => {

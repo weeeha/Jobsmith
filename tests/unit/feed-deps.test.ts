@@ -3,7 +3,7 @@ import { feedDeps, feedFetch } from "@/lib/feed/deps";
 import { guardedFetch } from "@/lib/intake/fetch-guard";
 import type { FeedConfig } from "@/lib/feed/config";
 
-const base: FeedConfig = { scanOff: false, fetchMode: "network", fixturesPath: null, maxCompanies: 100, scoresPerDayMax: 100 };
+const base: FeedConfig = { scanOff: false, fetchMode: "network", fixturesPath: null, maxCompanies: 100, scoresPerDayMax: 100, jsearchKey: null };
 
 describe("feedFetch", () => {
   it("is the guard by default and the fixture fetch when FEED_FETCH=fixtures", async () => {

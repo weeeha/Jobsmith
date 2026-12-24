@@ -62,8 +62,10 @@ export function feedSourceQueries(db: Db, userId: string) {
     },
     async findOther(kind: FeedSourceRow["kind"], url: string | null, params: Record<string, string>): Promise<FeedSourceRow | null> {
       const rows = await db.select().from(table).where(and(eq(table.userId, userId), eq(table.kind, kind)));
-      const key = JSON.stringify(params);
-      return rows.find((r) => (url !== null ? r.url === url : JSON.stringify(r.params ?? {}) === key)) ?? null;
+      // Sorted: jsonb gives keys back in its own order, not the order they were written in.
+      const keyOf = (p: object) => JSON.stringify(Object.entries(p).sort(([a], [b]) => (a < b ? -1 : 1)));
+      const key = keyOf(params);
+      return rows.find((r) => (url !== null ? r.url === url : keyOf(r.params ?? {}) === key)) ?? null;
     },
     // Everything the user owns in this table, for the export.
     async listAll(): Promise<FeedSourceRow[]> {

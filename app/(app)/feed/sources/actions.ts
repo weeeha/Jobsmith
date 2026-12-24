@@ -3,7 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { requireUser } from "@/lib/auth/session";
 import { scopedFor } from "@/lib/db/scoped";
-import { feedDeps } from "@/lib/feed/deps";
+import { feedDeps, searchKeyFor } from "@/lib/feed/deps";
 import { logFeedError } from "@/lib/feed/log";
 import { deleteSource, setSourceEnabled, setSourceInterval, type AddSourceInput } from "@/lib/feed/sources";
 import { runAddSource, runCheckNow } from "@/lib/feed/track";
@@ -21,7 +21,7 @@ async function context() {
   const user = await requireUser();
   const s = scopedFor(user.id);
   const profile = await s.profile.get();
-  return { s, timeZone: profile?.timezone ?? "UTC", now: new Date() };
+  return { s, email: user.email, timeZone: profile?.timezone ?? "UTC", now: new Date() };
 }
 
 function refresh() {
@@ -30,19 +30,25 @@ function refresh() {
 }
 
 export async function addSourceAction(_prev: SourceActionState, formData: FormData): Promise<SourceActionState> {
-  const { s, timeZone, now } = await context();
+  const { s, email, timeZone, now } = await context();
   const kind = text(formData, "kind");
-  if (kind !== "rss" && kind !== "remotive" && kind !== "remoteok") {
+  if (kind !== "rss" && kind !== "remotive" && kind !== "remoteok" && kind !== "jsearch") {
     return { ok: false, code: "invalid", message: "Pick a kind of source." };
   }
   const input: AddSourceInput = {
     kind,
     url: text(formData, "url") || undefined,
     label: text(formData, "label") || undefined,
-    params: { category: text(formData, "category") || undefined, tag: text(formData, "tag") || undefined },
+    params: {
+      category: text(formData, "category") || undefined,
+      tag: text(formData, "tag") || undefined,
+      query: text(formData, "query") || undefined,
+      country: text(formData, "country") || undefined,
+      remote: text(formData, "remote") === "on",
+    },
   };
   try {
-    const result = await runAddSource(s, input, feedDeps(), { now, timeZone });
+    const result = await runAddSource(s, input, { ...feedDeps(), jsearchKey: searchKeyFor(email) }, { now, timeZone });
     if (!result.ok) {
       const onLink = result.code === "invalid" || result.code === "not_a_feed" || result.code === "login_walled" || result.code === "fetch_failed";
       return { ok: false, code: result.code, message: result.message, fieldErrors: onLink && kind === "rss" ? { url: result.message } : undefined };

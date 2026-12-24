@@ -3,6 +3,7 @@ import { requireUser } from "@/lib/auth/session";
 import { scopedFor } from "@/lib/db/scoped";
 import { AddSourceDialog } from "@/components/feed/add-source-dialog";
 import { SourceList } from "@/components/feed/source-list";
+import { searchKeyFor } from "@/lib/feed/deps";
 import { loadSourcesView } from "@/lib/feed/sources-view";
 
 // Adding a source runs its first scan inside the action.
@@ -23,7 +24,7 @@ export default async function FeedSourcesPage() {
           <h1 className="text-xl leading-7 font-semibold">Sources</h1>
           <p className="mt-0.5 text-sm text-muted-foreground">Tracked companies, job boards and feeds that fill your Feed.</p>
         </div>
-        <AddSourceDialog />
+        <AddSourceDialog canSearch={searchKeyFor(user.email) !== null} />
       </header>
       {rows.length === 0 ? (
         <p className="text-sm text-muted-foreground">Track a company or add a job board to see new roles here.</p>

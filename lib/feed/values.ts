@@ -5,7 +5,7 @@ import pkg from "../../package.json";
 // lib/db/schema/feed.ts writes the same value lists beside its check
 // constraints; tests/unit/feed-values.test.ts compares the two.
 
-export const FEED_SOURCE_KINDS = ["company", "rss", "remotive", "remoteok"] as const;
+export const FEED_SOURCE_KINDS = ["company", "rss", "remotive", "remoteok", "jsearch"] as const;
 export type FeedSourceKind = (typeof FEED_SOURCE_KINDS)[number];
 export const FEED_HEALTH = ["ok", "warning", "failing", "unsupported"] as const;
 export type FeedHealth = (typeof FEED_HEALTH)[number];
@@ -145,10 +145,32 @@ export const REMOTEOK_TAGS = [
   "finance",
 ] as const;
 
-// Both sites ask for a link back to the posting on their site and their name as the source.
-export const PRESET_ATTRIBUTION = { remotive: "Remotive", remoteok: "Remote OK" } as const;
+// Keyword search (JSearch reads Google for Jobs). The country is JSearch's ISO code.
+export const SEARCH_COUNTRIES = {
+  ca: "Canada",
+  us: "United States",
+  gb: "United Kingdom",
+  ie: "Ireland",
+  de: "Germany",
+  fr: "France",
+  nl: "Netherlands",
+  es: "Spain",
+  pt: "Portugal",
+  pl: "Poland",
+  au: "Australia",
+  nz: "New Zealand",
+  in: "India",
+  sg: "Singapore",
+} as const;
+export const SEARCH_QUERY_MAX = 120;
+// JSearch's free plan allows 200 requests a month and one check is one request, so a search
+// starts at once a day.
+export const SEARCH_DEFAULT_INTERVAL_HOURS = 24;
+
+// Remotive and Remote OK ask for a link back to the posting on their site and their name as the source.
+export const PRESET_ATTRIBUTION = { remotive: "Remotive", remoteok: "Remote OK", jsearch: "JSearch" } as const;
 export type PresetKind = keyof typeof PRESET_ATTRIBUTION;
-export const isPresetKind = (kind: string): kind is PresetKind => kind === "remotive" || kind === "remoteok";
+export const isPresetKind = (kind: string): kind is PresetKind => kind in PRESET_ATTRIBUTION;
 export const isAggregatorKind = (kind: string): boolean => kind === "rss" || isPresetKind(kind);
 
 export const SOURCE_KIND_LABELS: Record<FeedSourceKind, string> = {
@@ -156,4 +178,5 @@ export const SOURCE_KIND_LABELS: Record<FeedSourceKind, string> = {
   rss: "RSS or Atom feed",
   remotive: "Remotive",
   remoteok: "Remote OK",
+  jsearch: "Keyword search",
 };
