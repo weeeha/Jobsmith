@@ -93,6 +93,8 @@ jobs:
       - run: pnpm install --frozen-lockfile
       - run: pnpm exec playwright install --with-deps chromium webkit firefox
       - run: pnpm db:migrate
+      # First, while the database is only migrated: the main suite resets it anyway.
+      - run: pnpm test:e2e:demo
       - run: pnpm test:e2e
       # The 25 slowest test attempts and the time each spent in axe scans, in the log and the
       # job summary, from the JSON report playwright.config.ts writes on CI.

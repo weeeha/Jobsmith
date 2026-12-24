@@ -3,6 +3,10 @@ import { makeTestDb, createTestUser } from "../helpers/db";
 import { scoped } from "@/lib/db/scoped";
 import { DEMO_COMPANY_COUNT, DEMO_JOB_COUNT, seedDemo } from "@/lib/demo/seed";
 import { DEMO_COMPANIES, DEMO_FEED, DEMO_JOBS, DEMO_JOB_EXTRAS, DEMO_RESEARCH } from "@/lib/demo/content";
+import { DEMO_OVERVIEWS } from "@/lib/demo/overviews";
+import { fitCardModel } from "@/lib/fit/card";
+import { formatPayRange } from "@/lib/pipeline/pay";
+import { parsePreferences } from "@/lib/preferences/schema";
 import { STAGE_KIND_LIST } from "@/lib/pipeline/kinds";
 import { loadCompanyOverviews } from "@/lib/companies/load";
 import { loadCompanyProfile } from "@/lib/companies/profile";
@@ -184,6 +188,26 @@ describe("the demo seed", () => {
       expect(await dueSources(db, farAhead, 10)).toHaveLength(sources.length);
       // A demo copy is deleted after 24 hours; a week is well past that.
       expect(await dueSources(db, new Date(now.getTime() + 7 * DAY), 10)).toEqual([]);
+    } finally {
+      await close();
+    }
+  });
+
+  it("fills the Overview of every job: a posting, a pay range and a saved fit score", async () => {
+    const { s, close } = await seeded();
+    try {
+      const jobs = await s.opportunity.listAll();
+      expect(DEMO_OVERVIEWS).toHaveLength(DEMO_JOB_COUNT);
+      expect(jobs).toHaveLength(DEMO_JOB_COUNT);
+      for (const job of jobs) {
+        expect(job.postingMd, job.slug).toContain("Fictional posting.");
+        expect(job.postingCapturedAt!.getTime(), job.slug).toBeLessThanOrEqual(now.getTime());
+        expect(formatPayRange(job.compMin, job.compMax, job.compCurrency), job.slug).toMatch(/^[\d,]+.[\d,]+ (USD|CAD|EUR|GBP)$/);
+        // The card shows a stored score with AI off, which is how the demo server runs.
+        const card = fitCardModel({ opportunity: job, profile: { headline: null, resumeMd: null, preferences: parsePreferences(null) }, aiOn: false, now });
+        expect(card.view, job.slug).toBe("scored");
+        expect(card.fit?.score, job.slug).toBe(job.fitScore);
+      }
     } finally {
       await close();
     }

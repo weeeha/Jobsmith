@@ -264,13 +264,12 @@ export const DEMO_SPEAK_CHECKS = {
   fix: ["We did the research last month.", "It depends on the deadline."],
 } as const;
 
-/** A job the six-job seed does not create. Days count back from the moment of seeding. */
+/** A job the six-job seed does not create; its posting, pay and fit are in overviews.ts. Days count back from the moment of seeding. */
 export type DemoJob = {
   companyName: string;
   roleTitle: string;
   location: string;
   workMode: WorkMode;
-  comp?: { min: number; max: number; currency: string };
   createdDaysAgo: number;
   /** How the job got into the list; left out means added by hand. Reports splits its stages by this. */
   source?: OpportunitySource;
@@ -283,8 +282,6 @@ export type DemoJob = {
   notes?: string[];
   documents?: DemoDocument[];
   messages?: DemoMessage[];
-  /** The posting text, which the Me page counts skills in. */
-  postingMd?: string;
 };
 
 /** Extras hung on a job the six-job seed already created, found by company and role. */
@@ -453,10 +450,8 @@ export const DEMO_JOBS: DemoJob[] = [
     companyName: "Brightwater Games",
     roleTitle: "Senior UX Designer",
     source: "feed",
-    postingMd: "Design menus, onboarding and settings for our live games. You will prototype in Figma, run usability testing with players every sprint and hand off to engineers with clear notes. Experience with design systems and accessibility on a controller is a plus. Fictional posting.",
     location: "Montreal, Canada",
     workMode: "hybrid",
-    comp: { min: 120000, max: 145000, currency: "CAD" },
     createdDaysAgo: 24,
     appliedDaysAgo: 22,
     stage: "panel_final",
@@ -493,10 +488,8 @@ export const DEMO_JOBS: DemoJob[] = [
     companyName: "Kestrel Freight",
     roleTitle: "Lead Product Designer",
     source: "url",
-    postingMd: "Lead a team of four designers on tools for dispatchers. You will run workshop facilitation sessions with operations, keep the design system healthy and report progress in short stakeholder updates. Fictional posting.",
     location: "Chicago, United States",
     workMode: "remote",
-    comp: { min: 170000, max: 190000, currency: "USD" },
     createdDaysAgo: 40,
     appliedDaysAgo: 38,
     stage: "offer",
@@ -562,7 +555,6 @@ export const DEMO_JOBS: DemoJob[] = [
     companyName: "Tidepool Bank",
     roleTitle: "Senior Product Designer, Onboarding",
     source: "text",
-    postingMd: "Own the first ten minutes of a new customer's experience. Interaction design, prototyping and usability testing are the daily work, with accessibility checks before every release. Fictional posting.",
     location: "Toronto, Canada",
     workMode: "hybrid",
     createdDaysAgo: 13,
@@ -596,7 +588,6 @@ export const DEMO_JOBS: DemoJob[] = [
     companyName: "Fernhill Learning",
     roleTitle: "Product Designer",
     source: "text",
-    postingMd: "Design lessons and progress screens for learners aged 8 to 14. You will prototype in Figma, run user interviews with families and work from the design system. Fictional posting.",
     location: "London, United Kingdom",
     workMode: "remote",
     createdDaysAgo: 9,
