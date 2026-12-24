@@ -1,7 +1,8 @@
-// Fills a demo copy beyond the six seed jobs: company details, eight more
-// jobs, people, notes, calls, documents, messages and Feed roles. The content is in
-// content.ts; this file only writes it through the app's own functions.
-import type { OpportunityRow, Scoped } from "@/lib/db/scoped";
+// Writes a demo copy: company details, the six seed jobs and eight more, with
+// people, notes, calls, documents, messages and Feed roles. The content is in
+// content.ts and overviews.ts; this file only writes it through the app's own
+// functions, as tasks that seed.ts runs a few at a time.
+import type { CompanyRow, OpportunityRow, Scoped } from "@/lib/db/scoped";
 import { createOpportunity } from "@/lib/pipeline/create";
 import { placeOpportunity } from "@/lib/pipeline/place";
 import { closeOpportunity } from "@/lib/pipeline/close";
@@ -12,6 +13,7 @@ import { pasteArtifact } from "@/lib/artifacts/paste";
 import { pasteCompanyArtifact } from "@/lib/artifacts/company";
 import { markArtifactSent } from "@/lib/artifacts/sent";
 import { addMessage, messageInputSchema } from "@/lib/messages";
+import { companyNameKey } from "@/lib/companies/name-key";
 import { dedupeHash } from "@/lib/intake/dedupe";
 import { FIT_VERSION } from "@/lib/fit/stored";
 import type { Result } from "@/lib/result";
@@ -19,7 +21,19 @@ import { markQuestion } from "@/lib/prep/marks";
 import { setSpeakOn } from "@/lib/prep/settings";
 import { setSpeakCheck } from "@/lib/speak/checks";
 import { speakItemKey } from "@/lib/speak/keys";
-import { DEMO_COMPANIES, DEMO_FEED, DEMO_JOBS, DEMO_JOB_EXTRAS, DEMO_PREP_MARKS, DEMO_RESEARCH, DEMO_SPEAK_CHECKS, type DemoJobExtras } from "./content";
+import {
+  DEMO_COMPANIES,
+  DEMO_FEED,
+  DEMO_JOBS,
+  DEMO_JOB_EXTRAS,
+  DEMO_PREP_MARKS,
+  DEMO_RESEARCH,
+  DEMO_SPEAK_CHECKS,
+  type DemoJob,
+  type DemoJobExtras,
+} from "./content";
+import { demoOverview } from "./overviews";
+import { SEED_JOBS } from "./seed-jobs";
 
 const DAY = 24 * 60 * 60 * 1000;
 const HOUR = 60 * 60 * 1000;
@@ -97,79 +111,29 @@ async function addExtras(s: Scoped, job: Pick<OpportunityRow, "id">, extras: Dem
   }
 }
 
-/** Run after seedJobs: it adds to the companies and jobs that seed created. */
-export async function seedDemoExtras(s: Scoped, now = new Date()) {
-  const daysAgo = (days: number) => new Date(now.getTime() - days * DAY);
+/** The posting, the pay and the saved fit score a job's Overview shows. */
+async function addOverview(s: Scoped, job: Pick<OpportunityRow, "id">, companyName: string, roleTitle: string, capturedAt: Date) {
+  const { postingMd, comp, fit } = demoOverview(companyName, roleTitle);
+  await s.opportunity.update(job.id, {
+    postingMd,
+    postingCapturedAt: capturedAt,
+    compMin: comp.min,
+    compMax: comp.max,
+    compCurrency: comp.currency,
+    fitStatus: "done",
+    fitScore: fit.score,
+    fit: { v: FIT_VERSION, ...fit, modelId: "demo-seed", scoredAt: capturedAt.toISOString() },
+  });
+}
 
-  for (const job of DEMO_JOBS) {
-    const label = `${job.roleTitle} at ${job.companyName}`;
-    const created = unwrap(
-      await createOpportunity(
-        s,
-        {
-          companyName: job.companyName,
-          roleTitle: job.roleTitle,
-          location: job.location,
-          workMode: job.workMode,
-          ...(job.source ? { source: job.source } : {}),
-          ...(job.postingMd ? { postingText: job.postingMd } : {}),
-          ...(job.comp ? { compMin: job.comp.min, compMax: job.comp.max, compCurrency: job.comp.currency } : {}),
-        },
-        daysAgo(job.createdDaysAgo),
-      ),
-      `create ${label}`,
-    );
-    if (job.stage !== "saved") {
-      const appliedDaysAgo = job.appliedDaysAgo ?? job.createdDaysAgo;
-      // A job that went past Applied got there partway between applying and
-      // today, or the day before it was closed.
-      const movedDaysAgo = job.closed ? job.closed.daysAgo + 1 : Math.floor(appliedDaysAgo / 2);
-      unwrap(
-        await placeOpportunity(s, created.id, job.stage, { appliedAt: daysAgo(appliedDaysAgo), now: daysAgo(movedDaysAgo) }),
-        `place ${label}`,
-      );
-    }
-    await addExtras(s, created, job, now);
-    // Closed last: a closed job takes no new call, person or document.
-    if (job.closed) {
-      unwrap(await closeOpportunity(s, created.id, job.closed.reason, daysAgo(job.closed.daysAgo)), `close ${label}`);
-    }
-  }
-
-  const companies = await s.company.list();
-  const companyNamed = (name: string) => {
-    const company = companies.find((row) => row.name === name);
-    if (!company) throw new Error(`seed: no company named ${name}`);
-    return company;
-  };
-
-  for (const extras of DEMO_JOB_EXTRAS) {
-    const jobs = await s.opportunity.listByCompany(companyNamed(extras.companyName).id);
-    const job = jobs.find((row) => row.roleTitle === extras.roleTitle);
-    if (!job) throw new Error(`seed: no job ${extras.roleTitle} at ${extras.companyName}`);
-    await addExtras(s, job, extras, now);
-  }
-
-  const markedJob = (await s.opportunity.listByCompany(companyNamed(DEMO_PREP_MARKS.companyName).id)).find(
-    (row) => row.roleTitle === DEMO_PREP_MARKS.roleTitle,
-  );
-  if (!markedJob) throw new Error(`seed: no job ${DEMO_PREP_MARKS.roleTitle} at ${DEMO_PREP_MARKS.companyName}`);
-  const questions = await s.prepQuestion.listForJob(markedJob.id);
-  for (const mark of DEMO_PREP_MARKS.marks) {
-    const question = questions.find((row) => row.section === mark.section && row.number === mark.number);
-    if (!question) throw new Error(`seed: no question ${mark.number} in ${mark.section}`);
-    unwrap(
-      await markQuestion(
-        s,
-        { scope: "job", opportunityId: markedJob.id, questionKey: question.questionKey, level: mark.level, markedAt: daysAgo(2), drilled: false },
-        now,
-      ),
-      `mark ${mark.section} ${mark.number}`,
-    );
-  }
-
-  for (const details of DEMO_COMPANIES) {
-    await s.company.update(companyNamed(details.name).id, {
+/** Every company with its details. Runs first, so no two jobs race to create the same company. */
+export function companyTasks(s: Scoped, now: Date): (() => Promise<void>)[] {
+  const tracked = new Set(DEMO_FEED.map((row) => row.companyName));
+  return DEMO_COMPANIES.map((details) => async () => {
+    await s.company.insert({
+      name: details.name,
+      nameKey: companyNameKey(details.name),
+      tracked: tracked.has(details.name),
       domain: details.domain,
       careersUrl: `https://${details.domain}/careers`,
       industry: details.industry,
@@ -182,67 +146,145 @@ export async function seedDemoExtras(s: Scoped, now = new Date()) {
             reviewSummaryMd: details.review.summaryMd,
             reviewRating: details.review.rating,
             reviewSource: details.review.source,
-            reviewCheckedAt: daysAgo(details.review.checkedDaysAgo),
+            reviewCheckedAt: new Date(now.getTime() - details.review.checkedDaysAgo * DAY),
           }
         : {}),
     });
-  }
+  });
+}
 
-  for (const doc of DEMO_RESEARCH) {
+/** Every job, each task writing one job from start to finish. Needs the companies. */
+export function jobTasks(s: Scoped, now: Date): (() => Promise<void>)[] {
+  return [
+    ...SEED_JOBS.map((job) => async () => {
+      const created = await job.seed(s);
+      await addOverview(s, created, job.companyName, job.roleTitle, now);
+      const extras = DEMO_JOB_EXTRAS.find((row) => row.companyName === job.companyName && row.roleTitle === job.roleTitle);
+      if (extras) await addExtras(s, created, extras, now);
+      if (job.companyName === DEMO_PREP_MARKS.companyName && job.roleTitle === DEMO_PREP_MARKS.roleTitle) {
+        await addPrepMarks(s, created, now);
+      }
+    }),
+    ...DEMO_JOBS.map((job) => () => seedDemoJob(s, job, now)),
+  ];
+}
+
+async function seedDemoJob(s: Scoped, job: DemoJob, now: Date) {
+  const daysAgo = (days: number) => new Date(now.getTime() - days * DAY);
+  const label = `${job.roleTitle} at ${job.companyName}`;
+  const created = unwrap(
+    await createOpportunity(
+      s,
+      {
+        companyName: job.companyName,
+        roleTitle: job.roleTitle,
+        location: job.location,
+        workMode: job.workMode,
+        ...(job.source ? { source: job.source } : {}),
+      },
+      daysAgo(job.createdDaysAgo),
+    ),
+    `create ${label}`,
+  );
+  await addOverview(s, created, job.companyName, job.roleTitle, daysAgo(job.createdDaysAgo));
+  if (job.stage !== "saved") {
+    const appliedDaysAgo = job.appliedDaysAgo ?? job.createdDaysAgo;
+    // A job that went past Applied got there partway between applying and
+    // today, or the day before it was closed.
+    const movedDaysAgo = job.closed ? job.closed.daysAgo + 1 : Math.floor(appliedDaysAgo / 2);
     unwrap(
-      await pasteCompanyArtifact(
-        s,
-        companyNamed(doc.companyName).id,
-        { target: { mode: "new" }, title: doc.title, kind: "research", bodyMd: doc.bodyMd },
-        now,
-      ),
-      `paste research on ${doc.companyName}`,
+      await placeOpportunity(s, created.id, job.stage, { appliedAt: daysAgo(appliedDaysAgo), now: daysAgo(movedDaysAgo) }),
+      `place ${label}`,
     );
   }
-
-  // Say it out loud is on in the demo, with a few clean takes already ticked.
-  await setSpeakOn(s, true);
-  for (const kind of ["word", "phrase", "fix"] as const) {
-    for (const text of DEMO_SPEAK_CHECKS[kind]) {
-      unwrap(await setSpeakCheck(s, speakItemKey(kind, text), true, now), `tick ${text}`);
-    }
+  await addExtras(s, created, job, now);
+  // Closed last: a closed job takes no new call, person or document.
+  if (job.closed) {
+    unwrap(await closeOpportunity(s, created.id, job.closed.reason, daysAgo(job.closed.daysAgo)), `close ${label}`);
   }
+}
 
-  for (const tracked of DEMO_FEED) {
-    const company = companyNamed(tracked.companyName);
-    const details = DEMO_COMPANIES.find((row) => row.name === tracked.companyName);
-    if (!details) throw new Error(`seed: no details for ${tracked.companyName}`);
-    await s.company.update(company.id, { tracked: true });
-    const scannedAt = new Date(now.getTime() - 2 * HOUR);
-    const source = await s.feedSource.insert({
-      kind: "company",
+async function addPrepMarks(s: Scoped, job: Pick<OpportunityRow, "id">, now: Date) {
+  const markedAt = new Date(now.getTime() - 2 * DAY);
+  const questions = await s.prepQuestion.listForJob(job.id);
+  for (const mark of DEMO_PREP_MARKS.marks) {
+    const question = questions.find((row) => row.section === mark.section && row.number === mark.number);
+    if (!question) throw new Error(`seed: no question ${mark.number} in ${mark.section}`);
+    unwrap(
+      await markQuestion(
+        s,
+        { scope: "job", opportunityId: job.id, questionKey: question.questionKey, level: mark.level, markedAt, drilled: false },
+        now,
+      ),
+      `mark ${mark.section} ${mark.number}`,
+    );
+  }
+}
+
+/** Company research, the ticked speaking lines and the Feed. Needs the companies. */
+export async function restTasks(s: Scoped, now: Date): Promise<(() => Promise<void>)[]> {
+  const companies = await s.company.list();
+  const companyNamed = (name: string) => {
+    const company = companies.find((row) => row.name === name);
+    if (!company) throw new Error(`seed: no company named ${name}`);
+    return company;
+  };
+
+  return [
+    ...DEMO_RESEARCH.map((doc) => async () => {
+      unwrap(
+        await pasteCompanyArtifact(
+          s,
+          companyNamed(doc.companyName).id,
+          { target: { mode: "new" }, title: doc.title, kind: "research", bodyMd: doc.bodyMd },
+          now,
+        ),
+        `paste research on ${doc.companyName}`,
+      );
+    }),
+    // Say it out loud is on in the demo, with a few clean takes already ticked.
+    async () => {
+      await setSpeakOn(s, true);
+    },
+    ...(["word", "phrase", "fix"] as const).map((kind) => async () => {
+      for (const text of DEMO_SPEAK_CHECKS[kind]) {
+        unwrap(await setSpeakCheck(s, speakItemKey(kind, text), true, now), `tick ${text}`);
+      }
+    }),
+    ...DEMO_FEED.map((tracked) => () => seedFeed(s, companyNamed(tracked.companyName), tracked, now)),
+  ];
+}
+
+async function seedFeed(s: Scoped, company: CompanyRow, tracked: (typeof DEMO_FEED)[number], now: Date) {
+  const scannedAt = new Date(now.getTime() - 2 * HOUR);
+  const source = await s.feedSource.insert({
+    kind: "company",
+    companyId: company.id,
+    lastScanAt: scannedAt,
+    lastSuccessAt: scannedAt,
+    nextScanAt: new Date(now.getTime() + NEVER_SCANNED_DAYS * DAY),
+    listedCount: tracked.roles.length,
+  });
+  for (const [index, role] of tracked.roles.entries()) {
+    const firstSeenAt = new Date(now.getTime() - role.seenHoursAgo * HOUR);
+    await s.feedItem.insert({
+      sourceId: source.id,
       companyId: company.id,
-      lastScanAt: scannedAt,
-      lastSuccessAt: scannedAt,
-      nextScanAt: new Date(now.getTime() + NEVER_SCANNED_DAYS * DAY),
-      listedCount: tracked.roles.length,
+      externalId: `demo-${index + 1}`,
+      url: `https://${company.domain}/careers/${index + 1}`,
+      companyName: company.name,
+      roleTitle: role.roleTitle,
+      location: role.location,
+      workMode: role.workMode,
+      postingMd: role.postingMd,
+      state: role.state,
+      fitStatus: role.fit ? "done" : "none",
+      fitScore: role.fit?.score ?? null,
+      fit: role.fit ? { v: FIT_VERSION, ...role.fit, modelId: "demo-seed", scoredAt: firstSeenAt.toISOString() } : null,
+      firstSeenAt,
+      lastSeenAt: scannedAt,
+      listingHash: "0".repeat(16),
+      dedupeHash: dedupeHash({ companyName: company.name, roleTitle: role.roleTitle, location: role.location }),
     });
-    for (const [index, role] of tracked.roles.entries()) {
-      const firstSeenAt = new Date(now.getTime() - role.seenHoursAgo * HOUR);
-      await s.feedItem.insert({
-        sourceId: source.id,
-        companyId: company.id,
-        externalId: `demo-${index + 1}`,
-        url: `https://${details.domain}/careers/${index + 1}`,
-        companyName: company.name,
-        roleTitle: role.roleTitle,
-        location: role.location,
-        workMode: role.workMode,
-        postingMd: role.postingMd,
-        state: role.state,
-        fitStatus: role.fit ? "done" : "none",
-        fitScore: role.fit?.score ?? null,
-        fit: role.fit ? { v: FIT_VERSION, ...role.fit, modelId: "demo-seed", scoredAt: firstSeenAt.toISOString() } : null,
-        firstSeenAt,
-        lastSeenAt: scannedAt,
-        listingHash: "0".repeat(16),
-        dedupeHash: dedupeHash({ companyName: company.name, roleTitle: role.roleTitle, location: role.location }),
-      });
-    }
   }
 }

@@ -6,10 +6,16 @@ All notable changes to this project are recorded here. The format follows [Keep 
 
 ### Changed
 
+- Demo: every job's Overview now shows a full posting, a pay range and a saved fit score, also when AI is off on the server. Before, most jobs said "No posting text saved" and "Not set".
+- Demo: a copy opens about four times faster. Jobs are written side by side instead of one query at a time.
 - Board: the first load sends about 216 KB less JavaScript (555 KB to about 339 KB, compressed). The Board no longer loads the form validation library or a browser copy of Node's crypto module, which came in with the fit card's polling settings.
 - Feed: Ashby boards can be read again. Ashby's public API stopped accepting the two queries the app sent, so every Ashby source failed its check and an Ashby link could not be read on intake. The board reader now also takes the work mode from Ashby's own field and the pay from a plain range.
 - Feed: the status tabs and the List / Map switch use the same look as every other switch in the app, a tinted track with the chosen item raised on it. Map pins deepen their shadow on hover and no longer grow.
 - Controls: pressing a button, toggle, tab, menu item or filter chip moves it down 1px and no longer shrinks it. Cards on the Feed and Companies no longer lift on hover; they deepen their shadow only. The Feed's List and Map tabs are a rounded strip with rounded tabs.
+
+### Fixed
+
+- On a phone, company names scrolled under the bottom tab bar no longer show through it or take the tap meant for Home, Board or Companies.
 
 ### Security
 

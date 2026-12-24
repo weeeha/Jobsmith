@@ -266,7 +266,7 @@ export function AppShell({
 
       <nav
         aria-label="Primary"
-        className="fixed inset-x-0 bottom-0 grid grid-cols-4 border-t border-border bg-card px-2 pt-2 pb-safe md:hidden"
+        className="fixed inset-x-0 bottom-0 z-20 grid grid-cols-4 border-t border-border bg-card px-2 pt-2 pb-safe md:hidden"
       >
         {PHONE_TAB_ITEMS.map((item) => (
           <Link
