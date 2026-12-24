@@ -4,6 +4,10 @@ import { northwindResume } from "../helpers/resume-fixtures";
 import { completeOnboarding, giveResume, seedJobWithPosting, signUpAndVerify } from "./hosted-account";
 
 // A verified user with a resume and a job with a posting, for each test.
+// The fake writer answers at once, so a run can finish before the page shows its
+// pending row. Tests that check for "Writing your ..." hold the reply with this line.
+const HOLD = "Fake wait: 3000";
+
 async function ready(page: Page, testInfo: Parameters<typeof signUpAndVerify>[1], tag: string, extra: string[] = []) {
   await signUpAndVerify(page, testInfo, `-gen-${tag}`);
   await completeOnboarding(page);
@@ -12,7 +16,7 @@ async function ready(page: Page, testInfo: Parameters<typeof signUpAndVerify>[1]
 }
 
 test("a fit brief is written from the Research tab", async ({ page }, testInfo) => {
-  const job = await ready(page, testInfo, "brief");
+  const job = await ready(page, testInfo, "brief", [HOLD]);
   await page.goto(`${job}?tab=research`);
   await page.getByRole("button", { name: "Write fit brief" }).click();
   await page.getByRole("button", { name: "Start writing" }).click();
@@ -55,7 +59,7 @@ test("a long cover letter shows its warning, and a double click makes one run", 
 });
 
 test("a failed run shows its reason and Try again starts a new run", async ({ page }, testInfo) => {
-  const job = await ready(page, testInfo, "fail", ["Fake fail: ai_timeout"]);
+  const job = await ready(page, testInfo, "fail", ["Fake fail: ai_timeout", HOLD]);
   await page.goto(`${job}?tab=documents`);
   await page.getByRole("button", { name: "Write CV" }).click();
   await page.getByRole("button", { name: "Start writing" }).click();
@@ -68,7 +72,7 @@ test("a failed run shows its reason and Try again starts a new run", async ({ pa
 });
 
 test("the Prep tab writes a question bank for an interview stage", async ({ page }, testInfo) => {
-  const job = await ready(page, testInfo, "bank", ["Questions: 12"]);
+  const job = await ready(page, testInfo, "bank", ["Questions: 12", HOLD]);
   await page.goto(`${job}?tab=prep`);
   const write = page.getByRole("button", { name: /^Write question bank for / }).first();
   await write.click();
