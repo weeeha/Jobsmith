@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!DOCTYPE feed [ <!ENTITY boom "BOOMBOOMBOOMBOOM"> <!ENTITY big "&boom;&boom;&boom;"> ]>
+<feed xmlns="http://www.w3.org/2005/Atom">
+  <title>Fictional Atom Jobs</title>
+  <entry>
+    <title>Product Designer at Tailspin Toys &big;</title>
+    <id>urn:tailspin:42</id>
+    <link rel="self" href="https://atom.example.org/self/42"/>
+    <link rel="alternate" href="https://atom.example.org/jobs/42"/>
+    <author><name>Tailspin Toys</name></author>
+    <published>2026-12-02T10:00:00Z</published>
+    <content type="html">&lt;p&gt;Design toys people love.&lt;/p&gt;</content>
+  </entry>
+</feed>

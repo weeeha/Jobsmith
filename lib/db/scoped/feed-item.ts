@@ -466,6 +466,53 @@ export function feedItemQueries(db: Db, userId: string) {
         .returning();
       return row ?? null;
     },
+    // Milestone 19: the live primary from another source with this dedupe hash, earliest first,
+    // with its source kind so a tracked-company item can take over from an aggregator.
+    async findPrimaryByHash(
+      hash: string,
+      excludeSourceId: string,
+    ): Promise<(FeedItemRow & { sourceKind: string }) | null> {
+      const [row] = await db
+        .select({ item: table, sourceKind: schema.feedSource.kind })
+        .from(table)
+        .innerJoin(schema.feedSource, and(eq(schema.feedSource.userId, userId), eq(schema.feedSource.id, table.sourceId)))
+        .where(
+          and(
+            eq(table.userId, userId),
+            eq(table.dedupeHash, hash),
+            ne(table.sourceId, excludeSourceId),
+            isNull(table.duplicateOfId),
+            ne(table.state, "expired"),
+          ),
+        )
+        .orderBy(sql`(${schema.feedSource.kind} = 'company') desc`, asc(table.firstSeenAt), asc(table.id))
+        .limit(1);
+      return row ? { ...row.item, sourceKind: row.sourceKind } : null;
+    },
+    async repointDuplicates(fromId: string, toId: string): Promise<number> {
+      const rows = await db
+        .update(table)
+        .set({ duplicateOfId: toId, updatedAt: new Date() })
+        .where(and(eq(table.userId, userId), eq(table.duplicateOfId, fromId)))
+        .returning({ id: table.id });
+      return rows.length;
+    },
+    // New and seen items of a feed or preset source first seen before the cutoff become expired.
+    async expireOlderThan(sourceId: string, cutoff: Date, now: Date): Promise<string[]> {
+      const rows = await db
+        .update(table)
+        .set({ state: "expired", stateChangedAt: now, updatedAt: now })
+        .where(
+          and(
+            eq(table.userId, userId),
+            eq(table.sourceId, sourceId),
+            inArray(table.state, ["new", "seen"]),
+            lt(table.firstSeenAt, cutoff),
+          ),
+        )
+        .returning({ id: table.id, duplicateOfId: table.duplicateOfId });
+      return rows.filter((r) => r.duplicateOfId === null).map((r) => r.id);
+    },
     async deleteBySourceStates(sourceId: string, states: readonly FeedItemRow["state"][]): Promise<number> {
       if (states.length === 0) return 0;
       const rows = await db

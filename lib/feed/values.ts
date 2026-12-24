@@ -100,4 +100,60 @@ export const FEED_USER_AGENT: string = feedUserAgent(pkg.version);
 export const SNOOZE_DAYS = [1, 7, 30] as const;
 export const SCORE_DEFAULTS = { scoresPerDay: 30, instanceCeiling: 100, capRetryDays: 7, taskDayCap: 60 } as const;
 
-// Milestone 19 adds the preset category and tag lists here.
+// Milestone 19: the presets. Remotive's categories come from its public API documentation
+// (https://github.com/remotive-com/remote-jobs-api, categories at /api/remote-jobs/categories).
+// GUESS (2026-12-15): the categories endpoint could not be read from the build machine, so this list
+// is Remotive's long-standing set; check it against the live endpoint before shipping.
+export const REMOTIVE_CATEGORIES = [
+  "software-dev",
+  "customer-support",
+  "design",
+  "marketing",
+  "sales-business",
+  "product",
+  "project-management",
+  "data",
+  "devops",
+  "finance",
+  "human-resources",
+  "qa",
+  "writing",
+  "all-others",
+] as const;
+
+// Remote OK's API ignores its old `tag` parameter (it answers the same list either way), so the
+// reader fetches the one list and keeps the entries whose tags include the chosen one.
+// GUESS: a short list of common Remote OK tags, picked for a design and product search.
+export const REMOTEOK_TAGS = [
+  "design",
+  "designer",
+  "ux",
+  "ui",
+  "product",
+  "product-designer",
+  "dev",
+  "engineer",
+  "frontend",
+  "backend",
+  "full-stack",
+  "devops",
+  "data",
+  "marketing",
+  "sales",
+  "support",
+  "writing",
+  "finance",
+] as const;
+
+// Both sites ask for a link back to the posting on their site and their name as the source.
+export const PRESET_ATTRIBUTION = { remotive: "Remotive", remoteok: "Remote OK" } as const;
+export type PresetKind = keyof typeof PRESET_ATTRIBUTION;
+export const isPresetKind = (kind: string): kind is PresetKind => kind === "remotive" || kind === "remoteok";
+export const isAggregatorKind = (kind: string): boolean => kind === "rss" || isPresetKind(kind);
+
+export const SOURCE_KIND_LABELS: Record<FeedSourceKind, string> = {
+  company: "Company",
+  rss: "RSS or Atom feed",
+  remotive: "Remotive",
+  remoteok: "Remote OK",
+};

@@ -382,10 +382,10 @@ describe("scanSource", () => {
     }
   });
 
-  it("a source of a kind with no reader yet is skipped and leaves health alone", async () => {
+  it("a source with nothing to read (a feed with no link) is skipped and leaves health alone", async () => {
     const { s, close } = await setup();
     try {
-      const rss = await seedFeedSource(s, { kind: "rss", url: "https://x.test/feed.xml" });
+      const rss = await seedFeedSource(s, { kind: "rss", url: null });
       const report = await scan(s, rss.id, input(), deps({}));
       expect(report).toMatchObject({ outcome: "skipped", kind: "rss", requests: 0 });
       expect((await s.feedSource.getById(rss.id))?.health).toBe("ok");

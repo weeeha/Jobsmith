@@ -59,6 +59,7 @@ export const ROUTES: Route[] = [
   { path: "/companies", file: "app/(app)/companies/page.tsx" },
   { path: "/feed", file: "app/(app)/feed/page.tsx" },
   { path: "/feed/[itemId]", file: "app/(app)/feed/[itemId]/page.tsx", needsFeedItem: true },
+  { path: "/feed/sources", file: "app/(app)/feed/sources/page.tsx" },
   { path: "/reports", file: "app/(app)/reports/page.tsx" },
   // One page file, six reports: each id is listed so the sweep opens them all.
   { path: "/reports/stages", file: "app/(app)/reports/[report]/page.tsx" },
