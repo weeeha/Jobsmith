@@ -96,7 +96,7 @@
     "@types/react-dom": "^19",
     "@types/turndown": "5.0.6",
     "@vercel/config": "^0.7.1",
-    "drizzle-kit": "^0.31.10",
+    "drizzle-kit": "^0.31.11",
     "esbuild": "0.28.2",
     "eslint": "^9",
     "eslint-config-next": "16.3.5",
